@@ -346,7 +346,7 @@ class XoopsGuiTransition extends XoopsSystemGui
                 } else {
                     $rtn ['link'] = XOOPS_URL . '/modules/system/admin.php?fct=preferences&amp;op=showmod&amp;mod=' . $mod->getVar('mid');
                 }
-                $rtn ['title']       = htmlspecialchars((string) $mod->getVar('name'), ENT_QUOTES | ENT_HTML5);
+                $rtn ['title']       = $mod->name('s');
                 $rtn ['description'] = $mod->getInfo('description');
                 $rtn ['absolute']    = 1;
                 if (isset($info ['icon_big'])) {

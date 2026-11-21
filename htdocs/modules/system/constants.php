@@ -46,3 +46,6 @@ define('SYSTEM_CAT_EDITOR', 7);
 //2.7.0
 // Menus
 define('XOOPS_SYSTEM_MENUS', 19);
+
+//2.8.0 — multilingual administration
+define('XOOPS_SYSTEM_LANGUAGES', 20);

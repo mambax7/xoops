@@ -20,6 +20,7 @@
 use Xmf\Request;
 
 include __DIR__ . '/header.php';
+require_once __DIR__ . '/include/functions.php';
 include_once $GLOBALS['xoops']->path('modules/system/constants.php');
 
 $uid = Request::getInt('uid', 0, 'GET') ;
@@ -153,6 +154,8 @@ if ($thisUser->getVar('user_viewemail') == 1) {
 }
 foreach (array_keys($cats) as $i) {
     $categories[$i] = $cats[$i];
+    $categories[$i]['cat_title'] = profile_resolveLang((string) ($categories[$i]['cat_title'] ?? ''));
+    $categories[$i]['cat_description'] = profile_resolveLang((string) ($categories[$i]['cat_description'] ?? ''));
 }
 
 $profile_handler = xoops_getModuleHandler('profile');
@@ -170,7 +173,10 @@ foreach (array_keys($fields) as $i) {
         $value = implode('<br>', array_values($value));
     }
     if ($value) {
-        $categories[$cat_id]['fields'][] = ['title' => $fields[$i]->getVar('field_title'), 'value' => $value];
+        $categories[$cat_id]['fields'][] = [
+            'title' => profile_resolveLang((string) $fields[$i]->getVar('field_title')),
+            'value' => $value,
+        ];
         $weights[$cat_id][]              = $fields[$i]->getVar('cat_id');
     }
 }
@@ -191,7 +197,7 @@ if ($GLOBALS['xoopsModuleConfig']['profile_search']) {
     if (count($mids) > 0 && count($allowed_mids) > 0) {
         foreach ($mids as $mid) {
             if (in_array($mid, $allowed_mids)) {
-                $results = $modules[$mid]->search('', '', 5, 0, $thisUser->getVar('uid'));
+                $results = $modules[$mid]->search([], 'AND', 5, 0, $thisUser->getVar('uid'));
                 $count = 0;
                 if(is_array($results)) {
                     $count = count($results);
@@ -203,7 +209,7 @@ if ($GLOBALS['xoopsModuleConfig']['profile_search']) {
                         } else {
                             $results[$i]['image'] = XOOPS_URL . '/images/icons/posticon2.gif';
                         }
-                        if (!preg_match("/^http[s]*:\/\//i", $results[$i]['link'])) {
+                        if (!preg_match('/^http[s]*:\/\//i', $results[$i]['link'])) {
                             $results[$i]['link'] = XOOPS_URL . '/modules/' . $modules[$mid]->getVar('dirname', 'n') . '/' . $results[$i]['link'];
                         }
                         $results[$i]['title'] = $myts->htmlSpecialChars($results[$i]['title']);
@@ -216,7 +222,7 @@ if ($GLOBALS['xoopsModuleConfig']['profile_search']) {
                     $GLOBALS['xoopsTpl']->append(
                         'modules',
                         [
-                            'name'         => $modules[$mid]->getVar('name'),
+                            'name'         => $modules[$mid]->name(),
                             'results'      => $results,
                             'showall_link' => $showall_link,
                         ],

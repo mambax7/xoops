@@ -19,6 +19,7 @@
 use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
+require_once dirname(__DIR__) . '/include/functions.php';
 xoops_cp_header();
 $indexAdmin = new ModuleAdmin();
 
@@ -50,7 +51,7 @@ switch ($op) {
         $categories[0] = _PROFILE_AM_DEFAULT;
         if (count($cats) > 0) {
             foreach (array_keys($cats) as $i) {
-                $categories[$cats[$i]->getVar('cat_id')] = $cats[$i]->getVar('cat_title');
+                $categories[$cats[$i]->getVar('cat_id')] = profile_resolveLang((string) $cats[$i]->getVar('cat_title'));
             }
         }
         $GLOBALS['xoopsTpl']->assign('categories', $categories);
@@ -88,6 +89,8 @@ switch ($op) {
         ];
 
         foreach (array_keys($fields) as $i) {
+            $fields[$i]['field_title'] = profile_resolveLang((string) $fields[$i]['field_title']);
+            $fields[$i]['field_description'] = profile_resolveLang((string) $fields[$i]['field_description']);
             $fields[$i]['canEdit']               = $fields[$i]['field_config'] || $fields[$i]['field_show'] || $fields[$i]['field_edit'];
             $fields[$i]['canDelete']             = $fields[$i]['field_config'];
             $fields[$i]['fieldtype']             = $fieldtypes[$fields[$i]['field_type']];

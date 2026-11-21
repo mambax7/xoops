@@ -111,3 +111,106 @@ div.jGrowl div.jGrowl-notification,div.jGrowl div.jGrowl-closer {
     color: #333;
     border: 2px solid #666;
 }
+
+/* ===========================================================================
+ * RTL direction overrides for this theme.
+ *
+ * Every element below is positioned with a PHYSICAL float, and a float does not
+ * follow `direction` — so on a correctly RTL page (html[dir="rtl"], emitted by
+ * theme.tpl) these rows keep both their LTR order and their LTR edge. The
+ * overrides are keyed on direction, not on a language, so Arabic, Hebrew, Farsi
+ * and Urdu all inherit them.
+ *
+ * These live in the THEME, not in language/<lang>/style.css, because they are
+ * theme-specific and a language file cannot tell the themes apart — nothing in
+ * the markup identifies the active theme. Concretely: the `modern` theme lays
+ * the same elements out with flexbox, which already follows `direction` and
+ * therefore needs none of this; applying `float` to its #xo-modname would
+ * shrink-wrap a block-level flex container and break its
+ * `justify-content: space-between`. So `modern` deliberately has no such block.
+ *
+ * The `html[dir="rtl"]` prefix already outranks the bare id selectors it
+ * overrides, so !important is only kept where the original declaration used it.
+ * =========================================================================== */
+
+/* ModuleAdmin icon bar: container to the inline end, icons reversed so the
+   first one (Home) lands on the inline start of the group. */
+html[dir="rtl"] #xo-toolbar {
+    float: left;
+    text-align: left;
+}
+
+html[dir="rtl"] #xo-toolbar > a,
+html[dir="rtl"] #xo-toolbar > li {
+    float: right;
+}
+
+/* Module title: the toolbar's sibling in #xo-nav-options, also float:left, so
+   without this both would end up on the same side. */
+html[dir="rtl"] #xo-modname {
+    float: right;
+    text-align: right;
+}
+
+/* Theme switcher: a full-width block with text-align:right whose anchors float
+   right, so it pins to the right edge in LTR order. */
+html[dir="rtl"] #choosestyle {
+    text-align: left;
+}
+
+html[dir="rtl"] #choosestyle a {
+    float: left;
+}
+
+/* Global nav. This is also why the switcher could not reach the inline end:
+   the menu items owned the start of the bar. */
+html[dir="rtl"] #xo_globalnav ul.menu li {
+    float: right;
+    margin-right: 0;
+    margin-left: 2px;
+}
+
+html[dir="rtl"] #xo_globalnav ul.menu ul {
+    left: auto;
+    right: 0;
+}
+
+html[dir="rtl"] #xo_globalnav ul.menu ul ul {
+    left: auto;
+    right: 168px;
+}
+
+html[dir="rtl"] #xo_globalnav ul.menu .sub::after {
+    left: 15px;
+    right: auto;
+    border-left: 0;
+    border-right: 4px solid #c3c3c3;
+}
+
+html[dir="rtl"] #xo-body-icons,
+html[dir="rtl"] #xo-modules {
+    float: right;
+}
+
+html[dir="rtl"] #xo-tabs,
+html[dir="rtl"] #xo-accordion {
+    float: left;
+}
+
+html[dir="rtl"] #xo-icon a,
+html[dir="rtl"] #xo-module-icons a,
+html[dir="rtl"] .tabs li {
+    float: right;
+}
+
+html[dir="rtl"] #main-logo a {
+    float: right;
+    left: auto;
+    right: 0;
+}
+
+html[dir="rtl"] #xo-headnav {
+    float: left;
+    left: 50px;
+    right: auto;
+}

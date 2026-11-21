@@ -148,7 +148,7 @@ class SystemGroup extends XoopsGroup
         $blocks_module = [];
         foreach (array_keys($blocks_obj) as $bid) {
             $title                                                                             = $blocks_obj[$bid]->getVar('title');
-            $blocks_module[$blocks_obj[$bid]->getVar('mid')][$blocks_obj[$bid]->getVar('bid')] = empty($title) ? $blocks_obj[$bid]->getVar('name') : $title;
+            $blocks_module[$blocks_obj[$bid]->getVar('mid')][$blocks_obj[$bid]->getVar('bid')] = empty($title) ? $blocks_obj[$bid]->name() : $blocks_obj[$bid]->title();
         }
         ksort($blocks_module);
 

@@ -1,0 +1,36 @@
+<div class="outer" id="help-template">
+<h1 class="head">Súgó: Sablonok</h1>
+<h4 class="odd">Leírás</h4>
+<p class="even">
+        A XOOPS lehetővé teszi a webhely tényleges megjelenítése (a „<em>bőr</em>” vagy felhasználói felület) és a hátul futó kód
+        sablonok, amelyek meghatározzák a webhely vizuális felületét, valamint a vizuális felület kiegészítéséhez szükséges stíluslapokat és képeket. A témák átkapcsolhatók az adminisztrációs felületen, így egy XOOPS webhely teljes megjelenésének megváltoztatása csak egy
+        választógombot, és kattintson az „Elfogadás” gombra. A XOOPS emellett lehetőséget biztosít a webhely rendszergazdáinak, hogy a felhasználók válasszon néhány elérhető téma közül.<br/><br/>
+
+        Általánosságban elmondható, a <strong><em>téma</em></strong> a webhely magas szintű vizuális keretrendszere: a téma meghatározza például a webhely általános elrendezését; másrészt általában nem határozza meg a tartalom adott blokkon belüli eloszlását. Ezt kezeli a
+        különböző entitás, az úgynevezett a <em><strong>sablonkészlet</strong></em>. Sablonkészlet<em> </em>HTML-sablonok együttese, amely meghatározza a tartalom megjelenítését a XOOPS webhelyet alkotó összes blokkon belül. Ha ennél egyértelműbb metaforát akarunk, akkor azt mondhatnánk, hogy a téma olyan
+        a ház építésze, míg a sablonkészlet olyan, mint a lakberendező. Az első meghatározza a falakat és meghatározza az általános eloszlást, de a második az, aki a "<em>öltözködés</em>” azok a falak.<br/><br/>
+
+        Ha az aktív téma egy egyszerű, amely csak egy témafájlt, CSS fájlokat és néhány képet tartalmaz, a XOOPS az alapértelmezett sablonkészletet használja a blokkok megjelenítésének meghatározásához. Néhány összetett téma azonban elég kifinomult ahhoz, hogy tartalmazzon saját sablonkészletet. Ebben az esetben a webhely
+        a rendszergazdának az adminisztrációs felületet kell használnia a téma és a sablonkészlet beállításához. <br/><br/>
+
+        Milyen a téma <em>varázslat</em> sikerült? Vagyis hogyan tartalmazhatnak dinamikus tartalmat a HTML-sablonok? Ez nem tükrökkel és füsttel történik, hanem egy ügyes sablonmotorral, az úgynevezett
+        <strong><a href="https://www.smarty.net/" rel="external">Okos</a></strong> ez teszi a függvényt annak, amit régen hívtak
+        <em><strong>változó interpoláció</strong></em>. Egyszerűen kifejezve azt mondhatnánk, hogy a XOOPS rendszer PHP fájlokat használ a modulok logikájának tárolására (adatbázishoz való hozzáférés, változók kiosztása, jogok kezelése...), a HTML fájlok pedig Smarty változókkal kezelik a modulok logikáját.
+        tényleges vizuális felület, valamint a Smarty motor, amely értékeket és karakterláncokat illeszt be a HTML-ben meghatározott helyekre, amely a végfelhasználó által látott oldalakat építi fel. Összességében, hogy ez mit jelent az Ön számára, könnyen összefoglalható: tematikus rendszerének köszönhetően az XOOPS lehetővé teszi a webhelytervezők számára, hogy többet építsenek
+        érdekes és vizuálisan lenyűgöző oldalak, anélkül, hogy különösebb aggodalomra adnánk, hogy mi történik a motorháztető alatt.
+    </p>
+<h4 class="odd">Sablonkészletek klónozása és letöltése</h4>
+<p class="even">
+        Ha egyéni sablonkészletet szeretne létrehozni, másolatot készíthet az alapértelmezett készletről (vagy bármely másról) a „<em>klón</em>’ link (a rendszer kéri, hogy adjon nevet az új készletnek). Az alapértelmezetttől eltérően a többi sablonkészlet szabadon szerkeszthető. Másolatot is menthet a
+        a sablont lemezre állítja a ‘<em>letöltés</em>” linket, vagy távolítsa el a „<em>törölni</em>' linkre. Néha egy további "<em>Létrehoz</em>’ link az új modulok mellett, amelyekhez még nem készült sablon.
+    </p>
+<h4 class="odd">Sablonok szerkesztése</h4>
+<p class="even">
+        Az elérhető sablonok teljes listáját megtekintheti a könyvtárfanézetben. Amikor kiválaszt egy sablont, a XOOPS megnyitja azt egy szerkesztőben, ahol szerkesztheti. <br/><br/>
+
+        A sablonok szerkesztése közben engedélyeznie kell egy olyan beállítást, amely automatikusan frissíti a modulsablon .tpl fájljait, ha vannak újabb fájlok a témák/a téma/sablonok könyvtárában az aktuális témához (Rendszermodul -&gt; Beállítások -&gt; Általános beállítások -&gt; Modulsablon .tpl fájlok frissítése
+        a témák/a témája/sablonok könyvtárából? -&gt; ‘<em>Igen</em>’). Ezt ki kell kapcsolni, ha a webhely nyilvánossá válik.<br/><br/>
+        Ha véletlenül elront egy sablont, ne felejtse el, hogy visszakereshet egy "<em>jó</em>’ másolás az alapértelmezett sablonkészletből. Ha nem szabványos sablonokkal dolgozik, érdemes lehet egy másolatot lemezre menteni, mielőtt elkezdi módosítani őket.
+
+    </p>
+</div>

@@ -81,7 +81,7 @@ class SystemBlock extends XoopsBlock
         }
         $form = new XoopsThemeForm($title, 'blockform', 'admin.php', 'post', true);
         if (!$this->isNew()) {
-            $form->addElement(new XoopsFormLabel(_AM_SYSTEM_BLOCKS_NAME, $this->getVar('name') . ' [' . $this->getVar('dirname') . ']'));
+            $form->addElement(new XoopsFormLabel(_AM_SYSTEM_BLOCKS_NAME, $this->name('s') . ' [' . $this->getVar('dirname') . ']'));
         }
         // Side position
         $side_select = new XoopsFormSelect(_AM_SYSTEM_BLOCKS_TYPE, 'side', $this->getVar('side'));
@@ -119,7 +119,7 @@ class SystemBlock extends XoopsBlock
         $mod_select->addOptionArray($module_list);
         $form->addElement($mod_select);
         // Title
-        $form->addElement(new XoopsFormText(_AM_SYSTEM_BLOCKS_TITLE, 'title', 50, 255, $this->getVar('title')), false);
+        $form->addElement(new XoopsFormText(_AM_SYSTEM_BLOCKS_TITLE, 'title', 50, 255, $this->title('s')), false);
         if ($this->isNew() || $this->isCustom()) {
             $editor_configs           = [];
             $editor_configs['name']   = 'content_block';

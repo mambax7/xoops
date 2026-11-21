@@ -44,30 +44,30 @@
     margin-bottom: 20px;
     font-size: 14px;
     line-height: 1.6;
-    border-left: 4px solid;
+    border-inline-start: 4px solid;
 }
 
 .errorMsg {
     background: #fef2f2;
-    border-left-color: var(--danger);
+    border-inline-start-color: var(--danger);
     color: #991b1b;
 }
 
 .warningMsg {
     background: #fffbeb;
-    border-left-color: var(--warning);
+    border-inline-start-color: var(--warning);
     color: #92400e;
 }
 
 .resultMsg {
     background: #f0fdf4;
-    border-left-color: var(--success);
+    border-inline-start-color: var(--success);
     color: #166534;
 }
 
 .confirmMsg {
     background: #eff6ff;
-    border-left-color: var(--info);
+    border-inline-start-color: var(--info);
     color: #1e40af;
 }
 
@@ -83,31 +83,31 @@
 .confirmMsg input[type="submit"],
 .confirmMsg input[type="button"] {
     margin-top: 8px;
-    margin-right: 8px;
+    margin-inline-end: 8px;
 }
 
 body.dark-mode .errorMsg {
     background: #450a0a;
     color: #fca5a5;
-    border-left-color: #f87171;
+    border-inline-start-color: #f87171;
 }
 
 body.dark-mode .warningMsg {
     background: #451a03;
     color: #fcd34d;
-    border-left-color: #fbbf24;
+    border-inline-start-color: #fbbf24;
 }
 
 body.dark-mode .resultMsg {
     background: #052e16;
     color: #86efac;
-    border-left-color: #34d399;
+    border-inline-start-color: #34d399;
 }
 
 body.dark-mode .confirmMsg {
     background: #172554;
     color: #93c5fd;
-    border-left-color: #60a5fa;
+    border-inline-start-color: #60a5fa;
 }
 
 
@@ -263,7 +263,7 @@ table.outer thead th {
     color: var(--text-primary);
     font-weight: 600;
     padding: 14px 16px;
-    text-align: left;
+    text-align: start;
     border-bottom: 2px solid var(--border);
     font-size: 14px;
 }
@@ -297,7 +297,7 @@ table.outer tbody td.head {
     background: var(--bg-tertiary);
     font-weight: 600;
     color: var(--text-primary);
-    border-right: 1px solid var(--border);
+    border-inline-end: 1px solid var(--border);
 }
 
 table.outer tbody td.txtcenter {
@@ -345,7 +345,7 @@ input[type="button"],
 button.formButton,
 .formButton {
     padding: 6px 16px;
-    margin-left: 0;
+    margin-inline-start: 0;
     background: var(--primary);
     color: white;
     border: none;
@@ -362,7 +362,7 @@ input[type="button"] + input[type="submit"],
 input[type="button"] + input[type="button"],
 button.formButton + button.formButton,
 .formButton + .formButton {
-    margin-left: 8px;
+    margin-inline-start: 8px;
 }
 
 input[type="submit"]:hover,
@@ -376,7 +376,7 @@ button.formButton:hover {
 /* Radio and checkboxes */
 input[type="radio"],
 input[type="checkbox"] {
-    margin-right: 6px;
+    margin-inline-end: 6px;
     cursor: pointer;
 }
 
@@ -394,7 +394,7 @@ input[type="checkbox"] {
 
 .caption-marker {
     color: #ef4444;
-    margin-left: 2px;
+    margin-inline-start: 2px;
 }
 
 .xoops-form-element-caption-required .caption-text {
@@ -454,13 +454,13 @@ img[name="image_img"] {
 
 /* Legacy XOOPS layout utilities */
 .floatleft {
-    float: left;
-    margin-right: 12px;
+    float: inline-start;
+    margin-inline-end: 12px;
 }
 
 .floatright {
-    float: right;
-    margin-left: 12px;
+    float: inline-end;
+    margin-inline-start: 12px;
 }
 
 .clear {
@@ -522,7 +522,7 @@ body.dark-mode table.outer tbody td {
 body.dark-mode table.outer tbody td.head {
     background: #374151;
     color: #f9fafb;
-    border-right-color: #4b5563;
+    border-inline-end-color: #4b5563;
 }
 
 body.dark-mode table.outer tr.foot td {
@@ -767,6 +767,11 @@ body.dark-mode #help-template p.even {
     margin: 0 0 16px 0;
 }
 
+html[dir="rtl"] .CPbigTitle {
+    background-position: right center !important;
+    padding: 10px 40px 10px 16px !important;
+}
+
 .CPbigTitle strong {
     font-weight: 600;
 }
@@ -876,11 +881,11 @@ body.dark-mode fieldset legend {
    ======================================== */
 
 #xo-logger-output {
-    margin-left: var(--sidebar-width);
+    margin-inline-start: var(--sidebar-width);
     padding: 16px 24px;
     background: var(--bg-primary);
     border-top: 2px solid var(--border);
-    transition: margin-left 0.3s;
+    transition: margin-inline-start 0.3s;
     font-size: 13px;
 }
 
@@ -923,14 +928,14 @@ body.dark-mode fieldset legend {
 @media (min-width: 1025px) {
     body.compact-sidebar #xo-logger-output,
     body.sidebar-open #xo-logger-output {
-        margin-left: 80px;
+        margin-inline-start: 80px;
     }
 }
 
 /* Logger on tablet/mobile — no sidebar margin */
 @media (max-width: 1024px) {
     #xo-logger-output {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 }
 

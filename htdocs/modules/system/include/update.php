@@ -16,6 +16,11 @@
  */
 
 require_once __DIR__ . '/menu_seed.php';
+require_once XOOPS_ROOT_PATH . '/class/language/LanguagePackSecurityPolicy.php';
+require_once XOOPS_ROOT_PATH . '/class/language/InstalledLanguagePackDiscovery.php';
+require_once XOOPS_ROOT_PATH . '/class/language/LanguageSchemaManager.php';
+require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
+require_once XOOPS_ROOT_PATH . '/class/language/DatabaseLabelMigrator.php';
 
 /**
  * System module install hook.
@@ -31,7 +36,10 @@ require_once __DIR__ . '/menu_seed.php';
  */
 function xoops_module_install_system(XoopsModule $module)
 {
-    return system_menu_update($module);
+    return system_menu_update($module)
+        && system_languages_update_schema($module)
+        && system_languages_seed_admin_permission($module)
+        && system_language_label_keys_update($module);
 }
 
 /**
@@ -60,6 +68,18 @@ function xoops_module_update_system(XoopsModule $module, $prev_version = null)
     if (!system_menu_update($module)) {
         $ret = false;
     }
+    if (!system_languages_update_schema($module)) {
+        $ret = false;
+    }
+    if (!system_languages_seed_admin_permission($module)) {
+        $ret = false;
+    }
+    if (!system_language_label_keys_update($module)) {
+        $ret = false;
+    }
+    if (!system_languages_update_profile($module)) {
+        $ret = false;
+    }
 
     if (!empty($module->getErrors())) {
         $ret = false;
@@ -69,6 +89,155 @@ function xoops_module_update_system(XoopsModule $module, $prev_version = null)
 
     return $ret;
     // irmtfan bug fix: solve templates duplicate issue
+}
+
+/**
+ * The upgrade wizard finishes with a System update, not a Profile update.
+ * Reuse Profile's idempotent repair when that optional module is installed.
+ */
+function system_languages_update_profile(XoopsModule $module): bool
+{
+    try {
+        $profile = xoops_getHandler('module')->getByDirname('profile');
+        if (!$profile instanceof XoopsModule) {
+            return true;
+        }
+
+        require_once XOOPS_ROOT_PATH . '/modules/profile/include/update.php';
+        profile_update_multilingual_fields($profile);
+        foreach ($profile->getErrors() as $error) {
+            $module->setErrors('Profile language repair: ' . $error);
+        }
+
+        return $profile->getErrors() === [];
+    } catch (Throwable $exception) {
+        $module->setErrors('Profile language repair failed: ' . $exception->getMessage());
+
+        return false;
+    }
+}
+
+/**
+ * Replace translated default module/block labels with their constant keys.
+ *
+ * Only values found in an installed modinfo catalog are migrated. A literal
+ * administrator customization that is not a known translation is preserved.
+ */
+function system_language_label_keys_update(XoopsModule $module): bool
+{
+    $migrator = new DatabaseLabelMigrator(XoopsDatabaseFactory::getDatabaseConnection());
+    if ($migrator->migrate()) {
+        return true;
+    }
+
+    foreach ($migrator->errors() as $error) {
+        $module->setErrors($error);
+    }
+
+    return false;
+}
+
+/**
+ * Read catalog-key metadata from one installed module's block manifest.
+ *
+ * Legacy manifests expose an evaluated name. Core recovers its stable key from
+ * the loaded module catalog without requiring module-specific metadata.
+ *
+ * @return list<array{func_num:int,func_file:string,show_func:string,key:string,manifest_name:string}>
+ */
+function system_language_block_definitions(string $dirname): array
+{
+    return DatabaseLabelMigrator::blockDefinitions($dirname);
+}
+
+/**
+ * Read stable language-key metadata from one installed module's config options.
+ *
+ * @return list<array{config_name:string,value:string,key:string,legacy_values:list<string>}>
+ */
+function system_language_config_option_definitions(string $dirname): array
+{
+    return DatabaseLabelMigrator::configOptionDefinitions($dirname);
+}
+
+/**
+ * @param array<mixed> $configs
+ * @return list<array{config_name:string,value:string,key:string,legacy_values:list<string>}>
+ */
+function system_language_config_option_definitions_from_config(array $configs): array
+{
+    return DatabaseLabelMigrator::configOptionDefinitionsFromConfig($configs);
+}
+
+/** @param list<string> $defaultValues */
+function system_language_config_option_should_migrate(
+    string $currentLabel,
+    string $optionValue,
+    string $key,
+    array $defaultValues,
+): bool {
+    return DatabaseLabelMigrator::shouldMigrateConfigOption($currentLabel, $optionValue, $key, $defaultValues);
+}
+
+/**
+ * Select only default label columns; administrator-authored titles stay untouched.
+ *
+ * @param array{name:mixed,title:mixed} $row
+ * @param list<string>                  $defaultValues
+ * @return list<string>
+ */
+function system_language_label_columns(array $row, string $key, array $defaultValues): array
+{
+    return DatabaseLabelMigrator::labelColumns($row, $key, $defaultValues);
+}
+
+/** @return list<string> */
+function system_language_label_values(string $dirname, string $key): array
+{
+    return DatabaseLabelMigrator::labelValues($dirname, $key);
+}
+
+/** Ensure upgraded System modules have the same multilingual schema as a fresh 2.8 install. */
+function system_languages_update_schema(XoopsModule $module): bool
+{
+    try {
+        $manager = new LanguageSchemaManager(
+            XoopsDatabaseFactory::getDatabaseConnection(),
+            XOOPS_ROOT_PATH,
+        );
+        $manager->ensure((string) ($GLOBALS['xoopsConfig']['language'] ?? 'english'));
+    } catch (Throwable $exception) {
+        error_log('System multilingual schema update failed: ' . $exception->getMessage());
+        $module->setErrors('Unable to initialize multilingual storage.');
+
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Ensure the built-in webmaster group can reach the 2.8 Languages section.
+ * Other groups remain opt-in through the normal System Rights form.
+ */
+function system_languages_seed_admin_permission(XoopsModule $module): bool
+{
+    $handler = xoops_getHandler('groupperm');
+    $groupId = defined('XOOPS_GROUP_ADMIN') ? (int) XOOPS_GROUP_ADMIN : 1;
+    $moduleId = (int) $module->getVar('mid');
+    $category = defined('XOOPS_SYSTEM_LANGUAGES') ? (int) XOOPS_SYSTEM_LANGUAGES : 20;
+
+    if ($handler->checkRight('system_admin', $category, $groupId, $moduleId)) {
+        return true;
+    }
+
+    $permission = $handler->create();
+    $permission->setVar('gperm_groupid', $groupId);
+    $permission->setVar('gperm_itemid', $category);
+    $permission->setVar('gperm_name', 'system_admin');
+    $permission->setVar('gperm_modid', $moduleId);
+
+    return false !== $handler->insert($permission);
 }
 
 /**
@@ -185,8 +354,6 @@ function update_system_v211($module)
         $ret[] = $myrow;
     }
     if (!empty($ret)) {
-        $module->setErrors("'tpl_refid_module_set_file_type' unique index is exist. Note: check 'tplfile' table to be sure this index is UNIQUE because XOOPS CORE need it.");
-
         return true;
     }
     $sql = 'ALTER TABLE ' . $xoopsDB->prefix('tplfile') . ' ADD UNIQUE tpl_refid_module_set_file_type ( tpl_refid, tpl_module, tpl_tplset, tpl_file, tpl_type )';
@@ -282,10 +449,10 @@ function system_menu_exec_or_throw(XoopsMySQLDatabase $db, string $sql): void
 function system_menu_drop_parent_foreign_keys(XoopsMySQLDatabase $db, string $tableName): void
 {
     $result = $db->query(
-        "SELECT CONSTRAINT_NAME, TABLE_NAME
+        'SELECT CONSTRAINT_NAME, TABLE_NAME
          FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-         WHERE REFERENCED_TABLE_NAME = " . $db->quote($db->prefix($tableName)) . "
-           AND TABLE_SCHEMA = DATABASE()"
+         WHERE REFERENCED_TABLE_NAME = ' . $db->quote($db->prefix($tableName)) . '
+           AND TABLE_SCHEMA = DATABASE()'
     );
     if (!$db->isResultSet($result) || !($result instanceof \mysqli_result)) {
         return;
@@ -345,17 +512,17 @@ function system_menu_create_tables(XoopsMySQLDatabase $db): void
 
     // Re-add FK if it was dropped on an existing table (CREATE TABLE IF NOT EXISTS is a no-op)
     $fkCheck = $db->query(
-        "SELECT 1 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS"
-        . " WHERE CONSTRAINT_NAME = " . $db->quote($fkName)
-        . " AND TABLE_NAME = " . $db->quote($prefix)
-        . " AND TABLE_SCHEMA = DATABASE()"
+        'SELECT 1 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS'
+        . ' WHERE CONSTRAINT_NAME = ' . $db->quote($fkName)
+        . ' AND TABLE_NAME = ' . $db->quote($prefix)
+        . ' AND TABLE_SCHEMA = DATABASE()'
     );
     if ($db->isResultSet($fkCheck) && ($fkCheck instanceof \mysqli_result) && 0 === $db->getRowsNum($fkCheck)) {
         system_menu_exec_or_throw(
             $db,
             "ALTER TABLE `{$prefix}` ADD CONSTRAINT `{$fkName}`"
             . " FOREIGN KEY (`items_cid`) REFERENCES `{$db->prefix('menuscategory')}` (`category_id`)"
-            . " ON DELETE CASCADE"
+            . ' ON DELETE CASCADE'
         );
     }
 }
@@ -380,11 +547,11 @@ function system_menu_normalize_schema(XoopsMySQLDatabase $db): void
 
     // Drop self-referencing FK on items_pid (incompatible with 0-as-root convention)
     $result = $db->query(
-        "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE"
-        . " WHERE TABLE_SCHEMA = DATABASE()"
-        . " AND TABLE_NAME = " . $db->quote($itemTable)
+        'SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE'
+        . ' WHERE TABLE_SCHEMA = DATABASE()'
+        . ' AND TABLE_NAME = ' . $db->quote($itemTable)
         . " AND COLUMN_NAME = 'items_pid'"
-        . " AND REFERENCED_TABLE_NAME IS NOT NULL"
+        . ' AND REFERENCED_TABLE_NAME IS NOT NULL'
     );
     if ($db->isResultSet($result) && ($result instanceof \mysqli_result)) {
         while ($row = $db->fetchArray($result)) {
@@ -415,22 +582,22 @@ function system_menu_normalize_schema(XoopsMySQLDatabase $db): void
     system_menu_exec_or_throw(
         $db,
         "UPDATE `{$catTable}` SET `category_url` = " . $db->quote('index.php')
-        . " WHERE `category_protected` = 1 AND `category_url` = " . $db->quote('/')
+        . ' WHERE `category_protected` = 1 AND `category_url` = ' . $db->quote('/')
     );
 
     // Restore the category FK after type normalization if it is absent.
     $fkCheck = $db->query(
-        "SELECT 1 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS"
-        . " WHERE CONSTRAINT_NAME = " . $db->quote($fkName)
-        . " AND TABLE_NAME = " . $db->quote($itemTable)
-        . " AND TABLE_SCHEMA = DATABASE()"
+        'SELECT 1 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS'
+        . ' WHERE CONSTRAINT_NAME = ' . $db->quote($fkName)
+        . ' AND TABLE_NAME = ' . $db->quote($itemTable)
+        . ' AND TABLE_SCHEMA = DATABASE()'
     );
     if ($db->isResultSet($fkCheck) && ($fkCheck instanceof \mysqli_result) && 0 === $db->getRowsNum($fkCheck)) {
         system_menu_exec_or_throw(
             $db,
             "ALTER TABLE `{$itemTable}` ADD CONSTRAINT `{$fkName}`"
             . " FOREIGN KEY (`items_cid`) REFERENCES `{$catTable}` (`category_id`)"
-            . " ON DELETE CASCADE"
+            . ' ON DELETE CASCADE'
         );
     }
 }
@@ -451,16 +618,16 @@ function system_menu_ensure_category(XoopsMySQLDatabase $db, array $definition):
     $table = $db->prefix('menuscategory');
     $result = $db->query(
         "SELECT `category_id`, `category_active` FROM `{$table}`"
-        . " WHERE `category_title` = " . $db->quote($definition['title'])
-        . " AND `category_protected` = " . (int) $definition['protected']
-        . " ORDER BY `category_id` ASC"
+        . ' WHERE `category_title` = ' . $db->quote($definition['title'])
+        . ' AND `category_protected` = ' . (int)$definition['protected']
+        . ' ORDER BY `category_id` ASC'
     );
     if ($db->isResultSet($result) && ($result instanceof \mysqli_result) && ($row = $db->fetchArray($result))) {
         // Existing row: only sync seed-owned content fields (prefix, suffix, url).
         // Preserve admin-maintained layout fields (position, target, active).
         system_menu_exec_or_throw($db, sprintf(
-            "UPDATE `%s` SET `category_prefix` = %s, `category_suffix` = %s, `category_url` = %s"
-            . " WHERE `category_id` = %d",
+            'UPDATE `%s` SET `category_prefix` = %s, `category_suffix` = %s, `category_url` = %s'
+            . ' WHERE `category_id` = %d',
             $table,
             $db->quote($definition['prefix']),
             $db->quote($definition['suffix']),
@@ -471,9 +638,9 @@ function system_menu_ensure_category(XoopsMySQLDatabase $db, array $definition):
     }
 
     system_menu_exec_or_throw($db, sprintf(
-        "INSERT INTO `%s` (`category_title`,`category_prefix`,`category_suffix`,`category_url`,"
-        . "`category_target`,`category_position`,`category_protected`,`category_active`)"
-        . " VALUES (%s, %s, %s, %s, %d, %d, %d, %d)",
+        'INSERT INTO `%s` (`category_title`,`category_prefix`,`category_suffix`,`category_url`,'
+        . '`category_target`,`category_position`,`category_protected`,`category_active`)'
+        . ' VALUES (%s, %s, %s, %s, %d, %d, %d, %d)',
         $table,
         $db->quote($definition['title']),
         $db->quote($definition['prefix']),
@@ -503,9 +670,9 @@ function system_menu_ensure_item(XoopsMySQLDatabase $db, int $categoryId, array 
 {
     $table = $db->prefix('menusitems');
     $result = $db->query(sprintf(
-        "SELECT `items_id`, `items_active` FROM `%s`"
-        . " WHERE `items_cid` = %d AND `items_title` = %s AND `items_protected` = %d"
-        . " ORDER BY `items_id` ASC",
+        'SELECT `items_id`, `items_active` FROM `%s`'
+        . ' WHERE `items_cid` = %d AND `items_title` = %s AND `items_protected` = %d'
+        . ' ORDER BY `items_id` ASC',
         $table,
         $categoryId,
         $db->quote($definition['title']),
@@ -515,8 +682,8 @@ function system_menu_ensure_item(XoopsMySQLDatabase $db, int $categoryId, array 
         // Existing row: only sync seed-owned content fields (prefix, suffix, url).
         // Preserve admin-maintained layout fields (pid, position, target, active).
         system_menu_exec_or_throw($db, sprintf(
-            "UPDATE `%s` SET `items_prefix` = %s, `items_suffix` = %s, `items_url` = %s"
-            . " WHERE `items_id` = %d",
+            'UPDATE `%s` SET `items_prefix` = %s, `items_suffix` = %s, `items_url` = %s'
+            . ' WHERE `items_id` = %d',
             $table,
             $db->quote($definition['prefix']),
             $db->quote($definition['suffix']),
@@ -527,9 +694,9 @@ function system_menu_ensure_item(XoopsMySQLDatabase $db, int $categoryId, array 
     }
 
     system_menu_exec_or_throw($db, sprintf(
-        "INSERT INTO `%s` (`items_cid`,`items_pid`,`items_title`,`items_prefix`,`items_suffix`,"
-        . "`items_url`,`items_target`,`items_position`,`items_protected`,`items_active`)"
-        . " VALUES (%d, %d, %s, %s, %s, %s, %d, %d, %d, %d)",
+        'INSERT INTO `%s` (`items_cid`,`items_pid`,`items_title`,`items_prefix`,`items_suffix`,'
+        . '`items_url`,`items_target`,`items_position`,`items_protected`,`items_active`)'
+        . ' VALUES (%d, %d, %s, %s, %s, %s, %d, %d, %d, %d)',
         $table,
         $categoryId,
         (int) $definition['pid'],

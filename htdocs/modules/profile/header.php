@@ -23,7 +23,7 @@ $xoopsOption['xoops_module_header'] = '<link rel="stylesheet" type="text/css" hr
 
 $xoBreadcrumbs   = [];
 $xoBreadcrumbs[] = [
-    'title' => $GLOBALS['xoopsModule']->getVar('name'),
+    'title' => $GLOBALS['xoopsModule']->name(),
     'link' => XOOPS_URL . '/modules/' . $GLOBALS['xoopsModule']->getVar('dirname', 'n') . '/',
 ];
 

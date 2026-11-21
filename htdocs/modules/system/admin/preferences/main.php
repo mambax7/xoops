@@ -34,6 +34,20 @@ $GLOBALS['xoopsOption']['template_main'] = 'system_preferences.tpl';
 // Call Header
 xoops_cp_header();
 
+// Configuration option labels may use stable editor language keys.
+// Load the active editor catalogs even when the editor metadata cache is warm.
+xoops_load('xoopseditorhandler');
+XoopsEditorHandler::getInstance()->getList();
+
+require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
+$resolveOptionLabel = static function ($option, string $dirname = ''): string {
+    return XoopsLabelResolver::resolveFormatted(
+        (string) $option->getVar('confop_name', 'n'),
+        $dirname,
+        's',
+    );
+};
+
 // Define Stylesheet
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
 // Define scripts
@@ -75,10 +89,10 @@ switch ($op) {
         $config    = $config_handler->getConfigs($criteria);
         $confcount = count($config);
         for ($i = 0; $i < $confcount; ++$i) {
-            // A language pack that predates a preference shows the constant
-            // name rather than throwing on the whole page.
-            $title = defined($config[$i]->getVar('conf_title')) ? constant($config[$i]->getVar('conf_title')) : $config[$i]->getVar('conf_title');
-            $desc  = defined($config[$i]->getVar('conf_desc')) ? constant($config[$i]->getVar('conf_desc')) : '';
+            $titleKey = (string) $config[$i]->getVar('conf_title');
+            $descKey  = (string) $config[$i]->getVar('conf_desc');
+            $title    = defined($titleKey) ? constant($titleKey) : $titleKey;
+            $desc     = $descKey !== '' ? (defined($descKey) ? constant($descKey) : $descKey) : '';
 
             switch ($config[$i]->getVar('conf_formtype')) {
 
@@ -98,7 +112,7 @@ switch ($op) {
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
                         $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
-                        $optkey = defined($options[$j]->getVar('confop_name')) ? constant($options[$j]->getVar('confop_name')) : $options[$j]->getVar('confop_name');
+                        $optkey = $resolveOptionLabel($options[$j], 'system');
                         $ele->addOption($optval, $optkey);
                     }
                     break;
@@ -109,7 +123,7 @@ switch ($op) {
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
                         $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
-                        $optkey = defined($options[$j]->getVar('confop_name')) ? constant($options[$j]->getVar('confop_name')) : $options[$j]->getVar('confop_name');
+                        $optkey = $resolveOptionLabel($options[$j], 'system');
                         $ele->addOption($optval, $optkey);
                     }
                     break;
@@ -205,7 +219,7 @@ switch ($op) {
                         $ele = new XoopsFormElementTray($title, '<br>');
                         foreach (array_keys($modules) as $mid) {
                             $c_val   = isset($currrent_val[$mid]) ? (int) $currrent_val[$mid] : null;
-                            $selform = new XoopsFormSelect($modules[$mid]->getVar('name'), $config[$i]->getVar('conf_name') . "[$mid]", $c_val);
+                            $selform = new XoopsFormSelect($modules[$mid]->name(), $config[$i]->getVar('conf_name') . "[$mid]", $c_val);
                             $selform->addOptionArray($cache_options);
                             $ele->addElement($selform);
                             unset($selform);
@@ -297,7 +311,7 @@ switch ($op) {
             xoops_loadLanguage('notification');
         }
 
-        $modname = $module->getVar('name');
+        $modname = $module->name();
         $redirect_url = Request::hasVar('redirect', 'POST') ? Request::getString('redirect', '', 'POST') : Request::getString('redirect', '', 'GET');
         if (!empty($redirect_url)) {
             $myts = \MyTextSanitizer::getInstance();
@@ -306,8 +320,10 @@ switch ($op) {
             $form->addElement(new XoopsFormHidden('redirect', XOOPS_URL . '/modules/' . $module->getVar('dirname') . '/' . $module->getInfo('adminindex')));
         }
         for ($i = 0; $i < $count; ++$i) {
-            $title       = defined($config[$i]->getVar('conf_title')) ? constant($config[$i]->getVar('conf_title')) : $config[$i]->getVar('conf_title');
-            $description = defined($config[$i]->getVar('conf_desc')) ? constant($config[$i]->getVar('conf_desc')) : '';
+            $titleKey    = (string) $config[$i]->getVar('conf_title');
+            $descKey     = (string) $config[$i]->getVar('conf_desc');
+            $title       = defined($titleKey) ? constant($titleKey) : $titleKey;
+            $description = $descKey !== '' ? (defined($descKey) ? constant($descKey) : $descKey) : '';
             switch ($config[$i]->getVar('conf_formtype')) {
 
                 case 'textarea':
@@ -326,7 +342,7 @@ switch ($op) {
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
                         $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
-                        $optkey = defined($options[$j]->getVar('confop_name')) ? constant($options[$j]->getVar('confop_name')) : $options[$j]->getVar('confop_name');
+                        $optkey = $resolveOptionLabel($options[$j], (string) $module->getVar('dirname', 'n'));
                         $ele->addOption($optval, $optkey);
                     }
                     break;
@@ -337,13 +353,27 @@ switch ($op) {
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
                         $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
-                        $optkey = defined($options[$j]->getVar('confop_name')) ? constant($options[$j]->getVar('confop_name')) : $options[$j]->getVar('confop_name');
+                        $optkey = $resolveOptionLabel($options[$j], (string) $module->getVar('dirname', 'n'));
                         $ele->addOption($optval, $optkey);
                     }
                     break;
 
                 case 'yesno':
                     $ele = new XoopsFormRadioYN($title, $config[$i]->getVar('conf_name'), $config[$i]->getConfValueForOutput(), _YES, _NO);
+                    break;
+
+                case 'language':
+                    // Installed UI language folders, shown with flags (same widget as site preferences).
+                    $ele = new XoopsFormSelectLang($title, $config[$i]->getVar('conf_name'), $config[$i]->getConfValueForOutput());
+                    break;
+
+                case 'theme':
+                    // Per-module theme: '' keeps the site theme on this module's pages.
+                    require_once XOOPS_ROOT_PATH . '/class/xoopslists.php';
+                    $ele     = new XoopsFormSelect($title, $config[$i]->getVar('conf_name'), $config[$i]->getConfValueForOutput());
+                    $dirlist = XoopsLists::getThemesList();
+                    asort($dirlist);
+                    $ele->addOptionArray(['' => _MD_AM_MODULE_THEME_SITE] + $dirlist);
                     break;
 
                 case 'group':
@@ -404,7 +434,7 @@ switch ($op) {
         }
         $form->addElement(new XoopsFormHidden('op', 'save'));
         $form->addElement(new XoopsFormButton('', 'button', _GO, 'submit'));
-        if ($module->getVar('name') === 'System') {
+        if ($module->getVar('dirname', 'n') === 'system') {
             // Define Breadcrumb
             $xoBreadCrumb->addLink(_AM_SYSTEM_PREFERENCES_SETTINGS);
             $xoBreadCrumb->render();
@@ -413,7 +443,7 @@ switch ($op) {
             if ($module->getInfo('adminindex')) {
                 echo '<a href="' . XOOPS_URL . '/modules/' . htmlspecialchars((string) $module->getVar('dirname'), ENT_QUOTES | ENT_HTML5, 'UTF-8') . '/' . htmlspecialchars((string) $module->getInfo('adminindex'), ENT_QUOTES | ENT_HTML5, 'UTF-8') . '">' . $module->getVar('name') . '</a>&nbsp;<span style="font-weight:bold;">&raquo;</span>&nbsp;' . _PREFERENCES . '<br><br>';
             } else {
-                echo $module->getVar('name') . '&nbsp;<span style="font-weight:bold;">&raquo;</span>&nbsp;' . _PREFERENCES . '<br><br>';
+                echo $module->name('s') . '&nbsp;<span style="font-weight:bold;">&raquo;</span>&nbsp;' . _PREFERENCES . '<br><br>';
             }
         }
         $form->display();
@@ -443,6 +473,10 @@ switch ($op) {
                     $new_value = [];
                 } else {
                     $new_value = Request::getVar($confName, $config->getVar('conf_value'), 'POST');
+                }
+                // The form shows a stored language key as its translation; submitting that text unchanged keeps the key.
+                if (is_string($new_value)) {
+                    $new_value = XoopsLabelResolver::keepKey((string) $config->getVar('conf_value', 'n'), $new_value);
                 }
                 if (is_array($new_value) || $new_value != $config->getVar('conf_value')) {
                     // if language has been changed

@@ -111,7 +111,7 @@ switch ($op) {
         $sel_gen->addOption(-1, _AM_SYSTEM_BLOCKS_TYPES);
         $sel_gen->addOption(0, _AM_SYSTEM_BLOCKS_CUSTOM);
         foreach ($modules as $list) {
-            $sel_gen->addOption($list->getVar('mid'), $list->getVar('name'));
+            $sel_gen->addOption($list->getVar('mid'), $list->name());
         }
         $filterform->addElement($sel_gen);
 
@@ -174,6 +174,8 @@ switch ($op) {
 		if (!empty($blocks_arr)){
 			foreach (array_keys($blocks_arr) as $i) {
 				$arr[$i] = $blocks_arr[$i]->toArray();
+				$arr[$i]['name'] = $blocks_arr[$i]->name('s');
+				$arr[$i]['title'] = $blocks_arr[$i]->title('s');
 				$xoopsTpl->appendByRef('blocks', $arr[$i]);
 			}
 		} else {
@@ -359,8 +361,9 @@ switch ($op) {
         $block_type = Request::getString('block_type', '');
         $block->setVar('block_type', $block_type);
 
+        $block->setTitle(Request::getString('title', '', 'POST'));
+
         $blockVars = [
-            'title'      => Request::getString('title', '', 'POST'),
             'side'       => Request::getInt('side', 0, 'POST'),
             'weight'     => Request::getInt('weight', 0, 'POST'),
             'visible'    => Request::getInt('visible', 0, 'POST'),
@@ -370,7 +373,7 @@ switch ($op) {
         if (!$block->isCustom()) {
             $block->setVars($blockVars);
             $type = $block->getVar('block_type');
-            $name = $block->getVar('name');
+            $name = $block->rawName('n');
             // Save block options
             $options = Xmf\Request::getArray('options', [], 'POST');
             if (!empty($options) && \is_array($options)) {

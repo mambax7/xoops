@@ -105,6 +105,3 @@ define('_PROFILE_AM_SAVESTEP_TOGGLE_FAILED', "Changing 'Save After Step' Failed"
 define('_PROFILE_AM_CANNOTDEACTIVATEWEBMASTERS', 'You cannot deactivate Webmaster account');
 //XOOPS 2.5.11
 define('_PROFILE_AM_EDIT_OPTION_STRINGS', 'Edit option strings');
-
-// 2.7.4
-define('_PROFILE_AM_DELETE_FAILED', 'Deleting %s failed; the account was not removed');

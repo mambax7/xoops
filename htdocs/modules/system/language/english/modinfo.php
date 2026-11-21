@@ -91,3 +91,8 @@ define('_MI_DEFAULT_NOTIFICATION_METHOD_PM', 'Private message');
 // Menus
 define('_MI_SYSTEM_MENUS_ACTIVE', 'Enable Menu System');
 define('_MI_SYSTEM_MENUS_ACTIVE_DESC', 'Enable the built-in menu management system for site navigation');
+
+//2.8.0
+define('_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES', 'Enable Languages administration');
+define('_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES_DESC', 'Manage the locale registry, language packs, health checks, and site translation overrides.');
+define('_MI_SYSTEM_BNAME14', 'Language Switcher');

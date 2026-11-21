@@ -40,6 +40,10 @@ class XoopsSystemGui
     public function header()
     {
         global $xoops, $xoopsConfig, $xoopsModule, $xoopsUser, $xoopsOption, $xoTheme, $xoopsTpl;
+
+        $xoopsPreload = XoopsPreload::getInstance();
+        $xoopsPreload->triggerEvent('system.class.gui.header.start');
+
         ob_start();
 
         xoops_loadLanguage('admin', 'system');
@@ -69,7 +73,7 @@ class XoopsSystemGui
         }
 
         $adminThemeFactory = new xos_opal_AdminThemeFactory();
-        $this->xoTheme     = & $adminThemeFactory->createInstance(
+        $this->xoTheme = $adminThemeFactory->createInstance(
             [
                 'folderName'      => $this->foldername,
                 'themesPath'      => 'modules/system/themes',
@@ -85,7 +89,6 @@ class XoopsSystemGui
         $xoopsLogger->stopTime('XOOPS output init');
         $xoopsLogger->startTime('Module display');
 
-        $xoopsPreload = XoopsPreload::getInstance();
         $xoopsPreload->triggerEvent('system.class.gui.header');
 
         if (isset($xoopsModule) && $xoopsModule->getVar('dirname') === 'system') {
@@ -142,11 +145,16 @@ class XoopsSystemGui
                 $GLOBALS['xoopsTpl']->assign('xo_system_menu', $menu_handler->render($current, false));
             }
         }
+
+        $xoopsPreload->triggerEvent('system.class.gui.header.end');
     }
 
     public function footer()
     {
         global $xoopsConfig, $xoopsOption, $xoopsTpl, $xoTheme;
+
+        $xoopsPreload = XoopsPreload::getInstance();
+        $xoopsPreload->triggerEvent('system.class.gui.footer.start');
 
         $xoopsLogger = XoopsLogger::getInstance();
         $xoopsLogger->stopTime('Module display');
@@ -174,6 +182,7 @@ class XoopsSystemGui
 
         $xoTheme->render();
         $xoopsLogger->stopTime();
+        $xoopsPreload->triggerEvent('system.class.gui.footer.end');
         ob_end_flush();
     }
 

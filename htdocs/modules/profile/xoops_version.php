@@ -23,7 +23,7 @@
  *
  */
 $modversion                   = [];
-$modversion['version']        = '1.9.2';
+$modversion['version']        = '1.9.3';
 $modversion['name']           = _PROFILE_MI_NAME;
 $modversion['description']    = _PROFILE_MI_DESC;
 $modversion['author']         = 'Jan Pedersen, Taiwen Jiang, alfred, Wishcraft';
@@ -38,7 +38,7 @@ $modversion['icons16']        = '../../Frameworks/moduleclasses/icons/16';
 $modversion['icons32']        = '../../Frameworks/moduleclasses/icons/32';
 $modversion['icon']           = 'fa-solid fa-user';
 //about
-$modversion['release_date']        = '2026/05/14';
+$modversion['release_date']        = '2026/07/31';
 $modversion['module_website_url']  = 'https://xoops.org/';
 $modversion['module_website_name'] = 'XOOPS';
 $modversion['min_xoops']           = '2.7.0';

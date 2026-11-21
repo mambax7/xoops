@@ -21,6 +21,7 @@ use Xoops\SmartyExtensions\Extension\FormExtension;
 use Xoops\SmartyExtensions\Extension\NavigationExtension;
 use Xoops\SmartyExtensions\Extension\SecurityExtension;
 use Xoops\SmartyExtensions\Extension\TextExtension;
+use Xoops\SmartyExtensions\Extension\TranslationExtension;
 use Xoops\SmartyExtensions\Extension\XoopsCoreExtension;
 
 /**
@@ -69,9 +70,27 @@ class SystemSmartyextensionsPreload extends XoopsPreloadItem
                 $registry->add(new DataExtension());
                 $registry->add(new AssetExtension());
                 $registry->add(new XoopsCoreExtension());
+                if (class_exists(TranslationExtension::class)) {
+                    $registry->add(new TranslationExtension(
+                        (int) ($GLOBALS['xoopsConfig']['debug_mode'] ?? 0) > 0
+                    ));
+                }
                 // RayDebugExtension intentionally omitted — duplicates core ray plugins.
 
                 self::$registry = $registry;
+            }
+
+            if (class_exists(TranslationExtension::class)) {
+                $collisions = TranslationExtension::probeCollisions($tpl);
+                if ([] !== $collisions
+                    && isset($GLOBALS['xoopsLogger'])
+                    && is_object($GLOBALS['xoopsLogger'])
+                    && method_exists($GLOBALS['xoopsLogger'], 'addExtra')) {
+                    $GLOBALS['xoopsLogger']->addExtra(
+                        'i18n',
+                        'xoTrans tag collision: ' . implode(', ', $collisions)
+                    );
+                }
             }
 
             self::$registry->registerAll($tpl);

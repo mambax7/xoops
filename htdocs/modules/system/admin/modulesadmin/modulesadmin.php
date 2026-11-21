@@ -249,7 +249,7 @@ function xoops_module_install($dirname)
         // if no error, save the module info and blocks info associated with it
         if ($error === false) {
             if (!$module_handler->insert($module)) {
-                $errs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_INSERT_DATA_FAILD, '<strong>' . $module->getVar('name') . '</strong>');
+                $errs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_INSERT_DATA_FAILD, '<strong>' . $module->name('s') . '</strong>');
                 if (!$db->exec('SET FOREIGN_KEY_CHECKS = 0')) {
                     $errs[] = _AM_SYSTEM_MODULES_FK_DISABLE . ': ' . htmlspecialchars($db->error(), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
                 }
@@ -280,19 +280,19 @@ function xoops_module_install($dirname)
                     foreach ($templates as $tpl) {
                         $tplfile = $tplfile_handler->create();
                         $type    = ($tpl['type'] ?? 'module');
-                        $tpldata =&  xoops_module_gettemplate($dirname, $tpl['file'], $type);
+                        $tpldata = xoops_module_gettemplate($dirname, $tpl['file'], $type);
                         $tplfile->setVar('tpl_source', $tpldata, true);
                         $tplfile->setVar('tpl_refid', $newmid);
 
                         $tplfile->setVar('tpl_tplset', 'default');
                         $tplfile->setVar('tpl_file', $tpl['file']);
-                        $tplfile->setVar('tpl_desc', $tpl['description'], true);
+                        $tplfile->setVar('tpl_desc', $tpl['description'] ?? '', true);
                         $tplfile->setVar('tpl_module', $dirname);
                         $tplfile->setVar('tpl_lastmodified', time());
                         $tplfile->setVar('tpl_lastimported', time());
                         $tplfile->setVar('tpl_type', $type);
                         if (!$tplfile_handler->insert($tplfile)) {
-                            $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_ERROR, '<strong>' . $tpl['file'] . '</strong>') . '</span>';
+                            $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_ERROR, '<strong>' . $tpl['file'] . '</strong>') . ' ' . htmlspecialchars(implode('; ', $tplfile->getErrors()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
                         } else {
                             $newtplid = $tplfile->getVar('tpl_id');
                             $msgs[]   = '&nbsp;&nbsp;' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_DATA, '<strong>' . $tpl['file'] . '</strong>') . '(ID: <strong>' . $newtplid . '</strong>)';
@@ -330,14 +330,17 @@ function xoops_module_install($dirname)
                         $edit_func = isset($block['edit_func']) ? trim((string) $block['edit_func']) : '';
                         $template  = '';
                         if (isset($block['template']) && trim((string) $block['template']) != '') {
-                            $content =& xoops_module_gettemplate($dirname, $block['template'], 'blocks');
+                            $content = xoops_module_gettemplate($dirname, $block['template'], 'blocks');
                         }
                         if (empty($content)) {
                             $content = '';
                         } else {
                             $template = trim((string) $block['template']);
                         }
-                        $block_name = $db->escape(trim((string) $block['name']));
+                        $blockLabel = class_exists(\Xmf\I18n\Translator::class)
+                            ? \Xmf\I18n\Translator::keyFor(trim((string) $block['name']), $dirname)
+                            : trim((string) $block['name']);
+                        $block_name = $db->escape($blockLabel);
                         $sql        = 'INSERT INTO ' . $db->prefix('newblocks') . " (bid, mid, func_num, options, name, title, content, side, weight, visible, block_type, c_type, isactive, dirname, func_file, show_func, edit_func, template, bcachetime, last_modified) VALUES ($newbid, $newmid, " . (int)$blockkey . ", '" . $db->escape($options) . "', '" . $block_name . "','" . $block_name . "', '', 0, 0, 0, 'M', 'H', 1, '" . $db->escape($dirname) . "', '" . $db->escape(trim((string) $block['file'])) . "', '" . $db->escape(trim((string) $block['show_func'])) . "', '" . $db->escape($edit_func) . "', '" . $db->escape($template) . "', 0, " . time() . ')';
                         if (!$db->exec($sql)) {
                             $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_BLOCK_ADD_ERROR, '<strong>' . $block['name'] . '</strong>') . sprintf(_AM_SYSTEM_MODULES_BLOCK_ADD_ERROR_DATABASE, '<strong>' . $db->error() . '</strong>') . '</span>';
@@ -360,7 +363,7 @@ function xoops_module_install($dirname)
                                 $tplfile->setVar('tpl_lastimported', 0);
                                 $tplfile->setVar('tpl_lastmodified', time());
                                 if (!$tplfile_handler->insert($tplfile)) {
-                                    $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_ERROR, '<strong>' . $block['template'] . '</strong>') . '</span>';
+                                    $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_ERROR, '<strong>' . $block['template'] . '</strong>') . ' ' . htmlspecialchars(implode('; ', $tplfile->getErrors()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
                                 } else {
                                     $newtplid = $tplfile->getVar('tpl_id');
                                     $msgs[]   = '&nbsp;&nbsp;' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_DATA, '<strong>' . $block['template'] . '</strong>') . ' (ID: <strong>' . $newtplid . '</strong>)';
@@ -470,14 +473,14 @@ function xoops_module_install($dirname)
                     // Event-specific notification options
                     // FIXME: doesn't work when update module... can't read back the array of options properly...  " changing to &quot;
                     $options    = [];
-                    $categories =& notificationCategoryInfo('', $module->getVar('mid'));
+                    $categories = notificationCategoryInfo('', $module->getVar('mid'));
                     foreach ($categories as $category) {
-                        $events =& notificationEvents($category['name'], false, $module->getVar('mid'));
+                        $events = notificationEvents($category['name'], false, $module->getVar('mid'));
                         foreach ($events as $event) {
                             if (!empty($event['invisible'])) {
                                 continue;
                             }
-                            $option_name           = $category['title'] . ' : ' . $event['title'];
+                            $option_name           = system_module_notification_option_label($category, $event);
                             $option_value          = $category['name'] . '-' . $event['name'];
                             $options[$option_name] = $option_value;
                         }
@@ -519,11 +522,12 @@ function xoops_module_install($dirname)
                         $confop_msgs = '';
                         if (isset($config['options']) && \is_array($config['options'])) {
                             foreach ($config['options'] as $key => $value) {
+                                $storedLabel = system_module_config_option_label($config, $key, $value);
                                 $confop = $config_handler->createConfigOption();
-                                $confop->setVar('confop_name', $key, true);
+                                $confop->setVar('confop_name', $storedLabel, true);
                                 $confop->setVar('confop_value', $value, true);
                                 $confobj->setConfOptions($confop);
-                                $confop_msgs .= '<br>&nbsp;&nbsp;&nbsp;&nbsp; ' . _AM_SYSTEM_MODULES_CONFIG_ADD . _AM_SYSTEM_MODULES_NAME . ' <strong>' . (defined($key) ? constant($key) : $key) . '</strong> ' . _AM_SYSTEM_MODULES_VALUE . ' <strong>' . $value . '</strong> ';
+                                $confop_msgs .= '<br>&nbsp;&nbsp;&nbsp;&nbsp; ' . _AM_SYSTEM_MODULES_CONFIG_ADD . _AM_SYSTEM_MODULES_NAME . ' <strong>' . (defined($storedLabel) ? constant($storedLabel) : $storedLabel) . '</strong> ' . _AM_SYSTEM_MODULES_VALUE . ' <strong>' . $value . '</strong> ';
                                 unset($confop);
                             }
                         }
@@ -604,6 +608,12 @@ function xoops_module_install($dirname)
             }
 
             $msgs[] = sprintf(_AM_SYSTEM_MODULES_OKINS, '<strong>' . $module->getVar('name', 's') . '</strong>');
+            // Offer an explicit follow-up; module installation never waits for GitHub.
+            if (!in_array($dirname, ['system', 'profile', 'pm', 'protector'], true)) {
+                xoops_loadLanguage('admin/languages', 'system');
+                $msgs[] = '<p><a href="admin.php?fct=languages&amp;translation_module=' . rawurlencode($dirname)
+                    . '#core-language-packs">' . htmlspecialchars(_AM_SYSTEM_LANGUAGES_MODULE_CHECK, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a></p>';
+            }
             $msgs[] = '</div></div>';
 
             $blocks = $module->getInfo('blocks');
@@ -744,9 +754,9 @@ function xoops_module_uninstall($dirname)
     include_once XOOPS_ROOT_PATH . '/class/template.php';
     xoops_template_clear_module_cache($module->getVar('mid'));
     if ($module->getVar('dirname') === 'system') {
-        return '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILUNINS, '<strong>' . $module->getVar('name') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br> - ' . _AM_SYSTEM_MODULES_SYSNO . '</p>';
+        return '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILUNINS, '<strong>' . $module->name('s') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br> - ' . _AM_SYSTEM_MODULES_SYSNO . '</p>';
     } elseif ($module->getVar('dirname') == $xoopsConfig['startpage']) {
-        return '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILUNINS, '<strong>' . $module->getVar('name') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br> - ' . _AM_SYSTEM_MODULES_STRTNO . '</p>';
+        return '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILUNINS, '<strong>' . $module->name('s') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br> - ' . _AM_SYSTEM_MODULES_STRTNO . '</p>';
     } else {
         $msgs   = [];
         $msgs[] = '<div id="xo-module-log"><div class="header">';
@@ -772,7 +782,7 @@ function xoops_module_uninstall($dirname)
                 $errs   = $module->getErrors();
                 $errs[] = sprintf(_AM_SYSTEM_MODULES_FAILED_EXECUTE, $func);
 
-                return '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILUNINS, '<strong>' . $module->getVar('name') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br>' . implode('<br>', $errs) . '</p>';
+                return '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILUNINS, '<strong>' . $module->name('s') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br>' . implode('<br>', $errs) . '</p>';
             } else {
                 $prevErrs = $module->getErrors();
                 array_unshift($prevErrs, '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILED_SUCESS, "<strong>{$func}</strong>") . '</p>');
@@ -807,9 +817,9 @@ function xoops_module_uninstall($dirname)
                 $msgs[] = _AM_SYSTEM_MODULES_BLOCKS_DELETE;
                 for ($i = 0; $i < $bcount; ++$i) {
                     if (false === $block_arr[$i]->delete()) {
-                        $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_BLOCK_DELETE_ERROR, '<strong>' . $block_arr[$i]->getVar('name') . '</strong>') . sprintf(_AM_SYSTEM_MODULES_BLOCK_ID, '<strong>' . $block_arr[$i]->getVar('bid') . '</strong>') . '</span>';
+                        $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_BLOCK_DELETE_ERROR, '<strong>' . $block_arr[$i]->name('s') . '</strong>') . sprintf(_AM_SYSTEM_MODULES_BLOCK_ID, '<strong>' . $block_arr[$i]->getVar('bid') . '</strong>') . '</span>';
                     } else {
-                        $msgs[] = '&nbsp;&nbsp;' . sprintf(_AM_SYSTEM_MODULES_BLOCK_DELETE, '<strong>' . $block_arr[$i]->getVar('name') . '</strong>') . sprintf(_AM_SYSTEM_MODULES_BLOCK_ID, '<strong>' . $block_arr[$i]->getVar('bid') . '</strong>');
+                        $msgs[] = '&nbsp;&nbsp;' . sprintf(_AM_SYSTEM_MODULES_BLOCK_DELETE, '<strong>' . $block_arr[$i]->name('s') . '</strong>') . sprintf(_AM_SYSTEM_MODULES_BLOCK_ID, '<strong>' . $block_arr[$i]->getVar('bid') . '</strong>');
                     }
                     if ($block_arr[$i]->getVar('template') != '') {
                         $templates = $tplfile_handler->find(null, 'block', $block_arr[$i]->getVar('bid'));
@@ -910,7 +920,7 @@ function xoops_module_uninstall($dirname)
                     $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILED_SUCESS, "<strong>{$func}</strong>") . '</p>';
                 }
             }
-            $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_OKUNINS, '<strong>' . $module->getVar('name') . '</strong>') . '</p>';
+            $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_OKUNINS, '<strong>' . $module->name('s') . '</strong>') . '</p>';
         }
         $msgs[] = '</div></div>';
 		$msgs[] = '<div class="center"><a href="admin.php?fct=modulesadmin">' . _AM_SYSTEM_MODULES_BTOMADMIN . '</a></div>';
@@ -967,12 +977,32 @@ function xoops_module_update($dirname)
     }
 
     // Save current version for use in the update function
-    $prev_version = $module->getVar('version');
+    $previousVersionValue = $module->getVar('version');
+    $prev_version = (static function ($version): int {
+        if (is_int($version) || (is_string($version) && ctype_digit($version))) {
+            return (int) $version;
+        }
+
+        if (preg_match('/^(\d+)\.(\d+)(?:\.(\d+))?/', (string) $version, $matches)) {
+            $major = (int) $matches[1];
+            $minor = (int) $matches[2];
+            $patch = isset($matches[3]) ? (int) $matches[3] : 0;
+
+            // Legacy XOOPS callbacks use integer versions such as 204, 130,
+            // 210 and 240. Preserve a leading zero (2.04 -> 204); a one-digit
+            // minor is the old decimal form (2.4 -> 240).
+            $legacyMinor = strlen($matches[2]) >= 2 ? $minor : $minor * 10;
+
+            return $major * 100 + $legacyMinor + $patch;
+        }
+
+        return (int) $version;
+    })($previousVersionValue);
     $clearTpl     = new XoopsTpl();
     $clearTpl->xoopsClearCache($dirname);
 
     // we don't want to change the module name set by admin
-    $temp_name = $module->getVar('name');
+    $temp_name = $module->rawName('n');
     $module->loadInfoAsVar($dirname);
     $module->setVar('name', $temp_name);
     // Defensive restore: loadInfoAsVar() does not currently touch mid
@@ -1063,7 +1093,7 @@ function xoops_module_update($dirname)
                 // START irmtfan solve templates duplicate issue
                 // if (!in_array($tpl['file'], $delng)) { // irmtfan bug fix: remove codes for delete templates
                 $type = ($tpl['type'] ?? 'module');
-                if (preg_match("/\.css$/i", $tpl['file'])) {
+                if (preg_match('/\.css$/i', $tpl['file'])) {
                     $type = 'css';
                 }
                 $criteria = new CriteriaCompo();
@@ -1074,7 +1104,7 @@ function xoops_module_update($dirname)
                 $criteria->add(new Criteria('tpl_type', $type), 'AND');
                 $tplfiles = $tplfile_handler->getObjects($criteria);
 
-                $tpldata =& xoops_module_gettemplate($dirname, $tpl['file'], $type);
+                $tpldata = xoops_module_gettemplate($dirname, $tpl['file'], $type);
                 $tplfile = empty($tplfiles) ? $tplfile_handler->create() : $tplfiles[0];
                 // END irmtfan solve templates duplicate issue
                 $tplfile->setVar('tpl_refid', $newmid);
@@ -1085,9 +1115,9 @@ function xoops_module_update($dirname)
                 $tplfile->setVar('tpl_module', $dirname);
                 $tplfile->setVar('tpl_tplset', 'default');
                 $tplfile->setVar('tpl_file', $tpl['file'], true);
-                $tplfile->setVar('tpl_desc', $tpl['description'], true);
+                $tplfile->setVar('tpl_desc', $tpl['description'] ?? '', true);
                 if (!$tplfile_handler->insert($tplfile)) {
-                    $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_ERROR, '<strong>' . $tpl['file'] . '</strong>') . '</span>';
+                    $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_ERROR, '<strong>' . $tpl['file'] . '</strong>') . ' ' . htmlspecialchars(implode('; ', $tplfile->getErrors()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
                 } else {
                     $newid  = $tplfile->getVar('tpl_id');
                     $msgs[] = '&nbsp;&nbsp;' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_INSERT_DATA, '<strong>' . $tpl['file'] . '</strong>');
@@ -1122,7 +1152,7 @@ function xoops_module_update($dirname)
                     $content = '';
                     $template = '';
                     if (isset($block['template']) && trim((string) $block['template']) != '') {
-                        $content =& xoops_module_gettemplate($dirname, $block['template'], 'blocks');
+                        $content = xoops_module_gettemplate($dirname, $block['template'], 'blocks');
                     }
                     if (!$content) {
                         $content = '';
@@ -1133,7 +1163,7 @@ function xoops_module_update($dirname)
                     if (!empty($block['options'])) {
                         $options = $block['options'];
                     }
-                    $sql     = 'SELECT bid, name FROM ' . $xoopsDB->prefix('newblocks') . ' WHERE mid=' . (int) $module->getVar('mid') . ' AND func_num=' . (int) $i . ' AND show_func=' . $xoopsDB->quote((string) $block['show_func']) . ' AND func_file=' . $xoopsDB->quote((string) $block['file']);
+                    $sql     = 'SELECT bid, name, title FROM ' . $xoopsDB->prefix('newblocks') . ' WHERE mid=' . (int) $module->getVar('mid') . ' AND func_num=' . (int) $i . ' AND show_func=' . $xoopsDB->quote((string) $block['show_func']) . ' AND func_file=' . $xoopsDB->quote((string) $block['file']);
                     $fresult = $xoopsDB->query($sql);
                     if (!$xoopsDB->isResultSet($fresult)) {
                         throw new \RuntimeException(
@@ -1144,7 +1174,13 @@ function xoops_module_update($dirname)
                     $fcount  = 0;
                     while (false !== ($fblock = $xoopsDB->fetchArray($fresult))) {
                         ++$fcount;
-                        $sql    = 'UPDATE ' . $xoopsDB->prefix('newblocks') . ' SET name=' . $xoopsDB->quote((string) $block['name']) . ', edit_func=' . $xoopsDB->quote((string) $editfunc) . ", content='', template=" . $xoopsDB->quote((string) $template) . ', last_modified=' . time() . ' WHERE bid=' . (int) $fblock['bid'];
+                        $blockLabel = class_exists(\Xmf\I18n\Translator::class)
+                            ? \Xmf\I18n\Translator::keyFor((string) $block['name'], $dirname)
+                            : (string) $block['name'];
+                        $titleSql = in_array((string) $fblock['title'], [(string) $fblock['name'], (string) $block['name']], true)
+                            ? ', title=' . $xoopsDB->quote($blockLabel)
+                            : '';
+                        $sql    = 'UPDATE ' . $xoopsDB->prefix('newblocks') . ' SET name=' . $xoopsDB->quote($blockLabel) . $titleSql . ', edit_func=' . $xoopsDB->quote((string) $editfunc) . ", content='', template=" . $xoopsDB->quote((string) $template) . ', last_modified=' . time() . ' WHERE bid=' . (int) $fblock['bid'];
                         $result = $xoopsDB->exec($sql);
                         if (!$result) {
                             $msgs[] = '&nbsp;&nbsp;' . sprintf(_AM_SYSTEM_MODULES_UPDATE_ERROR, $fblock['name']);
@@ -1163,12 +1199,12 @@ function xoops_module_update($dirname)
                                     $tplfile_new = $tplfile[0];
                                 }
                                 $tplfile_new->setVar('tpl_source', $content, true);
-                                $tplfile_new->setVar('tpl_desc', $block['description'], true);
+                                $tplfile_new->setVar('tpl_desc', $block['description'] ?? '', true);
                                 $tplfile_new->setVar('tpl_lastmodified', time());
                                 $tplfile_new->setVar('tpl_lastimported', 0);
                                 $tplfile_new->setVar('tpl_file', $block['template'], true); // irmtfan bug fix:  block template file will not be updated after update the module
                                 if (!$tplfile_handler->insert($tplfile_new)) {
-                                    $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_UPDATE_ERROR, '<strong>' . $block['template'] . '</strong>') . '</span>';
+                                    $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_UPDATE_ERROR, '<strong>' . $block['template'] . '</strong>') . ' ' . htmlspecialchars(implode('; ', $tplfile_new->getErrors()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
                                 } else {
                                     $msgs[] = '&nbsp;&nbsp;' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_UPDATE, '<strong>' . $block['template'] . '</strong>');
                                     if ($xoopsConfig['template_set'] === 'default') {
@@ -1184,7 +1220,10 @@ function xoops_module_update($dirname)
                     }
                     if ($fcount == 0) {
                         $newbid     = $xoopsDB->genId($xoopsDB->prefix('newblocks') . '_bid_seq');
-                        $block_name = $xoopsDB->quote((string) $block['name']);
+                        $blockLabel = class_exists(\Xmf\I18n\Translator::class)
+                            ? \Xmf\I18n\Translator::keyFor((string) $block['name'], $dirname)
+                            : (string) $block['name'];
+                        $block_name = $xoopsDB->quote($blockLabel);
                         $block_type = ($module->getVar('dirname') === 'system') ? 'S' : 'M';
                         $sql        = 'INSERT INTO ' . $xoopsDB->prefix('newblocks') . ' (bid, mid, func_num, options, name, title, content, side, weight, visible, block_type, isactive, dirname, func_file, show_func, edit_func, template, last_modified) VALUES ('
                             . (int) $newbid . ', ' . (int) $module->getVar('mid') . ', ' . (int) $i . ', '
@@ -1227,9 +1266,9 @@ function xoops_module_update($dirname)
                                 $tplfile->setVar('tpl_type', 'block');
                                 $tplfile->setVar('tpl_lastimported', time());
                                 $tplfile->setVar('tpl_lastmodified', time());
-                                $tplfile->setVar('tpl_desc', $block['description'], true);
+                                $tplfile->setVar('tpl_desc', $block['description'] ?? '', true);
                                 if (!$tplfile_handler->insert($tplfile)) {
-                                    $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_ERROR, '<strong>' . $block['template'] . '</strong>') . '</span>';
+                                    $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_ERROR, '<strong>' . $block['template'] . '</strong>') . ' ' . htmlspecialchars(implode('; ', $tplfile->getErrors()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
                                 } else {
                                     $newid  = $tplfile->getVar('tpl_id');
                                     $msgs[] = '&nbsp;&nbsp;' . sprintf(_AM_SYSTEM_MODULES_TEMPLATE_ADD_DATA, '<strong>' . $block['template'] . '</strong>');
@@ -1255,9 +1294,9 @@ function xoops_module_update($dirname)
                 if (!in_array($block->getVar('show_func'), $showfuncs) || !in_array($block->getVar('func_file'), $funcfiles)) {
                     $sql = sprintf('DELETE FROM %s WHERE bid = %u', $xoopsDB->prefix('newblocks'), $block->getVar('bid'));
                     if (!$xoopsDB->exec($sql)) {
-                        $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_BLOCK_DELETE_ERROR, '<strong>' . $block->getVar('name') . '</strong>') . sprintf(_AM_SYSTEM_MODULES_BLOCK_ID, '<strong>' . $block->getVar('bid') . '</strong>') . '</span>';
+                        $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_BLOCK_DELETE_ERROR, '<strong>' . $block->name('s') . '</strong>') . sprintf(_AM_SYSTEM_MODULES_BLOCK_ID, '<strong>' . $block->getVar('bid') . '</strong>') . '</span>';
                     } else {
-                        $msgs[] = '&nbsp;&nbsp;Block <strong>' . $block->getVar('name') . '</strong> deleted. Block ID: <strong>' . $block->getVar('bid') . '</strong>';
+                        $msgs[] = '&nbsp;&nbsp;Block <strong>' . $block->name('s') . '</strong> deleted. Block ID: <strong>' . $block->getVar('bid') . '</strong>';
                         if ($block->getVar('template') != '') {
                             $tplfiles = $tplfile_handler->find(null, 'block', $block->getVar('bid'));
                             if (is_array($tplfiles)) {
@@ -1415,14 +1454,14 @@ function xoops_module_update($dirname)
             // FIXME: for some reason the default doesn't come up properly
             //  initially is ok, but not when 'update' module..
             $options    = [];
-            $categories =& notificationCategoryInfo('', $module->getVar('mid'));
+            $categories = notificationCategoryInfo('', $module->getVar('mid'));
             foreach ($categories as $category) {
-                $events =& notificationEvents($category['name'], false, $module->getVar('mid'));
+                $events = notificationEvents($category['name'], false, $module->getVar('mid'));
                 foreach ($events as $event) {
                     if (!empty($event['invisible'])) {
                         continue;
                     }
-                    $option_name           = $category['title'] . ' : ' . $event['title'];
+                    $option_name           = system_module_notification_option_label($category, $event);
                     $option_value          = $category['name'] . '-' . $event['name'];
                     $options[$option_name] = $option_value;
                     //$configs[] = array ('name' => notificationGenerateConfig($category,$event,'name'), 'title' => notificationGenerateConfig($category,$event,'title_constant'), 'description' => notificationGenerateConfig($category,$event,'description_constant'), 'formtype' => 'yesno', 'valuetype' => 'int', 'default' => 1);
@@ -1490,11 +1529,12 @@ function xoops_module_update($dirname)
                     $confop_msgs = '';
                     if (isset($config['options']) && \is_array($config['options'])) {
                         foreach ($config['options'] as $key => $value) {
+                            $storedLabel = system_module_config_option_label($config, $key, $value);
                             $confop = $config_handler->createConfigOption();
-                            $confop->setVar('confop_name', $key, true);
+                            $confop->setVar('confop_name', $storedLabel, true);
                             $confop->setVar('confop_value', $value, true);
                             $confobj->setConfOptions($confop);
-                            $confop_msgs .= '<br>&nbsp;&nbsp;&nbsp;&nbsp; ' . _AM_SYSTEM_MODULES_CONFIG_ADD . _AM_SYSTEM_MODULES_NAME . ' <strong>' . (defined($key) ? constant($key) : $key) . '</strong> ' . _AM_SYSTEM_MODULES_VALUE . ' <strong>' . $value . '</strong> ';
+                            $confop_msgs .= '<br>&nbsp;&nbsp;&nbsp;&nbsp; ' . _AM_SYSTEM_MODULES_CONFIG_ADD . _AM_SYSTEM_MODULES_NAME . ' <strong>' . (defined($storedLabel) ? constant($storedLabel) : $storedLabel) . '</strong> ' . _AM_SYSTEM_MODULES_VALUE . ' <strong>' . $value . '</strong> ';
                             unset($confop);
                         }
                     }
@@ -1615,12 +1655,12 @@ function xoops_module_deactivate($mid)
     // Change value
     $module->setVar('isactive', 0);
     if ($module->getVar('dirname') === 'system') {
-        $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILDEACT, '<strong>' . $module->getVar('name') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br> - ' . _AM_SYSTEM_MODULES_SYSNO . '</p>';
+        $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILDEACT, '<strong>' . $module->name('s') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br> - ' . _AM_SYSTEM_MODULES_SYSNO . '</p>';
     } elseif ($module->getVar('dirname') == $xoopsConfig['startpage']) {
-        $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILDEACT, '<strong>' . $module->getVar('name') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br> - ' . _AM_SYSTEM_MODULES_STRTNO . '</p>';
+        $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILDEACT, '<strong>' . $module->name('s') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br> - ' . _AM_SYSTEM_MODULES_STRTNO . '</p>';
     } else {
         if (!$module_handler->insert($module)) {
-            $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILDEACT, '<strong>' . $module->getVar('name') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br>' . $module->getHtmlErrors() . '</p>';
+            $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILDEACT, '<strong>' . $module->name('s') . '</strong>') . '&nbsp;' . _AM_SYSTEM_MODULES_ERRORSC . '<br>' . $module->getHtmlErrors() . '</p>';
         } else {
             $blocks = XoopsBlock::getByModule($module->getVar('mid'));
             $bcount = count($blocks);
@@ -1628,7 +1668,7 @@ function xoops_module_deactivate($mid)
                 $blocks[$i]->setVar('isactive', 0);
                 $blocks[$i]->store();
             }
-            $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_OKDEACT, '<strong>' . $module->getVar('name') . '</strong>') . '</p>';
+            $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_OKDEACT, '<strong>' . $module->name('s') . '</strong>') . '</p>';
         }
     }
     $msgs[] = '<div class="center"><a href="admin.php?fct=modulesadmin">' . _AM_SYSTEM_MODULES_BTOMADMIN . '</a></div>';
@@ -1665,6 +1705,41 @@ function xoops_module_change($mid, $name)
  *
  * @return array
  */
+/**
+ * Select the stable label key declared for a generated configuration option.
+ *
+ * The source label must match an explicit shipped legacy value. This keeps a
+ * renamed group or other administrator-authored label as literal text.
+ */
+function system_module_config_option_label(array $config, mixed $label, mixed $value): string
+{
+    $label = (string) $label;
+    if (XoopsLabelResolver::isToken($label)) {
+        return $label;
+    }
+
+    $value = (string) $value;
+    $key = (string) ($config['option_keys'][$value] ?? '');
+    $legacyLabels = array_values(array_filter(
+        (array) ($config['option_legacy_labels'][$value] ?? []),
+        'is_string',
+    ));
+
+    return XoopsLabelResolver::isToken($key) && in_array($label, $legacyLabels, true)
+        ? $key
+        : $label;
+}
+
+/** @param array<mixed> $category @param array<mixed> $event */
+function system_module_notification_option_label(array $category, array $event): string
+{
+    $key = (string) ($event['option_key'] ?? '');
+
+    return XoopsLabelResolver::isToken($key)
+        ? $key
+        : (string) ($category['title'] ?? '') . ' : ' . (string) ($event['title'] ?? '');
+}
+
 function xoops_module_log_header($module, $title)
 {
     $msgs[] = '<div class="header">';

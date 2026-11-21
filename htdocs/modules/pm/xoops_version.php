@@ -38,7 +38,7 @@ $modversion['module_website_url']  = 'https://xoops.org/';
 $modversion['module_website_name'] = 'XOOPS';
 $modversion['min_xoops']           = '2.7.0';
 $modversion['min_admin']           = '1.2';
-$modversion['min_php']             = '8.2.0';
+$modversion['min_php']             = '8.4';
 $modversion['min_db']              = ['mysql' => '5.0.7'];
 
 // Admin menu

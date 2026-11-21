@@ -20,6 +20,7 @@
 use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
+require_once dirname(__DIR__) . '/include/functions.php';
 xoops_cp_header();
 $indexAdmin = new ModuleAdmin();
 $indexAdmin->addItemButton(_PROFILE_AM_ADDUSER, 'user.php?op=new', 'add', '');
@@ -85,9 +86,7 @@ switch ($op) {
         $fields     = $profile_handler->loadFields();
         $userfields = $profile_handler->getUserVars();
         // Get ids of fields that can be edited
-        /** @var  XoopsGroupPermHandler $gperm_handler */
-        $gperm_handler   = xoops_getHandler('groupperm');
-        $editable_fields = $gperm_handler->getItemIds('profile_edit', $GLOBALS['xoopsUser']->getGroups(), $GLOBALS['xoopsModule']->getVar('mid'));
+        $editable_fields = profile_getEditableFieldIds($fields, $GLOBALS['xoopsUser']);
 
         $uid = Request::getInt('uid', 0, 'POST');
         if (!empty($uid)) {
@@ -221,24 +220,14 @@ switch ($op) {
             }
             $profile_handler = xoops_getModuleHandler('profile');
             $profile         = $profile_handler->get($obj->getVar('uid'));
-            // The account goes first: deleteUser() can refuse, and a refused
-            // account keeps its profile row.
-            if (!$handler->deleteUser($obj)) {
-                // A refused delete (tokens, memberships or the row) does not
-                // always leave an error on the object; say what failed.
-                $errors = $obj->getErrors();
-                // A translated pack may predate this constant, or carry the
-                // _PROFILE_AM_DELETEFAILED name that 2.7.4-Beta2 shipped.
-                $failed = match (true) {
-                    defined('_PROFILE_AM_DELETE_FAILED') => _PROFILE_AM_DELETE_FAILED,
-                    defined('_PROFILE_AM_DELETEFAILED')  => constant('_PROFILE_AM_DELETEFAILED'),
-                    default                              => 'Deleting %s failed; the account was not removed',
-                };
-                xoops_error([] === $errors ? sprintf($failed, (string) $obj->getVar('uname')) : $errors);
-            } elseif ($profile && !$profile->isNew() && !$profile_handler->delete($profile)) {
-                echo $profile->getHtmlErrors();
+            if (!$profile || $profile->isNew() || $profile_handler->delete($profile)) {
+                if ($handler->deleteUser($obj)) {
+                    redirect_header('user.php', 3, sprintf(_PROFILE_AM_DELETEDSUCCESS, $obj->getVar('uname') . ' (' . $obj->getVar('email') . ')'), false);
+                } else {
+                    echo $obj->getHtmlErrors();
+                }
             } else {
-                redirect_header('user.php', 3, sprintf(_PROFILE_AM_DELETEDSUCCESS, $obj->getVar('uname') . ' (' . $obj->getVar('email') . ')'), false);
+                echo $profile->getHtmlErrors();
             }
         } else {
             xoops_confirm(

@@ -95,7 +95,7 @@ class ProfileField extends XoopsObject
     public function getVar($key, $format = 's')
     {
         $value = parent::getVar($key, $format);
-        if ($key === 'field_options' && !empty($value)) {
+        if ($key === 'field_options' && is_array($value) && $value !== []) {
             foreach (array_keys($value) as $idx) {
                 $value[$idx] = base64_decode($value[$idx]);
             }
@@ -114,18 +114,19 @@ class ProfileField extends XoopsObject
      **/
     public function getEditElement($user, $profile)
     {
+        require_once dirname(__DIR__) . '/include/functions.php';
+
         $value = in_array($this->getVar('field_name'), $this->getUserVars()) ? $user->getVar($this->getVar('field_name'), 'e') : $profile->getVar($this->getVar('field_name'), 'e');
 
-        $caption = $this->getVar('field_title');
-        $caption = defined($caption) ? constant($caption) : $caption;
+        $caption = profile_resolveLang((string) $this->getVar('field_title'));
         $name    = $this->getVar('field_name', 'e');
         $options = $this->getVar('field_options');
         if (is_array($options)) {
             //asort($options);
 
             foreach (array_keys($options) as $key) {
-                $optval = defined($options[$key]) ? constant($options[$key]) : $options[$key];
-                $optkey = defined($key) ? constant($key) : $key;
+                $optval = profile_resolveLang((string) $options[$key]);
+                $optkey = profile_resolveLang((string) $key);
                 unset($options[$key]);
                 $options[$optkey] = $optval;
             }
@@ -226,7 +227,7 @@ class ProfileField extends XoopsObject
                 break;
         }
         if ($this->getVar('field_description') != '') {
-            $element->setDescription($this->getVar('field_description'));
+            $element->setDescription(profile_resolveLang((string) $this->getVar('field_description')));
         }
 
         return $element;
@@ -242,6 +243,7 @@ class ProfileField extends XoopsObject
      **/
     public function getOutputValue($user, $profile)
     {
+        require_once dirname(__DIR__) . '/include/functions.php';
         xoops_loadLanguage('modinfo', 'profile');
 
         $value = in_array($this->getVar('field_name'), $this->getUserVars()) ? $user->getVar($this->getVar('field_name')) : $profile->getVar($this->getVar('field_name'));
@@ -268,7 +270,7 @@ class ProfileField extends XoopsObject
                 $value = is_array($value) ? $value[0] : $value;
                 $options = $this->getVar('field_options');
                 if (isset($options[$value])) {
-                    $value = htmlspecialchars(defined($options[$value]) ? constant($options[$value]) : $options[$value], ENT_QUOTES | ENT_HTML5);
+                    $value = htmlspecialchars(profile_resolveLang((string) $options[$value]), ENT_QUOTES | ENT_HTML5);
                 } else {
                     $value = '';
                 }
@@ -283,7 +285,7 @@ class ProfileField extends XoopsObject
                 if (count($options) > 0) {
                     foreach (array_keys($options) as $key) {
                         if (in_array($key, $value)) {
-                            $ret[$key] = htmlspecialchars(defined($options[$key]) ? constant($options[$key]) : $options[$key], ENT_QUOTES | ENT_HTML5);
+                            $ret[$key] = htmlspecialchars(profile_resolveLang((string) $options[$key]), ENT_QUOTES | ENT_HTML5);
                         }
                     }
                 }
@@ -688,6 +690,7 @@ class ProfileFieldHandler extends XoopsPersistableObjectHandler
             'bio',
             'user_intrest',
             'user_mailok',
+            'user_language',
         ];
     }
 }

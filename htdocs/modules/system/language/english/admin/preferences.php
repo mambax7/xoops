@@ -58,6 +58,9 @@ define('_MD_AM_SESSEXPIREDSC', "Maximum duration of session idle time in minutes
 // 2.7.0
 define('_MD_AM_SESSSAMESITE', 'Session cookie SameSite');
 define('_MD_AM_SESSSAMESITE_DSC', 'SameSite attribute for the session cookie. Use "None" only when needed; it requires Secure=true in modern browsers.');
+define('_MD_AM_SAMESITE_LAX', 'Lax');
+define('_MD_AM_SAMESITE_STRICT', 'Strict');
+define('_MD_AM_SAMESITE_NONE', 'None');
 define('_MD_AM_SESSSECURE', 'Session cookie Secure');
 define('_MD_AM_SESSSECURE_DSC', 'When enabled, the session cookie is only sent over HTTPS. If SameSite=None is selected, this will be forced on.');
 define('_MD_AM_BANNERS', 'Activate Banners?');
@@ -128,7 +131,7 @@ define('_MD_AM_BADUNAMESDSC', 'Separate each with a <strong>|</strong>, case-ins
 define('_MD_AM_DOBADIPS', 'Enable IP bans?');
 define('_MD_AM_DOBADIPSDSC', 'Users from specified IP addresses will not be able to view your site');
 define('_MD_AM_BADIPS', "Enter IP addresses that should be banned from the site.<br>Separate each with a <strong>|</strong>, case-insensitive, regex enabled (so dot - '.' means 'any char' and '\.' means '.').");
-define('_MD_AM_BADIPSDSC', "^aaa\.bbb\.ccc will disallow visitors with an IP that starts with aaa.bbb.ccc<br>aaa\.bbb\.ccc$ will disallow visitors with an IP that ends with aaa.bbb.ccc<br>aaa\.bbb\.ccc will disallow visitors with an IP that contains aaa.bbb.ccc");
+define('_MD_AM_BADIPSDSC', '^aaa\.bbb\.ccc will disallow visitors with an IP that starts with aaa.bbb.ccc<br>aaa\.bbb\.ccc$ will disallow visitors with an IP that ends with aaa.bbb.ccc<br>aaa\.bbb\.ccc will disallow visitors with an IP that contains aaa.bbb.ccc');
 define('_MD_AM_PREFMAIN', 'Preferences Main');
 define('_MD_AM_METAKEY', 'Meta Keywords');
 define('_MD_AM_METAKEYDSC', 'The keywords meta tag is a series of keywords that represents the content of your site. Type in keywords with each separated by a comma or a space in between. (Ex. XOOPS, PHP, mySQL, portal system)');
@@ -191,8 +194,11 @@ define('_MD_AM_SSLLINK', 'URL where SSL login page is located');
 define('_MD_AM_SSLLINKDSC', '');
 // added for mailer
 define('_MD_AM_MAILER', 'Email Setup');
-define('_MD_AM_MAILER_MAIL', '');
-define('_MD_AM_MAILER_SENDMAIL', '');
+define('_MD_AM_MAILER_MAIL', 'PHP mail()');
+define('_MD_AM_MAILER_SENDMAIL', 'sendmail');
+define('_MD_AM_MAILER_SMTP', 'SMTP');
+define('_MD_AM_MAILER_SMTPAUTH', 'SMTPAuth');
+define('_MD_AM_MAILER_QMAIL', 'qmail');
 define('_MD_AM_MAILER_', '');
 define('_MD_AM_MAILFROM', 'FROM address');
 define('_MD_AM_MAILFROMDESC', '');
@@ -341,3 +347,6 @@ define('_MD_AM_SCEDITOR_HEIGHT', 'SCEditor height');
 define('_MD_AM_SCEDITOR_HEIGHTDSC', 'Default height, for example 400px. A module that sets its own height keeps it.');
 define('_MD_AM_SCEDITOR_DRAGDROPCAT', 'SCEditor image drop category');
 define('_MD_AM_SCEDITOR_DRAGDROPCATDSC', 'ID of the image category that receives images dropped or pasted into the editor (see System > Images). 0 turns this off. Only logged-in users who may upload to that category can drop images.');
+
+// 2.8.0
+define('_MD_AM_MODULE_THEME_SITE', '— Site default —');

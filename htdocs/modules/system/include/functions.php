@@ -68,15 +68,10 @@ function system_loadLanguage($name, $domain = '', $language = null)
     if (empty($name)) {
         return false;
     }
-    $language = empty($language) ? $GLOBALS['xoopsConfig']['language'] : $language;
-    $path     = 'modules/' . $domain . '/language/';
-    if (file_exists($file = $GLOBALS['xoops']->path($path . $language . '/admin/' . $name . '.php'))) {
-        $ret = include_once $file;
-    } else {
-        $ret = include_once $GLOBALS['xoops']->path($path . 'english/admin/' . $name . '.php');
-    }
+    // Both the general admin catalog and the section need per-key fallback.
+    xoops_loadLanguage('admin', $domain, $language);
 
-    return $ret;
+    return xoops_loadLanguage('admin/' . $name, $domain, $language);
 }
 
 /**

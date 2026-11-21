@@ -1,0 +1,61 @@
+<div id="help-template" class="outer">
+    <h1 class="head">સહાય: <a class="ui-corner-all tooltip" href="<{$xoops_url}>/modules/profile/admin/index.php" title="Profile વહીવટ પર પાછા જાઓ"> પ્રોફાઇલ <img src="<{xoAdminIcons 'home.png'}>" alt="Profile વહીવટ પર પાછા જાઓ"/></a></h1>
+    <!-- -----Help Content ---------- -->
+    <h4 class="odd">વર્ણન</h4>
+
+    <p class="even">પ્રોફાઇલ મોડ્યુલ કસ્ટમ વપરાશકર્તા પ્રોફાઇલ ફીલ્ડ્સ સંચાલિત કરવા માટે છે.</p>
+    <h4 class="odd">ઇન્સ્ટોલ/અનઇન્સ્ટોલ</h4>
+
+    <p>કોઈ વિશેષ પગલાં જરૂરી નથી, માનક ઇન્સ્ટોલેશન પ્રક્રિયા અનુસરો – /profile ફોલ્ડરને ../modules ડિરેક્ટરીમાં કાઢો. વહીવટ -> સિસ્ટમ મોડ્યુલ -> મોડ્યુલ્સ મારફતે મોડ્યુલ ઇન્સ્ટોલ કરો.</p>
+
+    <p>મોડ્યુલ્સ ઇન્સ્ટોલ કરવા વિશે વિગતવાર સૂચનાઓ <a href="https://www.gitbook.com/book/xoops/xoops-operations-guide/" target="_blank" title="XOOPS Operations Manual">XOOPS ઓપરેશન્સ મેન્યુઅલ</a> માં ઉપલબ્ધ છે <br><br></p>
+    <h4 class="odd">ઓપરેટિંગ સૂચનાઓ</h4>
+
+    <p class="even">આ મોડ્યુલ સેટ કરવા માટે તમારે:</p>
+    <ul>
+        <li>મોડ્યુલ માટે તમારી પસંદગીઓ રૂપરેખાંકિત કરો (જુઓ ‘પસંદગીઓ’) અને વૈકલ્પિક રીતે પ્રોફાઇલ બ્લોક જો તમે તે વાપરવા માંગતા હો (જુઓ ‘બ્લોક્સ’).</li>
+        <li>હાલની શ્રેણીઓ સંપાદિત કરો અથવા નવી ઉમેરો.</li>
+        <li>હાલના ફીલ્ડ્સ સંપાદિત કરો અથવા નવા ઉમેરો. અહીં તમે નિર્દિષ્ટ કરી શકો છો કે કયા ફીલ્ડ્સ કઈ શ્રેણીમાં દેખાશે, અને શું તેઓ વપરાશકર્તા નોંધણી દરમિયાન દેખાશે.</li>
+        <li>નોંધણી પગલાંનો ક્રમ વ્યાખ્યાયિત કરો.</li>
+        <li>અને છેલ્લે, તમે વ્યક્તિગત ફીલ્ડ્સ માટે પરવાનગીઓ સેટ કરી શકો છો - કયા સંપાદનયોગ્ય છે, કયા શોધયોગ્ય છે.<br><br></li>
+    </ul>
+    <h4 class="odd">એન્ટિ-સ્પામ પગલાં</h4>
+
+    <p class="even">સ્પામ નોંધણીઓ ઘટાડવા માટે, નીચેનું કરો:</p>
+    <ul>
+        <li> વહીવટમાં Protector મોડ્યુલ પર જાઓ, પસંદગીઓ પર જાઓ, અને પછી નીચે, આ વિકલ્પ પર:
+
+            "Stop Forum Spam"
+            www.stopforumspam.com ડેટાબેઝમાં નોંધાયેલા સ્પામર્સ સામે POST ડેટા તપાસે છે. <br>
+            તેને "IP પ્રતિબંધિત કરો (કોઈ મર્યાદા નહીં)" પર સેટ કરો
+        </li>
+        <br>
+
+        <li> /class/captcha/config.php માં, ખાતરી કરો કે મોડ "text" તરીકે સેટ છે:<br><br>
+
+    <span style="font-style: italic;">     return $config = array(<br>
+    'disabled' => false, // Disable CAPTCHA<br>
+    'mode' => 'text', // default mode, you can choose 'text', 'image', 'recaptcha'(requires api key)<br>
+    'name' => 'xoopscaptcha', // captcha name<br>
+    'skipmember' => true, // Skip CAPTCHA check for members<br>
+    'maxattempts' => 10, // Maximum attempts for each session<br>
+    );</span></li>
+        <br>
+
+        <li> પ્રોફાઇલ મોડ્યુલમાં, વહીવટ પર જાઓ અને અહીં આવેલા Basic પગલામાં:<br>
+
+            /modules/profile/admin/step.php?id=1<br>
+
+            "Save after stop" ને "No" પર સેટ કરો
+        </li>
+        <br><br>
+
+        <li> પ્રોફાઇલ પસંદગીઓમાં, "બીજા નોંધણી પગલા પછી Captcha વાપરો" વિકલ્પને "હા" પર સેટ કરો (તે ડિફોલ્ટ છે)</li>
+        <br>
+        <ul>
+
+            <h4 class="odd">ટ્યુટોરિયલ</h4>
+
+            <p class="even">ટ્યુટોરિયલ ટૂંક સમયમાં આવશે.<br></p>
+            <!-- -----Help Content ---------- -->
+</div>

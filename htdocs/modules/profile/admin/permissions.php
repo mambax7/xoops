@@ -17,6 +17,7 @@
  * @author              Taiwen Jiang <phppp@users.sourceforge.net>
  */
 include_once __DIR__ . '/admin_header.php';
+require_once dirname(__DIR__) . '/include/functions.php';
 xoops_cp_header();
 $indexAdmin = new ModuleAdmin();
 echo $indexAdmin->addNavigation(basename(__FILE__));
@@ -84,7 +85,7 @@ if ($op === 'access') {
     if ($op !== 'search') {
         foreach (array_keys($fields) as $i) {
             if ($restriction == '' || $fields[$i]->getVar($restriction)) {
-                $form->addItem($fields[$i]->getVar('field_id'), xoops_substr($fields[$i]->getVar('field_title'), 0, 25));
+                $form->addItem($fields[$i]->getVar('field_id'), xoops_substr(profile_resolveLang((string) $fields[$i]->getVar('field_title')), 0, 25));
             }
         }
     } else {
@@ -100,7 +101,7 @@ if ($op === 'access') {
         ];
         foreach (array_keys($fields) as $i) {
             if (in_array($fields[$i]->getVar('field_type'), $searchable_types)) {
-                $form->addItem($fields[$i]->getVar('field_id'), xoops_substr($fields[$i]->getVar('field_title'), 0, 25));
+                $form->addItem($fields[$i]->getVar('field_id'), xoops_substr(profile_resolveLang((string) $fields[$i]->getVar('field_title')), 0, 25));
             }
         }
     }

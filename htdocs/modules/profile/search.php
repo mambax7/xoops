@@ -20,6 +20,7 @@
 use Xmf\Request;
 
 include __DIR__ . '/header.php';
+require_once __DIR__ . '/include/functions.php';
 
 $limit_default    = 20;
 $op               = Request::hasVar('op', 'GET') ? Request::getCmd('op', 'search', 'GET') : Request::getCmd('op', 'search', 'POST');
@@ -77,14 +78,15 @@ switch ($op) {
             if (!in_array($fields[$i]->getVar('field_id'), $searchable_fields) || !in_array($fields[$i]->getVar('field_type'), $searchable_types)) {
                 continue;
             }
-            $sortby_arr[$i] = $fields[$i]->getVar('field_title');
+            $fieldTitle = profile_resolveLang((string) $fields[$i]->getVar('field_title'));
+            $sortby_arr[$i] = $fieldTitle;
             switch ($fields[$i]->getVar('field_type')) {
                 case 'textbox':
                     if ($fields[$i]->getVar('field_valuetype') == XOBJ_DTYPE_INT) {
-                        $searchform->addElement(new XoopsFormText(sprintf(_PROFILE_MA_LARGERTHAN, $fields[$i]->getVar('field_title')), $fields[$i]->getVar('field_name') . '_larger', 35, 35));
-                        $searchform->addElement(new XoopsFormText(sprintf(_PROFILE_MA_SMALLERTHAN, $fields[$i]->getVar('field_title')), $fields[$i]->getVar('field_name') . '_smaller', 35, 35));
+                        $searchform->addElement(new XoopsFormText(sprintf(_PROFILE_MA_LARGERTHAN, $fieldTitle), $fields[$i]->getVar('field_name') . '_larger', 35, 35));
+                        $searchform->addElement(new XoopsFormText(sprintf(_PROFILE_MA_SMALLERTHAN, $fieldTitle), $fields[$i]->getVar('field_name') . '_smaller', 35, 35));
                     } else {
-                        $tray = new XoopsFormElementTray($fields[$i]->getVar('field_title'));
+                        $tray = new XoopsFormElementTray($fieldTitle);
                         $tray->addElement(new XoopsFormSelectMatchOption('', $fields[$i]->getVar('field_name') . '_match'));
                         $tray->addElement(new XoopsFormText('', $fields[$i]->getVar('field_name'), 35, $fields[$i]->getVar('field_maxlength')));
                         $searchform->addElement($tray);
@@ -95,8 +97,11 @@ switch ($op) {
                 case 'radio':
                 case 'select':
                     $options = $fields[$i]->getVar('field_options');
+                    foreach ($options as $optionKey => $optionLabel) {
+                        $options[$optionKey] = profile_resolveLang((string) $optionLabel);
+                    }
                     $size    = min(count($options), 10);
-                    $element = new XoopsFormSelect($fields[$i]->getVar('field_title'), $fields[$i]->getVar('field_name'), null, $size, true);
+                    $element = new XoopsFormSelect($fieldTitle, $fields[$i]->getVar('field_name'), null, $size, true);
                     asort($options);
                     $element->addOptionArray($options);
                     $searchform->addElement($element);
@@ -104,7 +109,7 @@ switch ($op) {
                     break;
 
                 case 'yesno':
-                    $element = new XoopsFormSelect($fields[$i]->getVar('field_title'), $fields[$i]->getVar('field_name'), null, 2, true);
+                    $element = new XoopsFormSelect($fieldTitle, $fields[$i]->getVar('field_name'), null, 2, true);
                     $element->addOption(1, _YES);
                     $element->addOption(0, _NO);
                     $searchform->addElement($element);
@@ -113,12 +118,12 @@ switch ($op) {
 
                 case 'date':
                 case 'datetime':
-                    $searchform->addElement(new XoopsFormTextDateSelect(sprintf(_PROFILE_MA_LATERTHAN, $fields[$i]->getVar('field_title')), $fields[$i]->getVar('field_name') . '_larger', 15, 1));
-                    $searchform->addElement(new XoopsFormTextDateSelect(sprintf(_PROFILE_MA_EARLIERTHAN, $fields[$i]->getVar('field_title')), $fields[$i]->getVar('field_name') . '_smaller', 15, time()));
+                    $searchform->addElement(new XoopsFormTextDateSelect(sprintf(_PROFILE_MA_LATERTHAN, $fieldTitle), $fields[$i]->getVar('field_name') . '_larger', 15, 1));
+                    $searchform->addElement(new XoopsFormTextDateSelect(sprintf(_PROFILE_MA_EARLIERTHAN, $fieldTitle), $fields[$i]->getVar('field_name') . '_smaller', 15, time()));
                     break;
 
                 case 'timezone':
-                    $element = new XoopsFormSelect($fields[$i]->getVar('field_title'), $fields[$i]->getVar('field_name'), null, 6, true);
+                    $element = new XoopsFormSelect($fieldTitle, $fields[$i]->getVar('field_name'), null, 6, true);
                     include_once $GLOBALS['xoops']->path('class/xoopslists.php');
                     $element->addOptionArray(XoopsLists::getTimeZoneList());
                     $searchform->addElement($element);
@@ -126,7 +131,7 @@ switch ($op) {
                     break;
 
                 case 'language':
-                    $element = new XoopsFormSelectLang($fields[$i]->getVar('field_title'), $fields[$i]->getVar('field_name'), null, 6);
+                    $element = new XoopsFormSelectLang($fieldTitle, $fields[$i]->getVar('field_name'), null, 6);
                     $searchform->addElement($element);
                     unset($element);
                     break;
@@ -454,7 +459,7 @@ switch ($op) {
         $captions[] = _US_EMAIL;
         foreach (array_keys($fields) as $i) {
             if (in_array($fields[$i]->getVar('field_id'), $searchable_fields) && in_array($fields[$i]->getVar('field_type'), $searchable_types) && in_array($fields[$i]->getVar('field_name'), $searchvars)) {
-                $captions[] = $fields[$i]->getVar('field_title');
+                $captions[] = profile_resolveLang((string) $fields[$i]->getVar('field_title'));
             }
         }
         $GLOBALS['xoopsTpl']->assign('captions', $captions);

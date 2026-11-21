@@ -62,17 +62,16 @@ body {
 
 .modern-main {
     flex: 1;
-    margin-left: var(--sidebar-width);
+    margin-inline-start: var(--sidebar-width);
     padding-top: var(--header-height);
-    transition: margin-left 0.3s;
+    transition: margin-inline-start 0.3s;
 }
 
 /* Header */
 .modern-header {
     position: fixed;
     top: 0;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     height: var(--header-height);
     background: var(--bg-secondary);
     border-bottom: 1px solid var(--border);
@@ -233,12 +232,12 @@ body.dark-mode .icon-moon { display: none; }
 /* Sidebar */
 .modern-sidebar {
     position: fixed;
-    left: 0;
+    inset-inline-start: 0;
     top: var(--header-height);
     width: var(--sidebar-width);
     height: calc(100vh - var(--header-height));
     background: var(--bg-secondary);
-    border-right: 1px solid var(--border);
+    border-inline-end: 1px solid var(--border);
     overflow-y: auto;
     overflow-x: hidden;
     z-index: 900;
@@ -307,13 +306,13 @@ details.nav-section-collapsible[open] > summary .nav-section-arrow {
     color: var(--text-secondary);
     text-decoration: none;
     transition: all 0.2s;
-    border-left: 3px solid transparent;
+    border-inline-start: 3px solid transparent;
 }
 
 .nav-item:hover {
     background: var(--bg-tertiary);
     color: var(--text-primary);
-    border-left-color: var(--primary);
+    border-inline-start-color: var(--primary);
 }
 
 .nav-icon {
@@ -359,7 +358,7 @@ details.nav-section-collapsible[open] > summary .nav-section-arrow {
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow);
     transition: all 0.3s;
-    border-left: 4px solid var(--primary);
+    border-inline-start: 4px solid var(--primary);
 }
 
 .kpi-card:hover {
@@ -367,10 +366,10 @@ details.nav-section-collapsible[open] > summary .nav-section-arrow {
     transform: translateY(-2px);
 }
 
-.kpi-card.success { border-left-color: var(--success); }
-.kpi-card.warning { border-left-color: var(--warning); }
-.kpi-card.danger  { border-left-color: var(--danger); }
-.kpi-card.info    { border-left-color: var(--info); }
+.kpi-card.success { border-inline-start-color: var(--success); }
+.kpi-card.warning { border-inline-start-color: var(--warning); }
+.kpi-card.danger  { border-inline-start-color: var(--danger); }
+.kpi-card.info    { border-inline-start-color: var(--info); }
 
 .kpi-label {
     font-size: 12px;
@@ -458,7 +457,7 @@ canvas {
 .info-table th {
     background: var(--bg-tertiary);
     padding: 12px;
-    text-align: left;
+    text-align: start;
     font-weight: 600;
     color: var(--text-primary);
     font-size: 12px;
@@ -570,7 +569,7 @@ details[open] > .system-info-toggle .toggle-indicator {
     background: var(--bg-secondary);
     border-top: 1px solid var(--border);
     padding: 16px 24px;
-    margin-left: var(--sidebar-width);
+    margin-inline-start: var(--sidebar-width);
 }
 
 .footer-content {
@@ -584,7 +583,7 @@ details[open] > .system-info-toggle .toggle-indicator {
 /* Responsive Design */
 @media (max-width: 768px) {
     .modern-main {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 
     .modern-sidebar {
@@ -596,7 +595,7 @@ details[open] > .system-info-toggle .toggle-indicator {
     }
 
     .modern-footer {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 
     .kpis {
@@ -733,11 +732,11 @@ body.compact-sidebar .modern-sidebar .nav-section-arrow {
 }
 
 body.compact-sidebar .modern-main {
-    margin-left: 80px;
+    margin-inline-start: 80px;
 }
 
 body.compact-sidebar .modern-footer {
-    margin-left: 80px;
+    margin-inline-start: 80px;
 }
 
 body.compact-sidebar .modern-sidebar .nav-item {
@@ -780,9 +779,13 @@ body.compact-view .chart-card {
 
 /* On mobile, hide sidebar by default */
 @media (max-width: 1024px) {
+    .modern-main {
+        margin-inline-start: 0;
+    }
+
     .modern-sidebar {
         position: fixed;
-        left: 0;
+        inset-inline-start: 0;
         top: var(--header-height);
         height: calc(100vh - var(--header-height));
         transform: translateX(-100%);
@@ -798,8 +801,7 @@ body.compact-view .chart-card {
         content: '';
         position: fixed;
         top: var(--header-height);
-        left: 0;
-        right: 0;
+        inset-inline: 0;
         bottom: 0;
         background: rgba(0, 0, 0, 0.5);
         z-index: 999;
@@ -819,11 +821,11 @@ body.compact-view .chart-card {
     }
 
     body.sidebar-open .modern-main {
-        margin-left: 80px;
+        margin-inline-start: 80px;
     }
 
     body.sidebar-open .modern-footer {
-        margin-left: 80px;
+        margin-inline-start: 80px;
     }
 
     body.sidebar-open .nav-item {
@@ -848,7 +850,7 @@ body.compact-view .chart-card {
 /* Tablet/mobile: footer spans full width when sidebar is hidden */
 @media (max-width: 1024px) {
     .modern-footer {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 }
 
@@ -862,7 +864,7 @@ body.compact-view .chart-card {
     border: none;
     font-size: 24px;
     padding: 8px;
-    margin-right: 12px;
+    margin-inline-end: 12px;
     cursor: pointer;
     transition: all 0.2s;
     border-radius: var(--radius-sm);
@@ -877,3 +879,25 @@ body.dark-mode .logo-hamburger:hover {
 }
 
 /* XOOPS logger output styles  →  see xoops.css */
+
+/* Physical transforms and directional glyphs still require explicit RTL rules. */
+html[dir="rtl"] .nav-section-arrow {
+    transform: scaleX(-1);
+}
+
+html[dir="rtl"] details.nav-section-collapsible[open] > summary .nav-section-arrow {
+    transform: rotate(-90deg) scaleX(-1);
+}
+
+@media (max-width: 1024px) {
+    /* Hide the right-side drawer beyond the right viewport edge. */
+    html[dir="rtl"] .modern-sidebar {
+        transform: translateX(100%);
+        box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+    }
+
+    html[dir="rtl"] body.sidebar-open .modern-sidebar {
+        transform: translateX(0);
+    }
+
+}

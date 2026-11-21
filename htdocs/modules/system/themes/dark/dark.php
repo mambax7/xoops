@@ -102,6 +102,7 @@ class XoopsGuiDark extends XoopsSystemGui
         $xoTheme->addStylesheet('media/font-awesome6/css/solid.min.css');
         $xoTheme->addStylesheet(XOOPS_ADMINTHEME_URL . '/dark/css/style.css');
         $xoTheme->addStylesheet(XOOPS_ADMINTHEME_URL . '/dark/css/dark.css', ['title' => 'dark', 'media' => 'screen']);
+        $xoTheme->addStylesheet(XOOPS_ADMINTHEME_URL . '/dark/css/rtl.css');
         //$xoTheme->addStylesheet(XOOPS_ADMINTHEME_URL . '/dark/css/silver.css', array('title' => 'silver', 'media' => 'screen'));
         //$xoTheme->addStylesheet(XOOPS_ADMINTHEME_URL . '/dark/css/orange.css', array('title' => 'orange', 'media' => 'screen'));
 
@@ -348,7 +349,7 @@ class XoopsGuiDark extends XoopsSystemGui
                 } else {
                     $rtn ['link'] = XOOPS_URL . '/modules/system/admin.php?fct=preferences&amp;op=showmod&amp;mod=' . $mod->getVar('mid');
                 }
-                $rtn ['title']       = htmlspecialchars((string) $mod->getVar('name'), ENT_QUOTES | ENT_HTML5);
+                $rtn ['title']       = $mod->name('s');
                 $rtn ['description'] = $mod->getInfo('description');
                 $rtn ['absolute']    = 1;
                 if (isset($info ['icon_big'])) {

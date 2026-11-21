@@ -1,0 +1,996 @@
+<?php
+
+declare(strict_types=1);
+
+defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+
+require_once XOOPS_ROOT_PATH . '/class/language/LanguageFlags.php';
+
+use Xmf\I18n\Direction;
+use Xmf\I18n\Locale\LocaleTag;
+use Xmf\I18n\Security\PathGuard;
+use Xmf\I18n\Xoops\Catalog\OverrideRepository;
+use Xmf\I18n\Xoops\Registry\LocaleRegistry;
+use Xmf\I18n\Xoops\Registry\LocaleRow;
+
+/**
+ * Application boundary for the System Languages control panel.
+ *
+ * The controller owns HTTP/CSRF concerns; this class owns validation and
+ * coordinated registry/config mutations. It deliberately exposes plain
+ * arrays so the Smarty template never receives database objects.
+ */
+final class SystemLanguageAdminService
+{
+    public function __construct(
+        private readonly XoopsMySQLDatabase $db,
+        private readonly LocaleRegistry $registry,
+        private readonly OverrideRepository $overrides,
+        private readonly LanguageManager $packs,
+        private readonly string $rootPath,
+        private readonly string $varPath,
+    ) {
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function locales(): array
+    {
+        $installed = array_flip($this->installedFolders());
+        $flags = LanguageFlags::available($this->rootPath);
+
+        return array_map(
+            static function (LocaleRow $row) use ($installed, $flags): array {
+                $flag = LanguageFlags::resolve($row->tag, $row->legacyFolder, $row->flagImage, $flags);
+                return [
+                    'tag'           => $row->tag,
+                    'folder'        => $row->legacyFolder,
+                    'native_name'   => $row->nativeName,
+                    'english_name'  => $row->englishName,
+                    'direction'     => $row->direction,
+                    'fallback_tag'  => $row->fallbackTag,
+                    'is_enabled'    => $row->isEnabled,
+                    'is_default'    => $row->isDefault,
+                    'weight'        => $row->weight,
+                    'flag_image'    => $row->flagImage !== '' ? $row->flagImage : $flag,
+                    'flag_url'      => $flag !== '' ? XOOPS_URL . '/images/flags/' . rawurlencode($flag) : '',
+                    'pack_version'  => $row->packVersion,
+                    'coverage'      => $row->coverage,
+                    'is_installed'  => isset($installed[$row->legacyFolder]),
+                ];
+            },
+            $this->registry->all(),
+        );
+    }
+
+    /** @return array<string,mixed>|null */
+    public function locale(string $tag): ?array
+    {
+        $row = $this->registry->byTag($tag);
+        if (null === $row) {
+            return null;
+        }
+
+        return [
+            'tag'          => $row->tag,
+            'folder'       => $row->legacyFolder,
+            'native_name'  => $row->nativeName,
+            'english_name' => $row->englishName,
+            'direction'    => $row->direction,
+            'fallback_tag' => $row->fallbackTag,
+            'is_enabled'   => $row->isEnabled,
+            'is_default'   => $row->isDefault,
+            'weight'       => $row->weight,
+            'flag_image'   => $row->flagImage,
+        ];
+    }
+
+    /** Disk presence, not an installation receipt, determines the installed table. No writes on GET. */
+    public function installedLocales(string $configuredFolder): array
+    {
+        $registered = array_column($this->locales(), null, 'folder');
+        $packs = $this->installedPacks();
+        $tagCounts = array_count_values(array_column($packs, 'tag'));
+        $flags = LanguageFlags::available($this->rootPath);
+        $rows = [];
+        foreach ($packs as $pack) {
+            $row = $registered[$pack['folder']] ?? ($pack + [
+                'is_enabled' => $pack['folder'] === $configuredFolder,
+                'is_default' => $pack['folder'] === $configuredFolder,
+                'is_installed' => true, 'weight' => 100,
+            ]);
+            $row['is_default'] = $row['is_default'] || $pack['folder'] === $configuredFolder;
+            $row['is_registered'] = isset($registered[$pack['folder']]);
+            if (!$row['is_registered']) {
+                $flag = LanguageFlags::resolve($pack['tag'], $pack['folder'], '', $flags);
+                $row['flag_image'] = $flag;
+                $row['flag_url'] = $flag !== '' ? XOOPS_URL . '/images/flags/' . rawurlencode($flag) : '';
+            }
+            $row['is_protected'] = $row['is_default'] || $pack['folder'] === 'english';
+            $owner = $this->registry->byTag($pack['tag']);
+            $row['has_conflict'] = $tagCounts[$pack['tag']] > 1
+                || ($owner !== null && $owner->legacyFolder !== $pack['folder']);
+            $rows[] = $row;
+        }
+        return $rows;
+    }
+
+    /** Keep all official languages in the module selector, but only missing Core languages here. */
+    public function availableCoreLanguages(array $directory): array
+    {
+        $folders = $tags = [];
+        foreach ($this->installedPacks() as $pack) {
+            $folders[$pack['folder']] = true;
+            $tag = LocaleTag::normalize($pack['tag']);
+            if ($tag !== null) {
+                $tags[$tag] = true;
+            }
+        }
+        // Repository aliases (e.g. brazilian/portuguesebr) may identify the same locale.
+        foreach ($directory as $entry) {
+            $tag = LocaleTag::normalize((string) ($entry['code'] ?? ''));
+            if (isset($folders[$entry['language']]) && $tag !== null) {
+                $tags[$tag] = true;
+            }
+        }
+        $hasBrazilian = in_array('brazilian', array_column($directory, 'language'), true);
+        return array_values(array_filter($directory, static fn (array $entry): bool =>
+            !isset($folders[$entry['language']])
+            && !isset($tags[LocaleTag::normalize((string) ($entry['code'] ?? ''))])
+            && !($hasBrazilian && $entry['language'] === 'portuguesebr')
+        ));
+    }
+
+    /** Register language folders already present on disk without executing their PHP files. */
+    public function syncInstalled(string $configuredFolder): int
+    {
+        $knownFolders = [];
+        $knownTags = [];
+        $weight = 0;
+        foreach ($this->registry->all() as $row) {
+            $knownFolders[$row->legacyFolder] = true;
+            $knownTags[$row->tag] = true;
+            $weight = max($weight, $row->weight);
+        }
+
+        $added = 0;
+        foreach ($this->installedPacks() as $pack) {
+            if (isset($knownFolders[$pack['folder']]) || isset($knownTags[$pack['tag']])) {
+                continue;
+            }
+            $weight += 10;
+            $row = new LocaleRow(
+                0,
+                $pack['tag'],
+                $pack['folder'],
+                $pack['native_name'],
+                $pack['english_name'],
+                $pack['direction'],
+                'UTF-8',
+                $pack['fallback_tag'],
+                true,
+                strtolower($configuredFolder) === $pack['folder'],
+                $weight,
+                '',
+                $pack['pack_version'],
+                $pack['coverage'],
+            );
+            if (!$this->registry->upsert($row)) {
+                throw new RuntimeException('Could not register an installed language folder.');
+            }
+            $knownFolders[$pack['folder']] = true;
+            $knownTags[$pack['tag']] = true;
+            ++$added;
+        }
+
+        $configured = $this->registry->byFolder(strtolower($configuredFolder));
+        if (null !== $configured && (null === $this->registry->defaultRow()
+            || !$this->registry->defaultRow()?->isEnabled)) {
+            if (!$this->registry->setDefault($configured->tag)) {
+                throw new RuntimeException('Could not establish the registry default locale.');
+            }
+        }
+
+        return $added;
+    }
+
+    /** @param array<string,mixed> $input */
+    public function saveLocale(array $input): void
+    {
+        $tag = $this->validatedTag((string) ($input['tag'] ?? ''));
+        $folder = strtolower(trim((string) ($input['folder'] ?? '')));
+        if (mb_strlen($folder, 'UTF-8') > 50 || !PathGuard::isSafeComponent($folder)) {
+            throw new InvalidArgumentException('Invalid legacy language folder.');
+        }
+
+        $nativeName = $this->validatedText((string) ($input['native_name'] ?? ''), 100, 'native name');
+        $englishName = $this->validatedText((string) ($input['english_name'] ?? ''), 100, 'English name');
+        $direction = strtolower(trim((string) ($input['direction'] ?? 'ltr')));
+        if (!in_array($direction, [Direction::LTR, Direction::RTL], true)) {
+            throw new InvalidArgumentException('Invalid text direction.');
+        }
+        $fallback = trim((string) ($input['fallback_tag'] ?? ''));
+        if ('' !== $fallback) {
+            $fallback = $this->validatedTag($fallback);
+            if ($fallback === $tag) {
+                throw new InvalidArgumentException('A locale cannot fall back to itself.');
+            }
+            if (null === $this->registry->byTag($fallback)) {
+                throw new InvalidArgumentException('Fallback locale is not registered.');
+            }
+        }
+
+        $existing = $this->registry->byTag($tag);
+        $flag = (string) ($input['flag_image'] ?? $existing?->flagImage ?? '');
+        if (isset($input['flag_image'])) {
+            $flag = $this->validatedFlag($flag);
+        }
+        $requestedEnabled = (bool) ($input['is_enabled'] ?? false);
+        if (!$requestedEnabled && !($existing?->isDefault ?? false)
+            && (null === $existing || $existing->isEnabled)
+            && 1 >= count($this->registry->enabled())) {
+            throw new InvalidArgumentException('At least one locale must remain enabled.');
+        }
+        $row = new LocaleRow(
+            $existing?->localeId ?? 0,
+            $tag,
+            $folder,
+            $nativeName,
+            $englishName,
+            $direction,
+            'UTF-8',
+            $fallback,
+            ($existing?->isDefault ?? false) || $requestedEnabled,
+            $existing?->isDefault ?? false,
+            max(0, min(65535, (int) ($input['weight'] ?? 0))),
+            $flag,
+            $existing?->packVersion ?? '',
+            $existing?->coverage ?? 0,
+        );
+        if (!$this->registry->upsert($row)) {
+            throw new RuntimeException('Could not save the locale registry row.');
+        }
+    }
+
+    /** Change only the flag association; never rename files or alter language preferences. */
+    public function saveFlag(string $tag, string $flag, string $folder = ''): void
+    {
+        $flag = $this->validatedFlag($flag);
+        $tag = $this->validatedTag($tag);
+        $row = $this->registry->byTag($tag);
+        if ($row !== null && $folder !== '' && $row->legacyFolder !== $folder) {
+            throw new InvalidArgumentException('This locale is registered to a different language folder.');
+        }
+        if ($row === null) {
+            $packs = $this->installedPacks();
+            $pack = array_column($packs, null, 'folder')[$folder] ?? null;
+            if ($pack === null || $pack['tag'] !== $tag || array_count_values(array_column($packs, 'tag'))[$tag] !== 1) {
+                throw new InvalidArgumentException('Select an installed language with a unique locale before assigning a flag.');
+            }
+            // Explicit Save may register a disk-only language, but must not enable it.
+            $row = LocaleRow::fromArray(['legacy_folder' => $folder, 'weight' => 100,
+                'is_enabled' => false, 'is_default' => false] + $pack);
+        }
+        if (!$this->registry->upsert(LocaleRow::fromArray(['flag_image' => $flag] + $row->toArray()))) {
+            throw new RuntimeException('Could not save the language flag.');
+        }
+    }
+
+    private function validatedFlag(string $flag): string
+    {
+        if ($flag !== '' && !isset(LanguageFlags::available($this->rootPath)[$flag])) {
+            throw new InvalidArgumentException('Select an available local PNG flag.');
+        }
+        return $flag;
+    }
+
+    public function setDefault(string $tag): void
+    {
+        $tag = $this->validatedTag($tag);
+        $row = $this->registry->byTag($tag);
+        if (null === $row || !$row->isEnabled) {
+            throw new InvalidArgumentException('The default locale must be registered and enabled.');
+        }
+
+        // The legacy XOOPS config table is MyISAM, while i18n_locales is
+        // InnoDB. A SQL transaction cannot make those two writes atomic, so
+        // validate both sides first and compensate the MyISAM write if the
+        // registry update fails.
+        $previousFolder = $this->configuredLanguage();
+        $this->updateConfiguredLanguage($row->legacyFolder);
+        if (!$this->registry->setDefault($row->tag)) {
+            if (!$this->updateConfiguredLanguage($previousFolder, false)) {
+                error_log('Languages admin could not compensate the XOOPS default language after a registry failure.');
+            }
+            throw new RuntimeException('Could not update the locale default.');
+        }
+    }
+
+    public function setEnabled(string $tag, bool $enabled, string $folder = ''): void
+    {
+        $tag = $this->validatedTag($tag);
+        $row = $this->registry->byTag($tag);
+        if ($folder !== '' && $row !== null && $row->legacyFolder !== $folder) {
+            throw new InvalidArgumentException('This locale is registered to a different language folder.');
+        }
+        if (null === $row && $enabled) {
+            foreach ($this->installedPacks() as $pack) {
+                if ($pack['tag'] === $tag && ($folder === '' || $pack['folder'] === $folder)) {
+                    // Downloaded packs can precede registry setup. Register their installed
+                    // English fallback first, without enabling every other language on disk.
+                    if ($tag !== 'en_US' && $pack['fallback_tag'] === 'en_US' && $this->registry->byTag('en_US') === null) {
+                        $this->setEnabled('en_US', true, 'english');
+                    }
+                    $this->saveLocale($pack + ['is_enabled' => true, 'weight' => 100]);
+                    return;
+                }
+            }
+        }
+        if (null === $row) {
+            throw new InvalidArgumentException('Unknown locale.');
+        }
+        if (!$enabled && $row->isDefault) {
+            throw new InvalidArgumentException('The default locale cannot be disabled.');
+        }
+        if (!$enabled && 1 >= count($this->registry->enabled())) {
+            throw new InvalidArgumentException('At least one locale must remain enabled.');
+        }
+        if (!$this->registry->setEnabled($tag, $enabled)) {
+            throw new RuntimeException('Could not change the locale status.');
+        }
+    }
+
+    public function move(string $tag, int $direction): void
+    {
+        $tag = $this->validatedTag($tag);
+        $rows = $this->registry->all();
+        $index = null;
+        foreach ($rows as $position => $row) {
+            if ($row->tag === $tag) {
+                $index = $position;
+                break;
+            }
+        }
+        if (null === $index) {
+            throw new InvalidArgumentException('Unknown locale.');
+        }
+        $target = $index + ($direction < 0 ? -1 : 1);
+        if (!isset($rows[$target])) {
+            return;
+        }
+        [$rows[$index], $rows[$target]] = [$rows[$target], $rows[$index]];
+        $weights = [];
+        foreach ($rows as $position => $row) {
+            $weights[$row->tag] = ($position + 1) * 10;
+        }
+        $this->transaction(function () use ($weights): void {
+            if (!$this->registry->reorder($weights)) {
+                throw new RuntimeException('Could not reorder locales.');
+            }
+        });
+    }
+
+    public function deleteLocale(string $tag): void
+    {
+        $tag = $this->validatedTag($tag);
+        $row = $this->registry->byTag($tag);
+        if (null === $row) {
+            throw new InvalidArgumentException('Unknown locale.');
+        }
+        if ($row->isDefault || $row->isEnabled) {
+            throw new InvalidArgumentException('Disable a non-default locale before removing its registry entry.');
+        }
+        if (in_array($row->legacyFolder, $this->installedFolders(), true)) {
+            throw new InvalidArgumentException('Installed language folders can be disabled but not unregistered.');
+        }
+        if (!$this->registry->delete($tag)) {
+            throw new RuntimeException('Could not remove the locale registry row.');
+        }
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function overrides(): array
+    {
+        return $this->overrides->findAll(limit: 100);
+    }
+
+    /** @param array<string,mixed> $input */
+    public function saveOverride(array $input, int $userId): void
+    {
+        $locale = $this->validatedTag((string) ($input['locale'] ?? ''));
+        if (null === $this->registry->byTag($locale)) {
+            throw new InvalidArgumentException('Override locale is not registered.');
+        }
+        $dirname = trim((string) ($input['dirname'] ?? ''));
+        if ('' !== $dirname && (mb_strlen($dirname, 'UTF-8') > 50 || !PathGuard::isSafeComponent($dirname))) {
+            throw new InvalidArgumentException('Invalid module dirname.');
+        }
+        $domain = trim((string) ($input['domain'] ?? 'main'));
+        if (1 !== preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$/D', $domain)) {
+            throw new InvalidArgumentException('Invalid translation domain.');
+        }
+        $key = trim((string) ($input['msg_key'] ?? ''));
+        if (1 !== preg_match('/^[A-Za-z_][A-Za-z0-9_.:-]{0,190}$/D', $key)) {
+            throw new InvalidArgumentException('Invalid translation key.');
+        }
+        $value = (string) ($input['value'] ?? '');
+        if (!mb_check_encoding($value, 'UTF-8')
+            || '' === trim($value)
+            || mb_strlen($value, 'UTF-8') > 65535
+            || str_contains($value, '<')
+            || str_contains($value, '>')
+            || 1 === preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value)) {
+            throw new InvalidArgumentException('Override value is empty or too long.');
+        }
+        if (!$this->overrides->save($dirname, $domain, $key, $locale, $value, max(0, $userId))) {
+            throw new RuntimeException('Could not save the translation override.');
+        }
+        $this->clearRenderedTranslations();
+    }
+
+    public function deleteOverride(int $overrideId): void
+    {
+        if ($overrideId < 1 || !$this->overrides->deleteById($overrideId)) {
+            throw new RuntimeException('Could not delete the translation override.');
+        }
+        $this->clearRenderedTranslations();
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function availablePacks(): array
+    {
+        $available = [];
+        $installed = $this->installedFolders();
+        foreach ($this->packs->getAvailablePacks() as $pack) {
+            $available[] = [
+                'folder'        => $pack->getLanguage(),
+                'name'          => $pack->getNativeName() ?: $pack->getName(),
+                'locale'        => $pack->getCode(),
+                'updated'       => $pack->getUpdated(),
+                'coverage'      => $pack->getCoverage(),
+                'has_checksum'  => '' !== $pack->getSha256(),
+                'has_signature' => '' !== $pack->getSignature(),
+                'is_installed' => in_array($pack->getLanguage(), $installed, true),
+            ];
+        }
+
+        return $available;
+    }
+
+    /** Directory metadata only; opening Languages does not fetch every repository. */
+    public function packageLanguages(): array
+    {
+        return $this->packs->availableLanguages();
+    }
+
+    /** Core table discovery is bounded to one repository per admin request. @return array<string,mixed> */
+    public function coreLanguagePack(string $language): array
+    {
+        return $this->packs->getCoreLanguagePack($language, LanguageManager::coreVersion());
+    }
+
+    /** @return array{filename:string,body:string} */
+    public function downloadCoreLanguagePack(string $language, string $version, bool $acceptOlder): array
+    {
+        if ($version !== LanguageManager::coreVersion()) {
+            throw new InvalidArgumentException('Installed Core version changed. Refresh the language list.');
+        }
+        $this->packs->refreshIndex();
+        return $this->packs->downloadCoreLanguagePack($language, $version, $acceptOlder);
+    }
+
+    /** Installed database versions are strings; never infer them from localized names. */
+    public function packageComponents(): array
+    {
+        $components = ['core:xoops' => ['type' => 'core', 'component' => 'xoops', 'version' => LanguageManager::coreVersion()]];
+        $result = $this->db->query('SELECT dirname, version FROM ' . $this->db->prefix('modules') . ' ORDER BY dirname');
+        if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
+            throw new RuntimeException('Installed module versions are unavailable.');
+        }
+        while ($row = $this->db->fetchArray($result)) {
+            $dirname = (string) $row['dirname'];
+            // Shipped module translations belong to the core pack, avoiding overlapping owners.
+            if (!PathGuard::isSafeComponent($dirname) || in_array($dirname, ['system', 'profile', 'pm', 'protector'], true)) {
+                continue;
+            }
+            $components['module:' . $dirname] = ['type' => 'module', 'component' => $dirname, 'version' => (string) $row['version']];
+        }
+        return $components;
+    }
+
+    public function componentPacks(string $language): array
+    {
+        $rows = $this->packs->getComponentPacks($language, array_values($this->packageComponents()));
+        foreach ($rows as &$row) {
+            $pack = $row['pack'];
+            $row['id'] = $row['type'] . ':' . $row['component'];
+            $row['revision'] = $pack?->getRevision() ?? 0;
+            $row['target_version'] = $pack?->getCoreVersion() ?? '';
+            $row['available'] = $pack !== null;
+            $row['verifiable'] = $pack !== null && $pack->hasChecksum() && $pack->getSignature() !== '';
+            $row['current'] = $pack !== null && $pack->matchesInstalled($row['installed']);
+            unset($row['pack']);
+        }
+        return $rows;
+    }
+
+    /** One installed module/language pair for the post-install translation picker. No downloads. */
+    public function moduleLanguagePack(string $language, string $dirname): array
+    {
+        $component = $this->packageComponents()['module:' . $dirname] ?? null;
+        if ($component === null || !in_array($language, $this->installedFolders(), true)) {
+            throw new InvalidArgumentException('Select an installed module and an installed language.');
+        }
+        $row = $this->packs->getComponentPacks($language, [$component])[0];
+        $pack = $row['pack'];
+        $current = $pack !== null && $pack->matchesInstalled($row['installed']);
+        return ['version' => $component['version'], 'target_version' => $pack?->getCoreVersion() ?? '',
+            'latest_version' => $pack?->getCoreVersion() ?? '', 'revision' => $pack?->getRevision() ?? '',
+            'installed_revision' => $row['installed']['revision'] ?? '', 'selectable' => $pack !== null && !$current,
+            'requires_override' => false, 'download_only' => false,
+            'status' => $current ? 'installed' : ($pack === null ? 'missing' : 'available')];
+    }
+
+    /** One result per selection; a failed package never hides successful earlier installs. */
+    public function installComponentPacks(string $language, array $ids, array $versions, bool $allowIncomplete = false): array
+    {
+        if ($ids === [] || count($ids) > 50 || count(array_filter($ids, 'is_string')) !== count($ids)) {
+            throw new InvalidArgumentException('Select between 1 and 50 packages.');
+        }
+        $components = $this->packageComponents();
+        foreach ($ids as $id) {
+            if (!isset($components[$id]) || ($versions[$id] ?? null) !== $components[$id]['version']) {
+                throw new InvalidArgumentException('Installed component versions changed. Refresh the package list.');
+            }
+        }
+        $results = [];
+        // Do not install from a stale metadata cache after an administrator requests a change.
+        $this->packs->refreshIndex();
+        try {
+            foreach (array_unique($ids) as $id) {
+                try {
+                    $component = $components[$id];
+                    $pack = $this->packs->getComponentPacks($language, [$component], $allowIncomplete)[0]['pack'];
+                    if ($pack instanceof LanguagePackInfo) {
+                        $this->assertPackageLocale($pack);
+                    }
+                    $manifestPath = $this->rootPath . ($component['type'] === 'core' ? '/include/version.php' : '/modules/' . $component['component'] . '/xoops_version.php');
+                    $hash = is_file($manifestPath) ? hash_file('sha256', $manifestPath) : false;
+                    $result = $this->packs->installComponent($language, $component, function () use ($id, $component, $manifestPath, $hash): bool {
+                        return $hash !== false && is_file($manifestPath) && hash_file('sha256', $manifestPath) === $hash
+                            && ($this->packageComponents()[$id] ?? null) === $component;
+                    }, $allowIncomplete);
+                    $results[] = ['component' => $id, 'ok' => $result->passed(), 'message' => $result->getMessage(), 'missing' => $result->getMissingConstants(), 'warnings' => $result->getWarnings()];
+                } catch (Throwable $exception) {
+                    $results[] = ['component' => $id, 'ok' => false, 'message' => $exception->getMessage()];
+                }
+            }
+        } finally {
+            $this->clearRenderedTranslations();
+        }
+        // Discovery/activation remains explicit through the existing locale controls.
+        return $results;
+    }
+
+    private function assertPackageLocale(LanguagePackInfo $pack): void
+    {
+        $byFolder = $this->registry->byFolder($pack->getLanguage());
+        $byTag = $this->registry->byTag($pack->getCode());
+        if (($byFolder !== null && $byFolder->tag !== $pack->getCode())
+            || ($byTag !== null && $byTag->legacyFolder !== $pack->getLanguage())) {
+            throw new InvalidArgumentException('The package locale conflicts with the installed language registry. Use a matching pack or explicitly migrate the locale first.');
+        }
+    }
+
+    public function refreshPackIndex(): void
+    {
+        $this->packs->refreshIndex();
+    }
+
+    public function canInstallPacks(): bool
+    {
+        return $this->packs->canInstall();
+    }
+
+    public function mutatePack(string $operation, string $folder, string $configuredFolder): void
+    {
+        if (!PathGuard::isSafeComponent($folder)) {
+            throw new InvalidArgumentException('Invalid language folder.');
+        }
+        if ('pack_remove' === $operation) {
+            if ('english' === $folder || $folder === $configuredFolder) {
+                throw new InvalidArgumentException('The default language cannot be removed.');
+            }
+            foreach ($this->registry->all() as $locale) {
+                if ($locale->legacyFolder === $folder && ($locale->isEnabled || $locale->isDefault)) {
+                    throw new InvalidArgumentException('Disable this language before removing its pack.');
+                }
+            }
+            if (!$this->packs->uninstall($folder)) {
+                throw new RuntimeException('Pack removal refused: only unchanged journaled files can be removed.');
+            }
+        } elseif ('pack_install' === $operation) {
+            $pack = $this->packs->getAvailablePacks()[$folder] ?? null;
+            $registered = $this->registry->byFolder($folder);
+            if ($pack instanceof LanguagePackInfo && null !== $registered && $registered->tag !== $pack->getCode()) {
+                throw new InvalidArgumentException(sprintf(
+                    'Language folder %s is registered as %s, but the selected pack declares %s. Use a matching pack or perform an explicit registry migration before installing.',
+                    $folder,
+                    $registered->tag,
+                    $pack->getCode(),
+                ));
+            }
+            $registered = $pack instanceof LanguagePackInfo ? $this->registry->byTag($pack->getCode()) : null;
+            if (null !== $registered && $registered->legacyFolder !== $folder) {
+                throw new InvalidArgumentException(sprintf(
+                    'Locale tag %s is registered to language folder %s, but the selected pack declares folder %s. Use a matching pack or perform an explicit registry migration before installing.',
+                    $pack->getCode(),
+                    $registered->legacyFolder,
+                    $folder,
+                ));
+            }
+            $result = $this->packs->install($folder);
+            if ($result->failed()) {
+                throw new RuntimeException($result->getMessage());
+            }
+            $this->syncInstalled($configuredFolder);
+        } else {
+            throw new InvalidArgumentException('Invalid pack operation.');
+        }
+        $this->clearRenderedTranslations();
+    }
+
+    /**
+     * Validate the whole selection against disk before any bulk action writes anything.
+     * @return list<array<string,mixed>>
+     * @throws InvalidArgumentException
+     */
+    public function selectedInstalledLanguages(array $folders, string $configuredFolder): array
+    {
+        if ($folders === [] || count($folders) > 500) {
+            throw new InvalidArgumentException('Select between 1 and 500 installed languages.');
+        }
+        $available = array_column($this->installedLocales($configuredFolder), null, 'folder');
+        $selected = [];
+        foreach ($folders as $folder) {
+            if (!is_string($folder) || !isset($available[$folder])) {
+                throw new InvalidArgumentException('Invalid installed language selection.');
+            }
+            $selected[$folder] = $available[$folder];
+        }
+        return array_values($selected);
+    }
+
+    /**
+     * Confirmed, token-checked controller actions only; return a result for every selected language.
+     * @return list<array{folder:string,native_name:string,status:string,reason:string,detail:string}>
+     * @throws InvalidArgumentException
+     */
+    public function mutateInstalledLanguages(string $action, array $folders, string $configuredFolder): array
+    {
+        if (!in_array($action, ['enable', 'disable', 'delete'], true)) {
+            throw new InvalidArgumentException('Invalid installed language action.');
+        }
+        $results = [];
+        foreach ($this->selectedInstalledLanguages($folders, $configuredFolder) as $row) {
+            $result = ['folder' => $row['folder'], 'native_name' => $row['native_name'],
+                'status' => 'skipped', 'reason' => 'protected', 'detail' => ''];
+            try {
+                if ($row['has_conflict']) {
+                    throw new InvalidArgumentException('Another installed folder shares this locale. Resolve the alias first.');
+                }
+                if ($action === 'enable') {
+                    $result['reason'] = 'already_enabled';
+                    if (!$row['is_enabled']) {
+                        $this->setEnabled($row['tag'], true, $row['folder']);
+                        $result['status'] = 'success';
+                        $result['reason'] = 'enabled';
+                    }
+                } elseif ($action === 'disable') {
+                    if (!$row['is_protected']) {
+                        $result['reason'] = 'already_disabled';
+                        if ($row['is_enabled']) {
+                            $this->setEnabled($row['tag'], false, $row['folder']);
+                            $result['status'] = 'success';
+                            $result['reason'] = 'disabled';
+                        }
+                    }
+                } elseif (!$row['is_protected']) {
+                    $result['detail'] = $this->deleteInstalledLanguage($row['folder'], $configuredFolder, disableFirst: true);
+                    $result['status'] = 'success';
+                    $result['reason'] = 'deleted';
+                }
+            } catch (\Throwable $exception) {
+                $result['status'] = 'error';
+                $result['reason'] = 'error';
+                $result['detail'] = $exception->getMessage();
+            }
+            $results[] = $result;
+        }
+        return $results;
+    }
+
+    public function deleteInstalledLanguage(string $folder, string $configuredFolder, bool $disableFirst = false): string
+    {
+        $pack = array_column($this->installedPacks(), null, 'folder')[$folder] ?? null;
+        if ($pack === null || !PathGuard::isSafeComponent($folder)
+            || $folder === 'english' || $folder === $configuredFolder) {
+            throw new InvalidArgumentException('This language cannot be deleted.');
+        }
+        $row = $this->registry->byFolder($folder);
+        if ($row !== null && ($row->isDefault || ($row->isEnabled && !$disableFirst))) {
+            throw new InvalidArgumentException('Disable this language before deleting its Core files.');
+        }
+        $owner = $this->registry->byTag($pack['tag']);
+        if ($owner !== null && $owner->legacyFolder !== $folder) {
+            throw new InvalidArgumentException('This locale belongs to another registered language folder.');
+        }
+        foreach ($this->installedPacks() as $other) {
+            if ($other['folder'] !== $folder && $other['tag'] === $pack['tag']) {
+                throw new InvalidArgumentException('Another installed folder shares this locale. Resolve the alias before deletion.');
+            }
+        }
+        $wasEnabled = $row !== null && $row->isEnabled;
+        if ($wasEnabled) {
+            $this->setEnabled($row->tag, false, $folder);
+        }
+        try {
+            // Keep the disabled registry entry and translation overrides for later reinstallation.
+            $backup = $this->packs->archiveCoreLanguage($folder, $pack['tag'],
+                PathGuard::resolve(sys_get_temp_dir(), 'xoops-language-recovery-' . hash('sha256', (string) realpath($this->rootPath))));
+        } catch (\Throwable $exception) {
+            if ($wasEnabled && !$this->registry->setEnabled($row->tag, true)) {
+                throw new RuntimeException($exception->getMessage() . ' The language also could not be re-enabled.', 0, $exception);
+            }
+            throw $exception;
+        }
+        $this->clearRenderedTranslations();
+        return $backup;
+    }
+
+    public function labelPreview(): array
+    {
+        require_once $this->rootPath . '/class/language/LabelResolver.php';
+        require_once $this->rootPath . '/class/language/DatabaseLabelMigrator.php';
+        return (new DatabaseLabelMigrator($this->db))->preview();
+    }
+
+    /** Avoid both this site's public root and WAMP's broader localhost document root. */
+    public function blockSourceBackupDirectory(): string
+    {
+        $root = realpath($this->rootPath);
+        if ($root === false) {
+            throw new RuntimeException('The document root is unavailable.');
+        }
+        return PathGuard::resolve(sys_get_temp_dir(), 'xoops-block-source-' . hash('sha256', $root));
+    }
+
+    public function blockLabelPreview(?array $databaseCandidates = null): array
+    {
+        require_once $this->rootPath . '/class/language/BlockLabelSourceMigration.php';
+        return (new BlockLabelSourceMigration($this->db, $this->rootPath, $this->blockSourceBackupDirectory()))
+            ->literalPreview($databaseCandidates ?? $this->labelPreview());
+    }
+
+    public function prepareBlockLabels(array $ids, array $keys): array
+    {
+        if ($ids === [] || count($ids) > 100) {
+            throw new InvalidArgumentException('Select between 1 and 100 block rows.');
+        }
+        $available = array_column($this->blockLabelPreview(), null, 'id');
+        $selections = [];
+        $manual = [];
+        foreach (array_unique($ids, SORT_REGULAR) as $id) {
+            if (!is_string($id) || preg_match('/^[a-f0-9]{64}$/D', $id) !== 1
+                || !isset($keys[$id]) || !is_string($keys[$id])
+                || !isset($available[$id])) {
+                throw new InvalidArgumentException('Invalid block label selection.');
+            }
+            if ($available[$id]['status'] !== 'ready') {
+                $manual[] = $available[$id]['dirname'] . ' #' . $available[$id]['bid'] . ' (' . $available[$id]['column'] . ')';
+                continue;
+            }
+            foreach ($available[$id]['members'] as $member) {
+                $selections[$member] = $keys[$id];
+            }
+        }
+        if ($selections === []) {
+            return ['files' => 0, 'journal' => '-', 'applied' => 0, 'skipped' => 0,
+                'database_journal' => '', 'manual' => $manual];
+        }
+        require_once $this->rootPath . '/class/language/BlockLabelSourceMigration.php';
+        try {
+            $source = (new BlockLabelSourceMigration($this->db, $this->rootPath, $this->blockSourceBackupDirectory()))->apply($selections);
+            try {
+                require_once $this->rootPath . '/class/language/DatabaseLabelMigrator.php';
+                $database = (new DatabaseLabelMigrator($this->db))->applyPreparedBlocks($source['labels'], $this->labelJournalDirectory());
+            } catch (Throwable $exception) {
+                throw new RuntimeException('Source files updated; source backup: ' . $source['journal']
+                    . '. Database migration stopped: ' . $exception->getMessage()
+                    . ' Review Database-label migration to complete pending labels.', 0, $exception);
+            }
+            return $source + ['applied' => $database['applied'], 'skipped' => $database['skipped'],
+                'database_journal' => $database['journal'], 'manual' => $manual];
+        } finally {
+            $this->clearRenderedTranslations();
+        }
+    }
+
+    public function mutateLabels(string $operation, array $ids, string $journal, array $keys = []): array
+    {
+        require_once $this->rootPath . '/class/language/LabelResolver.php';
+        require_once $this->rootPath . '/class/language/DatabaseLabelMigrator.php';
+        $migrator = new DatabaseLabelMigrator($this->db);
+        try {
+            return match ($operation) {
+                'relink_apply' => $migrator->applySelected($ids, $this->labelJournalDirectory(), $keys),
+                'relink_revert' => $migrator->revert($journal, $this->labelJournalDirectory()),
+                default => throw new InvalidArgumentException('Invalid label operation.'),
+            };
+        } finally {
+            // A failed batch may already have changed some rows; its journal is retained.
+            $this->clearRenderedTranslations();
+        }
+    }
+
+    public function labelJournals(): array
+    {
+        $journals = [];
+        foreach (glob($this->labelJournalDirectory() . '/*.json') ?: [] as $path) {
+            $id = basename($path, '.json');
+            if (!is_link($path) && 1 === preg_match('/^[a-f0-9]{32}$/D', $id)) {
+                $journals[] = ['id' => $id, 'created' => gmdate('Y-m-d H:i:s', (int) filemtime($path))];
+            }
+        }
+        usort($journals, static fn (array $a, array $b): int => strcmp($b['created'], $a['created']));
+        return $journals;
+    }
+
+    private function labelJournalDirectory(): string
+    {
+        return PathGuard::resolve($this->varPath, 'language_manager/label-relinks');
+    }
+
+    /** Explicit admin maintenance after editing translations; also clears rendered Smarty output. */
+    public function purgeCaches(): void
+    {
+        $this->clearRenderedTranslations();
+    }
+
+    private function clearRenderedTranslations(): void
+    {
+        $this->overrides->purgeCache();
+        foreach ($this->registry->all() as $locale) {
+            (new \Xmf\I18n\Xoops\FileCatalogCache($locale->tag, $this->varPath . '/caches/i18n'))->clear();
+        }
+        if (isset($GLOBALS['xoopsTpl']) && $GLOBALS['xoopsTpl'] instanceof \Smarty\Smarty) {
+            $smarty = $GLOBALS['xoopsTpl'];
+        } else {
+            $smarty = new \Smarty\Smarty();
+            $smarty->setCacheDir(rtrim($this->varPath, '/\\') . '/caches/smarty_cache');
+        }
+        $smarty->clearAllCache();
+    }
+
+    /** @return list<array{status:string,label:string,detail:string}> */
+    public function health(string $configuredFolder): array
+    {
+        $rows = $this->registry->all();
+        $enabled = array_values(array_filter($rows, static fn (LocaleRow $row): bool => $row->isEnabled));
+        $defaults = array_values(array_filter($rows, static fn (LocaleRow $row): bool => $row->isDefault));
+        $installed = $this->installedFolders();
+        $registeredFolders = array_map(static fn (LocaleRow $row): string => $row->legacyFolder, $rows);
+        $missingRegistry = array_values(array_diff($installed, $registeredFolders));
+        $missingDisk = array_values(array_diff($registeredFolders, $installed));
+        $defaultMatches = 1 === count($defaults)
+            && strtolower($configuredFolder) === $defaults[0]->legacyFolder;
+        $cacheDir = rtrim($this->varPath, '/\\') . '/caches/i18n';
+        $cacheWritable = (is_dir($cacheDir) && is_writable($cacheDir))
+            || (!is_dir($cacheDir) && is_writable(dirname($cacheDir)));
+
+        return [
+            $this->healthRow([] !== $rows, 'Locale registry', [] !== $rows ? count($rows) . ' locale(s) registered.' : 'No readable registry rows.'),
+            $this->healthRow([] !== $enabled, 'Enabled locales', count($enabled) . ' locale(s) enabled.'),
+            $this->healthRow(1 === count($defaults), 'Default uniqueness', count($defaults) . ' default row(s).'),
+            $this->healthRow($defaultMatches, 'XOOPS default agreement', $defaultMatches ? 'Registry and XOOPS configuration agree.' : 'Registry and XOOPS configuration differ.'),
+            $this->healthRow([] === $missingRegistry, 'Installed folder registration', [] === $missingRegistry ? 'All installed folders are registered.' : count($missingRegistry) . ' folder(s) need synchronization.'),
+            $this->healthRow([] === $missingDisk, 'Registry folder availability', [] === $missingDisk ? 'All registered folders exist on disk.' : count($missingDisk) . ' registry folder(s) are missing.'),
+            $this->healthRow($cacheWritable, 'I18n cache', $cacheWritable ? 'Cache location is writable.' : 'Cache location is not writable.'),
+        ];
+    }
+
+    /** @return list<string> */
+    private function installedFolders(): array
+    {
+        return array_column($this->installedPacks(), 'folder');
+    }
+
+    /** @return list<array{tag:string,folder:string,native_name:string,english_name:string,direction:string,fallback_tag:string,pack_version:string,coverage:int}> */
+    private function installedPacks(): array
+    {
+        return (new InstalledLanguagePackDiscovery($this->rootPath, $this->varPath))->all();
+    }
+
+    private function validatedTag(string $tag): string
+    {
+        $tag = trim($tag);
+        if (!mb_check_encoding($tag, 'UTF-8')) {
+            throw new InvalidArgumentException('Invalid locale tag.');
+        }
+        $normalized = LocaleTag::normalize($tag);
+        if (null !== $normalized && mb_strlen($normalized, 'UTF-8') <= 35) {
+            return $normalized;
+        }
+        if (mb_strlen($tag, 'UTF-8') <= 35 && 1 === preg_match('/^x-[a-z0-9](?:[a-z0-9-]{0,32})$/D', $tag)) {
+            return $tag;
+        }
+
+        throw new InvalidArgumentException('Invalid locale tag.');
+    }
+
+    private function validatedText(string $value, int $length, string $field): string
+    {
+        $value = trim($value);
+        if (!mb_check_encoding($value, 'UTF-8')
+            || '' === $value
+            || mb_strlen($value, 'UTF-8') > $length
+            || 1 === preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value)) {
+            throw new InvalidArgumentException('Invalid ' . $field . '.');
+        }
+
+        return $value;
+    }
+
+    /** Read the site default before per-user locale negotiation overrides the runtime config. */
+    public function configuredLanguage(): string
+    {
+        $table = $this->db->prefix('config');
+        $result = $this->db->query(
+            'SELECT conf_value FROM `' . $table . "` WHERE conf_name = 'language' AND conf_modid = 0 LIMIT 1"
+        );
+        if (!$this->db->isResultSet($result) || !($result instanceof mysqli_result)) {
+            throw new RuntimeException('Could not read the XOOPS default language.');
+        }
+        $row = $this->db->fetchArray($result);
+        if (!is_array($row) || !isset($row['conf_value']) || !is_string($row['conf_value'])) {
+            throw new RuntimeException('The XOOPS default language configuration is missing.');
+        }
+
+        return $row['conf_value'];
+    }
+
+    private function updateConfiguredLanguage(string $folder, bool $throw = true): bool
+    {
+        $table = $this->db->prefix('config');
+        $sql = 'UPDATE `' . $table . '` SET conf_value = ' . $this->db->quote($folder)
+             . " WHERE conf_name = 'language' AND conf_modid = 0";
+        $ok = false !== $this->db->exec($sql);
+        if (!$ok && $throw) {
+            throw new RuntimeException('Could not update the XOOPS default language.');
+        }
+
+        return $ok;
+    }
+
+    private function transaction(callable $operation): void
+    {
+        if (false === $this->db->exec('START TRANSACTION')) {
+            throw new RuntimeException('Could not start database transaction.');
+        }
+        try {
+            $operation();
+            if (false === $this->db->exec('COMMIT')) {
+                throw new RuntimeException('Could not commit database transaction.');
+            }
+        } catch (Throwable $exception) {
+            $this->db->exec('ROLLBACK');
+            $this->registry->purgeCache();
+            throw $exception;
+        }
+    }
+
+    /** @return array{status:string,label:string,detail:string} */
+    private function healthRow(bool $ok, string $label, string $detail): array
+    {
+        return ['status' => $ok ? 'ok' : 'warning', 'label' => $label, 'detail' => $detail];
+    }
+}

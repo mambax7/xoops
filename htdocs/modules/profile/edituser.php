@@ -21,6 +21,7 @@ use Xmf\Request;
 
 $xoopsOption['pagetype'] = 'user';
 include __DIR__ . '/header.php';
+require_once __DIR__ . '/include/functions.php';
 include_once $GLOBALS['xoops']->path('class/xoopsformloader.php');
 
 // If not a user, redirect
@@ -58,9 +59,7 @@ if ($op === 'save') {
         // Get fields
         $fields = $profile_handler->loadFields();
         // Get ids of fields that can be edited
-        /** @var  XoopsGroupPermHandler $gperm_handler */
-        $gperm_handler   = xoops_getHandler('groupperm');
-        $editable_fields = $gperm_handler->getItemIds('profile_edit', $GLOBALS['xoopsUser']->getGroups(), $GLOBALS['xoopsModule']->getVar('mid'));
+        $editable_fields = profile_getEditableFieldIds($fields, $GLOBALS['xoopsUser']);
 
         if (!$profile = $profile_handler->get($edituser->getVar('uid'))) {
             $profile = $profile_handler->create();
@@ -182,8 +181,7 @@ if ($op === 'avatarupload') {
                 $avatar->setVar('avatar_display', 1);
                 $avatar->setVar('avatar_type', 'C');
                 if (!$avt_handler->insert($avatar)) {
-                    require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
-                    xoops_remove_file_quietly($uploader->getSavedDestination(), 'avatar upload');
+                    @unlink($uploader->getSavedDestination());
                 } else {
                     // Order matters: persist the user's new avatar via the
                     // member handler FIRST, then clean up the previous
@@ -205,8 +203,7 @@ if ($op === 'avatarupload') {
                         // because cleanup is deferred to the success path.
                         $GLOBALS['xoopsUser']->setVar('user_avatar', $oldavatar);
                         $avt_handler->delete($avatar);
-                        require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
-                        xoops_remove_file_quietly($uploader->getSavedDestination(), 'avatar upload');
+                        @unlink($uploader->getSavedDestination());
                         redirect_header($avatarFormUrl, 3, _PROFILE_MA_ERRORDURINGSAVE);
                         // redirect_header() calls exit() internally, but a
                         // custom preload could intercept it; the explicit

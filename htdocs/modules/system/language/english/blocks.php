@@ -46,5 +46,16 @@ define('_MB_SYSTEM_THWIDTH', 'Screenshot image width');
 define('_MB_SYSTEM_REMEMBERME', 'Remember me');
 //2.5.8
 define('_MB_SYSTEM_BLOCK_HEIGHT', 'Block Height (lines)');
+
 //2.7.0
 define('_MB_SYSTEM_WAITING_CONTENT_DEPRECATED', "Block 'Waiting Contents' is deprecated since XOOPS 2.5.11, please use Waiting module");
+
+// 2.8.0
+define('_MB_SYSTEM_LANGUAGE_SWITCHER', 'Language');
+define('_MB_SYSTEM_LANGUAGE_DISPLAY', 'Language display');
+define('_MB_SYSTEM_LANGUAGE_FLAGS', 'Flag grid');
+define('_MB_SYSTEM_LANGUAGE_BOTH', 'Flags and native names');
+define('_MB_SYSTEM_LANGUAGE_NAMES', 'Native names only');
+define('_MB_SYSTEM_LANGUAGE_DROPDOWN', 'Dropdown');
+define('_MB_SYSTEM_LANGUAGE_COLUMNS', 'Columns (1–12)');
+define('_MB_SYSTEM_LANGUAGE_SIZE', 'Flag width in pixels (16–48)');

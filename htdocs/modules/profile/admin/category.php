@@ -20,6 +20,7 @@
 use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
+require_once dirname(__DIR__) . '/include/functions.php';
 xoops_cp_header();
 $indexAdmin = new ModuleAdmin();
 
@@ -38,7 +39,13 @@ switch ($op) {
         $criteria = new CriteriaCompo();
         $criteria->setSort('cat_weight');
         $criteria->setOrder('ASC');
-        $GLOBALS['xoopsTpl']->assign('categories', $handler->getObjects($criteria, true, false));
+        $categories = $handler->getObjects($criteria, true, false);
+        foreach ($categories as &$category) {
+            $category['cat_title'] = profile_resolveLang((string) $category['cat_title']);
+            $category['cat_description'] = profile_resolveLang((string) $category['cat_description']);
+        }
+        unset($category);
+        $GLOBALS['xoopsTpl']->assign('categories', $categories);
         $template_main = 'profile_admin_categorylist.tpl';
         break;
 
@@ -111,7 +118,7 @@ switch ($op) {
                     'op' => 'delete',
                 ],
                 $_SERVER['REQUEST_URI'],
-                sprintf(_PROFILE_AM_RUSUREDEL, $obj->getVar('cat_title')),
+                sprintf(_PROFILE_AM_RUSUREDEL, profile_resolveLang((string) $obj->getVar('cat_title'))),
             );
         }
         break;

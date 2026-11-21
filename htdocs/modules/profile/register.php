@@ -21,6 +21,7 @@
 use Xmf\Request;
 
 include __DIR__ . '/header.php';
+require_once __DIR__ . '/include/functions.php';
 
 if ($GLOBALS['xoopsUser']) {
     header('location: userinfo.php?uid= ' . $GLOBALS['xoopsUser']->getVar('uid'));
@@ -85,6 +86,8 @@ if (!$steps = $regstep_handler->getAll($criteria, null, false, false)) {
 
 foreach (array_keys($steps) as $key) {
     $steps[$key]['step_no'] = $key + 1;
+    $steps[$key]['step_name'] = profile_resolveLang((string) $steps[$key]['step_name']);
+    $steps[$key]['step_desc'] = profile_resolveLang((string) $steps[$key]['step_desc']);
 }
 
 $GLOBALS['xoopsOption']['template_main'] = 'profile_register.tpl';
@@ -98,7 +101,7 @@ $xoBreadcrumbs[] = [
     'title' => _PROFILE_MA_REGISTER,
 ];
 if (isset($steps[$current_step])) {
-    $xoBreadcrumbs[] = ['title' => $steps[$current_step]['step_name']];
+    $xoBreadcrumbs[] = ['title' => profile_resolveLang((string) $steps[$current_step]['step_name'])];
 }
 
 /** @var XoopsMemberHandler $member_handler */
@@ -143,24 +146,17 @@ $fieldnames[] = '_message_';
 $postfields = [];
 foreach ($fieldnames as $fieldname) {
     if (Request::hasVar($fieldname, 'POST')) {
-        // The password is hashed and validated exactly as typed at the save
-        // step, so it must not be tag-stripped or trimmed on the way through
-        // the session like the other fields.
-        $postfields[$fieldname] = ('pass' === $fieldname || 'vpass' === $fieldname)
-            ? Request::getVar($fieldname, '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)
-            : Request::getVar($fieldname, '', 'POST');
+        $postfields[$fieldname] = Request::getVar($fieldname, '', 'POST');
     }
 }
 
 if ($current_step == 0) {
     // Reset any previous session for first step
-    $_SESSION['profile_post']               = [];
-    $_SESSION['profile_register_uid']       = null;
-    $_SESSION['profile_register_validated'] = false;
+    $_SESSION['profile_post']         = [];
+    $_SESSION['profile_register_uid'] = null;
 } else {
-    // Merge current $_POST  with $_SESSION['profile_post']; the session copy is
-    // null once a flow has finished, or absent when a later step arrives first.
-    $_SESSION['profile_post'] = array_merge($_SESSION['profile_post'] ?? [], $postfields);
+    // Merge current $_POST  with $_SESSION['profile_post']
+    $_SESSION['profile_post'] = array_merge($_SESSION['profile_post'], $postfields);
     $_POST                    = array_merge($_SESSION['profile_post'], $_POST);
 }
 
@@ -215,9 +211,6 @@ if ($current_step == 1) {
     if (!$xoopsCaptcha->verify()) {
         $stop .= $xoopsCaptcha->getMessage();
     }
-    // Remembered so the save step can tell a request that passed this step
-    // from one that merely claims a later step number.
-    $_SESSION['profile_register_validated'] = ('' === $stop);
 }
 
 // If the last step required SAVE or if we're on the last step then we will insert/update user on database
@@ -242,15 +235,6 @@ if ($current_step > 0 && empty($stop) && (!empty($steps[$current_step - 1]['step
             $newuser->setVar('uname', $uname);
             $newuser->setVar('email', $email);
             $newuser->setVar('pass', $pass ? password_hash($pass, PASSWORD_DEFAULT) : '');
-            // The step number is supplied by the client, so this request may
-            // never have passed step 1, or may carry different identity values
-            // now. Check both at the point of insertion.
-            if (empty($_SESSION['profile_register_validated'])) {
-                $stop .= _US_REGISTERNG . '<br>';
-            } else {
-                $vpass = Request::getVar('vpass', $pass, 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
-                $stop .= XoopsUserUtility::validate($newuser, $pass, $vpass);
-            }
             $actkey = bin2hex(random_bytes(4));
             $newuser->setVar('actkey', $actkey, true);
             $newuser->setVar('user_regdate', time(), true);
@@ -266,9 +250,7 @@ if ($current_step > 0 && empty($stop) && (!empty($steps[$current_step - 1]['step
         }
 
         // Insert/update user and check if we have succeded
-        if ('' !== $stop) {
-            // Validation above failed: fall through to redisplay the form.
-        } elseif (!$member_handler->insertUser($newuser)) {
+        if (!$member_handler->insertUser($newuser)) {
             $stop .= _US_REGISTERNG . '<br>';
             $stop .= implode('<br>', $newuser->getErrors());
         } else {
@@ -344,8 +326,6 @@ if ($current_step > 0 && empty($stop) && (!empty($steps[$current_step - 1]['step
                     $GLOBALS['xoopsTpl']->append('confirm', $message);
                 }
                 $_SESSION['profile_register_uid'] = $newuser->getVar('uid');
-                // The step-1 record authorises exactly one insert.
-                $_SESSION['profile_register_validated'] = false;
             }
         }
     }

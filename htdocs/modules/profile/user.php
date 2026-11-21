@@ -62,14 +62,25 @@ if ($op === 'main') {
     }
 
     $redirect = Request::getUrl('xoops_redirect', '', 'GET');
-    if ('' !== $redirect) {
-        // Shared same-site policy: off-site hosts, "//host", backslash and
-        // encoded-separator forms, ".." segments and paths outside XOOPS_URL
-        // all fall back to the home page.
-        require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
-        $redirect = xoops_validateLocalRedirect($redirect, XOOPS_URL);
-        header('Location: ' . ('' !== $redirect ? $redirect : XOOPS_URL));
-        exit();
+    if (!empty($redirect)) {
+        $urlParts = parse_url($redirect);
+        $xoopsUrlParts = parse_url(XOOPS_URL);
+        if (false !== $urlParts) {
+            // make sure $redirect is somewhere inside XOOPS_URL
+            // catch https:example.com (no //)
+            $badScheme = (isset($urlParts['path']) && !isset($urlParts['host']) && isset($urlParts['scheme']));
+            // no host or matching host
+            $hostMatch = (!isset($urlParts['host'])) || (0 === strcasecmp($urlParts['host'], $xoopsUrlParts['host']));
+            // path only, or path matches
+            $pathMatch = (isset($urlParts['path']) && !isset($urlParts['host']) && !isset($urlParts['scheme']))
+                || ($hostMatch && isset($urlParts['path']) && isset($xoopsUrlParts['path'])
+                    && 0 === strncmp($urlParts['path'], $xoopsUrlParts['path'], strlen($xoopsUrlParts['path'])));
+            if ($badScheme || !($hostMatch && $pathMatch)) {
+                $redirect = XOOPS_URL;
+            }
+            header('Location: ' . $redirect);
+            exit();
+        }
     }
 
     header('Location: ./userinfo.php?uid=' . $GLOBALS['xoopsUser']->getVar('uid'));
@@ -78,16 +89,6 @@ if ($op === 'main') {
 
 if ($op === 'login') {
     include_once $GLOBALS['xoops']->path('include/checklogin.php');
-    exit();
-}
-
-if (in_array($op, ['2fa_setup', '2fa_manage'], true)) {
-    include_once $GLOBALS['xoops']->path('include/manage2fa.php');
-    exit();
-}
-
-if ($op === '2fa') {
-    include_once $GLOBALS['xoops']->path('include/checklogin2fa.php');
     exit();
 }
 
@@ -113,12 +114,8 @@ if ($op === 'logout') {
     // Regenerate a new session id and destroy old session
     $GLOBALS['sess_handler']->regenerate_id(true);
     $_SESSION = [];
-    // The remember-me cookie name is a site setting and is empty when the
-    // feature is disabled; setcookie() rejects an empty name.
-    if (!empty($GLOBALS['xoopsConfig']['usercookie'])) {
-        xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/', XOOPS_COOKIE_DOMAIN, 0);
-        xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/');
-    }
+    xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/', XOOPS_COOKIE_DOMAIN, 0);
+    xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/');
     // clear entry from online users table
     if (is_object($GLOBALS['xoopsUser'])) {
         /** @var XoopsOnlineHandler $online_handler */

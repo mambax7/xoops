@@ -21,6 +21,8 @@
 //    throw new \RuntimeException('XOOPS root path not defined');
 //}
 
+require_once __DIR__ . '/functions.php';
+
 /**
  * Get {@link XoopsThemeForm} for adding/editing fields
  *
@@ -359,10 +361,10 @@ function profile_getRegisterForm(XoopsUser $user, $profile, $step = null)
     $action    = $_SERVER['REQUEST_URI'];
     $step_no   = $step['step_no'];
     $use_token = $step['step_no'] > 0;// ? true : false;
-    $reg_form  = new XoopsThemeForm($step['step_name'], 'regform', $action, 'post', $use_token);
+    $reg_form  = new XoopsThemeForm(profile_resolveLang((string) $step['step_name']), 'regform', $action, 'post', $use_token);
 
     if ($step['step_desc']) {
-        $reg_form->addElement(new XoopsFormLabel('', $step['step_desc']));
+        $reg_form->addElement(new XoopsFormLabel('', profile_resolveLang((string) $step['step_desc'])));
     }
 
     if ($step_no == 1) {
@@ -398,7 +400,7 @@ function profile_getRegisterForm(XoopsUser $user, $profile, $step = null)
             $fieldinfo['element'] = $fields[$i]->getEditElement($user, $profile);
             //assign and check (=)
             if ($fieldinfo['required'] = $fields[$i]->getVar('field_required')) {
-                $_SESSION['profile_required'][$fields[$i]->getVar('field_name')] = $fields[$i]->getVar('field_title');
+                $_SESSION['profile_required'][$fields[$i]->getVar('field_name')] = profile_resolveLang((string) $fields[$i]->getVar('field_title'));
             }
 
             $key              = $fields[$i]->getVar('cat_id');
@@ -493,9 +495,7 @@ function profile_getUserForm(XoopsUser $user, ?ProfileProfile $profile = null, $
     // Get fields
     $fields = $profile_handler->loadFields();
     // Get ids of fields that can be edited
-    /** @var  XoopsGroupPermHandler $gperm_handler */
-    $gperm_handler   = xoops_getHandler('groupperm');
-    $editable_fields = $gperm_handler->getItemIds('profile_edit', $GLOBALS['xoopsUser']->getGroups(), $GLOBALS['xoopsModule']->getVar('mid'));
+    $editable_fields = profile_getEditableFieldIds($fields, $GLOBALS['xoopsUser']);
 
     if ($user->isNew() || $GLOBALS['xoopsUser']->isAdmin()) {
         $elements[0][] = [
@@ -584,8 +584,12 @@ function profile_getUserForm(XoopsUser $user, ?ProfileProfile $profile = null, $
     ksort($elements);
     foreach (array_keys($elements) as $k) {
         array_multisort($weights[$k], SORT_ASC, array_keys($elements[$k]), SORT_ASC, $elements[$k]);
-        $title = isset($categories[$k]) ? $categories[$k]['cat_title'] : _PROFILE_MA_DEFAULT;
-        $desc  = isset($categories[$k]) ? $categories[$k]['cat_description'] : '';
+        $title = isset($categories[$k])
+            ? profile_resolveLang((string) $categories[$k]['cat_title'])
+            : _PROFILE_MA_DEFAULT;
+        $desc = isset($categories[$k])
+            ? profile_resolveLang((string) $categories[$k]['cat_description'])
+            : '';
         $form->addElement(new XoopsFormLabel("<h3>{$title}</h3>", $desc), false);
         foreach (array_keys($elements[$k]) as $i) {
             $form->addElement($elements[$k][$i]['element'], $elements[$k][$i]['required']);
@@ -593,14 +597,6 @@ function profile_getUserForm(XoopsUser $user, ?ProfileProfile $profile = null, $
     }
 
     $form->addElement(new XoopsFormHidden('uid', $user->getVar('uid')));
-    // Self-service only: the link manages the signed-in account, not the one an administrator is editing.
-    $own = is_object($GLOBALS['xoopsUser']) && (int) $GLOBALS['xoopsUser']->getVar('uid') === (int) $user->getVar('uid');
-    if ($own && defined('XOOPS_2FA_INSTALLED') && XOOPS_2FA_INSTALLED) {
-        xoops_loadLanguage('user2famanage');
-        // An incomplete translation pack must not take the profile form down.
-        defined('_US_2FAM_TITLE') || define('_US_2FAM_TITLE', 'Two-factor authentication');
-        $form->addElement(new XoopsFormLabel(_US_2FAM_TITLE, '<a href="' . htmlspecialchars(XOOPS_URL . '/user.php?op=2fa_manage', ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars(_US_2FAM_TITLE, ENT_QUOTES, 'UTF-8') . '</a>'));
-    }
     $form->addElement(new XoopsFormButton('', 'submit', _US_SAVECHANGES, 'submit'));
 
     return $form;

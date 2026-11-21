@@ -17,7 +17,7 @@
 xoops_loadLanguage('modinfo', 'system');
 
 $modversion['name']        = _MI_SYSTEM_NAME;
-$modversion['version']     = '2.1.13-Stable';
+$modversion['version']     = '2.1.13-Beta';
 $modversion['description'] = _MI_SYSTEM_DESC;
 $modversion['author']      = '';
 $modversion['credits']     = 'The XOOPS Project; MusS, Kraven30, Mage';
@@ -41,6 +41,11 @@ $modversion['templates'][] = ['file' => 'system_imagemanager2.tpl', 'description
 $modversion['templates'][] = ['file' => 'system_userinfo.tpl', 'description' => ''];
 $modversion['templates'][] = ['file' => 'system_userform.tpl', 'description' => ''];
 $modversion['templates'][] = ['file' => 'system_rss.tpl', 'description' => ''];
+// Shared Administration menu for front-end themes. A theme overrides the renderer at
+// themes/{theme}/modules/system/system_adminmenu.tpl; the item list stays in the data file.
+$modversion['templates'][] = ['file' => 'system_adminmenu.tpl', 'description' => ''];
+$modversion['templates'][] = ['file' => 'system_adminmenu_data.tpl', 'description' => ''];
+$modversion['templates'][] = ['file' => 'system_adminmenu_js.tpl', 'description' => ''];
 $modversion['templates'][] = ['file' => 'system_redirect.tpl', 'description' => ''];
 $modversion['templates'][] = ['file' => 'system_comment.tpl', 'description' => ''];
 $modversion['templates'][] = ['file' => 'system_comments_controls.tpl', 'description' => ''];
@@ -91,6 +96,7 @@ $modversion['templates'][] = ['file' => 'system_index.tpl', 'description' => '',
 $modversion['templates'][] = ['file' => 'system_maintenance.tpl', 'description' => '', 'type' => 'admin'];
 $modversion['templates'][] = ['file' => 'system_help.tpl', 'description' => '', 'type' => 'admin'];
 $modversion['templates'][] = ['file' => 'system_menus.tpl', 'description' => 'Manage front-end navigation menus.', 'type' => 'admin'];
+$modversion['templates'][] = ['file' => 'system_languages.tpl', 'description' => 'Manage locales, language packs, and translation overrides.', 'type' => 'admin'];
 
 // Blocks
 $modversion['blocks'][] = [
@@ -178,6 +184,14 @@ $modversion['blocks'][12]['show_func']   = 'b_system_themes_show';
 $modversion['blocks'][12]['options']     = '0|120|6';
 $modversion['blocks'][12]['edit_func']   = 'b_system_themes_edit';
 $modversion['blocks'][12]['template']    = 'system_block_themes.tpl';
+
+$modversion['blocks'][13]['file']        = 'system_blocks.php';
+$modversion['blocks'][13]['name']        = _MI_SYSTEM_BNAME14;
+$modversion['blocks'][13]['description'] = 'Shows enabled site languages';
+$modversion['blocks'][13]['show_func']   = 'b_system_language_show';
+$modversion['blocks'][13]['edit_func']   = 'b_system_language_edit';
+$modversion['blocks'][13]['options']     = 'images|5|32';
+$modversion['blocks'][13]['template']    = 'system_block_language.tpl';
 
 // Menu
 $modversion['hasMain'] = 0;
@@ -411,7 +425,8 @@ $modversion['config'][$i]['formtype']    = 'line_break';
 $modversion['config'][$i]['valuetype']   = 'textbox';
 $modversion['config'][$i]['default']     = 'head';
 ++$i;
-$editors                                 = XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/class/xoopseditor');
+xoops_load('xoopseditorhandler');
+$editors                                 = XoopsEditorHandler::getInstance()->getOptionList();
 $modversion['config'][$i]['name']        = 'blocks_editor';
 $modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_BLOCKS_EDITOR';
 $modversion['config'][$i]['description'] = '_MI_SYSTEM_PREFERENCE_BLOCKS_EDITOR_DSC';
@@ -460,16 +475,21 @@ $modversion['config'][$i]['description'] = '_MD_AM_DEFAULT_NOTIFICATION_METHOD_D
 $modversion['config'][$i]['formtype']    = 'select';
 $modversion['config'][$i]['valuetype']   = 'int';
 $modversion['config'][$i]['default']     = 3;
-$modversion['config'][$i]['options']     = [
-    '_MI_DEFAULT_NOTIFICATION_METHOD_DISABLE' => 0,
-    '_MI_DEFAULT_NOTIFICATION_METHOD_PM'      => 1,
-    '_MI_DEFAULT_NOTIFICATION_METHOD_EMAIL'   => 2,
-];
+$modversion['config'][$i]['options']     = ['_MI_DEFAULT_NOTIFICATION_METHOD_DISABLE' => 0, '_MI_DEFAULT_NOTIFICATION_METHOD_PM' => 1, '_MI_DEFAULT_NOTIFICATION_METHOD_EMAIL' => 2];
 //2.7.0
 ++$i;
 $modversion['config'][$i]['name']        = 'active_menus';
 $modversion['config'][$i]['title']       = '_MI_SYSTEM_MENUS_ACTIVE';
 $modversion['config'][$i]['description'] = '_MI_SYSTEM_MENUS_ACTIVE_DESC';
+$modversion['config'][$i]['formtype']    = 'yesno';
+$modversion['config'][$i]['valuetype']   = 'int';
+$modversion['config'][$i]['default']     = 1;
+$modversion['config'][$i]['category']    = 'general';
+//2.8.0
+++$i;
+$modversion['config'][$i]['name']        = 'active_languages';
+$modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES';
+$modversion['config'][$i]['description'] = '_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES_DESC';
 $modversion['config'][$i]['formtype']    = 'yesno';
 $modversion['config'][$i]['valuetype']   = 'int';
 $modversion['config'][$i]['default']     = 1;

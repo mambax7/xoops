@@ -38,7 +38,7 @@ if ($mid > 0) {
     /** @var XoopsModule $module */
     $module         = $module_handler->get($mid);
 
-    $xoBreadCrumb->addLink($module->getVar('name'), 'help.php?mid=' . $module->getVar('mid', 's'));
+    $xoBreadCrumb->addLink($module->name(), 'help.php?mid=' . $module->getVar('mid', 's'));
     $xoBreadCrumb->addLink(system_adminVersion($page, 'name'));
     $xoBreadCrumb->render();
 
@@ -87,7 +87,7 @@ if ($mid > 0) {
         unset($help);
     }
 
-    $xoopsTpl->assign('modname', $module->getVar('name'));
+    $xoopsTpl->assign('modname', $module->name());
 
     if ($page !== '') {
         // Call template

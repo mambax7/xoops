@@ -20,6 +20,160 @@
 include_once $GLOBALS['xoops']->path('class/xoopsformloader.php');
 
 /**
+ * Add a validated locale choice to a same-origin switch target.
+ */
+function system_language_switch_url(string $target, string $tag): string
+{
+    if (1 !== preg_match('/^[A-Za-z0-9_-]{2,35}$/D', $tag)) {
+        return $target;
+    }
+
+    $parts = parse_url($target);
+    if (!is_array($parts) || !isset($parts['path'])) {
+        return XOOPS_URL . '/';
+    }
+
+    $query = [];
+    parse_str((string) ($parts['query'] ?? ''), $query);
+    unset($query['lang']);
+    $query['lang'] = $tag;
+
+    $base = \Xmf\I18n\Xoops\Negotiation\QueryParamResolver::redirectTarget(
+        ['REQUEST_URI' => (string) $parts['path']],
+        'lang',
+    ) ?? XOOPS_URL . '/';
+    $encoded = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+
+    return $base . ('' !== $encoded ? '?' . $encoded : '');
+}
+
+/**
+ * Locale switcher backed by the same enabled registry as negotiation.
+ *
+ * @return array{label:string,current:string,locales:list<array<string,mixed>>}
+ */
+function b_system_language_show(array $options = []): array
+{
+    require_once XOOPS_ROOT_PATH . '/class/language/LanguageFlags.php';
+    $flags = LanguageFlags::available(XOOPS_ROOT_PATH);
+    $display = in_array($options[0] ?? '', ['images', 'both', 'text', 'dropdown'], true) ? $options[0] : 'both';
+    $metadata = method_exists(XoopsLists::class, 'getLocaleList')
+        ? XoopsLists::getLocaleList()
+        : [];
+    if ([] === $metadata) {
+        foreach (XoopsLists::getLangList() as $folder) {
+            $folder = (string) $folder;
+            $tag = class_exists(\Xmf\I18n\Locale\LegacyCodes::class)
+                ? (\Xmf\I18n\Locale\LegacyCodes::toTag($folder)
+                    ?? \Xmf\I18n\Locale\LegacyCodes::syntheticTag($folder))
+                : $folder;
+            $metadata[$folder] = [
+                'tag' => $tag,
+                'native' => '',
+                'english' => ucwords(str_replace(['-', '_'], ' ', $folder)),
+                'rtl' => class_exists(\Xmf\I18n\Direction::class)
+                    && \Xmf\I18n\Direction::isRtl($tag),
+            ];
+        }
+    }
+
+    $currentFolder = (string) ($GLOBALS['xoopsConfig']['language'] ?? 'english');
+    $currentTag = class_exists(\Xmf\I18n\Locale\LegacyCodes::class)
+        ? (\Xmf\I18n\Locale\LegacyCodes::toTag($currentFolder)
+            ?? \Xmf\I18n\Locale\LegacyCodes::syntheticTag($currentFolder))
+        : $currentFolder;
+    if (class_exists(\Xmf\I18n\Translation::class)
+        && \Xmf\I18n\Translation::isInitialized()) {
+        try {
+            $context = \Xmf\I18n\Translation::getInstance()->context();
+            $currentFolder = $context->legacyFolder;
+            $currentTag = $context->tag;
+        } catch (\Throwable) {
+            // Keep the configuration-derived selection.
+        }
+    }
+
+    $server = [
+        'REQUEST_URI' => \Xmf\Request::getString(
+            'REQUEST_URI',
+            '/index.php',
+            'SERVER',
+            \Xmf\Request::MASK_ALLOW_RAW
+        ),
+    ];
+    $target = \Xmf\I18n\Xoops\Negotiation\QueryParamResolver::redirectTarget($server, 'lang')
+        ?? XOOPS_URL . '/index.php';
+
+    $locales = [];
+    foreach ($metadata as $folder => $locale) {
+        $tag = (string) ($locale['tag'] ?? '');
+        if (1 !== preg_match('/^[A-Za-z0-9_-]{2,35}$/D', $tag)
+            || !\Xmf\I18n\Security\PathGuard::isSafeComponent((string) $folder)
+            || (!is_dir(XOOPS_ROOT_PATH . '/language/' . $folder) && !is_dir(XOOPS_ROOT_PATH . '/locale/' . $tag))) {
+            continue;
+        }
+        $native = trim((string) ($locale['native'] ?? ''));
+        $english = trim((string) ($locale['english'] ?? ''));
+        $flag = LanguageFlags::resolve($tag, (string) $folder, (string) ($locale['flag_image'] ?? ''), $flags);
+        $locales[] = [
+            'tag' => str_replace('_', '-', $tag),
+            'canonical_tag' => $tag,
+            'folder' => (string) $folder,
+            'label' => '' !== $native ? $native : ('' !== $english ? $english : (string) $folder),
+            'direction' => !empty($locale['rtl']) ? 'rtl' : 'ltr',
+            'selected' => $tag === $currentTag || (string) $folder === $currentFolder,
+            'url' => system_language_switch_url($target, $tag),
+            'flag_url' => $flag !== '' ? XOOPS_URL . '/images/flags/' . rawurlencode($flag) : '',
+        ];
+    }
+
+    $query = [];
+    parse_str((string) parse_url($target, PHP_URL_QUERY), $query);
+    unset($query['lang']);
+    $queryFields = [];
+    $encoded = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    foreach ($encoded === '' ? [] : explode('&', $encoded) as $field) {
+        [$name, $value] = explode('=', $field, 2);
+        $queryFields[] = ['name' => rawurldecode($name), 'value' => rawurldecode($value)];
+    }
+
+    return [
+        'display' => $display,
+        'columns' => max(1, min(12, (int) ($options[1] ?? 5))),
+        'flag_size' => max(16, min(48, (int) ($options[2] ?? 32))),
+        'stylesheet' => XOOPS_URL . '/modules/system/css/language-switcher.css?v='
+            . filemtime(XOOPS_ROOT_PATH . '/modules/system/css/language-switcher.css'),
+        'action' => \Xmf\I18n\Xoops\Negotiation\QueryParamResolver::redirectTarget(['REQUEST_URI' => (string) parse_url($target, PHP_URL_PATH)], 'lang') ?? XOOPS_URL . '/',
+        'query_fields' => $queryFields,
+        'label' => defined('_MB_SYSTEM_LANGUAGE_SWITCHER')
+            ? (string) constant('_MB_SYSTEM_LANGUAGE_SWITCHER')
+            : 'Language',
+        'current' => str_replace('_', '-', $currentTag),
+        'locales' => $locales,
+    ];
+}
+
+/** Configure presentation only; language availability is managed in System > Languages. */
+function b_system_language_edit(array $options = []): string
+{
+    xoops_loadLanguage('blocks', 'system');
+    // Older installed packs may not contain the new settings labels yet.
+    $text = static fn (string $key, string $fallback): string => defined('_MB_SYSTEM_LANGUAGE_' . $key)
+        ? (string) constant('_MB_SYSTEM_LANGUAGE_' . $key) : $fallback;
+    $modes = ['images' => $text('FLAGS', 'Flag grid'), 'both' => $text('BOTH', 'Flags and native names'),
+        'text' => $text('NAMES', 'Native names only'), 'dropdown' => $text('DROPDOWN', 'Dropdown')];
+    $form = '<label>' . htmlspecialchars($text('DISPLAY', 'Language display'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ' <select name="options[0]">';
+    foreach ($modes as $value => $label) {
+        $form .= '<option value="' . $value . '"' . (($options[0] ?? 'both') === $value ? ' selected' : '') . '>'
+            . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</option>';
+    }
+    return $form . '</select></label><br><label>' . htmlspecialchars($text('COLUMNS', 'Columns (1–12)'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+        . ' <input type="number" name="options[1]" min="1" max="12" value="' . max(1, min(12, (int) ($options[1] ?? 5))) . '"></label><br><label>'
+        . htmlspecialchars($text('SIZE', 'Flag width in pixels (16–48)'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+        . ' <input type="number" name="options[2]" min="16" max="48" value="' . max(16, min(48, (int) ($options[2] ?? 32))) . '"></label>';
+}
+
+/**
  * @return array|bool
  */
 function b_system_online_show()
@@ -56,7 +210,7 @@ function b_system_online_show()
 
         if (is_object($xoopsModule)) {
             $mytotal = $online_handler->getCount(new Criteria('online_module', $xoopsModule->getVar('mid')));
-            $block['online_total'] .= ' (' . sprintf(_ONLINEPHRASEX, $mytotal, $xoopsModule->getVar('name')) . ')';
+            $block['online_total'] .= ' (' . sprintf(_ONLINEPHRASEX, $mytotal, $xoopsModule->name()) . ')';
         }
         $block['lang_members']   = _MEMBERS;
         $block['lang_guests']    = _GUESTS;
@@ -114,7 +268,7 @@ function b_system_main_show()
     $criteria->add(new Criteria('isactive', 1));
     // show_in_menu may not exist on pre-2.1.10 schemas; fall back to weight > 0
     $db = \XoopsDatabaseFactory::getDatabaseConnection();
-    $colCheck = $db->query("SHOW COLUMNS FROM " . $db->prefix('modules') . " LIKE 'show_in_menu'");
+    $colCheck = $db->query('SHOW COLUMNS FROM ' . $db->prefix('modules') . " LIKE 'show_in_menu'");
     if ($db->isResultSet($colCheck) && ($colCheck instanceof \mysqli_result) && false !== $db->fetchArray($colCheck)) {
         $criteria->add(new Criteria('show_in_menu', 1));
     } else {
@@ -131,7 +285,7 @@ function b_system_main_show()
     foreach (array_keys($modules) as $i) {
         if (in_array($i, $read_allowed)) {
             $moduleDirname = $modules[$i]->getVar('dirname');
-            $block['modules'][$i]['name']      = $modules[$i]->getVar('name');
+            $block['modules'][$i]['name']      = $modules[$i]->name();
             $block['modules'][$i]['directory'] = $moduleDirname;
             $block['modules'][$i]['icon'] = $module_handler->getByDirname($moduleDirname)->getInfo('icon') ?: 'fa-solid fa-caret-right';
 
@@ -218,7 +372,7 @@ function checkPendingContent($module, $table, $condition, $adminlink, $lang_link
     // the cached active-module list), so the getCount() that used to follow it was a
     // wasted query per module — and several callers repeat both checks before calling in.
     if (xoops_isActiveModule($module)) {
-        $sql = "SELECT COUNT(*) FROM " . $xoopsDB->prefix($table);
+        $sql = 'SELECT COUNT(*) FROM ' . $xoopsDB->prefix($table);
         if ('' !== $condition) {
             $sql .= " WHERE $condition";
         }
@@ -322,7 +476,7 @@ function b_system_info_show($options)
             while (false !== ($userinfo = $xoopsDB->fetchArray($result))) {
                 if ($prev_caption != $userinfo['groupname']) {
                     $prev_caption                = $userinfo['groupname'];
-                    $block['groups'][$i]['name'] = $myts->htmlSpecialChars($userinfo['groupname']);
+                    $block['groups'][$i]['name'] = $myts->htmlSpecialChars(XoopsLabelResolver::resolveInstallDefault((string) $userinfo['groupname']));
                 }
                 if (isset($xoopsUser) && is_object($xoopsUser)) {
                     $block['groups'][$i]['users'][] = [
@@ -446,13 +600,13 @@ function b_system_comments_show($options)
     // Check modules permissions
     global $xoopsUser;
     $moduleperm_handler = xoops_getHandler('groupperm');
-    $gperm_groupid      = is_object($xoopsUser) ? $xoopsUser->getGroups() : [XOOPS_GROUP_ANONYMOUS];
+    $gperm_groupid      = array_map('intval', is_object($xoopsUser) ? $xoopsUser->getGroups() : [XOOPS_GROUP_ANONYMOUS]);
     $criteria1          = new CriteriaCompo(new Criteria('gperm_name', 'module_read', '='));
     $criteria1->add(new Criteria('gperm_groupid', array_map('intval', $gperm_groupid), 'IN'));
     $perms  = $moduleperm_handler->getObjects($criteria1, true);
     $modIds = [];
     foreach ($perms as $item) {
-        $modIds[] = $item->getVar('gperm_itemid');
+        $modIds[] = (int) $item->getVar('gperm_itemid');
     }
     if (count($modIds) > 0) {
         $modIds = array_unique($modIds);
@@ -525,7 +679,7 @@ function b_system_notification_show()
     // Now build the nested associative array of info to pass
     // to the block template.
     $block      = [];
-    $categories =& notificationSubscribableCategoryInfo();
+    $categories = notificationSubscribableCategoryInfo();
     if (empty($categories)) {
         return false;
     }
@@ -588,11 +742,11 @@ function b_system_topposters_edit($options)
     $form     = sprintf(_MB_SYSTEM_DISPLAY, $inputtag);
     $form .= '<br>' . _MB_SYSTEM_DISPLAYA . "&nbsp;<input type='radio' id='options[]' name='options[]' value='1'";
     if ($options[1] == 1) {
-        $form .= " checked";
+        $form .= ' checked';
     }
     $form .= ' />&nbsp;' . _YES . "<input type='radio' id='options[]' name='options[]' value='0'";
     if ($options[1] == 0) {
-        $form .= " checked";
+        $form .= ' checked';
     }
     $form .= ' />&nbsp;' . _NO . '';
     $form .= '<br>' . _MB_SYSTEM_NODISPGR . "<br><select id='options[]' name='options[]' multiple='multiple'>";
@@ -602,7 +756,7 @@ function b_system_topposters_edit($options)
         $sel = '';
         for ($i = 2; $i < $size; ++$i) {
             if ($k == $options[$i]) {
-                $sel = " selected";
+                $sel = ' selected';
             }
         }
         $form .= "<option value='$k'$sel>$v</option>";
@@ -623,11 +777,11 @@ function b_system_newmembers_edit($options)
     $form     = sprintf(_MB_SYSTEM_DISPLAY, $inputtag);
     $form .= '<br>' . _MB_SYSTEM_DISPLAYA . "&nbsp;<input type='radio' id='options[]' name='options[]' value='1'";
     if ($options[1] == 1) {
-        $form .= " checked";
+        $form .= ' checked';
     }
     $form .= ' />&nbsp;' . _YES . "<input type='radio' id='options[]' name='options[]' value='0'";
     if ($options[1] == 0) {
-        $form .= " checked";
+        $form .= ' checked';
     }
     $form .= ' />&nbsp;' . _NO . '';
 
@@ -650,12 +804,12 @@ function b_system_info_edit($options)
     $chk = '';
     $form .= '<br>' . _MB_SYSTEM_SADMIN . '&nbsp;';
     if ($options[3] == 1) {
-        $chk = " checked";
+        $chk = ' checked';
     }
     $form .= "<input type='radio' name='options[3]' value='1'" . $chk . ' />&nbsp;' . _YES . '';
     $chk = '';
     if ($options[3] == 0) {
-        $chk = " checked";
+        $chk = ' checked';
     }
     $form .= "&nbsp;<input type='radio' name='options[3]' value='0'" . $chk . ' />' . _NO . '';
 
@@ -763,7 +917,7 @@ function b_system_themes_edit($options)
         $options[2] = 6; // default visible theme rows
     }
     if ($options[0] == 1) {
-        $chk = " checked";
+        $chk = ' checked';
     }
     $form .= "<input type='radio' name='options[0]' value='1'" . $chk . ' />&nbsp;' . _YES;
     $chk = '';

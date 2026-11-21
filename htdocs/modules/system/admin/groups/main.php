@@ -228,8 +228,9 @@ switch ($op) {
             if (!is_object($group)) {
                 redirect_header('admin.php?fct=groups', 1, _AM_SYSTEM_DBERROR);
             }
-            $group->setVar('name', Request::getString('name', '', 'POST'));
-            $group->setVar('description', Request::getString('desc', '', 'POST'));
+            // An unchanged translated default keeps its language key.
+            $group->setVar('name', XoopsLabelResolver::keepKey((string) $group->rawName(), Request::getString('name', '', 'POST')));
+            $group->setVar('description', XoopsLabelResolver::keepKey((string) $group->rawDescription(), Request::getString('desc', '', 'POST')));
             // if this group is not one of the default groups
             if (!in_array($group->getVar('groupid'), [XOOPS_GROUP_ADMIN, XOOPS_GROUP_USERS, XOOPS_GROUP_ANONYMOUS])) {
                 if (count($system_catids) > 0) {

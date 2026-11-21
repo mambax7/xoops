@@ -15,8 +15,7 @@
  * @author              Taiwen Jiang <phppp@users.sourceforge.net>
  */
 
-$path = dirname(__DIR__, 3);
-require_once $path . '/include' . '/cp_header.php';
+defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 /**
  * @param XoopsModule $module
@@ -163,5 +162,116 @@ function xoops_module_update_profile(XoopsModule $module, $oldversion = null)
     $criteria      = new Criteria('field_name', array_values($user_fields), 'IN');
     $field_handler->updateAll('field_config', 0, $criteria);
 
-    return true;
+    profile_update_multilingual_fields($module);
+
+    return $module->getErrors() === [];
+}
+
+/**
+ * Add the per-user language selector and normalize stock labels to constant names.
+ *
+ * The routine is intentionally idempotent so it can repair installations that
+ * were upgraded through an intermediate 2.8 development build.
+ */
+function profile_update_multilingual_fields(XoopsModule $module): int
+{
+    $changes = 0;
+
+    /** @var ProfileFieldHandler $fieldHandler */
+    $fieldHandler = xoops_getModuleHandler('field', 'profile');
+    $languageCriteria = new Criteria('field_name', 'user_language');
+    $languageFields = $fieldHandler->getObjects($languageCriteria);
+
+    if ($languageFields === []) {
+        /** @var ProfileCategoryHandler $categoryHandler */
+        $categoryHandler = xoops_getModuleHandler('category', 'profile');
+        $settingsCategories = $categoryHandler->getObjects(new Criteria('cat_weight', 3));
+        $settingsCategoryId = $settingsCategories === []
+            ? 3
+            : (int) reset($settingsCategories)->getVar('cat_id');
+
+        $languageField = $fieldHandler->create();
+        $languageField->setVar('cat_id', $settingsCategoryId);
+        $languageField->setVar('field_type', 'language');
+        $languageField->setVar('field_valuetype', XOBJ_DTYPE_TXTBOX);
+        $languageField->setVar('field_name', 'user_language');
+        $languageField->setVar('field_title', '_US_LANGUAGE');
+        $languageField->setVar('field_description', '_US_LANGUAGE_DESC');
+        $languageField->setVar('field_maxlength', 35);
+        $languageField->setVar('field_weight', 5);
+        $languageField->setVar('field_show', 0);
+        $languageField->setVar('field_edit', 1);
+        $languageField->setVar('field_config', 0);
+        $languageField->setVar('field_options', []);
+
+        $weightSql = 'UPDATE ' . $GLOBALS['xoopsDB']->prefix('profile_field')
+            . ' SET field_weight = field_weight + 1'
+            . ' WHERE cat_id = ' . $settingsCategoryId . ' AND field_weight >= 5';
+        if (!$GLOBALS['xoopsDB']->exec($weightSql)) {
+            $module->setErrors('Unable to adjust Profile language field ordering.');
+
+            return $changes;
+        }
+
+        $inserted = false;
+        try {
+            $inserted = (bool) $fieldHandler->insert($languageField, true);
+        } finally {
+            // A failed attempt must not shift every later field again on retry.
+            if (!$inserted) {
+                $restoreSql = 'UPDATE ' . $GLOBALS['xoopsDB']->prefix('profile_field')
+                    . ' SET field_weight = field_weight - 1'
+                    . ' WHERE cat_id = ' . $settingsCategoryId . ' AND field_weight >= 6';
+                if (!$GLOBALS['xoopsDB']->exec($restoreSql)) {
+                    $module->setErrors('Unable to restore Profile field ordering after failed language field creation.');
+                }
+            }
+        }
+        if (!$inserted) {
+            $module->setErrors('Unable to create the Profile language field.');
+
+            return $changes;
+        }
+        ++$changes;
+    }
+
+    // Repair edit permissions even when an earlier development upgrade added
+    // the field but stopped before completing its permission rows.
+    $languageFields = $fieldHandler->getObjects($languageCriteria);
+    if ($languageFields !== []) {
+        $languageField = reset($languageFields);
+        /** @var XoopsGroupPermHandler $groupPermHandler */
+        $groupPermHandler = xoops_getHandler('groupperm');
+        $assignedGroups = array_map('intval', $groupPermHandler->getGroupIds(
+            'profile_edit',
+            (int) $languageField->getVar('field_id'),
+            (int) $module->getVar('mid'),
+        ));
+        foreach ([XOOPS_GROUP_ADMIN, XOOPS_GROUP_USERS] as $groupId) {
+            if (!in_array((int) $groupId, $assignedGroups, true)) {
+                if ($groupPermHandler->addRight(
+                    'profile_edit',
+                    (int) $languageField->getVar('field_id'),
+                    (int) $groupId,
+                    (int) $module->getVar('mid'),
+                )) {
+                    ++$changes;
+                } else {
+                    $module->setErrors('Unable to grant Profile language edit permission.');
+                }
+            }
+        }
+    }
+
+    require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
+    require_once XOOPS_ROOT_PATH . '/class/language/DatabaseLabelMigrator.php';
+    $migrator = new DatabaseLabelMigrator(XoopsDatabaseFactory::getDatabaseConnection());
+    if (!$migrator->migrateProfileLabels()) {
+        foreach ($migrator->errors() as $error) {
+            $module->setErrors($error);
+        }
+    }
+    $changes += $migrator->changes();
+
+    return $changes;
 }

@@ -1,0 +1,51 @@
+<div class="outer" id="help-template">
+<h1 class="head">Segítség: <a class="ui-corner-all tooltip" href="&lt;{$xoops_url}&gt;/modules/profile/admin/index.php" title="Back to the Administration of Profile"> Profil <img alt="Back to the Administration of Profile" src="&lt;{xoAdminIcons 'home.png'}&gt;"/></a></h1>
+ -----Súgótartalom ---------- 
+<h4 class="odd">LEÍRÁS</h4>
+<p class="even">A Profil modul az egyéni felhasználói profilmezők kezelésére szolgál.</p>
+<h4 class="odd">TELEPÍTÉS/TELEPÍTÉS</h4>
+<p>Nincs szükség különleges intézkedésekre, kövesse a szabványos telepítési folyamatot – bontsa ki a /profile mappát a ../modules könyvtárba. Telepítse a modult az Admin -&gt; System Module -&gt; Modules menüpontban.</p>
+<p>A modulok telepítésére vonatkozó részletes utasítások itt találhatók <a href="https://www.gitbook.com/book/xoops/xoops-operations-guide/" target="_blank" title="XOOPS Operations Manual">XOOPS kezelési kézikönyv</a> <br/><br/></p>
+<h4 class="odd">HASZNÁLATI UTASÍTÁS</h4>
+<p class="even">A modul beállításához a következőket kell tennie:</p>
+<ul>
+<li>Konfigurálja a modul beállításait (lásd a 'Beállítások') és opcionálisan a Profil blokkot, ha használni kívánja (lásd a 'Blokok' részt).</li>
+<li>Szerkessze a meglévő kategóriákat, vagy adjon hozzá újakat.</li>
+<li>Meglévő mezők szerkesztése vagy újak hozzáadása. Itt adhatja meg, hogy mely mezők melyik kategóriában legyenek láthatók, és hogy a felhasználói regisztráció során megjelenjenek-e.</li>
+<li>Határozza meg a regisztrációs lépések sorrendjét.</li>
+<li>Végül pedig beállíthat engedélyeket az egyes mezőkhöz – melyek szerkeszthetők, melyek kereshetők.<br/><br/></li>
+</ul>
+<h4 class="odd">Levélszemét-ellenes intézkedések</h4>
+<p class="even">A spam regisztrációk számának minimalizálása érdekében tegye a következőket:</p>
+<ul>
+<li> lépjen a Protector modulra az Adminisztrációban, lépjen a Beállítások elemre, majd alul, ezen az opción:
+
+            "Stop Forum Spam"
+            Ellenőrzi a POST-adatokat a www.stopforumspam.com adatbázisban regisztrált spammerek ellen. <br/>
+            Állítsa be "IP tiltása (nincs korlátozás)" értékre
+        </li>
+<br/>
+<li> a /class/captcha/config.php fájlban győződjön meg arról, hogy a mód "szöveg"-re van állítva:<br/><br/>
+<span style="font-style: italic;">     return $config = array(<br/>
+    'disabled' =&gt; false, // Kapcsolja ki a CAPTCHA-t<br/>
+    'mode' =&gt; 'text', // alapértelmezett mód, választhat a 'text', 'image', 'recaptcha' (api kulcs szükséges)<br/>
+    'name' =&gt; 'xoopscaptcha', // captcha név<br/>
+    'skipmember' =&gt; true, // A tagok CAPTCHA ellenőrzésének kihagyása<br/>
+    'maxattempts' =&gt; 10, // Maximális próbálkozások száma munkamenetenként<br/>
+    );</span></li>
+<br/>
+<li> A Profil modulban lépjen az Adminisztráció oldalra, és az Alap lépésben a következő címen található:<br/>
+
+            /modules/profile/admin/step.php?id=1<br/>
+
+            állítsa a "Mentés leállás után" beállítást "Nem"-re
+        </li>
+<br/><br/>
+<li> A Profilbeállításokban állítsa a "Captcha használata a második regisztrációs lépés után" opciót "Igen" értékre (ez az alapértelmezett)
+A</li>
+<br/>
+<ul>
+<h4 class="odd">ÚTMUTATÓ</h4>
+<p class="even">oktatóanyag hamarosan.<br/></p>
+ -----Súgótartalom ---------- 
+</ul></ul></div>

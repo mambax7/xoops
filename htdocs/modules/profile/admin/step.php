@@ -20,6 +20,7 @@
 use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
+require_once dirname(__DIR__) . '/include/functions.php';
 xoops_cp_header();
 $indexAdmin = new ModuleAdmin();
 
@@ -35,7 +36,13 @@ switch ($op) {
         $criteria = new CriteriaCompo();
         $criteria->setSort('step_order');
         $criteria->setOrder('ASC');
-        $GLOBALS['xoopsTpl']->assign('steps', $handler->getObjects($criteria, true, false));
+        $steps = $handler->getObjects($criteria, true, false);
+        foreach ($steps as &$step) {
+            $step['step_name'] = profile_resolveLang((string) $step['step_name']);
+            $step['step_desc'] = profile_resolveLang((string) $step['step_desc']);
+        }
+        unset($step);
+        $GLOBALS['xoopsTpl']->assign('steps', $steps);
         // raw token value for the tokenised toggle action link
         $GLOBALS['xoopsTpl']->assign('steps_csrf', $GLOBALS['xoopsSecurity']->createToken());
         $template_main = 'profile_admin_steplist.tpl';
@@ -104,7 +111,7 @@ switch ($op) {
                     'op' => 'delete',
                 ],
                 $_SERVER['REQUEST_URI'],
-                sprintf(_PROFILE_AM_RUSUREDEL, $obj->getVar('step_name')),
+                sprintf(_PROFILE_AM_RUSUREDEL, profile_resolveLang((string) $obj->getVar('step_name'))),
             );
         }
         break;

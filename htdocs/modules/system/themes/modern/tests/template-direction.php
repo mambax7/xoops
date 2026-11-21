@@ -9,23 +9,23 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  */
 
-// CLI only. Optionally pass the Composer autoloader of an installed XOOPS 2.7.
+// CLI only. Optionally pass the Composer autoloader of an installed XOOPS 2.8.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
 require $argv[1] ?? dirname(__DIR__, 5) . '/xoops_lib/vendor/autoload.php';
 
-$smarty = new Smarty();
-$smarty->left_delimiter = '<{';
-$smarty->right_delimiter = '}>';
+$smarty = new \Smarty\Smarty();
+$smarty->setLeftDelimiter('<{');
+$smarty->setRightDelimiter('}>');
 $compile = sys_get_temp_dir() . '/modern-direction-' . bin2hex(random_bytes(6));
 if (!mkdir($compile, 0700)) {
     throw new RuntimeException('Cannot create temporary compile directory');
 }
 $smarty->setCompileDir($compile);
 // Render the real outer template; unrelated admin partials need no site/database.
-$smarty->registerResource('empty', new class extends Smarty_Resource_Custom {
+$smarty->registerResource('empty', new class extends \Smarty\Resource\CustomPlugin {
     protected function fetch($name, &$source, &$mtime)
     {
         $source = '';

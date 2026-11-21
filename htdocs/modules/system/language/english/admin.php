@@ -79,3 +79,7 @@ define('_AM_SYSTEM_ACTIVE', 'Active');
 // Menus
 define('_AM_SYSTEM_MENUS', 'Menus');
 define('_AM_SYSTEM_MENUS_DESC', 'Manage site navigation menus');
+
+//2.8.0 — Languages administration
+define('_AM_SYSTEM_LANGUAGES', 'Languages');
+define('_AM_SYSTEM_LANGUAGES_DESC', 'Manage installed UI locales, language-pack status, and site translation overrides.');
