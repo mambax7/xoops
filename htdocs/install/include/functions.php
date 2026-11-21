@@ -400,7 +400,7 @@ function xoDiagIfWritable($path)
  */
 function xoPhpVersion()
 {
-    if (version_compare(phpversion(), '8.2.0', '>=')) {
+    if (version_compare(phpversion(), '8.4.0', '>=')) {
         return xoDiag(1, phpversion());
     } else {
         return xoDiag(-1, phpversion());
@@ -481,10 +481,12 @@ function xoInstallerBlockedHtml(string $labels): string
 /**
  * @param $path
  * @param $valid
+ * @param string $reason name of a language constant with a more specific message for an
+ *                       invalid path; ignored when the installer language does not define it
  *
  * @return string
  */
-function genPathCheckHtml($path, $valid)
+function genPathCheckHtml($path, $valid, $reason = '')
 {
     if ($valid) {
         switch ($path) {
@@ -511,6 +513,9 @@ function genPathCheckHtml($path, $valid)
             default:
                 $msg = ERR_COULD_NOT_ACCESS;
                 break;
+        }
+        if (is_string($reason) && '' !== $reason && defined($reason)) {
+            $msg = constant($reason);
         }
         $GLOBALS['error'] = true;
         return '<div class="alert alert-danger"><span class="fa-solid fa-ban text-danger"></span> ' . $msg . '</div>';

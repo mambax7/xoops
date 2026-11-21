@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    '_MD_PM_CANCELSEND' => 'Cancel Send',
+    '_MD_PM_CLEAR' => 'Clear',
+    '_MD_PM_CLICKHERE' => 'You can click here to view your private messages',
+    '_MD_PM_DATE' => 'Date',
+    '_MD_PM_DELETE' => 'Delete',
+    // translators: XOOPS Translation Team
+    '_MD_PM_DELETED' => 'Your message(s) has been deleted',
+    '_MD_PM_FROM' => 'From',
+    '_MD_PM_FROMC' => 'From: ',
+    '_MD_PM_GOBACK' => 'Go Back',
+    '_MD_PM_INBOX' => 'Inbox',
+    '_MD_PM_MESSAGEC' => 'Message: ',
+    '_MD_PM_MESSAGEPOSTED' => 'Your message has been posted',
+    '_MD_PM_NEXT' => 'Next Message',
+    '_MD_PM_NOTREAD' => 'Not Read',
+    '_MD_PM_ONLINE' => 'Online',
+    '_MD_PM_ORCLOSEWINDOW' => 'Or click here to close this window.',
+    '_MD_PM_PLZREG' => 'Please register first to send private messages!',
+    '_MD_PM_PLZTRYAGAIN' => 'Please check the name and try again.',
+    '_MD_PM_PREVIOUS' => 'Previous Message',
+    '_MD_PM_PRIVATEMESSAGE' => 'Private Messages',
+    '_MD_PM_PROFILE' => 'Profile',
+    '_MD_PM_READ' => 'Already Read',
+    '_MD_PM_REGISTERNOW' => 'Register Now!',
+    '_MD_PM_REPLY' => 'Reply',
+    '_MD_PM_SEND' => 'Send',
+    '_MD_PM_SENTC' => 'Sent: ',
+    '_MD_PM_SORRY' => 'Sorry! You are not a registered user.',
+    '_MD_PM_SUBJECT' => 'Subject',
+    '_MD_PM_SUBJECTC' => 'Subject: ',
+    '_MD_PM_SUBMIT' => 'Submit',
+    '_MD_PM_SURE_TO_DELETE' => 'Are you sure you want to delete these message(s)?',
+    '_MD_PM_TO' => 'To: ',
+    '_MD_PM_USERNOEXIST' => 'The selected user doesn\'t exist in the database.',
+    '_MD_PM_USERWROTE' => '%s wrote:',
+    '_MD_PM_YOUDONTHAVE' => 'You don\'t have any private messages',
+];

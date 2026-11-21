@@ -208,3 +208,5 @@ define('_WEBSITE_CENSOR_REPLACE', 'OOPS');
 // 2.7.1
 define('MISSING_REQUIRED_EXTENSIONS', 'Required PHP extensions are missing');
 define('MISSING_REQUIRED_EXTENSIONS_MSG', 'XOOPS cannot be installed because the following mandatory PHP extension(s) are not available: %s. Enable them in your PHP configuration (php.ini) and restart your web server, then reload this page.');
+// 2.8.0
+define('ERR_LIBRARIES_NOT_INSTALLED', 'The XOOPS libraries are not installed in this folder: vendor/autoload.php or the XMF library is missing. Use the release package, which includes them, or run "composer install" in the root folder of the source code.');

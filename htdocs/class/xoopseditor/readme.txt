@@ -1,27 +1,52 @@
-xoopseditor provides a collective of editors for XOOPS
+Guía de usuario para xoopseditor
+xoopseditor proporciona una colección de editores para XOOPS.
 
-user guide:
+Instrucciones:
+1) Verificar los archivos
+2) Revise el archivo xoops_version.php en el directorio /xoopseditor/ para asegurarse de que es más reciente que los que ya tiene.
 
-1 check the files xoops_version.php under /xoopseditor/ to make sure it is newer than your current ones
+Cargar /xoopseditor/
+Suba el directorio /xoopseditor/ a /XOOPS/class/ para que quede en /XOOPS/class/xoopseditor/ con la siguiente estructura:
+XOOPS/class/xoopseditor/dhtmlext
 
-2 upload /xoopseditor/ to /XOOPS/class/ => /XOOPS/class/xoopseditor/:
-  XOOPS/class/xoopseditor/dhtmlext
-  XOOPS/class/xoopseditor/dhtmltextarea
-  XOOPS/class/xoopseditor/fckeditor
-  XOOPS/class/xoopseditor/koivi
-  XOOPS/class/xoopseditor/textarea
-  XOOPS/class/xoopseditor/tinymce
+XOOPS/class/xoopseditor/dhtmltextarea
 
-3 configure preferences where applicable
-3.1 ./dhtmlext(all editors)/language/: make your local langauge file based on english.php
-3.3 ./dhtmlext(all editors)/editor_registry.php: set configurations for the editor: order - display order in case editor selection is used, 0 for disabled; nohtml - works for non-html syntax
-3.3 ./FCKeditor/module/: copy the files to the modules folders in case module specific upload permissions, storage and editor options are required
-3.3.1 ./FCKeditor/module/fckeditor.config.js: for editor options, you usually don't not need to change it
-3.3.2 ./FCKeditor/module/fckeditor.connector.php: to specify the folder for file browsing (and uploading storage) => XOOPS/uploads/XOOPS_FCK_FOLDER/, the folder is required to create manually
-3.3.3 ./FCKeditor/module/fckeditor.upload.php: specify upload permission and uploading storage
-3.4 XOOPS/uploads/fckeditor/: to create the folder if FCKeditor is enabled, used for uploads from where the upload folder is not specified
-3.5 ./tinymce/tinymce/jscripts/: download your local language files from http://tinymce.moxiecode.com/language.php
+XOOPS/class/xoopseditor/fckeditor
 
-4 check file names: for filename case-sensitive system, make sure you have the file names literally correct, i.e., "FCKeditor" is not identical to "fckeditor"
+XOOPS/class/xoopseditor/koivi
 
-5 check /xoopseditor/sampleform.inc.php for development guide
+XOOPS/class/xoopseditor/textarea
+
+XOOPS/class/xoopseditor/tinymce
+
+3) Configurar las preferencias según corresponda
+3.1 Archivos de idioma:
+En ./dhtmlext(todos los editores)/language/: Cree su archivo de idioma local basado en english.php.
+
+3.2 Configuración del editor:
+En ./dhtmlext(todos los editores)/editor_registry.php: Establezca las configuraciones para el editor:
+order: Orden de visualización si se utiliza la selección de editores, 0 para desactivar.
+
+nohtml: Funciona para sintaxis no HTML.
+
+3.3 Módulo FCKeditor:
+Copie los archivos de ./FCKeditor/module/ a las carpetas de módulos si se requieren permisos de carga específicos, almacenamiento u opciones del editor para un módulo.
+
+3.3.1 ./FCKeditor/module/fckeditor.config.js: Para opciones del editor, normalmente no necesita modificarlo.
+
+3.3.2 ./FCKeditor/module/fckeditor.connector.php: Especifique la carpeta para la exploración de archivos (y almacenamiento de carga) => XOOPS/uploads/XOOPS_FCK_FOLDER/. Esta carpeta debe crearse manualmente.
+
+3.3.3 ./FCKeditor/module/fckeditor.upload.php: Especifique permisos de carga y almacenamiento de carga.
+
+3.4 Carpeta de carga de FCKeditor:
+Cree la carpeta XOOPS/uploads/fckeditor/ si FCKeditor está habilitado. Se usa para cargas cuando no se especifica otra carpeta de carga.
+
+3.5 Archivos de idioma de TinyMCE:
+Descargue los archivos de idioma locales para TinyMCE desde http://tinymce.moxiecode.com/language.php y guárdelos en ./tinymce/tinymce/jscripts/.
+
+4) Verificar nombres de archivos
+En sistemas sensibles a mayúsculas y minúsculas, asegúrese de que los nombres de los archivos sean exactamente correctos. Por ejemplo, FCKeditor no es lo mismo que fckeditor.
+
+5) Guía de desarrollo
+Consulte el archivo /xoopseditor/sampleform.inc.php para obtener una guía de desarrollo.
+

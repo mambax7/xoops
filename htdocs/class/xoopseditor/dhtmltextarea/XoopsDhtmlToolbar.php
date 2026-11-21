@@ -121,16 +121,19 @@ class XoopsDhtmlToolbar
      * and the check-length button, wrapped in a single `role="toolbar"` container.
      *
      * @param XoopsFormDhtmlTextArea $element form element the toolbar acts on
+     * @param callable|null $codeRenderer existing renderer subclass hook for the code row
+     * @param callable|null $typographyRenderer existing hook, including the check-length control
      *
      * @return string rendered toolbar HTML
      */
-    public function render(XoopsFormDhtmlTextArea $element): string
+    public function render(XoopsFormDhtmlTextArea $element, ?callable $codeRenderer = null, ?callable $typographyRenderer = null): string
     {
         $ret  = $this->injectStylesheet();
         $ret .= '<div class="' . self::TOOLBAR_CLASS . '" role="toolbar" aria-label="' . self::ARIA_TOOLBAR . '">';
-        $ret .= $this->renderCodeButtons($element);
-        $ret .= $this->renderTypography($element);
-        $ret .= $this->renderCheckLength($element);
+        $ret .= $codeRenderer !== null ? $codeRenderer($element) : $this->renderCodeButtons($element);
+        $ret .= $typographyRenderer !== null
+            ? $typographyRenderer($element)
+            : $this->renderTypography($element) . $this->renderCheckLength($element);
         $ret .= '</div>';
 
         return $ret;

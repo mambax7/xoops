@@ -30,7 +30,8 @@
 
 defined('XOOPS_INSTALL') || die('XOOPS Installation wizard die');
 
-include_once __DIR__ . '/../../language/' . $wizard->language . '/global.php';
+$installerGlobalLanguage = is_file(__DIR__ . '/../../language/' . $wizard->language . '/global.php') ? $wizard->language : 'english';
+include_once __DIR__ . '/../../language/' . $installerGlobalLanguage . '/global.php';
 
 $versionParts = [];
 preg_match('/(^[a-z\s]*)([0-9\.]*)/i', XOOPS_VERSION, $versionParts);
@@ -187,7 +188,7 @@ preg_match('/(^[a-z\s]*)([0-9\.]*)/i', XOOPS_VERSION, $versionParts);
                                         </button>
                                     <?php else: ?>
                                         <button class="btn btn-lg btn-success" type="<?php echo !empty($pageHasForm) ? 'submit' : 'button'; ?>"
-                                                <?php if (empty($pageHasForm)): ?>onclick='location.href=<?php echo json_encode($wizard->pageURI("+1")); ?>'<?php endif; ?>>
+                                                <?php if (empty($pageHasForm)): ?>onclick='location.href=<?php echo json_encode($wizard->pageURI('+1')); ?>'<?php endif; ?>>
                                             <?php echo BUTTON_NEXT; ?> <i class="fa-solid fa-caret-right"></i>
                                         </button>
                                     <?php endif; ?>

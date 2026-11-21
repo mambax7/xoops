@@ -1,0 +1,26 @@
+/* Shared language selector. Copyright XOOPS Project, GPL-2.0-or-later. */
+.xoops-language-select { display: inline-block; position: relative; inline-size: 100%; max-inline-size: 28rem; vertical-align: middle; }
+.xoops-language-select .xoops-language-select__native { position: absolute !important; inline-size: 1px !important; block-size: 1px !important; padding: 0 !important; margin: 0 !important; clip-path: inset(50%); overflow: hidden; }
+.xoops-language-select__button, .xoops-language-select__list {
+    box-sizing: border-box;
+    background: var(--bg-secondary, var(--bs-body-bg, #fff));
+    color: var(--text-primary, var(--bs-body-color, #172b4d));
+    border: 1px solid var(--border, var(--bs-border-color, #aab5c4));
+    border-radius: .375rem;
+    font: inherit;
+    text-align: start;
+}
+.xoops-language-select .xoops-language-select__button { display: flex; align-items: center; justify-content: space-between; gap: .5rem; inline-size: 100%; min-block-size: 32px; padding: .25rem .5rem; cursor: pointer; }
+.xoops-language-select__button::after { content: ''; inline-size: .45rem; block-size: .45rem; border-inline-end: 2px solid; border-block-end: 2px solid; transform: rotate(45deg); flex-shrink: 0; margin-block-end: .2rem; }
+.xoops-language-select__button:focus-visible { outline: 2px solid var(--primary, #2563eb); outline-offset: 2px; }
+.xoops-language-select__button:disabled { opacity: .6; cursor: not-allowed; }
+.xoops-language-select__content { display: flex; align-items: center; gap: .4rem; min-inline-size: 0; }
+.xoops-language-select__content bdi { overflow-wrap: anywhere; }
+.xoops-language-select__flag { display: inline-flex; justify-content: center; align-items: center; inline-size: 24px; block-size: 18px; flex: 0 0 24px; }
+.xoops-language-select__flag img { display: block; inline-size: 24px; block-size: 18px; object-fit: contain; }
+.xoops-language-select__list { position: fixed; z-index: 10000; overflow-y: auto; overscroll-behavior: contain; padding: .25rem; box-shadow: 0 6px 24px #0003; }
+.xoops-language-select__option { padding: .25rem .5rem; min-block-size: 32px; box-sizing: border-box; display: flex; align-items: center; border-radius: .25rem; cursor: pointer; }
+.xoops-language-select__option[aria-selected="true"] { font-weight: 700; }
+.xoops-language-select__option.is-active, .xoops-language-select__option:hover { background: var(--primary, #2563eb); color: #fff; }
+.xoops-language-select__option[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+@media (forced-colors: active) { .xoops-language-select__option.is-active { outline: 2px solid Highlight; } }

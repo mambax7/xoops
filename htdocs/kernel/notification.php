@@ -151,11 +151,16 @@ class XoopsNotification extends XoopsObject
      * @param string $template     Template name
      * @param string $subject      Subject line for notification message
      * @param array  $tags         Array of substitutions for template variables
+     * Optional fifth and sixth arguments retain the language key and its module dirname.
+     * They intentionally remain outside the declared signature so four-argument legacy
+     * subclass overrides stay declaration-compatible.
      *
      * @return bool true if success, false if error
      **/
     public function notifyUser($template_dir, $template, $subject, $tags)
     {
+        $subjectKey = func_num_args() > 4 ? (string) func_get_arg(4) : '';
+        $subjectDirname = func_num_args() > 5 ? (string) func_get_arg(5) : '';
         // Check the user's notification preference.
         /** @var XoopsMemberHandler $member_handler */
         $member_handler = xoops_getHandler('member');
@@ -167,6 +172,7 @@ class XoopsNotification extends XoopsObject
         $method = $user->getVar('notify_method');
 
         $xoopsMailer = xoops_getMailer();
+        $xoopsMailer->reset();
         include_once $GLOBALS['xoops']->path('include/notification_constants.php');
         switch ($method) {
             case XOOPS_NOTIFICATION_METHOD_PM:
@@ -198,6 +204,9 @@ class XoopsNotification extends XoopsObject
         //$xoopsMailer->setFromEmail($xoopsConfig['adminmail']);
         //$xoopsMailer->setFromName($xoopsConfig['sitename']);
         $xoopsMailer->setSubject($subject);
+        if (method_exists($xoopsMailer, 'setSubjectKey')) {
+            $xoopsMailer->setSubjectKey($subjectKey, $subjectDirname);
+        }
         $success = $xoopsMailer->send();
 
         // If send-once-then-delete, delete notification
@@ -742,7 +751,7 @@ class XoopsNotificationHandler extends XoopsObjectHandler
         $tags['X_ITEM_NAME']       = !empty($item_info['name']) ? $item_info['name'] : '[' . _NOT_ITEMNAMENOTAVAILABLE . ']';
         $tags['X_ITEM_URL']        = !empty($item_info['url']) ? $item_info['url'] : '[' . _NOT_ITEMURLNOTAVAILABLE . ']';
         $tags['X_ITEM_TYPE']       = !empty($category_info['item_name']) ? $category_info['title'] : '[' . _NOT_ITEMTYPENOTAVAILABLE . ']';
-        $tags['X_MODULE']          = $module->getVar('name');
+        $tags['X_MODULE']          = $module->name();
         $tags['X_MODULE_URL']      = XOOPS_URL . '/modules/' . $module->getVar('dirname') . '/';
         $tags['X_NOTIFY_CATEGORY'] = $category;
         $tags['X_NOTIFY_EVENT']    = $event;
@@ -751,6 +760,8 @@ class XoopsNotificationHandler extends XoopsObjectHandler
         $template_dir = $event_info['mail_template_dir'];
         $template     = $event_info['mail_template'] . '.tpl';
         $subject      = $event_info['mail_subject'];
+        $subject_key  = (string) ($event_info['mail_subject_key'] ?? '');
+        $subject_dirname = (string) $module->getVar('dirname', 'n');
 
         // Pre-merge any extra tags if they are common to all notifications
         if (!empty($extra_tags)) {
@@ -765,7 +776,14 @@ class XoopsNotificationHandler extends XoopsObjectHandler
                 // TODO: don't show unsubscribe link if it is 'one-time' ??
 
                 // Notify the user with the merged tags
-                $notification->notifyUser($template_dir, $template, $subject, $tags);
+                $notification->notifyUser(
+                    $template_dir,
+                    $template,
+                    $subject,
+                    $tags,
+                    $subject_key,
+                    $subject_dirname,
+                );
             }
         }
 

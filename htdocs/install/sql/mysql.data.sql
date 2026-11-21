@@ -66,10 +66,10 @@ INSERT INTO configoption VALUES (21, '_MD_AM_METAOREST', 'restricted', 48);
 INSERT INTO configoption VALUES (22, '_MD_AM_METAOMAT', 'mature', 48);
 INSERT INTO configoption VALUES (23, '_MD_AM_DEBUGMODE0', '0', 13);
 
-INSERT INTO configoption VALUES (24,'PHP mail()','mail',64);
-INSERT INTO configoption VALUES (25,'sendmail','sendmail',64);
-INSERT INTO configoption VALUES (26,'SMTP','smtp',64);
-INSERT INTO configoption VALUES (27,'SMTPAuth','smtpauth',64);
+INSERT INTO configoption VALUES (24,'_MD_AM_MAILER_MAIL','mail',64);
+INSERT INTO configoption VALUES (25,'_MD_AM_MAILER_SENDMAIL','sendmail',64);
+INSERT INTO configoption VALUES (26,'_MD_AM_MAILER_SMTP','smtp',64);
+INSERT INTO configoption VALUES (27,'_MD_AM_MAILER_SMTPAUTH','smtpauth',64);
 
 # Xoops Auth
 INSERT INTO configoption VALUES (28, '_MD_AM_AUTH_CONFOPTION_XOOPS', 'xoops', 74);
@@ -83,7 +83,7 @@ INSERT INTO configoption VALUES (33, '_MD_AM_WELCOMETYPE_PM', '2', 95);
 INSERT INTO configoption VALUES (34, '_MD_AM_WELCOMETYPE_BOTH', '3', 95);
 
 # addition to email
-INSERT INTO configoption VALUES (35,'qmail','qmail',64);
+INSERT INTO configoption VALUES (35,'_MD_AM_MAILER_QMAIL','qmail',64);
 
 #
 # Dumping data for table `image`

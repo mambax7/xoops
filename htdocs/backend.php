@@ -21,12 +21,18 @@ if (function_exists('mb_http_output')) {
     mb_http_output('pass');
 }
 header('Content-Type:text/xml; charset=utf-8');
+header('Vary: Accept-Language, Cookie');
 
 include_once $GLOBALS['xoops']->path('class/template.php');
 $tpl                 = new XoopsTpl();
 $tpl->caching        = 2;
 $tpl->cache_lifetime = 3600;
-if (!$tpl->isCached('db:system_rss.tpl')) {
+$rssRawLang = (string) ($xoopsConfig['language'] ?? 'english');
+if (\Xmf\I18n\Translation::isInitialized()) {
+    $rssRawLang = \Xmf\I18n\Translation::getInstance()->context()->tag;
+}
+$rssCacheId = 'rss-' . hash('sha256', $rssRawLang);
+if (!$tpl->isCached('db:system_rss.tpl', $rssCacheId)) {
     xoops_load('XoopsLocal');
     $tpl->assign('channel_title', XoopsLocal::convert_encoding(htmlspecialchars($xoopsConfig['sitename'], ENT_QUOTES | ENT_HTML5)));
     $tpl->assign('channel_link', XOOPS_URL . '/');
@@ -70,4 +76,4 @@ if (!$tpl->isCached('db:system_rss.tpl')) {
         }
     }
 }
-$tpl->display('db:system_rss.tpl');
+$tpl->display('db:system_rss.tpl', $rssCacheId);

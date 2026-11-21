@@ -41,7 +41,7 @@ defined('XOOPS_ROOT_PATH') or die('Bad installation: please add this folder to t
 
 if (!isset($_SESSION['preflight']) || (isset($_SESSION['preflight']) && $_SESSION['preflight'] !== 'complete')) {
     $_SESSION['preflight'] = 'active';
-    header("Location: ./preflight.php");
+    header('Location: ./preflight.php');
     exit;
 }
 
@@ -91,7 +91,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
     // Always clear compiled templates and caches when a webmaster opens the
     // wizard. This used to be a patch task gated on $_SESSION['cache-cleaned'],
     // which is absent at the start of every new session, so 2.5.10-to-2.5.11
-    // (and later 2.5.11-to-2.7.0) re-queued on every run.
+    // (and later 2.5.11-to-2.8.0) re-queued on every run.
     if (empty($_SESSION['upgrade_cache_cleaned']) && $upgradeControl->cleanCaches()) {
         $_SESSION['upgrade_cache_cleaned'] = true;
     }

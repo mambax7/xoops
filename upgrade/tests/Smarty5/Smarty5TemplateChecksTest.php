@@ -42,6 +42,7 @@ final class Smarty5TemplateChecksTest extends TestCase
             'insert'        => ['insert.tpl', 0, 0, 1],
             'make_nocache'  => ['make_nocache.tpl', 0, 0, 1],
             'native_mod'    => ['native_modifier.tpl', 0, 0, 1],
+            'builtins'      => ['smarty5_builtin_modifier.tpl', 0, 0, 0],
             'asp'           => ['asp_tag.tpl', 0, 0, 1],
             'config_scope'  => ['config_load_scope.tpl', 0, 0, 1],
             'bare_parent'   => ['bare_parent.tpl', 0, 0, 1],

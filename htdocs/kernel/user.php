@@ -88,6 +88,7 @@ class XoopsUser extends XoopsObject
     public $bio;
     public $user_intrest;
     public $user_mailok;
+    public $user_language;
 
     /**
      * constructor
@@ -127,6 +128,7 @@ class XoopsUser extends XoopsObject
         $this->initVar('bio', XOBJ_DTYPE_TXTAREA, null, false, null);
         $this->initVar('user_intrest', XOBJ_DTYPE_TXTBOX, null, false, 150);
         $this->initVar('user_mailok', XOBJ_DTYPE_INT, 1, false);
+        $this->initVar('user_language', XOBJ_DTYPE_TXTBOX, '', false, 35);
         // for backward compatibility
         if (isset($id)) {
             if (is_array($id)) {

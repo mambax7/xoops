@@ -62,25 +62,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && is_string($rawAction) && $rawAction 
         exit();
     }
 
-    // For the library path, verify the Composer autoloader is present and readable
-    $autoloader = $newPath . '/vendor/autoload.php';
-    if ($pathKey === 'lib' && (!is_file($autoloader) || !is_readable($autoloader))) {
-        echo 'Error: Could not find or read vendor/autoload.php in the specified library path.';
-        exit();
-    }
-
-    // Perform the path check (read-only — does not write session)
+    // Perform the path check (read-only — does not write session). For the library
+    // path it also reports a folder without the Composer autoloader.
     $pathController->xoopsPath[$pathKey] = $newPath;
-    echo genPathCheckHtml($pathKey, $pathController->checkPath($pathKey));
+    $pathIsValid = $pathController->checkPath($pathKey);
+    echo genPathCheckHtml($pathKey, $pathIsValid, $pathController->invalidReason[$pathKey] ?? '');
     exit();
 }
 
 // PathController::checkPath('lib') requires vendor/autoload.php to exist.
 // execute() syncs TRUST_PATH into the session and exits after redirect.
-$pathController->execute();
+require_once __DIR__ . '/class/InstallerLanguagePacks.php';
+$hasLanguageWorkspace = isset($_SESSION['language_pack_workspace']);
+if ($hasLanguageWorkspace && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && !InstallerLanguagePacks::validToken($_SESSION, $_POST['pack_token'] ?? null)) {
+    $pathPackLabels = require __DIR__ . '/language/english/languagepacks.php';
+    $pathController->errorMessage = htmlspecialchars($pathPackLabels['token'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+} else {
+    $pathController->execute($hasLanguageWorkspace ? static function (array $paths): void {
+        $private = InstallerLanguagePacks::privateRoot($_SESSION, $paths['root']);
+        InstallerLanguagePacks::adopt($private, $paths['data'], $paths['root']);
+        // Keep the source until setup ends: users can revisit Paths and choose another data directory.
+    } : null);
+}
 
 ob_start();
 ?>
+    <?php if ($hasLanguageWorkspace): ?>
+        <input type="hidden" name="pack_token" value="<?php echo htmlspecialchars(InstallerLanguagePacks::token($_SESSION), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
+    <?php endif; ?>
     <script type="text/javascript">
         function removeTrailing(id, val) {
             if (val[val.length - 1] == '/') {
@@ -172,7 +182,7 @@ ob_start();
                 <label class="xolabel" for="lib"><?php echo XOOPS_LIB_PATH_LABEL; ?></label>
                 <div class="xoform-help alert alert-info"><?php echo XOOPS_LIB_PATH_HELP; ?></div>
                 <input type="text" class="form-control" name="lib" id="lib" value="<?php echo installerHtmlSpecialChars($pathController->xoopsPath['lib']); ?>" onchange="updPath('lib', this.value)"/>
-                <span id="libpathimg"><?php echo genPathCheckHtml('lib', $pathController->validPath['lib']); ?></span>
+                <span id="libpathimg"><?php echo genPathCheckHtml('lib', $pathController->validPath['lib'], $pathController->invalidReason['lib'] ?? ''); ?></span>
             </div>
 
             <div id="libperms" class="x2-note" style="display: none;"></div>

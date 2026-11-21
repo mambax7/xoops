@@ -137,7 +137,7 @@ class XoopsFormRendererLegacy implements XoopsFormRendererInterface
     public function renderFormColorPicker(XoopsFormColorPicker $element)
     {
         if (isset($GLOBALS['xoTheme'])) {
-            $GLOBALS['xoTheme']->addScript("browse.php?Frameworks/jquery/jquery.js");
+            $GLOBALS['xoTheme']->addScript('browse.php?Frameworks/jquery/jquery.js');
             $GLOBALS['xoTheme']->addScript('include/spectrum.js');
             $GLOBALS['xoTheme']->addStylesheet('include/spectrum.css');
         } else {
@@ -163,7 +163,7 @@ class XoopsFormRendererLegacy implements XoopsFormRendererInterface
         $ret = '';
         // toolbar: xoopscode buttons, typography, check-length — shared across all renderers
         $toolbar = new \XoopsDhtmlToolbar();
-        $ret .= $toolbar->render($element) . "<br>\n";
+        $ret .= $toolbar->render($element, $this->renderFormDhtmlTAXoopsCode(...), $this->renderFormDhtmlTATypography(...)) . "<br>\n";
         // the textarea box
         $ret .= "<textarea id='" . $element->getName() . "' name='" . $element->getName() . "' title='" . $element->getTitle() . "' onselect=\"xoopsSavePosition('" . $element->getName() . "');\" onclick=\"xoopsSavePosition('" . $element->getName() . "');\" onkeyup=\"xoopsSavePosition('" . $element->getName() . "');\" cols='" . $element->getCols() . "' rows='" . $element->getRows() . "'" . $element->getExtra() . '>' . $this->escapeElementValue($element->getValue()) . "</textarea><br>\n";
 
@@ -173,7 +173,7 @@ class XoopsFormRendererLegacy implements XoopsFormRendererInterface
             } else {
                 $GLOBALS['xoTheme']->addScript('/class/textsanitizer/image/image.js', ['type' => 'text/javascript']);
             }
-            $button = "<button type='button' class='btn btn-primary' onclick=\"form_instantPreview('" . XOOPS_URL . "', '" . $element->getName() . "','" . XOOPS_URL . "/images', " . (int) $element->doHtml . ", '" . $GLOBALS['xoopsSecurity']->createToken() . "')\" title='" . _PREVIEW . "'>" . _PREVIEW . "</button>";
+            $button = "<button type='button' class='btn btn-primary' onclick=\"form_instantPreview('" . XOOPS_URL . "', '" . $element->getName() . "','" . XOOPS_URL . "/images', " . (int) $element->doHtml . ", '" . $GLOBALS['xoopsSecurity']->createToken() . "')\" title='" . _PREVIEW . "'>" . _PREVIEW . '</button>';
 
             $ret .= '<br>' . "<div id='" . $element->getName() . "_hidden' style='display: block;'> " . '   <fieldset>' . '       <legend>' . $button . '</legend>' . "       <div id='" . $element->getName() . "_hidden_data'>" . _XOOPS_FORM_PREVIEW_CONTENT . '</div>' . '   </fieldset>' . '</div>';
         }

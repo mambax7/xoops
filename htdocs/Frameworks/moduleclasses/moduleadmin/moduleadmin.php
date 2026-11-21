@@ -61,7 +61,7 @@ class ModuleAdmin
 
         if (empty($added) && !empty($GLOBALS['xoTheme'])) {
             $added = true;
-            $GLOBALS['xoTheme']->addStylesheet("Frameworks/moduleclasses/moduleadmin/css/admin.css");
+            $GLOBALS['xoTheme']->addStylesheet('Frameworks/moduleclasses/moduleadmin/css/admin.css');
         }
     }
 
@@ -167,10 +167,13 @@ class ModuleAdmin
                 $menuDesc  = htmlspecialchars((string) ($this->_obj->adminmenu[$i]['desc'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 $menuTitle = htmlspecialchars((string) $this->_obj->adminmenu[$i]['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 // icon may be a full URL (direct URL access to icons in modules admin).
-                $iconRaw   = filter_var($this->_obj->adminmenu[$i]['icon'], FILTER_VALIDATE_URL) ? $this->_obj->adminmenu[$i]['icon'] : $path . $this->_obj->adminmenu[$i]['icon'];
+                $icon      = (string) ($this->_obj->adminmenu[$i]['icon'] ?? '');
+                $iconRaw   = filter_var($icon, FILTER_VALIDATE_URL) ? $icon : $path . $icon;
                 $menuIcon  = htmlspecialchars((string) $iconRaw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 $ret .= "<a href=\"../" . $menuLink . "\" title=\"" . $menuDesc . "\">";
-                $ret .= "<img src=\"" . $menuIcon . "\" alt=\"" . $menuTitle . "\" />";
+                if ($icon !== '') {
+                    $ret .= "<img src=\"" . $menuIcon . "\" alt=\"" . $menuTitle . "\" />";
+                }
                 $ret .= '<span>' . $menuTitle . '</span>';
                 $ret .= '</a>';
             }
@@ -562,14 +565,14 @@ class ModuleAdmin
         // before it lands in this admin-CP page as a hardening measure.
         $esc          = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $module_info  = "<div id=\"about\"><label class=\"label_after\">" . _AM_MODULEADMIN_ABOUT_DESCRIPTION . "</label>\n"
-                      . "<text>" . $esc($this->_obj->getInfo('description')) . "</text><br>\n"
+                        . '<text>' . $esc($this->_obj->getInfo('description')) . "</text><br>\n"
                       . "<label class=\"label_after\">" . _AM_MODULEADMIN_ABOUT_UPDATEDATE . "</label>\n"
                       . "<text class=\"bold\">" . formatTimestamp($this->_obj->getVar('last_update'), 'm') . "</text><br>\n"
                       . "<label class=\"label_after\">" . _AM_MODULEADMIN_ABOUT_MODULESTATUS . "</label>\n"
-                      . "<text>" . $esc($this->_obj->getStatus()) . "</text><br>\n"
+                        . '<text>' . $esc($this->_obj->getStatus()) . "</text><br>\n"
                       . "<label class=\"label_after\">" . _AM_MODULEADMIN_ABOUT_WEBSITE . "</label>\n"
                       . "<text><a class=\"tooltip\" href=\"http://" . $esc($this->_obj->getInfo('module_website_url')) . "\" rel=\"external\" title=\""
-                      . $esc($this->_obj->getInfo('module_website_name')) . " - " . $esc($this->_obj->getInfo('module_website_url')) . "\">"
+                      . $esc($this->_obj->getInfo('module_website_name')) . ' - ' . $esc($this->_obj->getInfo('module_website_url')) . "\">"
                       . $esc($this->_obj->getInfo('module_website_name')) . "</a></text>\n"
                       . "</div>\n";
         $authorArray  = [];
@@ -601,7 +604,8 @@ class ModuleAdmin
              . "<br>\n"
              . "</div>\n"
              . "</td></tr>\n";
-        if ((1 !== preg_match('/[^a-zA-Z0-9]/', $business)) || (false !== checkEmail($business))) {
+        // No PayPal id configured: no donation box (an empty string passes the id pattern below).
+        if ('' !== trim((string) $business) && ((1 !== preg_match('/[^a-zA-Z0-9]/', $business)) || (false !== checkEmail($business)))) {
             $ret .= "<td colspan=\"2\">"
                   . "<div id=\"about_donate\"><fieldset><legend class=\"label\">Donation</legend><br>\n"
                   . "<div style=\"clear: both; height: 1em;\"></div>\n"
@@ -674,7 +678,7 @@ class ModuleAdmin
         if (true === $logo_xoops) {
             $ret .= "<div class=\"center\">"
                   . "<a href=\"https://xoops.org\" target=\"_blank\" rel=\"external noopener noreferrer\"><img src=\"{$path}xoopsmicrobutton.gif\" alt=\"XOOPS\" title=\"XOOPS\"></a>"
-                  . "</div>";
+                    . '</div>';
         }
         $ret .= _AM_MODULEADMIN_ADMIN_FOOTER;
 
@@ -712,11 +716,15 @@ class ModuleAdmin
             // CSS url() and text contexts (defence-in-depth on trusted metadata).
             $menuTitle = htmlspecialchars((string) $this->_obj->adminmenu[$i]['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             $menuLink  = htmlspecialchars((string) $this->_obj->adminmenu[$i]['link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $menuIcon  = htmlspecialchars((string) $this->_obj->adminmenu[$i]['icon'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $icon      = (string) ($this->_obj->adminmenu[$i]['icon'] ?? '');
+            $menuIcon  = htmlspecialchars($icon, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             if ($this->_obj->adminmenu[$i]['link'] == 'admin/' . $menu) {
                 $navigation .= $menuTitle . ' | ';
-                $ret = "<div class=\"CPbigTitle\" style=\"background-image: url('" . $path . $menuIcon . "'); background-repeat: no-repeat; background-position: left; padding-left: 50px;\">
-        <strong>" . $menuTitle . '</strong></div><br>';
+                $style = $icon !== ''
+                    ? " style=\"background-image: url('" . $path . $menuIcon . "'); background-repeat: no-repeat; background-position: left; padding-left: 50px;\""
+                    : '';
+                $ret = "<div class=\"CPbigTitle\"" . $style . '>
+        <strong>' . $menuTitle . '</strong></div><br>';
             } else {
                 $navigation .= "<a href = '../" . $menuLink . "'>" . $menuTitle . '</a> | ';
             }

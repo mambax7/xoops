@@ -235,7 +235,7 @@ class XoopsFormRendererBootstrap3 implements XoopsFormRendererInterface, XoopsFo
         $ret = '';
         // toolbar: xoopscode buttons, typography, check-length — shared across all renderers
         $toolbar = new \XoopsDhtmlToolbar();
-        $ret .= $toolbar->render($element) . "<br>\n";
+        $ret .= $toolbar->render($element, $this->renderFormDhtmlTAXoopsCode(...), $this->renderFormDhtmlTATypography(...)) . "<br>\n";
         // the textarea box
         $ret .= "<textarea class='form-control' id='" . $element->getName() . "' name='" . $element->getName()
             . "' title='" . $element->getTitle() . "' onselect=\"xoopsSavePosition('" . $element->getName()
@@ -255,7 +255,7 @@ class XoopsFormRendererBootstrap3 implements XoopsFormRendererInterface, XoopsFo
             }
             $button = "<button type='button' class='btn btn-primary' onclick=\"form_instantPreview('" . XOOPS_URL
                 . "', '" . $element->getName() . "','" . XOOPS_URL . "/images', " . (int) $element->doHtml . ", '"
-                . $GLOBALS['xoopsSecurity']->createToken() . "')\" title='" . _PREVIEW . "'>" . _PREVIEW . "</button>";
+                . $GLOBALS['xoopsSecurity']->createToken() . "')\" title='" . _PREVIEW . "'>" . _PREVIEW . '</button>';
 
             $ret .= '<br>' . "<div id='" . $element->getName() . "_hidden' style='display: block;'> "
                 . '   <fieldset>' . '       <legend>' . $button . '</legend>'

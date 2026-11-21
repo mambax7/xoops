@@ -17,7 +17,7 @@
  * @copyright       2000-2026 XOOPS Project (https://xoops.org)
  * @license         GNU GPL 2 or later (http://www.gnu.org/licenses/gpl-2.0.html)
  */
-class Smarty_Resource_Db extends Smarty_Resource_Custom
+class Smarty_Resource_Db extends \Smarty\Resource\CustomPlugin
 {
 
     /**
@@ -36,20 +36,14 @@ class Smarty_Resource_Db extends Smarty_Resource_Custom
             /** @var XoopsTplFile $tpl */
             $source = $tpl->getVar('tpl_source', 'n');
             $mtime = $tpl->getVar('tpl_lastmodified', 'n');
+        } elseif (is_string($tpl) && is_file($tpl) && is_readable($tpl)) {
+            $contents = file_get_contents($tpl);
+            $modified = filemtime($tpl);
+            $source = ($contents !== false) ? $contents : null;
+            $mtime = ($modified !== false) ? $modified : null;
         } else {
-            $stat = stat($tpl);
-
-            // Did we fail to get stat information?
-            if ($stat) {
-                $mtime = $stat['mtime'];
-                $filesize = $stat['size'];
-                $fp = fopen($tpl, 'r');
-                $source = ($filesize > 0) ? fread($fp, $filesize) : '';
-                fclose($fp);
-            } else {
-                $source = null;
-                $mtime = null;
-            }
+            $source = null;
+            $mtime = null;
         }
     }
 
@@ -58,7 +52,7 @@ class Smarty_Resource_Db extends Smarty_Resource_Custom
      *
      * @param string $tpl_name template name
      *
-     * @return XoopsTplFile|string tpl object from database or absolute file name path
+     * @return XoopsTplFile|string|null tpl object from database, absolute file name path, or null
      */
     private function dbTplInfo($tpl_name)
     {
@@ -66,24 +60,32 @@ class Smarty_Resource_Db extends Smarty_Resource_Custom
         global $xoopsConfig;
         // $xoops = Xoops::getInstance();
 
-        if (isset($cache[$tpl_name])) {
-            return $cache[$tpl_name];
-        }
         $tplset = $xoopsConfig['template_set'];
         $theme = $xoopsConfig['theme_set'] ?? 'default';
+        $module = $this->getCurrentModuleDirname();
+        $cacheKey = implode('|', [
+            $tplset,
+            $theme,
+            $xoopsConfig['cpanel'] ?? 'default',
+            $module ?? '',
+            $tpl_name,
+        ]);
+        if (array_key_exists($cacheKey, $cache)) {
+            return $cache[$cacheKey];
+        }
         $tplfile_handler = xoops_getHandler('tplfile'); // $xoops->getHandlerTplFile();
         // If we're not using the "default" template set, then get the templates from the DB
         if ($tplset !== 'default') {
             $tplobj = $tplfile_handler->find($tplset, null, null, null, $tpl_name, true);
             if (count($tplobj)) {
-                return $cache[$tpl_name] = $tplobj[0];
+                return $cache[$cacheKey] = $tplobj[0];
             }
         }
         // If we'using the default tplset, get the template from the filesystem
         $tplobj = $tplfile_handler->find('default', null, null, null, $tpl_name, true);
 
         if (!count($tplobj)) {
-            return $cache[$tpl_name] = $tpl_name;
+            return $cache[$cacheKey] = $this->getCurrentModuleTemplatePath($tpl_name);
         }
         /** @var XoopsTplFile $tplobj */
         $tplobj = $tplobj[0];
@@ -115,9 +117,97 @@ class Smarty_Resource_Db extends Smarty_Resource_Custom
             // If no custom version exists, get the tpl from its default location
             $filepath = XOOPS_ROOT_PATH . "/modules/{$module}/templates/{$path}{$tpl_name}";
             if (!file_exists($filepath)) {
-                return $cache[$tpl_name] = $tplobj ;
+                return $cache[$cacheKey] = $tplobj ;
             }
         }
-        return $cache[$tpl_name] = $filepath;
+        return $cache[$cacheKey] = $filepath;
+    }
+
+    /**
+     * Return the active module dirname when it is safe to use in a path.
+     *
+     * @return string|null
+     */
+    private function getCurrentModuleDirname()
+    {
+        $module = $GLOBALS['xoopsModule'] ?? null;
+        if (!is_object($module) || !method_exists($module, 'getVar')) {
+            return null;
+        }
+
+        $dirname = (string) $module->getVar('dirname', 'n');
+        $basename = basename($dirname);
+        if ($basename !== $dirname || !preg_match('/^[A-Za-z0-9_-]+$/', $basename)) {
+            return null;
+        }
+
+        return $basename;
+    }
+
+    /**
+     * Resolve a missing database registration from the active module manifest.
+     *
+     * Only manifest-registered basenames are eligible. This keeps the fallback
+     * contained to module templates and prevents arbitrary filesystem reads.
+     *
+     * @param string $tplName template name
+     *
+     * @return string|null absolute template path, or null when unavailable
+     */
+    private function getCurrentModuleTemplatePath($tplName)
+    {
+        $tplName = (string) $tplName;
+        $basename = basename($tplName);
+        if ($basename !== $tplName
+            || str_contains($basename, '\\')
+            || !preg_match('/^[A-Za-z0-9_.-]+\.tpl$/i', $basename)
+        ) {
+            return null;
+        }
+
+        $module = $GLOBALS['xoopsModule'] ?? null;
+        $dirname = $this->getCurrentModuleDirname();
+        if ($dirname === null || !is_object($module) || !method_exists($module, 'getInfo')) {
+            return null;
+        }
+
+        $templates = $module->getInfo('templates');
+        if (!is_array($templates)) {
+            return null;
+        }
+
+        foreach ($templates as $template) {
+            if (!is_array($template) || (string) ($template['file'] ?? '') !== $basename) {
+                continue;
+            }
+
+            $type = (string) ($template['type'] ?? 'module');
+            $path = in_array($type, ['block', 'blocks'], true) ? 'blocks/' : '';
+            $path = ($type === 'admin') ? 'admin/' : $path;
+
+            if ($type === 'admin') {
+                $theme = $GLOBALS['xoopsConfig']['cpanel'] ?? 'default';
+                $directory = XOOPS_ROOT_PATH . '/modules/system/themes';
+            } else {
+                $theme = $GLOBALS['xoopsConfig']['theme_set'] ?? 'default';
+                $directory = XOOPS_ROOT_PATH . '/themes';
+                if ($type === 'module' && class_exists('XoopsSystemCpanel', false)) {
+                    $directory = defined('XOOPS_ADMINTHEME_PATH')
+                        ? XOOPS_ADMINTHEME_PATH
+                        : XOOPS_ROOT_PATH . '/modules/system/themes';
+                    $theme = $GLOBALS['xoopsConfig']['cpanel'] ?? 'default';
+                }
+            }
+
+            $themePath = $directory . "/{$theme}/modules/{$dirname}/{$path}{$basename}";
+            if (is_file($themePath)) {
+                return $themePath;
+            }
+
+            $modulePath = XOOPS_ROOT_PATH . "/modules/{$dirname}/templates/{$path}{$basename}";
+            return is_file($modulePath) ? $modulePath : null;
+        }
+
+        return null;
     }
 }

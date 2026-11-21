@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    '_CAL_APRIL' => 'Avril',
+    '_CAL_AUGUST' => 'Août',
+    '_CAL_DECEMBER' => 'Décembre',
+    '_CAL_DISPM1ST' => 'Afficher le Lundi en premier',
+    '_CAL_DISPS1ST' => 'Afficher le Dimanche en premier',
+    '_CAL_DRAGMOVE' => 'Glisser pour déplacer',
+    '_CAL_FEBRUARY' => 'Février',
+    '_CAL_FORMAT' => 'Y-m-d',
+    '_CAL_FRIDAY' => 'Vendredi',
+    '_CAL_GOTODAY' => 'Aller à Aujourd\'hui',
+    '_CAL_JANUARY' => 'Janvier',
+    '_CAL_JULY' => 'Juillet',
+    '_CAL_JUNE' => 'Juin',
+    '_CAL_MARCH' => 'Mars',
+    '_CAL_MAY' => 'Mai',
+    '_CAL_MONDAY' => 'Lundi',
+    '_CAL_NEXTYR' => 'Année suivante (Maintenir pour le menu)',
+    '_CAL_NOVEMBER' => 'Novembre',
+    '_CAL_NXTMNTH' => 'Mois suivant (Maintenir pour le menu)',
+    '_CAL_OCTOBER' => 'Octobre',
+    '_CAL_PREVMNTH' => 'Mois précédent (Maintenir pour le menu)',
+    '_CAL_PREVYR' => 'Année précédente (Maintenir pour le menu))',
+    '_CAL_SATURDAY' => 'Samedi',
+    '_CAL_SELDATE' => 'Choisir une date',
+    '_CAL_SEPTEMBER' => 'Septembre',
+    '_CAL_SUNDAY' => 'Dimanche',
+    '_CAL_TGL1STD' => 'Définir le premier jour de semaine',
+    '_CAL_THURSDAY' => 'Jeudi',
+    '_CAL_TODAY' => 'Aujourd\'hui',
+    '_CAL_TUESDAY' => 'Mardi',
+    '_CAL_WEDNESDAY' => 'Mercredi',
+];

@@ -58,7 +58,7 @@ if ($action !== '') {
         }
         if (!$protector->write_file_badips($bad_ips)) {
             $error_msg .= _AM_MSG_BADIPSCANTOPEN;
-            error_log("[File Write Error] Failed to write bad IPs to file.");
+            error_log('[File Write Error] Failed to write bad IPs to file.');
         }
 
         $g1IpsText = Request::getText('group1_ips', '', 'POST');
@@ -83,18 +83,18 @@ if ($action !== '') {
                 if ($bytesWritten === false || $bytesWritten != strlen($data)) {
                 throw new FileWriteException(
                     "Failed to write data to file: $filePath " .
-                    "(bytes written: $bytesWritten, expected: " . strlen($data) . ")"
+                    "(bytes written: $bytesWritten, expected: " . strlen($data) . ')'
                 );
                 }
         } catch (FileOpenException $e) {
             $error_msg .= _AM_MSG_GROUP1IPSCANTOPEN;
-            error_log("[File Open Error] " . $e->getMessage());
+            error_log('[File Open Error] ' . $e->getMessage());
         } catch (FileLockException $e) {
-            $error_msg .= "Failed to acquire lock on file.";
-            error_log("[File Lock Error] " . $e->getMessage());
+            $error_msg .= 'Failed to acquire lock on file.';
+            error_log('[File Lock Error] ' . $e->getMessage());
         } catch (FileWriteException $e) {
-            $error_msg .= "Failed to write data to file.";
-            error_log("[File Write Error] " . $e->getMessage());
+            $error_msg .= 'Failed to write data to file.';
+            error_log('[File Write Error] ' . $e->getMessage());
         } finally {
             if (isset($fp) && is_resource($fp)) {
                 flock($fp, LOCK_UN);

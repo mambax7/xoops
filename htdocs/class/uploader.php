@@ -470,7 +470,7 @@ class XoopsMediaUploader
     public function _copyFile($chmod)
     {
         $matched = [];
-        if (!preg_match("/\.([a-zA-Z0-9]+)$/", $this->mediaName, $matched)) {
+        if (!preg_match('/\.([a-zA-Z0-9]+)$/', $this->mediaName, $matched)) {
             $this->setErrors(_ER_UP_INVALIDFILENAME);
             return false;
         }
@@ -485,7 +485,7 @@ class XoopsMediaUploader
 
         $this->savedFileName = iconv('UTF-8', 'ASCII//TRANSLIT', $this->savedFileName);
         $this->savedFileName = preg_replace('!\s+!', '_', $this->savedFileName);
-        $this->savedFileName = preg_replace("/[^a-zA-Z0-9\._-]/", '', $this->savedFileName);
+        $this->savedFileName = preg_replace('/[^a-zA-Z0-9\._-]/', '', $this->savedFileName);
 
         $this->savedDestination = $this->uploadDir . '/' . $this->savedFileName;
 
@@ -675,7 +675,7 @@ class XoopsMediaUploader
         $patterns = [];
         $replaces = [];
         foreach ($this->extensionsToBeSanitized as $ext) {
-            $patterns[] = "/\." . preg_quote($ext, '/') . "\./i";
+            $patterns[] = '/\.' . preg_quote($ext, '/') . '\./i';
             $replaces[] = '_' . $ext . '.';
         }
         $this->mediaName = preg_replace($patterns, $replaces, $this->mediaName);

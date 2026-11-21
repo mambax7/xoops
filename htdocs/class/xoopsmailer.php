@@ -26,6 +26,7 @@ xoops_loadLanguage('mail');
  * If you're writing new code, please use that class instead.
  */
 include_once $GLOBALS['xoops']->path('class/mail/xoopsmultimailer.php');
+require_once $GLOBALS['xoops']->path('class/language/RecipientMailResolver.php');
 
 /**
  * Class for sending mail.
@@ -88,6 +89,12 @@ class XoopsMailer
     public $template;
     // private
     public $templatedir;
+    // optional translation key retained by notification dispatch
+    public string $subjectKey;
+    // module dirname owning subjectKey (empty for core keys)
+    public string $subjectDirname;
+    // transient per-recipient input consumed by the public getTemplatePath() extension point
+    private string $templatePreference = '';
     public $LE;
     // protected
     public $charSet = 'iso-8859-1';
@@ -143,8 +150,11 @@ class XoopsMailer
         $this->isMail       = false;
         $this->isPM         = false;
         $this->assignedTags = [];
-        $this->template     = '';
-        $this->templatedir  = '';
+        $this->template           = '';
+        $this->templatedir        = '';
+        $this->subjectKey         = '';
+        $this->subjectDirname     = '';
+        $this->templatePreference = '';
         // Change below to \r\n if you have problem sending mail
         $this->LE = "\n";
     }
@@ -169,22 +179,11 @@ class XoopsMailer
      */
     public function getTemplatePath()
     {
-        if (!$path = $this->templatedir) {
-            $path = XOOPS_ROOT_PATH . '/language/';
-        } elseif (false === strpos($path, '/')) {
-            $path = XOOPS_ROOT_PATH . '/modules/' . $path . '/language/';
-        } elseif (substr($path, -1, 1) !== '/') {
-            $path .= '/';
-        }
-        if (file_exists($path . $GLOBALS['xoopsConfig']['language'] . '/mail_template/' . $this->template)) {
-            return $path . $GLOBALS['xoopsConfig']['language'] . '/mail_template/' . $this->template;
-        } elseif (file_exists($path . 'english/mail_template/' . $this->template)) {
-            return $path . 'english/mail_template/' . $this->template;
-        } elseif (file_exists($path . $this->template)) {
-            return $path . $this->template;
-        } else {
-            return false;
-        }
+        return $this->createRecipientMailResolver()->templatePath(
+            (string) $this->templatedir,
+            (string) $this->template,
+            $this->templatePreference,
+        );
     }
 
     // public
@@ -241,7 +240,23 @@ class XoopsMailer
      */
     public function setSubject($value)
     {
-        $this->subject = trim($value);
+        $this->subject         = trim($value);
+        $this->subjectKey      = '';
+        $this->subjectDirname = '';
+    }
+
+    /**
+     * Retain an optional notification subject key for recipient-scoped resolution.
+     * Existing callers that only call setSubject() continue to use their literal unchanged.
+     *
+     * @param string $key language key
+     * @param string $dirname owning module dirname, empty for core keys
+     * @return void
+     */
+    public function setSubjectKey($key, $dirname = '')
+    {
+        $this->subjectKey     = trim((string) $key);
+        $this->subjectDirname = trim((string) $dirname);
     }
 
     // public
@@ -279,24 +294,6 @@ class XoopsMailer
                 $this->errors[] = _MAIL_MSGBODY;
             }
             return false;
-        } elseif ($this->template != '') {
-            $path = $this->getTemplatePath();
-            if (!is_string($path) || !file_exists($path) || !is_readable($path)) {
-                if ($debug) {
-                    $this->errors[] = _MAIL_FAILOPTPL;
-                }
-                return false;
-            }
-
-            $fd = fopen($path, 'rb');
-            if ($fd === false) {
-                if ($debug) {
-                    $this->errors[] = _MAIL_FAILOPTPL;
-                }
-                return false;
-            }
-            $this->setBody(fread($fd, filesize($path)));
-            fclose($fd);
         }
 
         // for sending mail only
@@ -322,17 +319,31 @@ class XoopsMailer
         // TODO: also X_ADMINNAME??
         // TODO: X_SIGNATURE, X_DISCLAIMER ?? - these are probably best
         // done as includes if mail templates ever get this sophisticated
-        // replace tags with actual values
-        foreach ($this->assignedTags as $k => $v) {
-            $this->body    = str_replace('{' . $k . '}', $v, $this->body);
-            $this->subject = str_replace('{' . $k . '}', $v, $this->subject);
-        }
-        $this->body = str_replace("\r\n", "\n", $this->body);
-        $this->body = str_replace("\r", "\n", $this->body);
-        $this->body = str_replace("\n", $this->LE, $this->body);
+        $resolver = $this->createRecipientMailResolver();
+        $subjectTemplate = $this->subject;
+        $bodyTemplate = $this->body;
+
         // send mail to specified mail addresses, if any
+        if ('' !== $this->template && !empty($this->toEmails)) {
+            $bodyTemplate = $this->readTemplatePath($this->getTemplatePath());
+            if (false === $bodyTemplate) {
+                if ($debug) {
+                    $this->errors[] = _MAIL_FAILOPTPL;
+                }
+                return false;
+            }
+        }
+        $directBody = $this->normalizeBody($this->replaceAssignedTags($bodyTemplate));
+        $directSubject = $resolver->subject(
+            (string) $this->subjectKey,
+            $subjectTemplate,
+            (string) $this->subjectDirname,
+        );
+        $directSubject = $this->replaceAssignedTags($directSubject);
+        $this->body = $directBody;
+        $this->subject = $directSubject;
         foreach ($this->toEmails as $mailaddr) {
-            if (!$this->sendMail($mailaddr, $this->subject, $this->body, $headers)) {
+            if (!$this->sendMail($mailaddr, $directSubject, $directBody, $headers)) {
                 if ($debug) {
                     $this->errors[] = sprintf(_MAIL_SENDMAILNG, $mailaddr);
                 }
@@ -346,10 +357,31 @@ class XoopsMailer
         // NOTE: we don't send to LIST of recipients, because the tags
         // below are dependent on the user identity; i.e. each user
         // receives (potentially) a different message
+        $templateFailure = false;
         foreach ($this->toUsers as $user) {
+            $preference = $this->userLanguage($user);
+            $recipientBody = $bodyTemplate;
+            if ('' !== $this->template) {
+                $recipientBody = $this->readTemplate($preference);
+                if (false === $recipientBody) {
+                    $templateFailure = true;
+                    if ($debug) {
+                        $this->errors[] = _MAIL_FAILOPTPL;
+                    }
+                    continue;
+                }
+            }
+            $recipientBody = $this->normalizeBody($this->replaceAssignedTags($recipientBody));
+            $recipientSubject = $resolver->subject(
+                (string) $this->subjectKey,
+                $subjectTemplate,
+                (string) $this->subjectDirname,
+                $preference,
+            );
+            $recipientSubject = $this->replaceAssignedTags($recipientSubject);
             // set some user specific variables
-            $subject = str_replace('{X_UNAME}', $user->getVar('uname'), $this->subject);
-            $text    = str_replace('{X_UID}', $user->getVar('uid'), $this->body);
+            $subject = str_replace('{X_UNAME}', $user->getVar('uname'), $recipientSubject);
+            $text    = str_replace('{X_UID}', $user->getVar('uid'), $recipientBody);
             $text    = str_replace('{X_UEMAIL}', $user->getVar('email'), $text);
             $text    = str_replace('{X_UNAME}', $user->getVar('uname'), $text);
             if ($user->getVar('name') == '') {
@@ -385,7 +417,80 @@ class XoopsMailer
             }
             flush();
         }
-        return !(count($this->errors) > 0);
+        return !$templateFailure && !(count($this->errors) > 0);
+    }
+
+    /** Build the recipient resource resolver once per dispatch without changing global locale state. */
+    protected function createRecipientMailResolver(): XoopsRecipientMailResolver
+    {
+        $database = $GLOBALS['xoopsDB'] ?? null;
+        if (!($database instanceof XoopsMySQLDatabase)) {
+            $database = null;
+        }
+
+        return XoopsRecipientMailResolver::fromEnvironment(
+            XOOPS_ROOT_PATH,
+            (string) ($GLOBALS['xoopsConfig']['language'] ?? 'english'),
+            $database,
+        );
+    }
+
+    /** @return string|false */
+    private function readTemplate(string $preference): string|false
+    {
+        $previousPreference = $this->templatePreference;
+        $this->templatePreference = $preference;
+        try {
+            $path = $this->getTemplatePath();
+        } finally {
+            $this->templatePreference = $previousPreference;
+        }
+
+        return $this->readTemplatePath($path);
+    }
+
+    /**
+     * @param string|false $path readable template path
+     * @return string|false
+     */
+    private function readTemplatePath(string|false $path): string|false
+    {
+        if (false === $path) {
+            return false;
+        }
+
+        $contents = file_get_contents($path);
+
+        return is_string($contents) ? trim($contents) : false;
+    }
+
+    private function userLanguage(object $user): string
+    {
+        if (!method_exists($user, 'getVars') || !method_exists($user, 'getVar')) {
+            return '';
+        }
+        $vars = $user->getVars();
+        if (!is_array($vars) || !array_key_exists('user_language', $vars)) {
+            return '';
+        }
+
+        return trim((string) $user->getVar('user_language', 'n'));
+    }
+
+    private function replaceAssignedTags(string $text): string
+    {
+        foreach ($this->assignedTags as $key => $value) {
+            $text = str_replace('{' . $key . '}', $value, $text);
+        }
+
+        return $text;
+    }
+
+    private function normalizeBody(string $body): string
+    {
+        $body = str_replace(["\r\n", "\r"], "\n", $body);
+
+        return str_replace("\n", $this->LE, $body);
     }
 
     // private
@@ -545,7 +650,7 @@ class XoopsMailer
     public function setToEmails($email)
     {
         if (!is_array($email)) {
-            if (preg_match("/^[_a-z0-9-]+(\.[_a-z0-9-]+)*@[a-z0-9-]+([\.][a-z0-9-]+)+$/i", $email)) {
+            if (preg_match('/^[_a-z0-9-]+(\.[_a-z0-9-]+)*@[a-z0-9-]+([\.][a-z0-9-]+)+$/i', $email)) {
                 array_push($this->toEmails, $email);
             }
         } else {

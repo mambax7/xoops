@@ -63,6 +63,16 @@ class XoopsLogger
     private $loggers = [];
 
     /**
+     * Whether successful database queries should be retained and dispatched.
+     *
+     * High-volume maintenance operations may turn this off for the remainder
+     * of their request. Query errors are always retained and dispatched.
+     *
+     * @var bool
+     */
+    private $queryLoggingEnabled = true;
+
+    /**
      * XoopsLogger::__construct()
      */
     public function __construct() {}
@@ -91,6 +101,30 @@ class XoopsLogger
     public function getLoggers()
     {
         return $this->loggers;
+    }
+
+    /**
+     * Enable or disable successful-query collection and dispatch.
+     *
+     * This is request-local and does not alter the site's debug setting.
+     * Database errors continue through the normal logging pipeline.
+     *
+     * @param bool $enabled
+     * @return void
+     */
+    public function setQueryLoggingEnabled($enabled)
+    {
+        $this->queryLoggingEnabled = (bool) $enabled;
+    }
+
+    /**
+     * Report whether successful-query logging is enabled.
+     *
+     * @return bool
+     */
+    public function isQueryLoggingEnabled()
+    {
+        return $this->queryLoggingEnabled;
     }
 
     /**
@@ -219,11 +253,16 @@ class XoopsLogger
      */
     public function addQuery($sql, $error = null, $errno = null, $query_time = null)
     {
+        $hasError = null !== $error && '' !== (string) $error;
+        if (!$this->queryLoggingEnabled && !$hasError) {
+            return;
+        }
+
         if ($this->activated) {
             $this->queries[] = ['sql' => $sql, 'error' => $error, 'errno' => $errno, 'query_time' => $query_time];
         }
         // Dispatch raw SQL to registered loggers; sub-loggers format from context
-        $this->log($error ? 'error' : 'debug', $sql, [
+        $this->log($hasError ? 'error' : 'debug', $sql, [
             'channel'    => 'Queries',
             'sql'        => $sql,
             'error'      => $error,
@@ -294,7 +333,7 @@ class XoopsLogger
             }
 
             $backTrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
-            $miniTrace = "<br> trace: ";
+            $miniTrace = '<br> trace: ';
             foreach ($backTrace as $i => $trace) {
                 // Check if 'file' and 'line' exist in the current trace step
                 $file = $trace['file'] ?? '(unknown file)';

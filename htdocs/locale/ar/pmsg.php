@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    '_MD_PM_CANCELSEND' => 'إلغاء الإرسال',
+    '_MD_PM_CLEAR' => 'مسح',
+    '_MD_PM_CLICKHERE' => 'يمكنك النقر هنا لعرض رسائلك الخاصة',
+    '_MD_PM_DATE' => 'التاريخ',
+    '_MD_PM_DELETE' => 'حذف',
+    // translators: XOOPS Translation Team
+    '_MD_PM_DELETED' => 'تم حذف رسائلك',
+    '_MD_PM_FROM' => 'من',
+    '_MD_PM_FROMC' => 'من: ',
+    '_MD_PM_GOBACK' => 'ارجع',
+    '_MD_PM_INBOX' => 'صندوق الوارد',
+    '_MD_PM_MESSAGEC' => 'الرسالة: ',
+    '_MD_PM_MESSAGEPOSTED' => 'تم إرسال رسالتك',
+    '_MD_PM_NEXT' => 'الرسالة التالية',
+    '_MD_PM_NOTREAD' => 'غير مقروء',
+    '_MD_PM_ONLINE' => 'متصل',
+    '_MD_PM_ORCLOSEWINDOW' => 'أو انقر هنا لإغلاق هذه النافذة.',
+    '_MD_PM_PLZREG' => 'يرجى التسجيل أولاً لإرسال رسائل خاصة!',
+    '_MD_PM_PLZTRYAGAIN' => 'يرجى التحقق من الاسم ومحاولة مرة أخرى.',
+    '_MD_PM_PREVIOUS' => 'الرسالة السابقة',
+    '_MD_PM_PRIVATEMESSAGE' => 'الرسائل الخاصة',
+    '_MD_PM_PROFILE' => 'الملف الشخصي',
+    '_MD_PM_READ' => 'تم القراءة',
+    '_MD_PM_REGISTERNOW' => 'سجل الآن!',
+    '_MD_PM_REPLY' => 'رد',
+    '_MD_PM_SEND' => 'إرسال',
+    '_MD_PM_SENTC' => 'أرسلت: ',
+    '_MD_PM_SORRY' => 'عذرًا! أنت لست مستخدمًا مسجلاً.',
+    '_MD_PM_SUBJECT' => 'الموضوع',
+    '_MD_PM_SUBJECTC' => 'الموضوع: ',
+    '_MD_PM_SUBMIT' => 'إرسال',
+    '_MD_PM_SURE_TO_DELETE' => 'هل أنت متأكد من رغبتك في حذف هذه الرسائل؟',
+    '_MD_PM_TO' => 'إلى: ',
+    '_MD_PM_USERNOEXIST' => 'المستخدم المحدد غير موجود في قاعدة البيانات.',
+    '_MD_PM_USERWROTE' => '%s كتب:',
+    '_MD_PM_YOUDONTHAVE' => 'ليس لديك أي رسائل خاصة',
+];

@@ -66,6 +66,11 @@ class PathController
         'lib'  => 0,
     ];
     /**
+     * @var array<string, string> path key => name of the language constant that says why
+     *                            the path is not valid, when a more specific message applies
+     */
+    public array $invalidReason = [];
+    /**
      * @var bool
      */
     public bool $validUrl = false;
@@ -203,7 +208,7 @@ class PathController
         } catch (Exception $e) {
             // Log or handle error
             error_log('Failed to register autoloader: ' . $e->getMessage());
-            throw new RuntimeException("Could not configure autoloader for the new library path.");
+            throw new RuntimeException('Could not configure autoloader for the new library path.');
         }
     }
 
@@ -328,7 +333,7 @@ class PathController
     }
 
     //========================================
-    public function execute()
+    public function execute(?callable $beforeContinue = null)
     {
         $this->readRequest();
         $valid = $this->validate();
@@ -341,6 +346,14 @@ class PathController
             $_SESSION['settings']['URL']           = $this->xoopsUrl;
             $_SESSION['settings']['COOKIE_DOMAIN'] = $this->xoopsCookieDomain;
             if ($valid) {
+                if ($beforeContinue !== null) {
+                    try {
+                        $beforeContinue($this->xoopsPath);
+                    } catch (Throwable $exception) {
+                        $this->errorMessage = htmlspecialchars($exception->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                        return;
+                    }
+                }
                 foreach ($this->path_lookup as $req => $sess) {
                     $canonicalPath = $this->sanitizePath($this->xoopsPath[$req]);
                     if (false !== $canonicalPath) {
@@ -453,17 +466,15 @@ class PathController
             $path = 'lib';
             $autoloader = $this->xoopsPath[$path] . '/vendor/autoload.php';
             $xmfMarker = $this->xoopsPath[$path] . '/vendor/xoops/xmf/src/Request.php';
-            if (is_dir($this->xoopsPath[$path])
-                && is_readable($this->xoopsPath[$path])
-                && is_file($autoloader)
+            $accessible = is_dir($this->xoopsPath[$path]) && is_readable($this->xoopsPath[$path]);
+            $installed  = is_file($autoloader)
                 && is_readable($autoloader)
                 && is_file($xmfMarker)
-                && is_readable($xmfMarker)
-            ) {
-                $this->validPath[$path] = 1;
-            } else {
-                $this->validPath[$path] = 0;
-            }
+                && is_readable($xmfMarker);
+            $this->validPath[$path] = ($accessible && $installed) ? 1 : 0;
+            // A source checkout has the folder but no vendor until Composer has run:
+            // that needs different advice than a folder that cannot be read.
+            $this->invalidReason[$path] = ($accessible && !$installed) ? 'ERR_LIBRARIES_NOT_INSTALLED' : '';
             $ret *= $this->validPath[$path];
         }
         if ($PATH === 'data' || empty($PATH)) {

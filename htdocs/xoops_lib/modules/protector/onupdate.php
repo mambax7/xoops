@@ -69,7 +69,9 @@ if (!function_exists('protector_onupdate_base')) {
                 $db->exec('ALTER TABLE ' . $db->prefix('config') . ' DROP KEY ' . $regs[1]);
             }
         }
-        $db->exec('ALTER TABLE ' . $db->prefix('config') . ' ADD KEY `conf_title` (`conf_title`)');
+        if (!preg_match('/KEY\s+`conf_title`\s*\(`/i', $create_string)) {
+            $db->exec('ALTER TABLE ' . $db->prefix('config') . ' ADD KEY `conf_title` (`conf_title`)');
+        }
 
         // 2.x -> 3.0
         $sql = 'SHOW CREATE TABLE ' . $db->prefix($mydirname . '_log');

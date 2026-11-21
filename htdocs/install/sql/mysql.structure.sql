@@ -601,6 +601,7 @@ CREATE TABLE users (
   `rank` smallint(5) unsigned NOT NULL default '0',
   level tinyint(3) unsigned NOT NULL default '1',
   theme varchar(100) NOT NULL default '',
+  user_language varchar(35) NOT NULL default '',
   timezone_offset float(3,1) NOT NULL default '0.0',
   last_login int(10) unsigned NOT NULL default '0',
   umode varchar(10) NOT NULL default '',
@@ -669,3 +670,49 @@ CREATE TABLE cache_model (
   KEY `cache_expires` (`cache_expires`)
 ) ENGINE=MyISAM;
 # --------------------------------------------------------
+
+#
+# Table structure for table `i18n_locales`
+#
+
+CREATE TABLE i18n_locales (
+  locale_id int unsigned NOT NULL auto_increment,
+  tag varchar(35) NOT NULL default '',
+  legacy_folder varchar(50) NOT NULL default '',
+  native_name varchar(100) NOT NULL default '',
+  english_name varchar(100) NOT NULL default '',
+  direction char(3) NOT NULL default 'ltr',
+  charset varchar(20) NOT NULL default 'UTF-8',
+  fallback_tag varchar(35) NOT NULL default '',
+  is_enabled tinyint(1) unsigned NOT NULL default '1',
+  is_default tinyint(1) unsigned NOT NULL default '0',
+  weight smallint unsigned NOT NULL default '0',
+  flag_image varchar(100) NOT NULL default '',
+  pack_version varchar(20) NOT NULL default '',
+  coverage tinyint unsigned NOT NULL default '0',
+  PRIMARY KEY (locale_id),
+  UNIQUE KEY uq_i18n_locales_tag (tag),
+  UNIQUE KEY uq_i18n_locales_folder (legacy_folder),
+  KEY idx_i18n_locales_enabled_weight (is_enabled, weight)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+# --------------------------------------------------------
+
+#
+# Table structure for table `i18n_overrides`
+#
+
+CREATE TABLE i18n_overrides (
+  override_id int unsigned NOT NULL auto_increment,
+  dirname varchar(50) NOT NULL default '',
+  domain varchar(32) NOT NULL default 'main',
+  msg_key varchar(191) NOT NULL default '',
+  locale varchar(35) NOT NULL default '',
+  value mediumtext NOT NULL,
+  updated int unsigned NOT NULL default '0',
+  updated_by int unsigned NOT NULL default '0',
+  PRIMARY KEY (override_id),
+  UNIQUE KEY uq_i18n_override (dirname, domain, msg_key, locale),
+  KEY idx_i18n_overrides_locale_dirname (locale, dirname)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+# --------------------------------------------------------
+

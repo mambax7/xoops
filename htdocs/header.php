@@ -51,7 +51,16 @@ $xoopsThemeFactory->defaultTheme  = $themeConfig['theme_set'];
 /**
  * @var xos_opal_Theme
  */
-$xoTheme  = $xoopsThemeFactory->createInstance(['contentTemplate' => $xoopsOption['template_main'] ?? []]);
+$themeOptions = ['contentTemplate' => $xoopsOption['template_main'] ?? []];
+// A module may name its own theme; passing folderName applies it to this
+// request only — theme_set and the visitor's session theme stay untouched.
+if (isset($xoopsModule) && is_object($xoopsModule)) {
+    $moduleTheme = xoops_resolveModuleTheme($GLOBALS['xoopsModuleConfig'] ?? null, defined('XOOPS_STARTPAGE_REDIRECTED'), XOOPS_THEME_PATH);
+    if ('' !== $moduleTheme) {
+        $themeOptions['folderName'] = $moduleTheme;
+    }
+}
+$xoTheme  = $xoopsThemeFactory->createInstance($themeOptions);
 $xoopsTpl = $xoTheme->template;
 
 $xoopsPreload->triggerEvent('core.header.addmeta');

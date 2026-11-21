@@ -16,6 +16,7 @@
  * @author              Kazumi Ono (AKA onokazu) http://www.myweb.ne.jp/, http://jp.xoops.org/
  */
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
 
 /**
  * a group of users
@@ -42,6 +43,48 @@ class XoopsGroup extends XoopsObject
         $this->initVar('name', XOBJ_DTYPE_TXTBOX, null, true, 100);
         $this->initVar('description', XOBJ_DTYPE_TXTAREA, null, false);
         $this->initVar('group_type', XOBJ_DTYPE_OTHER, null, false);
+    }
+
+    /**
+     * Installed groups store `_DEFAULT_*` keys for their name and description; they are shown
+     * in the request language and formatted exactly like literal text. Persistence code that
+     * must keep the key uses rawName()/rawDescription().
+     *
+     * @param string      $key
+     * @param string|null $format
+     * @return mixed
+     */
+    public function getVar($key, ?string $format = null)
+    {
+        if ('name' !== $key && 'description' !== $key) {
+            return parent::getVar($key, $format);
+        }
+        $raw = (string) parent::getVar($key, 'n');
+        if (!XoopsLabelResolver::isInstallDefault($raw)) {
+            return parent::getVar($key, $format);
+        }
+        $resolved = clone $this;
+        $resolved->vars[$key]['value'] = XoopsLabelResolver::resolve($raw);
+
+        return $resolved->parentGetVar($key, $format);
+    }
+
+    /** @return mixed group name exactly as stored, without key resolution */
+    public function rawName(?string $format = 'n')
+    {
+        return parent::getVar('name', $format);
+    }
+
+    /** @return mixed group description exactly as stored, without key resolution */
+    public function rawDescription(?string $format = 'n')
+    {
+        return parent::getVar('description', $format);
+    }
+
+    /** @return mixed */
+    private function parentGetVar(string $key, ?string $format)
+    {
+        return parent::getVar($key, $format);
     }
 
     /**

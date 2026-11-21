@@ -178,3 +178,31 @@ if (!function_exists('xoops_resolveThemeConfig')) {
         ];
     }
 }
+
+if (!function_exists('xoops_resolveModuleTheme')) {
+    /**
+     * Theme a module asks for on its own public pages, or '' for the site theme.
+     *
+     * Reads the module's optional `theme` preference. Returns '' on a start-page
+     * request (Home keeps the site theme even when a module serves it), for an
+     * empty or invalid name, and when the theme folder has no theme.tpl/html —
+     * so a stale preference falls back to the site theme, not to 'default'.
+     *
+     * @param mixed  $moduleConfig $xoopsModuleConfig of the current module.
+     * @param bool   $isStartPage  True when index.php is serving the start module.
+     * @param string $themesPath   Themes root; XOOPS_THEME_PATH in production.
+     */
+    function xoops_resolveModuleTheme(mixed $moduleConfig, bool $isStartPage, string $themesPath): string
+    {
+        if ($isStartPage || !is_array($moduleConfig)) {
+            return '';
+        }
+        $theme = xoops_validateThemeValue($moduleConfig['theme'] ?? '');
+        if ('' === $theme) {
+            return '';
+        }
+        $path = $themesPath . '/' . $theme;
+
+        return (is_file($path . '/theme.tpl') || is_file($path . '/theme.html')) ? $theme : '';
+    }
+}

@@ -42,7 +42,7 @@ $modversion['icons32']        = 'Frameworks/moduleclasses/icons/32';
 $modversion['release_date']        = '2026/05/14';
 $modversion['module_website_url']  = 'https://xoops.org/';
 $modversion['module_website_name'] = 'XOOPS';
-$modversion['min_php']             = '8.2.0';
+$modversion['min_php']             = '8.4.0';
 $modversion['min_xoops']           = '2.7.0';
 
 // Any tables can't be touched by modulesadmin.
@@ -332,7 +332,15 @@ $modversion['config'][] = [
     'formtype'    => 'select',
     'valuetype'   => 'int',
     'default'     => 1,
-    'options'     => ['xmlrpc' => 1, 'xmlrpc + 2.0.9.2 bugs' => 1025, '_NONE' => 0],
+    'options'     => [
+        $constpref . '_DISABLE_XMLRPC'      => 1,
+        $constpref . '_DISABLE_XMLRPC_BUGS' => 1025,
+        '_NONE'                              => 0,
+    ],
+    'option_legacy_labels' => [
+        '1'    => ['xmlrpc'],
+        '1025' => ['xmlrpc + 2.0.9.2 bugs'],
+    ],
 ];
 $modversion['config'][] = [
     'name'        => 'enable_dblayertrap',

@@ -159,9 +159,15 @@ class Smarty5TemplateChecks extends ScannerProcess
                 'tier' => self::TIER_PREP, 'autofix' => false,
                 'pattern' => '/<\{\s*config_load\b[^}]*\bscope\s*=/',
             ],
+            // PHP functions Smarty 5 will not call unless something registers them.
+            // substr and strlen are compiler modifiers in Smarty\Extension\DefaultExtension
+            // on the Smarty 5 this core ships. trim is registered on every XoopsTpl
+            // in class/template.php. Flagging those three is a false positive.
+            // reset() stays: Smarty 5 passes modifier arguments by value, so the
+            // by-ref array pointer functions cannot work even if registered.
             'native_modifier' => [
                 'tier' => self::TIER_PREP, 'autofix' => false,
-                'pattern' => '/\|\s*(?:substr|str_replace|strlen|trim|strtolower|strtoupper|ucfirst|reset)\b/',
+                'pattern' => '/\|\s*(?:str_replace|strtolower|strtoupper|ucfirst|reset)\b/',
             ],
         ];
     }

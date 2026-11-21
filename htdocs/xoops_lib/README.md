@@ -1,86 +1,46 @@
 # XOOPS Libraries (`xoops_lib`)
 
-Third-party PHP libraries for XOOPS CMS 2.7.0+, managed by [Composer](https://getcomposer.org/).
+Third-party PHP libraries for XOOPS 2.8, installed by [Composer](https://getcomposer.org/) into `vendor/`. The folder also holds Protector and the back ends of some modules.
 
 > ## Security Notice:
-> For production deployments, move this folder outside the document root. The included `.htaccess` and `index.php` block direct web access, but placing it outside the web root is the strongest protection.
+> For production deployments, move this folder outside the document root. The included `.htaccess` and `index.php` block direct web access on Apache, but placing it outside the web root is the strongest protection. For Nginx and IIS see `docs/server-denial.md` in the source tree.
 
 ## For XOOPS Users
 
-You do **not** need Composer to run XOOPS. The distribution ships with all libraries pre-built in the `vendor/` directory.
+You do **not** need Composer to run XOOPS. The release package ships with all libraries pre-built in the `vendor/` directory.
+
+When you upgrade, replace the `vendor` folder with the one from the new release package. Do not copy the new folder over the old one: files that a library removed would stay behind. Leave the rest of `xoops_lib` in place; it holds Protector and module back ends that are not part of `vendor`. If you moved `xoops_lib` out of the document root, the folder to update is the moved one (`XOOPS_PATH`), not a new `xoops_lib` inside the web root.
 
 ## For Developers
 
-Power users may use Composer to manage or customize dependencies.
+There is no Composer manifest in this folder. The manifest is `composer.json` in the root of the source tree, with `composer.lock` next to it, and it installs into `htdocs/xoops_lib/vendor`.
 
-### Getting Started
+From the root of the source tree:
 
-1. Copy `composer.dist.json` to `composer.json`:
-   ```
-   cp composer.dist.json composer.json
-   ```
-2. Run Composer:
-   ```
-   composer install --prefer-dist --no-dev
-   ```
-
-### How It Works
-
-- `composer.dist.json` lists all required libraries directly. Starting with XOOPS 2.7.0, the external `xoops/base-requires25` metapackage has been dropped; all dependencies are now defined inline in `composer.dist.json`.
-- When XOOPS is updated, `composer.dist.json` may change, but your custom `composer.json` will not be overwritten.
-- You are responsible for merging any upstream changes into your customized file.
-
-### Build Script
-
-The `build` script rebuilds the vendor directory for distribution:
-
-```bash
-COMPOSER='composer.dist.json' composer update --prefer-dist --no-dev -a
-# remove unneeded files from wideimage (no .gitattributes in package)
-rm -r vendor/smottt/wideimage/demo
-rm -r vendor/smottt/wideimage/test
-# freshen public suffix list
-vendor/bin/update-psl.php
+```
+composer install
 ```
 
-The `--prefer-dist` and `-a` flags duplicate `preferred-install` and
-`classmap-authoritative` in the `config` block of `composer.dist.json`. Pass them
-anyway, so the command still produces an authoritative autoloader if that block is
-ever trimmed.
+installs the locked libraries and the shared development tools. For the runtime libraries only, as in a release package:
 
-#### After every build: stage new vendor files explicitly
-
-`vendor/` is committed, so an upgrade that adds a class adds an **untracked** file.
-`git commit -am` and `git add -u` both skip untracked files, so the regenerated
-`autoload_classmap.php` would reference a class whose file is not in the commit.
-With `classmap-authoritative: true` there is no PSR-4 fallback, so that class simply
-fails to load on a fresh checkout — and nothing in the build output warns you.
-
-List anything new and add it by name before committing:
-
-```bash
-git ls-files --others --exclude-standard -- htdocs/xoops_lib/vendor/
-git add htdocs/xoops_lib/vendor/<each path listed above>
-git add -u htdocs/xoops_lib/          # modifications and deletions
+```
+composer install --no-dev
 ```
 
-Do not `git add htdocs/xoops_lib/` wholesale — it also sweeps up local scratch files
-(`composer0.json`, `*.travis0.yml`, and similar) that are deliberately untracked.
+A source checkout without `vendor/` cannot be installed in the browser: the installer's path page reports that the libraries are not installed until one of the two commands has run.
 
-Verify before pushing that every mapped class resolves:
-
-```bash
-php -r '$m = include "htdocs/xoops_lib/vendor/composer/autoload_classmap.php";
-        foreach ($m as $c => $p) { if (!file_exists($p)) { echo "MISSING: $c\n"; } }'
-```
+See [Development tools](DEVELOPMENT.md) for the tools, the module commands, how to work on the packages under `packages/`, and how to try an extra library without touching the tracked manifest.
 
 ### Managed Libraries
 
-All runtime dependencies are defined in `composer.dist.json`. Key packages include:
+All runtime dependencies are in the `require` block of the root `composer.json`. Key packages include:
 
 | Package | Purpose |
 |---|---|
 | [xoops/xmf](https://github.com/XOOPS/xmf) | XOOPS Module Framework |
+| [xoops/moduletools](https://github.com/XOOPS/moduletools) | Module install, update and admin tools |
+| [xoops/smartyextensions](https://github.com/XOOPS/smartyextensions) | Template plugins |
+| [xoops/helpers](https://github.com/XOOPS/helpers) | String, array, file and date utilities |
 | [xoops/regdom](https://github.com/XOOPS/RegDom) | Registered domain detection (PSL) |
 | [erusev/parsedown](https://github.com/erusev/parsedown) | Markdown parser |
 | [ezyang/htmlpurifier](https://github.com/ezyang/htmlpurifier) | HTML sanitization |
@@ -90,7 +50,7 @@ All runtime dependencies are defined in `composer.dist.json`. Key packages inclu
 | [phpmailer/phpmailer](https://github.com/PHPMailer/PHPMailer) | Email sending |
 | [psr/log](https://github.com/php-fig/log) | PSR-3 logger interface |
 | [punic/punic](https://github.com/punic/punic) | Unicode/CLDR utilities |
-| [smarty/smarty](https://github.com/smarty-php/smarty) | Template engine (v4) |
+| [smarty/smarty](https://github.com/smarty-php/smarty) | Template engine (v5) |
 | [tecnickcom/tcpdf](https://github.com/tecnickcom/TCPDF) | PDF generation |
 
-See `composer.dist.json` for the full dependency list.
+See the root `composer.json` for the full dependency list.

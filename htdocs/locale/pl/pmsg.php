@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    '_MD_PM_CANCELSEND' => 'Anuluj Wysyłanie',
+    '_MD_PM_CLEAR' => 'Wyczyść',
+    '_MD_PM_CLICKHERE' => 'Możesz kliknąć tutaj, aby wyświetlić swoje prywatne wiadomości',
+    '_MD_PM_DATE' => 'Data',
+    '_MD_PM_DELETE' => 'Usuń',
+    // translators: XOOPS Translation Team
+    '_MD_PM_DELETED' => 'Twoje wiadomości zostały usunięte',
+    '_MD_PM_FROM' => 'Od',
+    '_MD_PM_FROMC' => 'Od: ',
+    '_MD_PM_GOBACK' => 'Wróć',
+    '_MD_PM_INBOX' => 'Odebrane',
+    '_MD_PM_MESSAGEC' => 'Wiadomość: ',
+    '_MD_PM_MESSAGEPOSTED' => 'Twoja wiadomość została wysłana',
+    '_MD_PM_NEXT' => 'Następna Wiadomość',
+    '_MD_PM_NOTREAD' => 'Nieprzeczytane',
+    '_MD_PM_ONLINE' => 'W Internecie',
+    '_MD_PM_ORCLOSEWINDOW' => 'Lub kliknąć tutaj, aby zamknąć to okno.',
+    '_MD_PM_PLZREG' => 'Zarejestruj się najpierw, aby wysyłać prywatne wiadomości!',
+    '_MD_PM_PLZTRYAGAIN' => 'Sprawdź nazwę i spróbuj ponownie.',
+    '_MD_PM_PREVIOUS' => 'Poprzednia Wiadomość',
+    '_MD_PM_PRIVATEMESSAGE' => 'Prywatne Wiadomości',
+    '_MD_PM_PROFILE' => 'Profil',
+    '_MD_PM_READ' => 'Przeczytane',
+    '_MD_PM_REGISTERNOW' => 'Zarejestruj się teraz!',
+    '_MD_PM_REPLY' => 'Odpowiedz',
+    '_MD_PM_SEND' => 'Wyślij',
+    '_MD_PM_SENTC' => 'Wysłano: ',
+    '_MD_PM_SORRY' => 'Przepraszamy! Nie jesteś zarejestrowanym użytkownikiem.',
+    '_MD_PM_SUBJECT' => 'Temat',
+    '_MD_PM_SUBJECTC' => 'Temat: ',
+    '_MD_PM_SUBMIT' => 'Wyślij',
+    '_MD_PM_SURE_TO_DELETE' => 'Czy na pewno chcesz usunąć te wiadomości?',
+    '_MD_PM_TO' => 'Do: ',
+    '_MD_PM_USERNOEXIST' => 'Wybrany użytkownik nie istnieje w bazie danych.',
+    '_MD_PM_USERWROTE' => '%s napisał:',
+    '_MD_PM_YOUDONTHAVE' => 'Nie masz żadnych prywatnych wiadomości',
+];

@@ -53,6 +53,53 @@ class xos_opal_ThemeFactory
     public $allowUserSelection = true;
 
     /**
+     * Pick the theme folder when the caller did not name one.
+     *
+     * Order: xoops_theme_select from POST, then GET (remembered in
+     * $_SESSION['xoopsUserTheme']), then the remembered session theme,
+     * then $this->defaultTheme. The session key is the one the kernel's
+     * theme selector and login also use, so there is a single store.
+     *
+     * @param  array $options createInstance() options
+     * @return array $options with 'folderName' resolved
+     */
+    protected function resolveFolderName(array $options): array
+    {
+        // Use === '' rather than empty() — a theme directory literally
+        // named "0" is legitimate (legacy XOOPS supports all-numeric
+        // theme names), and empty('0') === true would silently drop it.
+        if (isset($options['folderName']) && $options['folderName'] !== '') {
+            return $options;
+        }
+        $req = xoops_validateThemeName(Request::getString('xoops_theme_select', '', 'POST'));
+        if ($req === '') {
+            $req = xoops_validateThemeName(Request::getString('xoops_theme_select', '', 'GET'));
+        }
+        if ($req !== '' && $this->isThemeAllowed($req)) {
+            $options['folderName'] = $req;
+            if (isset($_SESSION) && $this->allowUserSelection) {
+                $_SESSION['xoopsUserTheme'] = $req;
+            }
+        } elseif (isset($_SESSION['xoopsUserTheme'])) {
+            // Stale session theme names can outlive an admin change
+            // to the allowed list; validate AND check membership
+            // before reaching the path-construction code below.
+            // xoops_validateThemeValue() — scalar-gated; a session
+            // poisoned with an array / object never reaches the
+            // (string) cast (which would emit a warning AND let
+            // "Array" pass the path-safety check downstream).
+            $sessionTheme = xoops_validateThemeValue($_SESSION['xoopsUserTheme']);
+            $options['folderName'] = ($sessionTheme !== '' && $this->isThemeAllowed($sessionTheme))
+                ? $sessionTheme
+                : $this->defaultTheme;
+        } else {
+            $options['folderName'] = $this->defaultTheme;
+        }
+
+        return $options;
+    }
+
+    /**
      * Instantiate the specified theme
      * @param  array $options
      * @param  array $initArgs
@@ -60,42 +107,14 @@ class xos_opal_ThemeFactory
      */
     public function createInstance($options = [], $initArgs = [])
     {
-        // Grab the theme folder from request vars if present.
-        // Use === '' rather than empty() — a theme directory literally
-        // named "0" is legitimate (legacy XOOPS supports all-numeric
-        // theme names), and empty('0') === true would silently drop it.
-        if (!isset($options['folderName']) || $options['folderName'] === '') {
-            $req = xoops_validateThemeName(Request::getString('xoops_theme_select', '', 'POST'));
-            if ($req === '') {
-                $req = xoops_validateThemeName(Request::getString('xoops_theme_select', '', 'GET'));
-            }
-            if ($req !== '' && $this->isThemeAllowed($req)) {
-                $options['folderName'] = $req;
-                if (isset($_SESSION) && $this->allowUserSelection) {
-                    $_SESSION[$this->xoBundleIdentifier]['defaultTheme'] = $req;
-                }
-            } elseif (isset($_SESSION[$this->xoBundleIdentifier]['defaultTheme'])) {
-                // Stale session theme names can outlive an admin change
-                // to the allowed list; validate AND check membership
-                // before reaching the path-construction code below.
-                // xoops_validateThemeValue() — scalar-gated; a session
-                // poisoned with an array / object never reaches the
-                // (string) cast (which would emit a warning AND let
-                // "Array" pass the path-safety check downstream).
-                $sessionTheme = xoops_validateThemeValue($_SESSION[$this->xoBundleIdentifier]['defaultTheme']);
-                $options['folderName'] = ($sessionTheme !== '' && $this->isThemeAllowed($sessionTheme))
-                    ? $sessionTheme
-                    : $this->defaultTheme;
-            } elseif (!isset($options['folderName']) || $options['folderName'] === '' || !$this->isThemeAllowed($options['folderName'])) {
-                $options['folderName'] = $this->defaultTheme;
-            }
-        }
+        $options = $this->resolveFolderName($options);
         // Validate $options['folderName'] AND the defaultTheme property
-        // unconditionally, after every resolution branch. Two paths
-        // bypass the inner-if block above and could still produce an
-        // unsafe path segment:
+        // unconditionally, after every resolution branch. Two inputs
+        // reach this point without the request/session validation in
+        // resolveFolderName() and could still produce an unsafe path
+        // segment:
         //   - A non-standard caller may have supplied a poisoned
-        //     folderName directly (skipping the empty()-branch).
+        //     folderName directly (returned unchanged).
         //   - $this->defaultTheme is a public property; any caller
         //     can overwrite it before createInstance() runs.
         // xoops_validateThemeValue() — scalar gate + path/HTML validate
@@ -353,8 +372,8 @@ class xos_opal_Theme
             $xoops_startpage = 'system';
         }
         // call the theme_autorun.php if the theme has one
-        if (file_exists($this->path . "/theme_autorun.php")) {
-            include_once($this->path . "/theme_autorun.php");
+        if (file_exists($this->path . '/theme_autorun.php')) {
+            include_once($this->path . '/theme_autorun.php');
         }
 
         $searchConfig = $configHandler->getConfigsByCat(XOOPS_CONF_SEARCH);
@@ -375,7 +394,7 @@ class xos_opal_Theme
                 'xoops_banner'     => ($GLOBALS['xoopsConfig']['banners'] && $this->renderBanner)
                     ? xoops_getbanner() : '&nbsp;',
                 'xoops_pagetitle'  => isset($GLOBALS['xoopsModule']) && is_object($GLOBALS['xoopsModule'])
-                    ? $GLOBALS['xoopsModule']->getVar('name')
+                    ? $GLOBALS['xoopsModule']->name()
                     : htmlspecialchars($GLOBALS['xoopsConfig']['slogan'], ENT_QUOTES | ENT_HTML5),
                 'xoops_search'     => $xoops_search,
             ],
@@ -408,7 +427,8 @@ class xos_opal_Theme
         $config = $configHandler->getConfigs($criteria, true);
         foreach (array_keys($config) as $i) {
             $name = $config[$i]->getVar('conf_name', 'n');
-            $value = $config[$i]->getVar('conf_value', 'n');
+            // Installed defaults are stored as language keys; show them in the request language.
+            $value = XoopsLabelResolver::resolveInstallDefault((string) $config[$i]->getVar('conf_value', 'n'));
             // limited substitutions for {X_SITEURL} and {X_YEAR}
             if ($name === 'footer' || $name === 'meta_copyright') {
                 $value = str_replace('{X_SITEURL}', XOOPS_URL . '/', $value);
@@ -458,18 +478,32 @@ class xos_opal_Theme
      */
     public function generateCacheId($cache_id, $extraString = '')
     {
-        static $extra_string;
+        static $extraStrings = [];
+        $folder = (string) ($GLOBALS['xoopsConfig']['language'] ?? 'english');
+        $locale = \class_exists(\Xmf\I18n\Locale\LegacyCodes::class)
+            ? (\Xmf\I18n\Locale\LegacyCodes::toTag($folder)
+                ?? \Xmf\I18n\Locale\LegacyCodes::syntheticTag($folder))
+            : $folder;
+        if (\class_exists(\Xmf\I18n\Translation::class)
+            && \Xmf\I18n\Translation::isInitialized()) {
+            try {
+                $locale = \Xmf\I18n\Translation::getInstance()->context()->tag;
+            } catch (\Throwable) {
+                // Retain the folder-derived identity.
+            }
+        }
+
         if (!$this->use_extra_cache_id) {
-            return $cache_id;
+            return $cache_id . '-' . $locale;
         }
 
         if (empty($extraString)) {
-            if (empty($extra_string)) {
+            if (!isset($extraStrings[$locale])) {
                 // Generate language section
-                $language = $GLOBALS['xoopsConfig']['language'];
+                $built = $locale;
                 // Generate group section
                 if (!isset($GLOBALS['xoopsUser']) || !is_object($GLOBALS['xoopsUser'])) {
-                    $extra_string = $language . '-' . XOOPS_GROUP_ANONYMOUS;
+                    $built .= '-' . XOOPS_GROUP_ANONYMOUS;
                 } else {
                     // Group segment for non-anonymous users, keyed with the site's stored secret
                     require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
@@ -483,10 +517,13 @@ class xos_opal_Theme
 
                         return $cache_id;
                     }
-                    $extra_string = $language . '-' . $segment;
+                    $built .= '-' . $segment;
                 }
+                $extraStrings[$locale] = $built;
             }
-            $extraString = $extra_string;
+            $extraString = $extraStrings[$locale];
+        } else {
+            $extraString .= '-' . $locale;
         }
         $cache_id .= '-' . $extraString;
 
@@ -507,7 +544,7 @@ class xos_opal_Theme
             $uri                            = str_replace(XOOPS_URL, '', $_SERVER['REQUEST_URI']);
 
             if (session_id() && strpos($uri, session_id())) {
-                $uri = preg_replace("/([\?&])(" . session_id() . "$|" . session_id() . '&)/', "\\1", $uri);
+                $uri = preg_replace('/([\?&])(' . session_id() . '$|' . session_id() . '&)/', "\\1", $uri);
             }
             $this->contentCacheId = $this->generateCacheId('page_' . substr(md5($uri), 0, 8));
             if ($this->template->isCached($template, $this->contentCacheId)) {
@@ -686,6 +723,50 @@ class xos_opal_Theme
      * @tasktype 20 Manipulating page meta-information
      */
     /**
+     * Append a cache-busting version to a local asset URL.
+     *
+     * Admin theme stylesheets were served as bare paths with no version, so a
+     * browser holding an older copy showed none of a CSS change — the editor
+     * concludes the edit did not work, and a shipped fix silently never reaches
+     * anyone whose cache is warm. (The same defect, in a module, is why
+     * ModuleInstaller carries an ASSET_VERSION constant.)
+     *
+     * The token is the file's own mtime, so it changes exactly when the file
+     * changes: no constant to remember to bump, and edits are visible on reload
+     * during development. Costs one stat() per asset, which the OS caches.
+     *
+     * Left untouched: URLs that already carry a query string (the caller is
+     * versioning it themselves), and anything not under XOOPS_URL — a CDN asset
+     * is not ours to fingerprint and cannot be stat()ed.
+     *
+     * @param string $url absolute URL produced by XoopsPathTranslator
+     *
+     * @return string same URL, with ?v=<mtime> when it can be resolved on disk
+     */
+    protected function versionAsset($url)
+    {
+        $url = (string) $url;
+        if ('' === $url || false !== \strpos($url, '?')) {
+            return $url;
+        }
+
+        $base = \rtrim(\XOOPS_URL, '/');
+        if (0 !== \strpos($url, $base . '/')) {
+            return $url;
+        }
+
+        $path = \XOOPS_ROOT_PATH . \substr($url, \strlen($base));
+        $real = \realpath($path);
+        if (false === $real || ! \is_file($real)) {
+            return $url;
+        }
+
+        $mtime = \filemtime($real);
+
+        return false === $mtime ? $url : $url . '?v=' . $mtime;
+    }
+
+    /**
      * Adds script code to the document head
      *
      * This methods allows the insertion of an external script file (if $src is provided), or
@@ -718,7 +799,7 @@ class xos_opal_Theme
             $attributes = [];
         }
         if (!empty($src)) {
-            $src               = $GLOBALS['xoops']->url($this->resourcePath($src));
+            $src               = $this->versionAsset($GLOBALS['xoops']->url($this->resourcePath($src)));
             $attributes['src'] = $src;
         }
         if (!empty($content)) {
@@ -748,7 +829,7 @@ class xos_opal_Theme
             $attributes = [];
         }
         if (!empty($src)) {
-            $src                = $GLOBALS['xoops']->url($this->resourcePath($src));
+            $src                = $this->versionAsset($GLOBALS['xoops']->url($this->resourcePath($src)));
             $attributes['href'] = $src;
         }
         if (!isset($attributes['type'])) {

@@ -30,6 +30,11 @@ if (file_exists($adminPrefsLangFile)) {
     include_once __DIR__ . '/../modules/system/language/english/admin/preferences.php';
 }
 
+// Site name, slogan and meta texts are stored as `_DEFAULT_*` keys; show them in the installer language.
+$defaultsLangFile = __DIR__ . "/../language/{$wizard->language}/defaults.php";
+include_once file_exists($defaultsLangFile) ? $defaultsLangFile : __DIR__ . '/../language/english/defaults.php';
+require_once __DIR__ . '/../class/language/LabelResolver.php';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /** @var XoopsConfigHandler $config_handler */
     $config_handler = xoops_getHandler('config');
@@ -38,6 +43,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($confIds as $key => $conf_id) {
             $config    = $config_handler->getConfig((int) $conf_id);
             $new_value = \Xmf\Request::getVar($config->getVar('conf_name'), '', 'POST');
+            if (is_string($new_value)) {
+                // Unchanged default text keeps its language key.
+                $new_value = XoopsLabelResolver::keepKey((string) $config->getVar('conf_value', 'n'), $new_value);
+            }
             $config->setConfValueForInput($new_value);
             $config_handler->insertConfig($config);
         }

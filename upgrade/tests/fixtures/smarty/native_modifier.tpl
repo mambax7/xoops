@@ -1,1 +1,1 @@
-<{$title|substr:0:40}>
+<{$title|strtolower}>

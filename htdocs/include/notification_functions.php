@@ -27,6 +27,50 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 // info many times.
 
 /**
+ * Preserve the information needed to render one notification per recipient locale.
+ *
+ * Module metadata historically materializes mail_subject constants immediately and
+ * stores a concrete request-locale template directory. Retain the key when it can be
+ * identified safely, and keep a logical module root so the mailer can choose a folder
+ * later. Existing literal subjects remain valid when no unique key can be recovered.
+ *
+ * @param array<string,mixed> $event
+ * @return array<string,mixed>
+ */
+function notificationPrepareMailEvent(
+    array $event,
+    string $dirname,
+    ?XoopsRecipientMailResolver $resolver = null,
+): array {
+    require_once XOOPS_ROOT_PATH . '/class/language/RecipientMailResolver.php';
+
+    if (null === $resolver) {
+        $database = $GLOBALS['xoopsDB'] ?? null;
+        if (!($database instanceof XoopsMySQLDatabase)) {
+            $database = null;
+        }
+        $resolver = XoopsRecipientMailResolver::fromEnvironment(
+            XOOPS_ROOT_PATH,
+            (string) ($GLOBALS['xoopsConfig']['language'] ?? 'english'),
+            $database,
+        );
+    }
+
+    $subjectKey = trim((string) ($event['mail_subject_key'] ?? ''));
+    if ('' === $subjectKey) {
+        $subject = (string) ($event['mail_subject'] ?? '');
+        $isOwnedToken = ('' !== $dirname && 1 === preg_match('/^_?(?:MI|MB|MD|AM)_[A-Z0-9_]+$/D', $subject))
+            || ('' === $dirname && 1 === preg_match('/^_NOT_[A-Z0-9_]+$/D', $subject));
+        $subjectKey = $isOwnedToken ? $subject : $resolver->inferSubjectKey($subject, $dirname);
+    }
+
+    $event['mail_template_dir'] = $dirname;
+    $event['mail_subject_key'] = $subjectKey;
+
+    return $event;
+}
+
+/**
  * Determine if notification is enabled for the selected module.
  *
  * @param  string $style     Subscription style: 'block' or 'inline'
@@ -173,10 +217,7 @@ function &notificationEvents($category_name, $enabled_only, $module_id = null)
 
     foreach ($not_config['event'] as $event) {
         if ($event['category'] == $category_name) {
-            if (!is_dir($dir = XOOPS_ROOT_PATH . '/modules/' . $module->getVar('dirname') . '/language/' . $xoopsConfig['language'] . '/mail_template/')) {
-                $dir = XOOPS_ROOT_PATH . '/modules/' . $module->getVar('dirname') . '/language/english/mail_template/';
-            }
-            $event['mail_template_dir'] = $dir;
+            $event = notificationPrepareMailEvent($event, (string) $module->getVar('dirname', 'n'));
             if (!$enabled_only || notificationEventEnabled($category, $event, $module)) {
                 $event_array[] = $event;
             }
@@ -198,10 +239,7 @@ function &notificationEvents($category_name, $enabled_only, $module_id = null)
     if ($module->getVar('hascomments')) {
         $com_config = $module->getInfo('comments');
         if (!empty($category['item_name']) && $category['item_name'] == $com_config['itemName']) {
-            if (!is_dir($dir = XOOPS_ROOT_PATH . '/language/' . $xoopsConfig['language'] . '/mail_template/')) {
-                $dir = XOOPS_ROOT_PATH . '/language/english/mail_template/';
-            }
-            $mail_template_dir = $dir;
+            $mail_template_dir = '';
 
             include_once $GLOBALS['xoops']->path('include/comment_constants.php');
             /** @var \XoopsConfigHandler $config_handler */
@@ -245,6 +283,7 @@ function &notificationEvents($category_name, $enabled_only, $module_id = null)
                     'mail_template_dir' => $mail_template_dir,
                     'mail_template'     => 'comment_notify',
                     'mail_subject'      => _NOT_COMMENT_NOTIFYSBJ,
+                    'mail_subject_key'  => '_NOT_COMMENT_NOTIFYSBJ',
                 ];
                 if (!$enabled_only || notificationEventEnabled($category, $event, $module)) {
                     $event_array[] = $event;
@@ -260,6 +299,7 @@ function &notificationEvents($category_name, $enabled_only, $module_id = null)
                     'mail_template_dir' => $mail_template_dir,
                     'mail_template'     => 'commentsubmit_notify',
                     'mail_subject'      => _NOT_COMMENTSUBMIT_NOTIFYSBJ,
+                    'mail_subject_key'  => '_NOT_COMMENTSUBMIT_NOTIFYSBJ',
                     'admin_only'        => 1,
                 ];
                 if (!$enabled_only || notificationEventEnabled($category, $event, $module)) {
@@ -277,6 +317,8 @@ function &notificationEvents($category_name, $enabled_only, $module_id = null)
                 'name'        => 'bookmark',
                 'category'    => $category['name'],
                 'title'       => _NOT_BOOKMARK_NOTIFY,
+                'title_key'   => '_NOT_BOOKMARK_NOTIFY',
+                'option_key'  => (string) ($category['bookmark_option_key'] ?? ''),
                 'caption'     => _NOT_BOOKMARK_NOTIFYCAP,
                 'description' => _NOT_BOOKMARK_NOTIFYDSC,
             ];

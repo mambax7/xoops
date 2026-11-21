@@ -17,6 +17,22 @@ If you are updating an existing XOOPS system, follow these steps:
  - launch your site in your browser with `/upgrade/` added to the end of your main URL (i.e. http://example.com/upgrade/)
  - follow the on screen instructions, and click the **continue** button when it appears
 
+## The vendor folder is replaced, not copied over
+
+Copying files over the site is right for everything except the third-party
+libraries in `xoops_lib/vendor`:
+ - delete the `vendor` folder in your XOOPS library directory, then copy the
+   distribution's `htdocs/xoops_lib/vendor` in its place. Copying over the old
+   folder leaves removed files behind, including files a security release
+   meant to remove.
+ - never replace the whole `xoops_lib` folder. It also holds `Frameworks`,
+   `libs`, `modules` and whatever your site added.
+ - if your site moved `xoops_lib` out of the web root, the target is the
+   directory that `XOOPS_PATH` names in `mainfile.php`, not a new `xoops_lib`
+   folder in the web root.
+ - to go back, restore files, the vendor folder and the database together. A
+   file-only rollback after a database upgrade is not a rollback.
+
 At the end of the upgrade, you will be directed to the system administration
 area, ready to update your system module. Perform the update. When complete,
 visit the modules administation area and update any modules as indicated.

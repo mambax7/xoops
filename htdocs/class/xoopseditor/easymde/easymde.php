@@ -79,10 +79,10 @@ class FormEasyMDE extends XoopsEditor
         $cols    = (int) $this->getCols();
         $rows    = (int) $this->getRows();
         $configs = (array) $this->configs;
-        $width   = htmlspecialchars($configs['width'] ?? $this->width, ENT_QUOTES, 'UTF-8');
-        $height  = htmlspecialchars($configs['height'] ?? $this->height, ENT_QUOTES, 'UTF-8');
+        $width   = htmlspecialchars($configs['width'] ?? $this->width, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $height  = htmlspecialchars($configs['height'] ?? $this->height, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-        $htmlName     = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+        $htmlName     = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $escapedValue = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         // HTML5 consumes one initial textarea newline. Supply that extra byte
         // so an untouched leading newline still matches the edit fingerprint.
@@ -179,10 +179,12 @@ class FormEasyMDE extends XoopsEditor
             $eltmsg     = empty($eltcaption)
                 ? sprintf(_FORM_ENTER, $eltname)
                 : sprintf(_FORM_ENTER, $eltcaption);
-            $eltmsg = str_replace('"', '\"', stripslashes($eltmsg));
+            $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
+            $jsName = json_encode($eltname, $flags);
+            $jsMessage = json_encode(stripslashes($eltmsg), $flags);
 
-            return "\nif (document.getElementById('{$eltname}').value == '') "
-                 . "{ window.alert(\"{$eltmsg}\"); return false; }";
+            return "\nif (document.getElementById({$jsName}).value == '') "
+                 . "{ window.alert({$jsMessage}); return false; }";
         }
 
         return '';

@@ -21,6 +21,7 @@
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 xoops_loadLanguage('global');
+require_once __DIR__ . '/smarty5/XoopsLegacyCompilerExtension.php';
 
 /**
  * Template engine
@@ -30,7 +31,7 @@ xoops_loadLanguage('global');
  * @author              Kazumi Ono <onokazu@xoops.org>
  * @copyright       (c) 2000-2026 XOOPS Project (https://xoops.org)
  */
-class XoopsTpl extends Smarty
+class XoopsTpl extends \Smarty\Smarty
 {
     /** @var xos_opal_Theme */
     public $currentTheme;
@@ -48,8 +49,20 @@ class XoopsTpl extends Smarty
         $this->setTemplateDir(XOOPS_THEME_PATH);
         $this->setCacheDir(XOOPS_VAR_PATH . '/caches/smarty_cache');
         $this->setCompileDir(XOOPS_VAR_PATH . '/caches/smarty_compile');
-        $this->compile_check   = \Smarty::COMPILECHECK_ON; // ($xoopsConfig['theme_fromfile'] == 1);
-        $this->addPluginsDir(XOOPS_ROOT_PATH . '/class/smarty3_plugins');
+        $this->compile_check   = \Smarty\Smarty::COMPILECHECK_ON; // ($xoopsConfig['theme_fromfile'] == 1);
+        // Smarty 5 removed plugin-directory discovery from its supported API.
+        // Use the bundled bridge to register each released XOOPS callback and
+        // resource explicitly without invoking deprecated addPluginsDir().
+        $legacyPluginLoader = new \Smarty\Extension\BCPluginsAdapter($this);
+        $legacyPluginLoader->loadPluginsFromDir(XOOPS_ROOT_PATH . '/class/smarty3_plugins/');
+        $compilerCallbacks = [];
+        foreach ($this->registered_plugins['compiler'] ?? [] as $name => $registration) {
+            if (isset($registration[0]) && is_callable($registration[0])) {
+                $compilerCallbacks[strtolower((string) $name)] = $registration[0];
+            }
+        }
+        $this->addExtension(new \Xoops\Core\Smarty\XoopsLegacyCompilerExtension($compilerCallbacks));
+        $this->registerLowercasePluginAliases();
 
         // Register the count function
         $this->registerPlugin('modifier', 'count', 'count');
@@ -70,16 +83,46 @@ class XoopsTpl extends Smarty
             }
         }
         $this->setCompileId();
+
+        // Guard language metadata because a partial or third-party pack can omit
+        // it. Direction is constrained to the only valid HTML values and falls
+        // back to XMF's locale-aware detector when the declaration is absent or
+        // invalid.
+        $langcode  = \defined('_LANGCODE') ? (string) \_LANGCODE : 'en';
+        $charset   = \defined('_CHARSET') ? (string) \_CHARSET : 'UTF-8';
+        $direction = \defined('_TEXT_DIRECTION') ? \strtolower(\trim((string) \_TEXT_DIRECTION)) : '';
+        $locale    = str_replace('_', '-', $langcode);
+        if (\class_exists(\Xmf\I18n\Translation::class)
+            && \Xmf\I18n\Translation::isInitialized()) {
+            try {
+                $context = \Xmf\I18n\Translation::getInstance()->context();
+                $locale = $context->bcp47();
+                $direction = \Xmf\I18n\Direction::dir($context->tag);
+            } catch (\Throwable) {
+                // Keep the constant-derived compatibility values.
+            }
+        }
+        if (!\in_array($direction, ['ltr', 'rtl'], true)) {
+            $direction = \class_exists(\Xmf\I18n\Direction::class)
+                ? \Xmf\I18n\Direction::dir($langcode)
+                : 'ltr';
+        }
+        $isRtl   = 'rtl' === $direction;
+        $rtlFlag = \defined('_RTL') ? (string) \_RTL : ($isRtl ? '1' : '0');
+
         $this->assign(
             [
-                'xoops_url'        => XOOPS_URL,
-                'xoops_rootpath'   => XOOPS_ROOT_PATH,
-                'xoops_langcode'       => _LANGCODE,
-                'xoops_charset'        => _CHARSET,
-                'xoops_text_direction' => _TEXT_DIRECTION,
-                'xoops_rtl'            => _RTL,
-                'xoops_version'    => XOOPS_VERSION,
-                'xoops_upload_url' => XOOPS_UPLOAD_URL,
+                'xoops_url'            => XOOPS_URL,
+                'xoops_rootpath'       => XOOPS_ROOT_PATH,
+                'xoops_langcode'       => $langcode,
+                'xoops_locale'         => $locale,
+                'xoops_charset'        => $charset,
+                'xoops_text_direction' => $direction,
+                'xoops_text_dir'       => $direction,
+                'xoops_is_rtl'         => $isRtl,
+                'xoops_rtl'            => $rtlFlag,
+                'xoops_version'        => XOOPS_VERSION,
+                'xoops_upload_url'     => XOOPS_UPLOAD_URL,
             ],
         );
         $xoopsPreload = XoopsPreload::getInstance();
@@ -291,6 +334,79 @@ class XoopsTpl extends Smarty
     }
 
     /**
+     * Smarty 5 compatibility bridge for released XOOPS callers.
+     *
+     * @param string $tpl_var
+     * @param mixed  $value
+     * @param bool   $nocache
+     *
+     * @return $this
+     */
+    public function assignByRef($tpl_var, &$value, $nocache = false)
+    {
+        $variable = new \Smarty\Variable();
+        $variable->value =& $value;
+        $variable->setNocache((bool) $nocache);
+        $this->tpl_vars[$tpl_var] = $variable;
+
+        return $this;
+    }
+
+    /**
+     * Smarty 5 compatibility bridge for released XOOPS callers.
+     *
+     * @param string $tpl_var
+     * @param mixed  $value
+     * @param bool   $merge
+     * @param bool   $nocache
+     *
+     * @return $this
+     */
+    public function appendByRef($tpl_var, &$value, $merge = false, $nocache = false)
+    {
+        $current = $this->getTemplateVars($tpl_var);
+        $current = is_array($current) ? $current : [];
+        if ($merge && is_array($value)) {
+            foreach ($value as $key => &$item) {
+                $current[$key] =& $item;
+            }
+            unset($item);
+        } else {
+            $current[] =& $value;
+        }
+
+        $this->assign($tpl_var, $current, (bool) $nocache);
+
+        return $this;
+    }
+
+    /**
+     * Smarty 5 normalizes parsed tag names to lowercase. Preserve released
+     * camel-case XOOPS tags by registering an equivalent lowercase key.
+     */
+    private function registerLowercasePluginAliases(): void
+    {
+        foreach ($this->registered_plugins as $type => $plugins) {
+            if ('compiler' === $type) {
+                continue;
+            }
+            foreach ($plugins as $name => $registration) {
+                $normalized = strtolower((string) $name);
+                if ($normalized === $name || isset($this->registered_plugins[$type][$normalized])) {
+                    continue;
+                }
+
+                $this->registerPlugin(
+                    $type,
+                    $normalized,
+                    $registration[0],
+                    (bool) ($registration[1] ?? true),
+                );
+            }
+        }
+    }
+
+    /**
      * deprecated assign_by_ref
      *
      * @param string $tpl_var the template variable name
@@ -299,7 +415,7 @@ class XoopsTpl extends Smarty
      */
     public function assign_by_ref($tpl_var, &$value)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use assignByRef");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use assignByRef');
         $this->assignByRef($tpl_var, $value);
     }
 
@@ -313,7 +429,7 @@ class XoopsTpl extends Smarty
      */
     public function append_by_ref($tpl_var, &$value, $merge = false)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use appendByRef");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use appendByRef');
         $this->appendByRef($tpl_var, $value, $merge);
     }
 
@@ -325,7 +441,7 @@ class XoopsTpl extends Smarty
      */
     public function clear_assign($tpl_var)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use clearAssign");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use clearAssign');
         $this->clearAssign($tpl_var);
     }
 
@@ -342,7 +458,7 @@ class XoopsTpl extends Smarty
      */
     public function register_function($function, $function_impl, $cacheable = true, $cache_attrs = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerPlugin");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerPlugin');
         $this->registerPlugin('function', $function, $function_impl, $cacheable, $cache_attrs);
     }
 
@@ -354,7 +470,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_function($function)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterPlugin");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterPlugin');
         $this->unregisterPlugin('function', $function);
     }
 
@@ -380,7 +496,7 @@ class XoopsTpl extends Smarty
     ) {
         $allowed     = (array)$allowed;
         $smarty_args = (bool)$smarty_args;
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerObject");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerObject');
         $this->registerObject($object, $object_impl, $allowed, $smarty_args, $block_methods);
     }
 
@@ -392,7 +508,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_object($object)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterObject");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterObject');
         $this->unregisterObject($object);
     }
 
@@ -409,7 +525,7 @@ class XoopsTpl extends Smarty
      */
     public function register_block($block, $block_impl, $cacheable = true, $cache_attrs = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerPlugin");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerPlugin');
         $this->registerPlugin('block', $block, $block_impl, $cacheable, $cache_attrs);
     }
 
@@ -421,7 +537,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_block($block)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterPlugin");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterPlugin');
         $this->unregisterPlugin('block', $block);
     }
 
@@ -437,7 +553,7 @@ class XoopsTpl extends Smarty
      */
     public function register_compiler_function($function, $function_impl, $cacheable = true)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerPlugin");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerPlugin');
         $this->registerPlugin('compiler', $function, $function_impl, $cacheable);
     }
 
@@ -449,7 +565,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_compiler_function($function)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterPlugin");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterPlugin');
         $this->unregisterPlugin('compiler', $function);
     }
 
@@ -464,7 +580,7 @@ class XoopsTpl extends Smarty
      */
     public function register_modifier($modifier, $modifier_impl)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerPlugin");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerPlugin');
         $this->registerPlugin('modifier', $modifier, $modifier_impl);
     }
 
@@ -476,7 +592,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_modifier($modifier)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterPlugin");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterPlugin');
         $this->unregisterPlugin('modifier', $modifier);
     }
 
@@ -489,7 +605,7 @@ class XoopsTpl extends Smarty
      */
     public function register_resource($type, $functions)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerResource");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerResource');
         $this->registerResource($type, $functions);
     }
 
@@ -501,7 +617,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_resource($type)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterResource");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterResource');
         $this->unregisterResource($type);
     }
 
@@ -515,7 +631,7 @@ class XoopsTpl extends Smarty
      */
     public function register_prefilter($function)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerFilter");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerFilter');
         $this->registerFilter('pre', $function);
     }
 
@@ -527,7 +643,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_prefilter($function)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterFilter");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterFilter');
         $this->unregisterFilter('pre', $function);
     }
 
@@ -541,7 +657,7 @@ class XoopsTpl extends Smarty
      */
     public function register_postfilter($function)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerFilter");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerFilter');
         $this->registerFilter('post', $function);
     }
 
@@ -553,7 +669,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_postfilter($function)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterFilter");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterFilter');
         $this->unregisterFilter('post', $function);
     }
 
@@ -567,7 +683,7 @@ class XoopsTpl extends Smarty
      */
     public function register_outputfilter($function)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use registerFilter");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use registerFilter');
         $this->registerFilter('output', $function);
     }
 
@@ -579,7 +695,7 @@ class XoopsTpl extends Smarty
      */
     public function unregister_outputfilter($function)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use unregisterFilter");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use unregisterFilter');
         $this->unregisterFilter('output', $function);
     }
 
@@ -594,7 +710,7 @@ class XoopsTpl extends Smarty
      */
     public function load_filter($type, $name)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use loadFilter");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use loadFilter');
         $this->loadFilter($type, $name);
     }
 
@@ -611,7 +727,7 @@ class XoopsTpl extends Smarty
      */
     public function clear_cache($tpl_file = null, $cache_id = null, $compile_id = null, $exp_time = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use clearCache");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use clearCache');
         return $this->clearCache($tpl_file, $cache_id, $compile_id, $exp_time);
     }
 
@@ -625,7 +741,7 @@ class XoopsTpl extends Smarty
      */
     public function clear_all_cache($exp_time = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use clearCache");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use clearCache');
         return $this->clearCache(null, null, null, $exp_time);
     }
 
@@ -643,7 +759,7 @@ class XoopsTpl extends Smarty
      */
     public function is_cached($tpl_file, $cache_id = null, $compile_id = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use isCached");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use isCached');
         return $this->isCached($tpl_file, $cache_id, $compile_id);
     }
 
@@ -653,7 +769,7 @@ class XoopsTpl extends Smarty
      */
     public function clear_all_assign()
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use clearAllAssign");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use clearAllAssign');
         $this->clearAllAssign();
     }
 
@@ -669,7 +785,7 @@ class XoopsTpl extends Smarty
      */
     public function clear_compiled_tpl($tpl_file = null, $compile_id = null, $exp_time = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use clearCompiledTemplate");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use clearCompiledTemplate');
         return $this->clearCompiledTemplate($tpl_file, $compile_id, $exp_time);
     }
 
@@ -684,7 +800,7 @@ class XoopsTpl extends Smarty
      */
     public function template_exists($tpl_file)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use templateExists");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use templateExists');
         return $this->templateExists($tpl_file);
     }
 
@@ -698,7 +814,7 @@ class XoopsTpl extends Smarty
      */
     public function get_template_vars($name = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use getTemplateVars");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use getTemplateVars');
         return $this->getTemplateVars($name);
     }
 
@@ -712,7 +828,7 @@ class XoopsTpl extends Smarty
      */
     public function get_config_vars($name = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use getConfigVars");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use getConfigVars');
         return $this->getConfigVars($name);
     }
 
@@ -726,7 +842,7 @@ class XoopsTpl extends Smarty
      */
     public function config_load($file, $section = null, $scope = 'global')
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use ConfigLoad");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use ConfigLoad');
         $this->ConfigLoad($file, $section, $scope);
     }
 
@@ -740,7 +856,7 @@ class XoopsTpl extends Smarty
      */
     public function get_registered_object($name)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use getRegisteredObject");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use getRegisteredObject');
         return $this->getRegisteredObject($name);
     }
 
@@ -752,7 +868,7 @@ class XoopsTpl extends Smarty
      */
     public function clear_config($var = null)
     {
-        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . " is deprecated, please use clearConfig");
+        $GLOBALS['xoopsLogger']->addDeprecated(__METHOD__ . ' is deprecated, please use clearConfig');
         $this->clearConfig($var);
     }
 }

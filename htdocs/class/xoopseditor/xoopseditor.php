@@ -210,10 +210,38 @@ class XoopsEditorHandler
             if (!empty($noHtml) && empty($list[$name]['nohtml'])) {
                 continue;
             }
-            $_list[$name] = $list[$name]['title'];
+            $language = (string) ($GLOBALS['xoopsConfig']['language'] ?? 'english');
+            if (file_exists($file = $this->root_path . '/' . $name . '/language/' . $language . '.php')) {
+                include_once $file;
+            } elseif (file_exists($file = $this->root_path . '/' . $name . '/language/english.php')) {
+                include_once $file;
+            }
+            $titleKey = '_XOOPS_EDITOR_' . strtoupper((string) preg_replace('/[^A-Za-z0-9]+/', '_', $name));
+            $_list[$name] = defined($titleKey) ? constant($titleKey) : $list[$name]['title'];
         }
 
         return $_list;
+    }
+
+    /**
+     * Return option-label language keys mapped to stable editor identifiers.
+     *
+     * Third-party editors that do not publish the conventional key retain
+     * their display title for backward compatibility.
+     *
+     * @param mixed $noHtml
+     *
+     * @return array<string,string>
+     */
+    public function getOptionList($noHtml = false)
+    {
+        $options = [];
+        foreach ($this->getList($noHtml) as $name => $title) {
+            $titleKey = '_XOOPS_EDITOR_' . strtoupper((string) preg_replace('/[^A-Za-z0-9]+/', '_', $name));
+            $options[defined($titleKey) ? $titleKey : $title] = $name;
+        }
+
+        return $options;
     }
 
     /**

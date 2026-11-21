@@ -165,7 +165,12 @@ class xos_logos_PageBuilder
         $block = [
             'id'      => $xobject->getVar('bid'),
             'module'  => $xobject->getVar('dirname'),
-            'title'   => $xobject->getVar('title'),
+            'title'   => method_exists($xobject, 'title')
+                ? $xobject->title('s')
+                : htmlspecialchars(xoops_localizeLabel(
+                    (string) $xobject->getVar('title', 'n'),
+                    (string) $xobject->getVar('dirname', 'n')
+                ), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             // 'name'        => strtolower( preg_replace( '/[^0-9a-zA-Z_]/', '', str_replace( ' ', '_', $xobject->getVar( 'name' ) ) ) ),
             'weight'  => $xobject->getVar('weight'),
             'lastmod' => $xobject->getVar('last_modified'),
@@ -177,6 +182,10 @@ class xos_logos_PageBuilder
         }
 
         $bcachetime = (int) $xobject->getVar('bcachetime');
+        // Switch links contain the current request, so a shared block cache is never safe.
+        if ($block['module'] === 'system' && $xobject->getVar('show_func') === 'b_system_language_show') {
+            $bcachetime = 0;
+        }
         if (empty($bcachetime)) {
             $template->caching = 0;
         } else {

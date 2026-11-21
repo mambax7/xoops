@@ -16,6 +16,7 @@
  * @author              Kazumi Ono (AKA onokazu) http://www.myweb.ne.jp/, http://jp.xoops.org/
  */
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
 
 /**#@+
  * Config type
@@ -191,6 +192,16 @@ class XoopsConfigItem extends XoopsObject
      */
     public function getConfValueForOutput()
     {
+        // Installed site preferences store `_DEFAULT_*` keys; show them in the request
+        // language, formatted exactly as the same literal text would be.
+        $raw = $this->getVar('conf_value', 'n');
+        if (is_string($raw) && in_array($this->getVar('conf_valuetype'), ['text', 'textarea'], true)
+            && XoopsLabelResolver::isInstallDefault($raw)) {
+            $resolved = clone $this;
+            $resolved->vars['conf_value']['value'] = XoopsLabelResolver::resolve($raw);
+
+            return $resolved->getConfValueForOutput();
+        }
         switch ($this->getVar('conf_valuetype')) {
             case 'int':
                 return (int)$this->getVar('conf_value', 'N');

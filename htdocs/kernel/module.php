@@ -16,6 +16,8 @@
  */
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
+require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
+
 /**
  * A Module
  *
@@ -106,7 +108,12 @@ class XoopsModule extends XoopsObject
         if (!isset($this->modinfo)) {
             $this->loadInfo($dirname, $verbose);
         }
-        $this->setVar('name', $this->modinfo['name'], true);
+        $moduleName = (string) $this->modinfo['name'];
+        if (!XoopsLabelResolver::isToken($moduleName)
+            && class_exists(\Xmf\I18n\Translator::class)) {
+            $moduleName = \Xmf\I18n\Translator::keyFor($moduleName, $dirname);
+        }
+        $this->setVar('name', $moduleName, true);
         $this->setVar('version', $this->modinfo['version'], true);
         $this->setVar('dirname', $this->modinfo['dirname'], true);
         $hasmain     = (isset($this->modinfo['hasMain']) && $this->modinfo['hasMain'] == 1) ? 1 : 0;
@@ -238,7 +245,7 @@ class XoopsModule extends XoopsObject
     public function mainLink()
     {
         if ($this->getVar('hasmain') == 1) {
-            $ret = '<a href="' . XOOPS_URL . '/modules/' . $this->getVar('dirname') . '/">' . $this->getVar('name') . '</a>';
+            $ret = '<a href="' . XOOPS_URL . '/modules/' . $this->getVar('dirname') . '/">' . $this->name('s') . '</a>';
 
             return $ret;
         }
@@ -317,6 +324,8 @@ class XoopsModule extends XoopsObject
         } elseif (file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/language/english/modinfo.php'))) {
             include_once $file;
         }
+        // Fill newer metadata keys; keep the includes above for installer shims.
+        xoops_loadLanguage('modinfo', $dirname);
 
         if (!file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/xoops_version.php'))) {
             if (false !== (bool) $verbose) {
@@ -401,6 +410,41 @@ class XoopsModule extends XoopsObject
     public function mid($format = '')
     {
         return $this->getVar('mid', $format);
+    }
+
+    /**
+     * Resolve a stored module-name key for every legacy getVar() display caller.
+     *
+     * All other variables retain the parent implementation unchanged.
+     * Persistence paths must use rawName() so a resolved translation is never
+     * written back over the stable key.
+     *
+     * @param string      $key
+     * @param string|null $format
+     * @return mixed
+     */
+    public function getVar($key, ?string $format = null)
+    {
+        if ('name' !== $key) {
+            return parent::getVar($key, $format);
+        }
+
+        $raw = (string) parent::getVar('name', 'n');
+        if (!XoopsLabelResolver::isToken($raw)) {
+            return parent::getVar('name', $format);
+        }
+
+        return XoopsLabelResolver::resolveFormatted(
+            $raw,
+            (string) parent::getVar('dirname', 'n'),
+            $format,
+        );
+    }
+
+    /** @return mixed module name exactly as stored, without token resolution */
+    public function rawName(?string $format = null)
+    {
+        return parent::getVar('name', $format);
     }
 
     /**
@@ -889,7 +933,7 @@ class XoopsModuleHandler extends XoopsObjectHandler
         if (self::$hasShowInMenu !== null) {
             return self::$hasShowInMenu;
         }
-        $check = $db->query("SHOW COLUMNS FROM " . $db->prefix('modules') . " LIKE 'show_in_menu'");
+        $check = $db->query('SHOW COLUMNS FROM ' . $db->prefix('modules') . " LIKE 'show_in_menu'");
         self::$hasShowInMenu = $db->isResultSet($check) && ($check instanceof \mysqli_result) && false !== $db->fetchArray($check);
         return self::$hasShowInMenu;
     }
@@ -1131,9 +1175,9 @@ class XoopsModuleHandler extends XoopsObjectHandler
         $modules = $this->getObjects($criteria, true);
         foreach (array_keys($modules) as $i) {
             if (!$dirname_as_key) {
-                $ret[$i] = $modules[$i]->getVar('name');
+                $ret[$i] = $modules[$i]->name();
             } else {
-                $ret[$modules[$i]->getVar('dirname')] = $modules[$i]->getVar('name');
+                $ret[$modules[$i]->getVar('dirname')] = $modules[$i]->name();
             }
         }
 

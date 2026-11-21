@@ -290,10 +290,85 @@ if (!defined('XOOPS_LISTS_INCLUDED')) {
          */
         public static function getLangList()
         {
-            $lang_list = [];
-            $lang_list = XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/language/');
+            $folders = [];
+            if (class_exists(\Xmf\I18n\Xoops\Registry\LocaleRegistry::class)) {
+                try {
+                    $database = $GLOBALS['xoopsDB'] ?? null;
+                    $registry = new \Xmf\I18n\Xoops\Registry\LocaleRegistry(
+                        $database instanceof XoopsMySQLDatabase ? $database : null
+                    );
+                    $folders = $registry->enabledFolders();
+                } catch (\Throwable) {
+                    $folders = [];
+                }
+            }
 
-            return $lang_list;
+            if ([] !== $folders) {
+                $languages = [];
+                foreach ($folders as $folder) {
+                    $languages[$folder] = $folder;
+                }
+
+                return $languages;
+            }
+
+            $languages = XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/language/');
+            // Registry recovery must also expose validated modern-only packs.
+            // Preserve the legacy directory-list contract for old callers.
+            if (class_exists(\Xmf\I18n\Locale\LegacyCodes::class)) {
+                try {
+                    require_once __DIR__ . '/language/LanguagePackSecurityPolicy.php';
+                    require_once __DIR__ . '/language/InstalledLanguagePackDiscovery.php';
+                    $discovery = new InstalledLanguagePackDiscovery(
+                        XOOPS_ROOT_PATH,
+                        defined('XOOPS_VAR_PATH') ? XOOPS_VAR_PATH : '',
+                    );
+                    foreach ($discovery->all() as $pack) {
+                        $languages[$pack['folder']] = $pack['folder'];
+                    }
+                } catch (\Throwable) {
+                    // An unreadable manifest must not remove legacy choices.
+                }
+            }
+            ksort($languages, SORT_STRING);
+
+            return $languages;
+        }
+
+        /**
+         * Return registry metadata; include disabled locales only for display lookup.
+         *
+         * @return array<string,array{tag:string,native:string,english:string,rtl:bool,flag_image:string}>
+         */
+        public static function getLocaleList(bool $enabledOnly = true): array
+        {
+            if (!class_exists(\Xmf\I18n\Xoops\Registry\LocaleRegistry::class)) {
+                return [];
+            }
+
+            try {
+                $database = $GLOBALS['xoopsDB'] ?? null;
+                $registry = new \Xmf\I18n\Xoops\Registry\LocaleRegistry(
+                    $database instanceof XoopsMySQLDatabase ? $database : null
+                );
+                $locales = [];
+                foreach ($enabledOnly ? $registry->enabled() : $registry->all() as $row) {
+                    if ('' === $row->legacyFolder) {
+                        continue;
+                    }
+                    $locales[$row->legacyFolder] = [
+                        'tag' => $row->tag,
+                        'native' => $row->nativeName,
+                        'english' => $row->englishName,
+                        'rtl' => $row->isRtl(),
+                        'flag_image' => $row->flagImage,
+                    ];
+                }
+
+                return $locales;
+            } catch (\Throwable) {
+                return [];
+            }
         }
 
         /**

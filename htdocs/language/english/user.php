@@ -4,6 +4,9 @@
 // _CHARSET : UTF-8
 // Translator: XOOPS Translation Team
 //%%%%%%        File Name user.php         %%%%%
+define('_US_GROUP_ADMIN', 'Webmasters');
+define('_US_GROUP_USERS', 'Registered Users');
+define('_US_GROUP_ANONYMOUS', 'Anonymous Users');
 define('_US_NOTREGISTERED', 'Not registered?  Click <a href="register.php">here</a>.');
 define('_US_LOSTPASSWORD', 'Lost your Password?');
 define('_US_NOPROBLEM', 'No problem. Simply enter the e-mail address we have on file for your account.');
@@ -30,6 +33,8 @@ define('_US_EMAIL', 'Email');
 define('_US_ALLOWVIEWEMAIL', 'Allow other users to view my email address');
 define('_US_WEBSITE', 'Website');
 define('_US_TIMEZONE', 'Time Zone');
+define('_US_LANGUAGE', 'Language');
+define('_US_LANGUAGE_DESC', 'Select the language used for your account.');
 define('_US_AVATAR', 'Avatar');
 define('_US_VERIFYPASS', 'Verify Password');
 define('_US_SUBMIT', 'Submit');

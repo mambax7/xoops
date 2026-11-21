@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    '_MD_PM_CANCELSEND' => '送信をキャンセル',
+    '_MD_PM_CLEAR' => 'クリア',
+    '_MD_PM_CLICKHERE' => 'プライベートメッセージを表示するにはここをクリック',
+    '_MD_PM_DATE' => '日付',
+    '_MD_PM_DELETE' => '削除',
+    // translators: XOOPS Translation Team
+    '_MD_PM_DELETED' => 'メッセージが削除されました',
+    '_MD_PM_FROM' => '送信者',
+    '_MD_PM_FROMC' => '送信者: ',
+    '_MD_PM_GOBACK' => '戻る',
+    '_MD_PM_INBOX' => '受信箱',
+    '_MD_PM_MESSAGEC' => 'メッセージ: ',
+    '_MD_PM_MESSAGEPOSTED' => 'メッセージが送信されました',
+    '_MD_PM_NEXT' => '次のメッセージ',
+    '_MD_PM_NOTREAD' => '未読',
+    '_MD_PM_ONLINE' => 'オンライン',
+    '_MD_PM_ORCLOSEWINDOW' => 'または、このウィンドウを閉じるにはこちらをクリック',
+    '_MD_PM_PLZREG' => 'プライベートメッセージを送信するには、まず登録してください！',
+    '_MD_PM_PLZTRYAGAIN' => '名前を確認して、もう一度お試しください。',
+    '_MD_PM_PREVIOUS' => '前のメッセージ',
+    '_MD_PM_PRIVATEMESSAGE' => 'プライベートメッセージ',
+    '_MD_PM_PROFILE' => 'プロフィール',
+    '_MD_PM_READ' => '既読',
+    '_MD_PM_REGISTERNOW' => '今すぐ登録！',
+    '_MD_PM_REPLY' => '返信',
+    '_MD_PM_SEND' => '送信',
+    '_MD_PM_SENTC' => '送信日時: ',
+    '_MD_PM_SORRY' => '申し訳ありません。登録ユーザーではありません。',
+    '_MD_PM_SUBJECT' => '件名',
+    '_MD_PM_SUBJECTC' => '件名: ',
+    '_MD_PM_SUBMIT' => '送信',
+    '_MD_PM_SURE_TO_DELETE' => '選択したメッセージを削除してもよろしいですか？',
+    '_MD_PM_TO' => '宛先: ',
+    '_MD_PM_USERNOEXIST' => '指定されたユーザーはデータベースに存在しません。',
+    '_MD_PM_USERWROTE' => '%s さんのメッセージ:',
+    '_MD_PM_YOUDONTHAVE' => 'プライベートメッセージはありません',
+];

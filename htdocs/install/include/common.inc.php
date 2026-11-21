@@ -74,9 +74,9 @@ if (file_exists($mainfile)) {
 
 if (!defined('XOOPS_ROOT_PATH')) {
     define('XOOPS_ROOT_PATH', str_replace("\\", '/', realpath('../')));
-    define("XOOPS_PATH", $_SESSION['settings']['PATH'] ?? "");
-    define("XOOPS_VAR_PATH", $_SESSION['settings']['VAR_PATH'] ?? "");
-    define("XOOPS_URL", $_SESSION['settings']['URL'] ?? "");
+    define('XOOPS_PATH', $_SESSION['settings']['PATH'] ?? '');
+    define('XOOPS_VAR_PATH', $_SESSION['settings']['VAR_PATH'] ?? '');
+    define('XOOPS_URL', $_SESSION['settings']['URL'] ?? '');
 }
 
 date_default_timezone_set(@date_default_timezone_get());
@@ -94,10 +94,6 @@ include_once XOOPS_INSTALL_PATH . '/include/functions.php';
 //include_once __DIR__ . '/../../class/module.textsanitizer.php';
 //include_once XOOPS_ROOT_PATH . '/class/module.textsanitizer.php';
 
-//include_once __DIR__ . '/../../xoops_lib/vendor/autoload.php';
-//include_once XOOPS_TRUST_PATH . '/vendor/autoload.php';
-
-
 if (defined('XOOPS_TRUST_PATH')) {
     include_once XOOPS_TRUST_PATH . '/vendor/autoload.php';
 } elseif(isset($_SESSION['settings']['TRUST_PATH'])) {
@@ -107,7 +103,6 @@ if (defined('XOOPS_TRUST_PATH')) {
     } else {
     $possiblePaths = [
         dirname(__DIR__, 2) . '/xoops_lib/vendor/autoload.php',
-        dirname(__DIR__, 2) . '/class/libraries/vendor/autoload.php'
     ];
     foreach ($possiblePaths as $path) {
         if (file_exists($path)) {

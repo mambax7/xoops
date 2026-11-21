@@ -1,23 +1,16 @@
 <?php
 /**
- * You may not change or alter any portion of this comment or credits
- * of supporting developers from this source code or any supporting source code
- * which is considered copyrighted (c) material of the original comment or credit authors.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- */
-
-/**
- * TinyMCE5 adapter for XOOPS
+ *  TinyMCE adapter for XOOPS
  *
- * @category  XoopsEditor
- * @package   TinyMCE5
- * @author    Gregory Mage
- * @author    Taiwen Jiang <phppp@users.sourceforge.net>
- * @copyright 2000-2026 XOOPS Project (https://xoops.org)
- * @license   GNU GPL 2 or later (http://www.gnu.org/licenses/gpl-2.0.html)
- * @link      http://xoops.org
+ * @copyright    (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license          GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @package          core
+ * @subpackage       xoopseditor
+ * @since            2.3.0
+ * @author           Taiwen Jiang <phppp@users.sourceforge.net>
+ */
+/*
+ * Associated with editor_registry.php
  */
 // Name of the editor
 define('_XOOPS_EDITOR_TINYMCE5', 'TinyMCE5');

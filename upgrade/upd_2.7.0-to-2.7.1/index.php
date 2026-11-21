@@ -249,12 +249,15 @@ class Upgrade_271 extends XoopsUpgrade
         if (class_exists('Xoops\\SmartyExtensions\\ExtensionRegistry')) {
             $this->logSuccess('xoops/smartyextensions present and registered.');
         } else {
-            // The package ships with 2.7.1 under htdocs/xoops_lib/vendor, so absence
+            // The package ships in the vendor folder of every release package, so absence
             // means an incomplete file copy. Non-fatal: the upgrade still completes.
+            // The advice names XOOPS_PATH, not htdocs/xoops_lib: a site may have moved
+            // the library folder, and a release has no Composer manifest to install from.
             $this->logError(
-                'xoops/smartyextensions was not found, although it ships with 2.7.1 under '
-                . 'htdocs/xoops_lib/vendor. Re-copy the 2.7.1 files (or run "composer install" '
-                . 'in htdocs/xoops_lib) so its template plugins are available.'
+                'xoops/smartyextensions was not found, although it ships in the vendor folder '
+                . 'of the release package. Replace the vendor folder in your XOOPS library '
+                . 'directory (XOOPS_PATH) with the one from the release package, so its '
+                . 'template plugins are available.'
             );
         }
         $_SESSION[$this->smartyExtKey] = true;

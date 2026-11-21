@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    '_MD_PM_CANCELSEND' => 'Отменить отправку',
+    '_MD_PM_CLEAR' => 'Очистить',
+    '_MD_PM_CLICKHERE' => 'Нажмите здесь, чтобы просмотреть ваши личные сообщения',
+    '_MD_PM_DATE' => 'Дата',
+    '_MD_PM_DELETE' => 'Удалить',
+    // translators: XOOPS Translation Team
+    '_MD_PM_DELETED' => 'Ваше(и) сообщение(я) удалено(ы)',
+    '_MD_PM_FROM' => 'От',
+    '_MD_PM_FROMC' => 'От: ',
+    '_MD_PM_GOBACK' => 'Вернуться назад',
+    '_MD_PM_INBOX' => 'Входящие',
+    '_MD_PM_MESSAGEC' => 'Сообщение: ',
+    '_MD_PM_MESSAGEPOSTED' => 'Ваше сообщение отправлено',
+    '_MD_PM_NEXT' => 'Следующее сообщение',
+    '_MD_PM_NOTREAD' => 'Не прочитано',
+    '_MD_PM_ONLINE' => 'В сети',
+    '_MD_PM_ORCLOSEWINDOW' => 'Или нажмите здесь, чтобы закрыть это окно.',
+    '_MD_PM_PLZREG' => 'Пожалуйста, зарегистрируйтесь, чтобы отправлять личные сообщения!',
+    '_MD_PM_PLZTRYAGAIN' => 'Пожалуйста, проверьте имя и попробуйте снова.',
+    '_MD_PM_PREVIOUS' => 'Предыдущее сообщение',
+    '_MD_PM_PRIVATEMESSAGE' => 'Личные сообщения',
+    '_MD_PM_PROFILE' => 'Профиль',
+    '_MD_PM_READ' => 'Уже прочитано',
+    '_MD_PM_REGISTERNOW' => 'Зарегистрируйтесь сейчас!',
+    '_MD_PM_REPLY' => 'Ответить',
+    '_MD_PM_SEND' => 'Отправить',
+    '_MD_PM_SENTC' => 'Отправлено: ',
+    '_MD_PM_SORRY' => 'Извините! Вы не зарегистрированный пользователь.',
+    '_MD_PM_SUBJECT' => 'Тема',
+    '_MD_PM_SUBJECTC' => 'Тема: ',
+    '_MD_PM_SUBMIT' => 'Отправить',
+    '_MD_PM_SURE_TO_DELETE' => 'Вы уверены, что хотите удалить эти сообщения?',
+    '_MD_PM_TO' => 'Кому: ',
+    '_MD_PM_USERNOEXIST' => 'Выбранный пользователь не существует в базе данных.',
+    '_MD_PM_USERWROTE' => '%s написал:',
+    '_MD_PM_YOUDONTHAVE' => 'У вас нет личных сообщений',
+];

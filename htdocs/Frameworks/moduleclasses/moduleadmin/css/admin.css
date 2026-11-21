@@ -1,11 +1,12 @@
 /* Buttons style */
 .xo-buttons a, .xo-buttons button {
     display: inline-block;
-    margin: 0 5px 0 0;
+    margin: 0;
+    margin-inline-end: 5px;
     background: #e4e4e5 url('../images/bg_button.gif') repeat-x;
     border: 1px solid #d6d6d6;
-    border-top: 1px solid #dedede;
-    border-left: 1px solid #dedede;
+    border-block-start: 1px solid #dedede;
+    border-inline-start: 1px solid #dedede;
     font-family: "Lucida Grande", Tahoma, Arial, Verdana, sans-serif;
     font-size: 100%;
     line-height: 110%;
@@ -13,32 +14,37 @@
     font-weight: bold;
     color: #454545;
     cursor: pointer;
-    padding: 3px 8px 4px 5px; /* Links */
+    padding-block: 3px 4px;
+    padding-inline: 5px 8px;
 }
 
 .xo-buttons a:hover, .xo-buttons button:hover {
     border: 1px solid #ccc;
-    border-top: 1px solid #d6d6d6;
-    border-left: 1px solid #d6d6d6;
+    border-block-start: 1px solid #d6d6d6;
+    border-inline-start: 1px solid #d6d6d6;
 }
 
 .xo-buttons button {
     width: auto;
     overflow: visible;
-    padding: 3px 8px 4px 5px; /* IE6 */
+    padding-block: 3px 4px;
+    padding-inline: 5px 8px;
 }
 
 .xo-buttons button[type] {
-    padding: 3px 5px 4px 5px; /* Firefox */
+    padding-block: 3px 4px;
+    padding-inline: 5px;
     line-height: 15px; /* Safari */
 }
 
 *:first-child + html button[type] {
-    padding: 3px 8px 4px 5px; /* IE7 */
+    padding-block: 3px 4px;
+    padding-inline: 5px 8px;
 }
 
 .xo-buttons button img, .xo-buttons a img {
-    margin: 0 3px -3px 0 !important;
+    margin: 0 0 -3px !important;
+    margin-inline-end: 3px !important;
     padding: 0;
     border: none;
     width: 16px;
@@ -54,14 +60,14 @@
 
 /* align */
 .floatright {
-    float: right;
+    float: inline-end;
     margin: 0;
     padding: 2px;
     border: 0;
 }
 
 .floatleft {
-    float: left;
+    float: inline-start;
     margin: 0;
     padding: 2px;
     border: 0;
@@ -91,29 +97,29 @@
 /* about */
 #about label, #about text, #about_donate label, #about_donate text, #about_donate input[type="text"] {
     display: block;
-    float: left;
+    float: inline-start;
     margin-bottom: 12px;
 }
 
 #about label, #about_donate label {
-    text-align: right;
+    text-align: end;
     width: 200px;
-    padding-right: 20px;
+    padding-inline-end: 20px;
     vertical-align: text-bottom;
 }
 
 input[type="text"].donate_amount {
-    text-align: right;
+    text-align: end;
     width: 8em;
 }
 
 input[type="image"].donate_button {
-    margin-left: 180px;
+    margin-inline-start: 180px;
     background-color: transparent;
 }
 
 br {
-    clear: left;
+    clear: inline-start;
 }
 
 #about br, #about_donate br {
@@ -125,19 +131,19 @@ TODO Needs to be merged into the normal label/text */
 
 infolabel, infotext {
     display: block;
-    float: left;
+    float: inline-start;
     margin-bottom: 2px;
 }
 
 infolabel {
-    text-align: right;
+    text-align: end;
     width: 150px;
-    padding-right: 20px;
+    padding-inline-end: 20px;
     /* font-weight: bold;*/
 }
 
 br {
-    clear: left;
+    clear: inline-start;
 }
 
 /* menu */
@@ -149,7 +155,7 @@ div.rmmenuicon {
 
 div.rmmenuicon a {
     display: block;
-    float: left;
+    float: inline-start;
     height: 75px !important;
     height: 75px;
     width: 75px !important;
@@ -196,8 +202,13 @@ div.CPbigTitle {
     font-weight: bold;
     height: 30px;
     vertical-align: middle;
-    padding: 5px 0 0 40px;
+    padding-block-start: 5px;
+    padding-inline-start: 40px;
     border-bottom: 1px solid #393e41;
+}
+
+html[dir="rtl"] div.CPbigTitle {
+    background-position: right top;
 }
 
 /* menu */

@@ -4,7 +4,7 @@
  *
  * This site has no PHPUnit/composer wired up (see htdocs/CLAUDE.md), so this
  * runner exercises the same assertions as the PHPUnit suite against the WAMP PHP
- * binary. Run:  php htdocs/upgrade/tests/run-smarty5-tests.php
+ * binary. Run:  php upgrade/tests/run-smarty5-tests.php
  *
  * Exit code 0 = all assertions passed, 1 = at least one failed.
  */
@@ -73,6 +73,7 @@ $expected = [
     'insert.tpl'             => [0, 0, 1],
     'make_nocache.tpl'       => [0, 0, 1],
     'native_modifier.tpl'    => [0, 0, 1],
+    'smarty5_builtin_modifier.tpl' => [0, 0, 0],
     'asp_tag.tpl'            => [0, 0, 1], // warn, not a gate blocker
     'config_load_scope.tpl'  => [0, 0, 1],
     'bare_parent.tpl'        => [0, 0, 1],
@@ -223,7 +224,7 @@ check($present === $u->check_smartyextensions(), 'smartyextensions: check reflec
 check(true === $u->apply_smartyextensions(), 'smartyextensions: apply true (never wedges)');
 check(true === $u->check_smartyextensions(), 'smartyextensions: true after apply (flag or present)');
 if (!$present) {
-    check(str_contains($u->message(), 'composer install'), 'smartyextensions: missing package logs actionable advice');
+    check(str_contains($u->message(), 'XOOPS_PATH'), 'smartyextensions: missing package logs actionable advice');
 }
 
 // =============================================================================

@@ -34,7 +34,7 @@
  * @return string
  */
 
-function smarty_compiler_xoImgUrl($params, Smarty $smarty)
+function smarty_compiler_xoImgUrl($params, \Smarty\Smarty $smarty)
 {
     global $xoops, $xoTheme;
     $arg = reset($params);

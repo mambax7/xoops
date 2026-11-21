@@ -95,7 +95,8 @@ if (!$allowed) {
     $config = $config_handler->getConfigs($criteria, true);
     foreach (array_keys($config) as $i) {
         $name  = $config[$i]->getVar('conf_name', 'n');
-        $value = $config[$i]->getVar('conf_value', 'n');
+        // Installed defaults are stored as language keys; show them in the request language.
+        $value = XoopsLabelResolver::resolveInstallDefault((string) $config[$i]->getVar('conf_value', 'n'));
         // limited substitutions for {X_SITEURL} and {X_YEAR}
         if ($name === 'footer' || $name === 'meta_copyright') {
             $value = str_replace('{X_SITEURL}', XOOPS_URL . '/', $value);

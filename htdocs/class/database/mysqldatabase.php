@@ -55,7 +55,7 @@ abstract class XoopsMySQLDatabase extends XoopsDatabase
             return false;
         }
 
-        $this->allowWebChanges = ($_SERVER['REQUEST_METHOD'] !== 'GET');
+        $this->allowWebChanges = (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET');
 
         if ($selectdb) {
             $dbname = constant('XOOPS_DB_NAME');
@@ -435,7 +435,10 @@ abstract class XoopsMySQLDatabase extends XoopsDatabase
                 // [4] contains unprefixed table name
                 $prefixed_query = SqlUtility::prefixQuery(trim($query), $this->prefix());
                 if ($prefixed_query != false) {
-                    $this->query($prefixed_query[0]);
+                    // SQL dump files contain schema/data-changing statements.
+                    // Route them through the write API so diagnostics, request
+                    // guards, and return semantics remain correct.
+                    $this->exec($prefixed_query[0]);
                 }
             }
 
@@ -525,9 +528,6 @@ abstract class XoopsMySQLDatabase extends XoopsDatabase
                 break;
             case MYSQLI_TYPE_YEAR:
                 $type = 'year';
-                break;
-            case MYSQLI_TYPE_INTERVAL:
-                $type = 'interval';
                 break;
             case MYSQLI_TYPE_ENUM:
                 $type = 'enum';

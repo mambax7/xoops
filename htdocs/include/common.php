@@ -174,7 +174,7 @@ if (!defined('XOOPS_COOKIE_DOMAIN')) {
  * Check Proxy;
  * Requires functions
  */
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$xoopsSecurity->checkReferer(XOOPS_DB_CHKREF)) {
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !$xoopsSecurity->checkReferer(XOOPS_DB_CHKREF)) {
     define('XOOPS_DB_PROXY', 1);
 }
 
@@ -192,6 +192,9 @@ $xoopsDB = XoopsDatabaseFactory::getDatabaseConnection();
  */
 /** @var XoopsConfigHandler $config_handler */
 $config_handler = xoops_getHandler('config');
+// Installed defaults are language keys; they resolve once the request language is known (below).
+require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
+XoopsLabelResolver::holdUntilLanguageKnown();
 $xoopsConfig    = $config_handler->getConfigsByCat(XOOPS_CONF);
 
 // The two-factor feature is installed when its preference row came from the
@@ -312,6 +315,13 @@ $xoopsPreload->triggerEvent('core.include.common.language');
 xoops_loadLanguage('global');
 xoops_loadLanguage('errors');
 xoops_loadLanguage('pagetype');
+XoopsLabelResolver::languageKnown();
+foreach ($xoopsConfig as $confName => $confValue) {
+    if (is_string($confValue)) {
+        $xoopsConfig[$confName] = XoopsLabelResolver::resolveInstallDefault($confValue);
+    }
+}
+unset($confName, $confValue);
 
 /**
  * User Sessions

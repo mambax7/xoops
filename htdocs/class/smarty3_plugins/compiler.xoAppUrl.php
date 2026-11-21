@@ -28,7 +28,7 @@
  * @param Smarty   $smarty
  * @return string
  */
-function smarty_compiler_xoAppUrl($params, Smarty $smarty)
+function smarty_compiler_xoAppUrl($params, \Smarty\Smarty $smarty)
 {
     global $xoops;
     $arg = reset($params);

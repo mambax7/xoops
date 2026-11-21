@@ -29,6 +29,60 @@
 require_once __DIR__ . '/include/common.inc.php';
 defined('XOOPS_INSTALL') || die('XOOPS Installation wizard die');
 
+require_once __DIR__ . '/class/InstallerLanguagePacks.php';
+$packLabels = require __DIR__ . '/language/english/languagepacks.php';
+$packTranslation = __DIR__ . '/language/' . $wizard->language . '/languagepacks.php';
+if ($wizard->language !== 'english' && is_file($packTranslation)) {
+    $translatedPackLabels = include $packTranslation;
+    if (is_array($translatedPackLabels)) {
+        $packLabels = array_replace($packLabels, array_filter($translatedPackLabels, 'is_string'));
+    }
+}
+
+// Raw POST is intentional: offline setup works before the XMF autoloader is available.
+// Handle AJAX before the normal language POST or wizard reset, preserving setup state.
+if (isset($_POST['pack_action'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    try {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+            || !InstallerLanguagePacks::validToken($_SESSION, $_POST['pack_token'] ?? null)) {
+            http_response_code(403);
+            throw new RuntimeException($packLabels['token']);
+        }
+        $packAction = $_POST['pack_action'];
+        if (!is_string($packAction) || !in_array($packAction, ['index', 'preview', 'install'], true)) {
+            throw new InvalidArgumentException('Invalid language-pack action.');
+        }
+        if ($packAction === 'install' && ($_POST['confirm'] ?? null) !== '1') {
+            throw new InvalidArgumentException($packLabels['confirm']);
+        }
+        if (!class_exists(\Xmf\I18n\Security\PathGuard::class) || !extension_loaded('curl') || !class_exists(ZipArchive::class)) {
+            throw new RuntimeException($packLabels['dependencies']);
+        }
+        require_once XOOPS_ROOT_PATH . '/class/language/language_manager.php';
+        $packService = new InstallerLanguagePacks(XOOPS_ROOT_PATH,
+            InstallerLanguagePacks::privateRoot($_SESSION, XOOPS_ROOT_PATH), LanguageManager::coreVersion());
+        $packLanguage = $_POST['language'] ?? '';
+        if (!is_string($packLanguage)) {
+            throw new InvalidArgumentException('Invalid language selection.');
+        }
+        if ($packAction === 'index') {
+            $packResponse = ['ok' => true, 'languages' => $packService->directory()];
+        } elseif ($packAction === 'preview') {
+            $packResponse = ['ok' => true, 'row' => $packService->preview($packLanguage)];
+        } else {
+            $packResult = $packService->install($packLanguage, ($_POST['accept_older'] ?? null) === '1');
+            $packResponse = ['ok' => $packResult->passed(), 'message' => $packResult->getMessage(),
+                'missing' => $packResult->getMissingConstants(), 'warnings' => $packResult->getWarnings(),
+                'local' => InstallerLanguagePacks::localLanguages(XOOPS_ROOT_PATH)];
+        }
+    } catch (Throwable $exception) {
+        $packResponse = ['ok' => false, 'message' => $exception->getMessage()];
+    }
+    echo json_encode($packResponse, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+    exit;
+}
+
 xoops_setcookie('xo_install_lang', 'english', 0, '', '');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Raw $_POST here — XMF autoloader is not available until the user
@@ -94,7 +148,7 @@ $content =<<<EOT
 EOT;
 
 // List installer languages (not site languages) to match initLanguage() validation
-$languages = getDirList(XOOPS_INSTALL_PATH . '/language/');
+$languages = InstallerLanguagePacks::localLanguages(XOOPS_ROOT_PATH);
 foreach ($languages as $lang) {
     $sel = ($lang == $wizard->language) ? ' selected' : '';
     $escapedLang = installerHtmlSpecialChars($lang);
@@ -105,5 +159,8 @@ $content .=<<<EOB
 </div><div class="clearfix"></div>
 EOB;
 
+ob_start();
+include __DIR__ . '/include/language-packs-panel.php';
+$content .= ob_get_clean();
 
 include __DIR__ . '/include/install_tpl.php';

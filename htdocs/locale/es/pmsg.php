@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    '_MD_PM_CANCELSEND' => 'Cancelar envío',
+    '_MD_PM_CLEAR' => 'Limpiar',
+    '_MD_PM_CLICKHERE' => 'Puedes hacer clic aquí para ver tus mensajes privados',
+    '_MD_PM_DATE' => 'Fecha',
+    '_MD_PM_DELETE' => 'Eliminar',
+    // translators: XOOPS Translation Team
+    '_MD_PM_DELETED' => 'Tu(s) mensaje(s) han sido eliminados',
+    '_MD_PM_FROM' => 'De',
+    '_MD_PM_FROMC' => 'De: ',
+    '_MD_PM_GOBACK' => 'Regresar',
+    '_MD_PM_INBOX' => 'Bandeja de entrada',
+    '_MD_PM_MESSAGEC' => 'Mensaje: ',
+    '_MD_PM_MESSAGEPOSTED' => 'Tu mensaje ha sido enviado',
+    '_MD_PM_NEXT' => 'Mensaje siguiente',
+    '_MD_PM_NOTREAD' => 'Sin leer',
+    '_MD_PM_ONLINE' => 'En línea',
+    '_MD_PM_ORCLOSEWINDOW' => 'O haz clic aquí para cerrar esta ventana.',
+    '_MD_PM_PLZREG' => '¡Por favor regístrate primero para enviar mensajes privados!',
+    '_MD_PM_PLZTRYAGAIN' => 'Por favor verifica el nombre e inténtalo de nuevo.',
+    '_MD_PM_PREVIOUS' => 'Mensaje anterior',
+    '_MD_PM_PRIVATEMESSAGE' => 'Mensajes privados',
+    '_MD_PM_PROFILE' => 'Perfil',
+    '_MD_PM_READ' => 'Ya leído',
+    '_MD_PM_REGISTERNOW' => '¡Regístrate ahora!',
+    '_MD_PM_REPLY' => 'Responder',
+    '_MD_PM_SEND' => 'Enviar',
+    '_MD_PM_SENTC' => 'Enviado: ',
+    '_MD_PM_SORRY' => '¡Lo siento! No eres un usuario registrado.',
+    '_MD_PM_SUBJECT' => 'Asunto',
+    '_MD_PM_SUBJECTC' => 'Asunto: ',
+    '_MD_PM_SUBMIT' => 'Enviar',
+    '_MD_PM_SURE_TO_DELETE' => '¿Estás seguro de que deseas eliminar estos mensaje(s)?',
+    '_MD_PM_TO' => 'Para: ',
+    '_MD_PM_USERNOEXIST' => 'El usuario seleccionado no existe en la base de datos.',
+    '_MD_PM_USERWROTE' => '%s escribió:',
+    '_MD_PM_YOUDONTHAVE' => 'No tienes mensajes privados',
+];

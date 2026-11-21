@@ -17,6 +17,8 @@
  */
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
+require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
+
 /**
  * A block
  *
@@ -158,7 +160,7 @@ class XoopsBlock extends XoopsObject
      */
     public function name($format = '')
     {
-        return $this->getVar('name', $format);
+        return $this->localizedLabel('name', $format);
     }
 
     /**
@@ -168,7 +170,47 @@ class XoopsBlock extends XoopsObject
      */
     public function title($format = '')
     {
-        return $this->getVar('title', $format);
+        return $this->localizedLabel('title', $format);
+    }
+
+    /** Keep a stored language key when its displayed translation is submitted unchanged. */
+    public function setTitle(string $title): void
+    {
+        $stored = (string) $this->rawTitle('n');
+        $dirname = (string) $this->getVar('dirname', 'n');
+        if (XoopsLabelResolver::isToken($stored, $dirname) && $title === $this->title('n')) {
+            $title = $stored;
+        }
+        $this->setVar('title', $title);
+    }
+
+    /** @return mixed block name exactly as stored, without token resolution */
+    public function rawName(?string $format = null)
+    {
+        return parent::getVar('name', $format);
+    }
+
+    /** @return mixed block title exactly as stored, without token resolution */
+    public function rawTitle(?string $format = null)
+    {
+        return parent::getVar('title', $format);
+    }
+
+    /**
+     * Resolve a stored constant key while retaining literal custom labels.
+     */
+    private function localizedLabel(string $field, string $format = ''): string
+    {
+        $raw = (string) parent::getVar($field, 'n');
+        if (!XoopsLabelResolver::isToken($raw, (string) parent::getVar('dirname', 'n'))) {
+            return (string) $this->getVar($field, $format);
+        }
+
+        return XoopsLabelResolver::resolveFormatted(
+            $raw,
+            (string) parent::getVar('dirname', 'n'),
+            $format,
+        );
     }
 
     /**
