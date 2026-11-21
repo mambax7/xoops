@@ -184,22 +184,22 @@
         <div class="float-end">
         <a href="<{$xoops_url}>/modules/extcal/print.php?event=<{$event.event_id|default:''}>"
            title="<{$smarty.const._MD_EXTCAL_ICONE_PRINT}>">
-            <span class="fa-solid fa-2x fa-print"></span>
+            <span class="fa-solid fa-print"></span>
         </a>
         <{if !empty($isAdmin) || !empty($canEdit)}>
         <a href="<{$smarty.const._EXTCAL_FILE_NEW_EVENT}>?event=<{$event.event_id}>&action=edit"
            title="<{$smarty.const._MD_EXTCAL_ICONE_EDIT}>">
-            <span class="fa-solid fa-2x fa-pen-to-square"></span>
+            <span class="fa-solid fa-pen-to-square"></span>
         </a>
         <a href="<{$smarty.const._EXTCAL_FILE_NEW_EVENT}>?event=<{$event.event_id}>&action=clone"
            title="<{$smarty.const._MD_EXTCAL_ICONE_CLONE}>">
-            <span class="fa-solid fa-2x fa-clone"></span>
+            <span class="fa-solid fa-clone"></span>
         </a>
         <{/if}>
         <{if !empty($isAdmin)}>
         <a href="admin/event.php?op=delete&event_id=<{$event.event_id|default:''}>"
            title="<{$smarty.const._MD_EXTCAL_ICONE_DELETE}>">
-            <span class="fa-solid fa-2x  fa-trash-can"></span>
+            <span class="fa-solid fa-trash-can"></span>
         </a>
         <{/if}>
     </div>

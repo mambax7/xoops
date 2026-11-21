@@ -68,3 +68,35 @@ define('THEME_ACCOUNT_TOOLBAR', 'Toolbar');
 //2.7.1
 //Comment view options (used by modules/system/system_comments_controls.tpl)
 define('THEME_COMMENT_OPTIONS', 'Comment View Options');
+
+//Administration menu (navbar)
+define('THEME_TOOLBAR_SHOW_BLOCK_EDIT', 'Block Edits');
+define('THEME_TOOLBAR_EDIT_THIS_BLOCK', 'Edit this block');
+define('THEME_TOOLBAR_SETTINGS', 'Settings');
+define('THEME_TOOLBAR_CONTROL_PANEL', 'Control Panel');
+define('THEME_TOOLBAR_SYSTEM_CONFIG', 'System Configuration');
+define('THEME_TOOLBAR_PREFERENCES', 'Preferences');
+define('THEME_TOOLBAR_SYSTEM_MODULE', 'System Module');
+define('THEME_TOOLBAR_GENERAL_SETTINGS', 'General Settings');
+define('THEME_TOOLBAR_MENUS', 'Menus');
+define('THEME_TOOLBAR_LANGUAGES', 'Languages');
+define('THEME_TOOLBAR_TOOLS', 'Tools');
+define('THEME_TOOLBAR_SYSTEM_OPTIONS', 'System Options');
+define('THEME_TOOLBAR_MODULES', 'Modules');
+define('THEME_TOOLBAR_BLOCKS', 'Blocks');
+define('THEME_TOOLBAR_TEMPLATES', 'Templates');
+define('THEME_TOOLBAR_MAINTENANCE', 'Maintenance');
+define('THEME_TOOLBAR_DEBUGMODE', 'Debug Mode');
+define('THEME_TOOLBAR_THIS_MODULE', 'This Module');
+define('THEME_TOOLBAR_USER_TOOLS', 'User');
+define('THEME_TOOLBAR_USERS', 'Users');
+define('THEME_TOOLBAR_GROUPS', 'Groups');
+define('THEME_TOOLBAR_RANKS', 'Ranks');
+define('THEME_TOOLBAR_FIND', 'Find');
+define('THEME_TOOLBAR_MAIL', 'Mail');
+define('THEME_TOOLBAR_COMMENTS', 'Comments');
+define('THEME_TOOLBAR_IMAGE_TOOLS', 'Image');
+define('THEME_TOOLBAR_IMAGES', 'Images');
+define('THEME_TOOLBAR_AVATARS', 'Avatars');
+define('THEME_TOOLBAR_SMILIES', 'Smilies');
+define('THEME_TOOLBAR_BANNERS', 'Banners');

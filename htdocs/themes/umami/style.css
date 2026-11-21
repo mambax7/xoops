@@ -1,0 +1,19 @@
+:root{color-scheme:light;--site-ink:#202020;--site-red:#a62b1f;--site-cream:#f6f2e9;--site-line:#ded7c7}*{box-sizing:border-box}html{background:#eeeae2;scroll-behavior:smooth}body{background:#fff;color:var(--site-ink);font-family:Arial,sans-serif;margin:0;min-height:100vh}body#umami{background:#fbf5ee;overflow-x:hidden}.site-skip{background:#fff;color:#000;inset-block-start:-100px;inset-inline-start:1rem;padding:.7rem;position:fixed;z-index:999}.site-skip:focus{inset-block-start:1rem}.site-header{align-items:center;border-block-end:1px solid var(--site-line);display:flex;justify-content:space-between;padding:1.3rem clamp(1rem,6vw,5rem)}.site-brand{color:var(--site-red);font-family:Georgia,serif;font-size:2rem;text-decoration:none}.site-main{margin-inline:auto;max-width:1280px;padding:2rem clamp(1rem,3vw,2rem)}.site-main--umami{margin:0;max-width:none;padding:0}.site-content{min-width:0}.site-layout{display:grid;gap:2rem;grid-template-columns:auto minmax(0,1fr) auto}.site-sidebar{width:min(270px,24vw)}.site-block{border:1px solid var(--site-line);margin-block-end:1.2rem;padding:1.2rem}.site-block h2{font-family:Georgia,serif;font-size:1.3rem;font-weight:400}.site-footer{align-items:center;background:#202020;color:#fff;display:flex;gap:2rem;justify-content:space-between;padding:2rem clamp(1rem,6vw,5rem)}.site-footer a{color:#fff}@media(max-width:800px){.site-layout{grid-template-columns:1fr}.site-sidebar{width:auto}.site-footer{align-items:flex-start;flex-direction:column}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Site navigation in the Umami header (themes/umami/modules/umami/umami_nav.tpl) */
+.umami-sitenav__list{align-items:center;display:flex;flex-wrap:nowrap;gap:1.2rem;list-style:none;margin:0;padding:0}
+.umami-sitenav a,.umami-sitenav summary{color:#2f2f2f;cursor:pointer;text-decoration:none;white-space:nowrap}
+.umami-sitenav a:hover,.umami-sitenav a:focus,.umami-sitenav summary:hover,.umami-sitenav summary:focus{color:#da3c13}
+.umami-sitenav .fa,.umami-sitenav .fa-solid{color:#da3c13;margin-inline-end:.3rem}
+.umami-sitenav summary{list-style:none}
+.umami-sitenav summary::-webkit-details-marker{display:none}
+.umami-sitenav summary::after{content:"\25BE";font-size:.8em;margin-inline-start:.35rem}
+.umami-sitenav__drop{position:relative}
+.umami-sitenav__drop>ul{background:#fff;border:1px solid #dedede;box-shadow:0 8px 24px rgb(0 0 0 / .12);inset-block-start:calc(100% + .6rem);inset-inline-start:0;list-style:none;margin:0;min-inline-size:14rem;padding:.4rem 0;position:absolute;z-index:50}
+.umami-sitenav__drop li>a,.umami-sitenav__drop li>details>summary{display:block;padding:.45rem 1rem}
+.umami-sitenav__sub>ul{border-inline-start:2px solid #f0e6dc;list-style:none;margin:0 0 .3rem 1rem;padding:0}
+body#umami .umami-header__utility{column-gap:2rem;grid-template-columns:max-content minmax(0,1fr) max-content}
+body#umami .umami-header__search{justify-self:center}
+body#umami .umami-header__languages{justify-self:end}
+/* The module hides the utility row below 1200px; keep the site menu reachable there */
+@media(max-width:1199px){body#umami .umami-header__utility{display:flex;flex-wrap:wrap;gap:.8rem 1.5rem;justify-content:space-between;max-width:92%;min-height:0;padding-block:.8rem}body#umami .umami-header__search{display:none}}
+@media(max-width:599px){.umami-sitenav__list{flex-wrap:wrap}}

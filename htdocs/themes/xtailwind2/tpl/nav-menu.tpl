@@ -16,7 +16,12 @@
                 <nav class="hidden xl:block">
                     <ul class="flex items-center gap-1">
                         <{if isset($xoMenuCategories) && $xoMenuCategories}>
+                            <{assign var='xtw2AdminUrl' value=$xoops_url|cat:'/admin.php'}>
                             <{foreach from=$xoMenuCategories item=cat}>
+                                <{* The Administration category is folded into the admin menu below *}>
+                                <{if ($xoops_isadmin|default:false) && ($cat.category_url|default:'') == $xtw2AdminUrl}>
+                                    <{continue}>
+                                <{/if}>
                                 <li>
                                     <{if $cat.items}>
                                         <details class="dropdown dropdown-end">
@@ -41,8 +46,14 @@
                                     <{/if}>
                                 </li>
                             <{/foreach}>
+                            <{if $xoops_isadmin|default:false}>
+                                <{include file="db:system_adminmenu.tpl"}>
+                            <{/if}>
                         <{else}>
                             <li><a class="btn btn-ghost rounded-full px-4 text-sm font-medium" href="<{$xoops_url}>"><{$smarty.const.THEME_HOME}></a></li>
+                            <{if $xoops_isadmin|default:false}>
+                                <{include file="db:system_adminmenu.tpl"}>
+                            <{/if}>
                         <{/if}>
                     </ul>
                 </nav>

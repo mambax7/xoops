@@ -27,7 +27,11 @@
     <link href="<{xoImgUrl}>js/owl/assets/owl.theme.default.css" rel="stylesheet">
 
     <link href="<{$xoops_url}>/favicon.ico" rel="shortcut icon">
+    <{if $xoops_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/bootstrap.rtl.min.css">
+    <{else}>
     <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/bootstrap.min.css">
+    <{/if}>
     <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/xoops.css">
     <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/reset.css">
 
@@ -37,6 +41,9 @@
 <{*    <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/modules/_gallery.css">*}>
 
     <link rel="stylesheet" type="text/css" media="all" href="<{$xoops_themecss}>">
+    <{if $xoops_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" media="all" href="<{xoImgUrl}>rtl.css">
+    <{/if}>
 
     <link rel="stylesheet" type="text/css" media="screen" href="<{xoImgUrl}>css/scrollup.css">
     <link rel="stylesheet" type="text/css" media="screen" href="<{xoImgUrl}>css/headhesive.css">
@@ -82,6 +89,7 @@
             <{foreach item=block from=$xoops_lblocks}>
                 <div class="mb-4">
                     <h4 class="block-title"><{$block.title}></h4>
+                    <{if $xoops_isadmin|default:false}><a class="toolbar-block-edit btn btn-sm btn-warning" style="display:none" href="<{xoAppUrl 'modules/system/admin.php?fct=blocksadmin&op=edit&bid='}><{$block.id}>" title="<{$smarty.const.THEME_TOOLBAR_EDIT_THIS_BLOCK|default:'Edit this block'}>"><span class="fa-solid fa-pen-to-square"></span></a><{/if}>
                     <div class="block-content"><{$block.content}></div>
                 </div>
             <{/foreach}>
@@ -96,6 +104,7 @@
             <{foreach item=block from=$xoops_rblocks}>
                 <div class="mb-4">
                     <h4 class="block-title"><{$block.title}></h4>
+                    <{if $xoops_isadmin|default:false}><a class="toolbar-block-edit btn btn-sm btn-warning" style="display:none" href="<{xoAppUrl 'modules/system/admin.php?fct=blocksadmin&op=edit&bid='}><{$block.id}>" title="<{$smarty.const.THEME_TOOLBAR_EDIT_THIS_BLOCK|default:'Edit this block'}>"><span class="fa-solid fa-pen-to-square"></span></a><{/if}>
                     <div class="block-content"><{$block.content}></div>
                 </div>
             <{/foreach}>

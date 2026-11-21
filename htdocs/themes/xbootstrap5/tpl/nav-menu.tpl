@@ -49,7 +49,12 @@
                 <div class="navbar-collapse collapse">
                     <ul class="nav navbar-nav">
                         <{if isset($xoMenuCategories) && $xoMenuCategories}>
+                            <{assign var='xbs5AdminUrl' value=$xoops_url|cat:'/admin.php'}>
                             <{foreach from=$xoMenuCategories item=cat}>
+                                <{* The Administration category is folded into the admin dropdown below *}>
+                                <{if ($xoops_isadmin|default:false) && ($cat.category_url|default:'') == $xbs5AdminUrl}>
+                                    <{continue}>
+                                <{/if}>
                                 <{if $cat.items}>
                                     <li class="nav-item dropdown">
                                         <div class="d-flex align-items-center">
@@ -76,11 +81,14 @@
                                     </li>
                                 <{/if}>
                             <{/foreach}>
+                            <{if $xoops_isadmin|default:false}>
+                                <{include file="db:system_adminmenu.tpl" menuId="xbs5-admin-menu"}>
+                            <{/if}>
                         <{else}>
                             <{* Fallback when menu system is disabled or not yet populated *}>
                             <li class="nav-item active"><a class="nav-link" href="<{$xoops_url}>"><{$smarty.const._YOURHOME|default:'Home'}></a></li>
                             <{if $xoops_isadmin|default:false}>
-                                <li class="nav-item"><a class="nav-link" href="<{$xoops_url}>/admin.php"><{$smarty.const._ADMINISTRATION|default:'Administration'}></a></li>
+                                <{include file="db:system_adminmenu.tpl" menuId="xbs5-admin-menu"}>
                             <{/if}>
                             <{if $xoops_isuser|default:false}>
                                 <li class="nav-item"><a class="nav-link" href="<{$xoops_url}>/edituser.php"><{$smarty.const._PROFILE|default:'Account'}></a></li>

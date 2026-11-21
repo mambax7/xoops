@@ -1,5 +1,5 @@
 <!doctype html>
-<html class="no-js" lang="<{$xoops_langcode}>" data-theme="light" data-bs-theme="light">
+<html class="no-js" lang="<{$xoops_langcode}>" dir="<{$xoops_text_direction|default:'ltr'}>" data-theme="light" data-bs-theme="light">
 <head>
     <{assign var=theme_name value=$xoTheme->folderName}>
     <meta charset="<{$xoops_charset}>">
@@ -25,9 +25,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     -->
     <link href="<{$xoops_url}>/favicon.ico" rel="shortcut icon">
+    <{if $xoops_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>css/bootstrap.rtl.min.css">
+    <{else}>
     <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>css/bootstrap.min.css">
+    <{/if}>
     <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>css/reset.css">
     <link rel="stylesheet" type="text/css" media="all" href="<{$xoops_themecss}>">
+    <{if $xoops_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" media="all" href="<{$xoops_imageurl}>rtl.css">
+    <{/if}>
     <{*<script src="<{$xoops_imageurl}>js/jquery-1.10.2.js"></script>*}>
     <script src="<{$xoops_url}>/browse.php?Frameworks/jquery/jquery.js"></script>
     <script src="<{$xoops_imageurl}>js/bootstrap.min.js"></script>

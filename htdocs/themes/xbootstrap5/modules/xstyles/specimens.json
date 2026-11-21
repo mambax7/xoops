@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "specimens": [
+    {"id": "navigation", "title": "xbootstrap5 navigation", "selector": ".navbar", "template": "specimens/navigation.tpl"},
+    {"id": "cards", "title": "xbootstrap5 cards", "selector": ".card", "template": "specimens/cards.tpl"},
+    {"id": "content", "title": "xbootstrap5 content layout", "selector": ".xs-theme-article", "template": "specimens/content.tpl"}
+  ]
+}

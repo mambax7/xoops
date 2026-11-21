@@ -20,7 +20,12 @@
         <div class="hidden lg:flex items-center gap-2">
             <ul class="menu menu-horizontal gap-1">
                 <{if isset($xoMenuCategories) && $xoMenuCategories}>
+                    <{assign var='xtwAdminUrl' value=$xoops_url|cat:'/admin.php'}>
                     <{foreach from=$xoMenuCategories item=cat}>
+                        <{* The Administration category is folded into the admin menu below *}>
+                        <{if ($xoops_isadmin|default:false) && ($cat.category_url|default:'') == $xtwAdminUrl}>
+                            <{continue}>
+                        <{/if}>
                         <{if $cat.items}>
                             <li>
                                 <details>
@@ -49,9 +54,15 @@
                             </li>
                         <{/if}>
                     <{/foreach}>
+                    <{if $xoops_isadmin|default:false}>
+                        <{include file="db:system_adminmenu.tpl"}>
+                    <{/if}>
                 <{else}>
                     <{* Fallback when menu system disabled *}>
                     <li><a href="<{$xoops_url}>"><{$smarty.const.THEME_HOME}></a></li>
+                    <{if $xoops_isadmin|default:false}>
+                        <{include file="db:system_adminmenu.tpl"}>
+                    <{/if}>
                     <{if $xoops_isuser|default:false}>
                         <li><a href="<{$xoops_url}>/edituser.php"><{$smarty.const.THEME_ACCOUNT}></a></li>
                         <li><a href="<{$xoops_url}>/user.php?op=logout"><{$smarty.const._LOGOUT}></a></li>

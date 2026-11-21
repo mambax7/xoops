@@ -116,3 +116,7 @@ define('THEME_OL_MEMBERS', 'Members');
 define('THEME_OL_MEMBER', 'Member');
 define('THEME_OL_GUESTS', 'Guests');
 define('THEME_OL_GUEST', 'Guest');
+
+//Administration menu (navbar) additions
+define('THEME_TOOLBAR_MENUS', 'Menus');
+define('THEME_TOOLBAR_LANGUAGES', 'Languages');

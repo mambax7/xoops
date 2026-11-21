@@ -39,7 +39,7 @@
     </div><!-- row -->
 
     <div class="row">
-        <div class="col-12 col-md-12 alignright">
+        <div class="col-12 col-md-12 text-end">
             <{if $xoops_iscommentadmin == true}>
                 <a href="<{$editcomment_link}>&com_id=<{$comment.id}>" title="<{$lang_edit}>" class="btn btn-primary btn-sm">
                     <span class="fa-solid fa-pen-to-square"></span>

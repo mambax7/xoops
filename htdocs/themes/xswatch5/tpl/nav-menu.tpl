@@ -39,7 +39,12 @@
             <div class="collapse navbar-collapse" id="navbarResponsive">
                 <ul class="navbar-nav me-auto">
                     <{if isset($xoMenuCategories) && $xoMenuCategories}>
+                        <{assign var='xsw5AdminUrl' value=$xoops_url|cat:'/admin.php'}>
                         <{foreach from=$xoMenuCategories item=cat}>
+                            <{* The Administration category is folded into the admin dropdown below *}>
+                            <{if ($xoops_isadmin|default:false) && ($cat.category_url|default:'') == $xsw5AdminUrl}>
+                                <{continue}>
+                            <{/if}>
                             <{if $cat.items}>
                                 <li class="nav-item dropdown xo-hover-dropdown">
                                     <a class="nav-link dropdown-toggle"
@@ -63,11 +68,14 @@
                                 </li>
                             <{/if}>
                         <{/foreach}>
+                        <{if $xoops_isadmin|default:false}>
+                            <{include file="db:system_adminmenu.tpl" navItemClass="nav-item dropdown xo-hover-dropdown" menuId="xsw5-admin-menu"}>
+                        <{/if}>
                     <{else}>
                         <{* Fallback when menu system is disabled or not yet populated *}>
                         <li class="nav-item"><a class="nav-link" href="<{$xoops_url}>"><{$smarty.const._YOURHOME|default:'Home'}></a></li>
                         <{if $xoops_isadmin|default:false}>
-                            <li class="nav-item"><a class="nav-link" href="<{$xoops_url}>/admin.php"><{$smarty.const._ADMINISTRATION|default:'Administration'}></a></li>
+                            <{include file="db:system_adminmenu.tpl" navItemClass="nav-item dropdown xo-hover-dropdown" menuId="xsw5-admin-menu"}>
                         <{/if}>
                         <{if $xoops_isuser|default:false}>
                             <li class="nav-item"><a class="nav-link" href="<{$xoops_url}>/edituser.php"><{$smarty.const._PROFILE|default:'Account'}></a></li>

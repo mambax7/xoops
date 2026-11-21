@@ -1,36 +1,33 @@
-/* CSS Document */
 /*
-    Bootstrap 3 Template
-    Author:            Angelo Rocha
-    Author URL:        www.angelorocha.com.br
-    Licence:           GPL v3
-
-    Paste this CSS in style.css or call in theme.html.
-*/
-
-.newbb-header,
-.contact-module,
-.newbb-message-area,
-.xoops-side-blocks,
-.xoops-blocks,
-.breadcrumbs,
-.register-steps,
-.home-news-loop,
-.article_wf_summary,
-.article_wf_title,
-.pub_article_t_top,
-.message-read,
-article,
-input[type="text"],
-input[type="password"],
-textarea {
-    text-align: right;
+ * Directional adjustments loaded after the main xBootstrap5 stylesheet.
+ * Bootstrap's RTL build handles its grid and utilities; these rules cover
+ * XOOPS and module-specific elements that are outside Bootstrap.
+ */
+[dir="rtl"] .newbb-header,
+[dir="rtl"] .contact-module,
+[dir="rtl"] .newbb-message-area,
+[dir="rtl"] .xoops-side-blocks,
+[dir="rtl"] .xoops-blocks,
+[dir="rtl"] .breadcrumbs,
+[dir="rtl"] .register-steps,
+[dir="rtl"] .home-news-loop,
+[dir="rtl"] .article_wf_summary,
+[dir="rtl"] .article_wf_title,
+[dir="rtl"] .pub_article_t_top,
+[dir="rtl"] .message-read,
+[dir="rtl"] article,
+[dir="rtl"] input[type="text"],
+[dir="rtl"] input[type="password"],
+[dir="rtl"] textarea {
+    text-align: start;
 }
 
-.global-nav ul.nav {
-    float: right;
+[dir="rtl"] .dropdown-submenu > .dropdown-menu {
+    inset-inline-start: auto;
+    inset-inline-end: 100%;
 }
 
-.global-nav form.navbar-form {
-    display: none;
+[dir="rtl"] .dropdown-submenu > a::after {
+    float: inline-end;
+    transform: rotate(180deg);
 }
