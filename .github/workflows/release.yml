@@ -1,0 +1,64 @@
+name: Release
+
+# A tag push builds both archives and opens a DRAFT release; a person publishes it.
+# A manual run is a dry run: the same build, uploaded as a workflow artifact only.
+on:
+  push:
+    tags: ["v2.8.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release archives
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the draft release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.4"
+          extensions: dom, iconv, intl, mbstring, mysqli, sodium, zip
+          tools: composer
+          coverage: none
+
+      # All build logic lives in the script, so the same build runs on a developer
+      # machine before a tag exists: php tools/build-release.php --out=build/release
+      - name: Build
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: php tools/build-release.php --out="$RUNNER_TEMP/release" --ref="$GITHUB_SHA" ${TAG:+--tag="$TAG"}
+
+      - name: Upload the archives (dry run)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xoops-release-dry-run
+          path: ${{ runner.temp }}/release
+          retention-days: 7
+
+      - name: Create the draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          {
+            echo '## Production packages'
+            echo
+            echo '```'
+            cat PACKAGES.txt
+            echo '```'
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "XOOPS ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md" \
+            ./*.zip SHA256SUMS BUILD-MANIFEST.json composer.json composer.lock

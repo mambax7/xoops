@@ -1,0 +1,352 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Builds the XOOPS release archives from a Git ref and the committed composer.lock.
+ *
+ *   php tools/build-release.php --out=<empty or new directory> [--ref=<tree-ish>] [--tag=<tag>]
+ *
+ * --ref  what to build (default HEAD). The source is always "git archive" of this ref,
+ *        never the working tree, so uncommitted and ignored files cannot reach a ZIP.
+ * --tag  when given, must be the tag that XOOPS_VERSION maps to (see expectedTag()).
+ *
+ * Writes into --out: xoops-<version>.zip, xoops-<version>-upgrade.zip, composer.json,
+ * composer.lock, PACKAGES.txt, BUILD-MANIFEST.json and SHA256SUMS.
+ * Any failed step or check exits with status 1. The script never publishes anything.
+ */
+
+const VENDOR = 'htdocs/xoops_lib/vendor';
+
+/** Files that must never be in an archive (exact entry names). */
+const FORBIDDEN_FILES = [
+    'htdocs/mainfile.php',
+    'htdocs/xoops_data/data/secure.php',
+    'composer.json',
+    'composer.lock',
+    'htdocs/xoops_lib/composer.json',
+    'htdocs/xoops_lib/composer.lock',
+];
+
+/** Files and folders (trailing slash) the runtime looks up by path. Vendor alone is not the library tree. */
+const REQUIRED_ENTRIES = [
+    'htdocs/Frameworks/moduleclasses/moduleadmin/moduleadmin.php',
+    VENDOR . '/autoload.php',
+    VENDOR . '/xoops/xmf/src/Request.php',
+    VENDOR . '/ezyang/htmlpurifier/library/HTMLPurifier.auto.php',
+    VENDOR . '/smarty/smarty/LICENSE',
+    'htdocs/xoops_lib/Frameworks/',
+    'htdocs/xoops_lib/modules/protector/',
+    'htdocs/xoops_lib/libs/altsys/mytplsadmin.php',
+    'upgrade/index.php',
+    'README.md',
+    'LICENSE',
+];
+
+/** Left out of both archives: test code has no place on a web server. */
+const EXCLUDES = ['upgrade/tests/'];
+
+/** Left out of the upgrade archive as well: an upgrade must not touch the installer, uploads or site data. */
+const UPGRADE_EXCLUDES = ['htdocs/install/', 'htdocs/uploads/', 'htdocs/xoops_data/'];
+
+/** What the ref must have before a build starts. A release without README.md or LICENSE is not built. */
+const SOURCE_FILES = ['composer.json', 'composer.lock', 'htdocs/mainfile.dist.php', 'upgrade/index.php', 'README.md', 'LICENSE'];
+
+/** Copied from the repository root into both archives; CHANGELOG.md only when the ref has it. */
+const ROOT_FILES = ['README.md', 'LICENSE', 'CHANGELOG.md'];
+
+function fail(string $message): never
+{
+    fwrite(STDERR, "BUILD FAILED: $message\n");
+    exit(1);
+}
+
+function step(string $message): void
+{
+    echo "== $message\n";
+}
+
+/** Runs a command, returns its output, fails the build on a non-zero exit. */
+function run(string $command, ?string $cwd = null): string
+{
+    $process = proc_open($command, [1 => ['pipe', 'w'], 2 => STDERR], $pipes, $cwd);
+    if (!is_resource($process)) {
+        fail("cannot start: $command");
+    }
+    $output = stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    $status = proc_close($process);
+    if ($status !== 0) {
+        fail("exit $status from: $command");
+    }
+
+    return (string) $output;
+}
+
+/** 'XOOPS 2.8.0-Alpha1' gives 'v2.8.0-alpha1'. */
+function expectedTag(string $xoopsVersion): string
+{
+    return 'v' . strtolower(preg_replace('/^XOOPS\s+/', '', trim($xoopsVersion)));
+}
+
+/** True when $path is $base or inside it. Both must exist. */
+function isInside(string $path, string $base): bool
+{
+    $path = realpath($path);
+    $base = realpath($base);
+
+    return $path !== false && $base !== false
+        && ($path === $base || str_starts_with($path, $base . DIRECTORY_SEPARATOR));
+}
+
+function removeTree(string $path, string $base): void
+{
+    if (!file_exists($path)) {
+        return;
+    }
+    if (!isInside($path, $base) || realpath($path) === realpath($base)) {
+        fail("refusing to delete outside the build directory: $path");
+    }
+    if (is_file($path) || is_link($path)) {
+        unlink($path) || fail("cannot delete $path");
+
+        return;
+    }
+    $items = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($items as $item) {
+        $ok = ($item->isDir() && !$item->isLink()) ? rmdir($item->getPathname()) : unlink($item->getPathname());
+        $ok || fail('cannot delete ' . $item->getPathname());
+    }
+    rmdir($path) || fail("cannot delete $path");
+}
+
+/**
+ * Entry names (forward slashes, relative to $staging) of every file under $staging/$dir.
+ * A symlink fails the build: ZipArchive would store a copy of its target, which may lie
+ * outside the tree, and the archives must unpack the same on hosts without symlinks.
+ *
+ * @return list<string>
+ */
+function listFiles(string $staging, string $dir): array
+{
+    $names = [];
+    $items = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator("$staging/$dir", FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::SELF_FIRST
+    );
+    foreach ($items as $item) {
+        $name = str_replace('\\', '/', substr($item->getPathname(), strlen($staging) + 1));
+        if ($item->isLink()) {
+            fail("symlink in the release tree: $name");
+        }
+        if ($item->isFile()) {
+            $names[] = $name;
+        }
+    }
+    sort($names);
+
+    return $names;
+}
+
+/** @param list<string> $names */
+function writeZip(string $zipPath, string $staging, array $names): void
+{
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
+        fail("cannot create $zipPath");
+    }
+    foreach ($names as $name) {
+        $zip->addFile("$staging/$name", $name) || fail("cannot add $name");
+    }
+    $zip->close() || fail("cannot write $zipPath");
+}
+
+/**
+ * Reads the finished archive back and checks what is really in it.
+ *
+ * @param list<string> $devPackages names from the lock's packages-dev
+ * @return list<string> problems found
+ */
+function checkArchive(string $zipPath, array $devPackages): array
+{
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath, ZipArchive::RDONLY) !== true) {
+        return ["cannot reopen $zipPath"];
+    }
+    $names = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $names[$zip->getNameIndex($i)] = true;
+    }
+    $zip->close();
+
+    $problems = [];
+    foreach (FORBIDDEN_FILES as $file) {
+        isset($names[$file]) && $problems[] = "contains $file";
+    }
+    $devPrefixes = array_map(static fn (string $package): string => VENDOR . "/$package/", $devPackages);
+    foreach (array_keys($names) as $name) {
+        if (str_starts_with($name, 'packages/') || str_starts_with($name, 'htdocs/xoops_lib/packages/')) {
+            $problems[] = "contains a package source: $name";
+        } elseif (basename($name) === 'get_oauth_token.php') {
+            $problems[] = "contains $name";
+        } elseif (preg_match('~^' . VENDOR . '/xoops/[^/]+/(tests|vendor)/~', $name)) {
+            $problems[] = "contains a package's tests or its own vendor: $name";
+        } else {
+            foreach ($devPrefixes as $prefix) {
+                str_starts_with($name, $prefix) && $problems[] = "contains a development package: $name";
+            }
+        }
+    }
+    foreach (REQUIRED_ENTRIES as $entry) {
+        $found = str_ends_with($entry, '/')
+            ? (bool) array_filter(array_keys($names), static fn (string $name): bool => str_starts_with($name, $entry))
+            : isset($names[$entry]);
+        $found || $problems[] = "lacks $entry";
+    }
+
+    // The first twenty are enough to see what went wrong.
+    return array_slice($problems, 0, 20);
+}
+
+function main(): void
+{
+    $options = getopt('', ['out:', 'ref:', 'tag:']);
+    $out = $options['out'] ?? fail('usage: php tools/build-release.php --out=<dir> [--ref=<tree-ish>] [--tag=<tag>]');
+    $ref = $options['ref'] ?? 'HEAD';
+    $tag = $options['tag'] ?? null;
+    $root = dirname(__DIR__);
+    extension_loaded('zip') || fail('the PHP zip extension is required');
+
+    step("Version gate ($ref)");
+    // Resolved once: a branch name can move while the build runs, and the version gate, the archive
+    // and the manifest must describe one snapshot. A bare tree (for example "git write-tree" of the
+    // index) has no commit to record.
+    $commit = trim((string) shell_exec('git -C ' . escapeshellarg($root) . ' rev-parse --verify --quiet '
+        . escapeshellarg($ref . '^{commit}')));
+    $object = $commit !== '' ? $commit : trim(run('git rev-parse --verify ' . escapeshellarg($ref . '^{tree}'), $root));
+    $refArg = escapeshellarg($object);
+    $versionFile = run('git show ' . escapeshellarg("$object:htdocs/include/version.php"), $root);
+    preg_match("/define\\('XOOPS_VERSION',\\s*'([^']+)'\\)/", $versionFile, $match)
+        || fail('XOOPS_VERSION not found in htdocs/include/version.php');
+    $expected = expectedTag($match[1]);
+    if ($tag !== null && $tag !== $expected) {
+        fail("tag $tag does not match XOOPS_VERSION '{$match[1]}', which maps to $expected");
+    }
+    $version = substr($expected, 1);
+    echo "   {$match[1]} -> $expected\n";
+
+    step('Staging from git archive');
+    if (is_dir($out) && (new FilesystemIterator($out))->valid()) {
+        fail("output directory is not empty: $out");
+    }
+    is_dir($out) || mkdir($out, 0777, true) || fail("cannot create $out");
+    $out = realpath($out);
+    $staging = $out . DIRECTORY_SEPARATOR . 'staging';
+    mkdir($staging) || fail("cannot create $staging");
+    // ZipArchive::extractTo() would write a symbolic link as a regular file that holds the target path.
+    if (preg_match('/^120000 /m', run("git ls-tree -r $refArg", $root))) {
+        fail('the ref tracks a symbolic link; a release archive cannot carry one');
+    }
+    $sourceZip = $out . DIRECTORY_SEPARATOR . 'source.zip';
+    // autocrlf off: a build on Windows must not turn the line endings of every text file into CRLF.
+    run('git -c core.autocrlf=false archive --format=zip -0 -o ' . escapeshellarg($sourceZip) . " $refArg", $root);
+    $source = new ZipArchive();
+    ($source->open($sourceZip, ZipArchive::RDONLY) === true && $source->extractTo($staging))
+        || fail('cannot unpack the git archive');
+    $source->close();
+    unlink($sourceZip);
+    foreach (SOURCE_FILES as $needed) {
+        is_file("$staging/$needed") || fail("the ref has no $needed (check .gitattributes export-ignore)");
+    }
+    if (file_exists("$staging/" . VENDOR)) {
+        fail(VENDOR . ' is tracked in this ref. Untrack it; Composer does not delete files it does not own.');
+    }
+
+    step('Composer install from the lock, production packages only');
+    run('composer install --no-dev --prefer-dist --optimize-autoloader --classmap-authoritative'
+        . ' --no-interaction --no-progress', $staging);
+    run('composer check-platform-reqs --no-dev', $staging);
+    run('composer audit --no-dev', $staging);
+
+    step('Cleanup of files no site needs');
+    foreach (['smottt/wideimage/demo', 'smottt/wideimage/test', 'phpmailer/phpmailer/get_oauth_token.php'] as $path) {
+        removeTree("$staging/" . VENDOR . "/$path", $staging);
+    }
+
+    step('Autoload smoke');
+    $smoke = run(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg(
+        "require 'htdocs/xoops_lib/vendor/autoload.php'; new Smarty\\Smarty();"
+        . " echo class_exists('Xmf\\\\Request') ? 'ok' : 'missing';"
+    ), $staging);
+    trim($smoke) === 'ok' || fail("autoload smoke printed '$smoke'");
+
+    step('Credits and provenance');
+    $licenses = json_decode(run('composer licenses --no-dev --format=json', $staging), true, 512, JSON_THROW_ON_ERROR);
+    $credits = "XOOPS $version includes the following third-party packages.\n\n";
+    foreach ($licenses['dependencies'] as $name => $package) {
+        $credits .= sprintf("%-45s %-12s %s\n", $name, $package['version'], implode(', ', $package['license']));
+    }
+    file_put_contents("$staging/CREDITS.txt", $credits) || fail('cannot write CREDITS.txt');
+    file_put_contents("$out/PACKAGES.txt", run('composer show --locked --no-dev', $staging))
+        || fail('cannot write PACKAGES.txt');
+    copy("$staging/composer.json", "$out/composer.json") || fail('cannot copy composer.json');
+    copy("$staging/composer.lock", "$out/composer.lock") || fail('cannot copy composer.lock');
+    $lock = json_decode((string) file_get_contents("$staging/composer.lock"), true, 512, JSON_THROW_ON_ERROR);
+    $devPackages = array_column($lock['packages-dev'] ?? [], 'name');
+    file_put_contents("$out/BUILD-MANIFEST.json", json_encode([
+        'version' => $version,
+        'tag' => $tag,
+        'ref' => $ref,
+        'commit' => $commit !== '' ? $commit : null,
+        'composer_lock_sha256' => hash_file('sha256', "$staging/composer.lock"),
+        'composer' => trim(run('composer --version --no-ansi', $staging)),
+        'php' => PHP_VERSION,
+        'built' => gmdate('c'),
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n") || fail('cannot write BUILD-MANIFEST.json');
+
+    step('Packaging');
+    $rootFiles = array_values(array_filter(ROOT_FILES, static fn (string $file): bool => is_file("$staging/$file")));
+    /** @var callable(list<string>, list<string>): list<string> $without names not under any of the prefixes */
+    $without = static fn (array $names, array $prefixes): array => array_values(array_filter(
+        $names,
+        static fn (string $name): bool => !array_filter(
+            $prefixes,
+            static fn (string $prefix): bool => str_starts_with($name, $prefix)
+        )
+    ));
+    $full = $without(
+        array_merge(listFiles($staging, 'htdocs'), listFiles($staging, 'upgrade'), $rootFiles, ['CREDITS.txt']),
+        EXCLUDES
+    );
+    $upgrade = $without($full, UPGRADE_EXCLUDES);
+    $archives = ["xoops-$version.zip" => $full, "xoops-$version-upgrade.zip" => $upgrade];
+    foreach ($archives as $file => $names) {
+        writeZip("$out/$file", $staging, $names);
+        printf("   %s: %d files, %.1f MB\n", $file, count($names), filesize("$out/$file") / 1048576);
+    }
+
+    step('Archive checks');
+    foreach (array_keys($archives) as $file) {
+        if ($problems = checkArchive("$out/$file", $devPackages)) {
+            fail("$file: " . implode("\n   ", $problems));
+        }
+    }
+
+    $sums = '';
+    foreach ([...array_keys($archives), 'composer.json', 'composer.lock', 'PACKAGES.txt', 'BUILD-MANIFEST.json'] as $file) {
+        $sums .= hash_file('sha256', "$out/$file") . "  $file\n";
+    }
+    file_put_contents("$out/SHA256SUMS", $sums) || fail('cannot write SHA256SUMS');
+    removeTree($staging, $out);
+
+    step("Done: $out");
+    echo $sums;
+}
+
+// Lets tests/build-release-tag.php load the functions without starting a build.
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    main();
+}
