@@ -1,0 +1,6 @@
+# Not part of the installed package. Composer honors export-ignore both for
+# Packagist dist archives and when it mirrors a path repository into vendor.
+/tests export-ignore
+/phpunit.xml.dist export-ignore
+/.phpunit.result.cache export-ignore
+/.gitattributes export-ignore
