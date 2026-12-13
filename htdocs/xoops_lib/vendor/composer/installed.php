@@ -3,7 +3,7 @@
         'name' => 'xoopscore27/libraries',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '4b2f4e6a1a656230f64cb68c3c4c88cecd20b1be',
+        'reference' => '3b90062c74cfdfde835621679dbd70587944faae',
         'type' => 'metapackage',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -74,9 +74,9 @@
             'dev_requirement' => false,
         ),
         'firebase/php-jwt' => array(
-            'pretty_version' => 'v7.2.3',
-            'version' => '7.2.3.0',
-            'reference' => 'ecdd27ef66427d8c2e9f143d034a0cb8618e4612',
+            'pretty_version' => 'v7.3.0',
+            'version' => '7.3.0.0',
+            'reference' => '80013d089d8de1b69c8cf4b495d44c11738d8ef3',
             'type' => 'library',
             'install_path' => __DIR__ . '/../firebase/php-jwt',
             'aliases' => array(),
@@ -94,7 +94,7 @@
         'maximebf/debugbar' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v3.8.1',
+                0 => 'v3.8.3',
             ),
         ),
         'monolog/monolog' => array(
@@ -107,9 +107,9 @@
             'dev_requirement' => false,
         ),
         'php-debugbar/php-debugbar' => array(
-            'pretty_version' => 'v3.8.1',
-            'version' => '3.8.1.0',
-            'reference' => 'd04a382b80e320c7abdbe9fc66e83b34e80edef4',
+            'pretty_version' => 'v3.8.3',
+            'version' => '3.8.3.0',
+            'reference' => '00aeecfe9b6ffe6ab978dfe994d8ca50030ccf32',
             'type' => 'library',
             'install_path' => __DIR__ . '/../php-debugbar/php-debugbar',
             'aliases' => array(),
@@ -415,7 +415,7 @@
         'xoopscore27/libraries' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '4b2f4e6a1a656230f64cb68c3c4c88cecd20b1be',
+            'reference' => '3b90062c74cfdfde835621679dbd70587944faae',
             'type' => 'metapackage',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
