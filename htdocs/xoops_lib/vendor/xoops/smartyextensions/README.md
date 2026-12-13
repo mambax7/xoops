@@ -21,7 +21,7 @@ XOOPS uses `<{` and `}>` as Smarty delimiters. All examples below use these deli
 | Requirement | Version   |
 |-------------|-----------|
 | PHP         | ^8.2      |
-| Smarty      | ^4.5 or ^5.0 |
+| Smarty      | ^4.6.1 or ^5.9.1 |
 
 ---
 
@@ -81,7 +81,7 @@ Date, time, number, and display formatting.
 | `format_date` | `$date\|format_date:'Y-m-d'` | Format any date string or timestamp |
 | `relative_time` | `$ts\|relative_time` | "3 days ago" / "2 hours from now" |
 | `format_currency` | `$amount\|format_currency:'USD'` | Currency formatting with ICU/intl fallback |
-| `number_format` | `$n\|number_format:2:',':'.'` | Locale-aware number formatting |
+| `number_format` | `$n\|number_format:2:',':'.'` | Grouped number formatting (default precision 0) |
 | `bytes_format` | `$bytes\|bytes_format:1` | Human-readable file size (e.g. "1.5 MB") |
 | `format_phone_number` | `$phone\|format_phone_number` | Formats 10- or 11-digit US phone numbers |
 | `gravatar` | `$email\|gravatar:64:'mp'` | Gravatar URL for an email address |
@@ -255,8 +255,8 @@ Wrappers around XOOPS globals and handlers.
 | `xo_module_url` | function | Module URL; assign stores raw, output is HTML-escaped |
 | `xo_render_block` | function | Render a XOOPS block object |
 | `xo_render_menu` | function | Module admin menu as Bootstrap nav |
-| `xo_avatar` | function | User avatar (XOOPS upload or Gravatar fallback) |
-| `xo_debug` | function | Dump variable (only outputs when `debug_mode` is active) |
+| `xo_avatar` | function | User avatar (local upload with optional Gravatar fallback) |
+| `xo_debug` | function | Dump a variable for the configured XOOPS debug audience |
 | `translate` | modifier | Resolve a XOOPS language constant (`_UPPER_CASE` name only) with string fallback |
 
 ```smarty
@@ -361,9 +361,9 @@ src/
 
 ## Security Conventions
 
-All extensions follow a consistent **assign contract**:
+For plain values such as URLs, the **assign contract** works as follows.
 
-- **Direct output** (no `assign` param): HTML-escaped with `htmlspecialchars($value, ENT_QUOTES, 'UTF-8')`. `xo_get_config` and `get_session_data` add `ENT_SUBSTITUTE`, so invalid UTF-8 in a stored value becomes U+FFFD instead of an empty string.
+- **Direct output** (no `assign` param): HTML-escaped with `ENT_QUOTES | ENT_SUBSTITUTE` and UTF-8.
 - **Assign path** (`assign` param present): raw value is stored in the template variable. The caller is responsible for escaping when interpolating into HTML (e.g. `href="<{$url|escape}>"`).
 
 This prevents double-escaping while maintaining XSS safety at every output point.
@@ -406,3 +406,32 @@ composer fix       # PHPCBF
 GNU General Public License v2.0 or later. See [LICENSE](LICENSE) for details.
 
 © 2000–2026 [XOOPS Project](https://xoops.org)
+
+## Template migration and return values
+
+Use at least one condition on `xo_permission`. All supplied conditions must pass. Use `logged_in=true`, a positive numeric `group`, or a nonempty string `require`. Only a permission check takes `module_id` (positive) and `item_id` (zero or positive). Empty blocks, unknown parameters and malformed IDs hide their contents. Guests are evaluated as XOOPS_GROUP_ANONYMOUS when defined. A guest may pass group and named-right gates but cannot pass logged_in. Named checks preserve the signed-in administrator bypass. Omit item_id for the Core any-item check, or specify item_id=0 to require the exact module-level grant. Keep authorization on the action in PHP. `xo_render_menu` checks the named module's admin right, and `xo_debug` checks the host's debug mode and audience. Compile cached and uncached templates separately when switching Smarty 5 cache modes, and rebuild compiled templates and output caches on upgrade.
+
+For count displays use `number_format:0`. Templates expecting the previous two decimal places can specify `number_format:2`. Use `array_filter:"id":0` to select rows by a field. `parse_url` also accepts a PHP component constant and returns the native type.
+
+| Modifier result | Registered modifiers |
+| --- | --- |
+| Plain display data, escape at the destination | `excerpt`, `truncate_words`, `reading_time`, `pluralize`, `bytes_format`, `strip_protocol`, `slugify`, `youtube_id`, `sanitize_filename`, `hash_string`, `get_file_size`, `get_mime_type` |
+| Raw URL | `gravatar` |
+| Escaped HTML display text | `format_date`, `relative_time`, `format_currency`, `number_format`, `format_phone_number`, `mask_email`, `sanitize_string`, `obfuscate_text` (numeric entities), `sanitize_url` (validated, quoted attribute), `pretty_print_json` (element text) |
+| Escaped XML data | `sanitize_string_for_xml` |
+| Generated HTML from plain-text input | `nl2p`, `linkify`, `highlight_plain_text` (one literal term or a list, longest term first) |
+| Caller or catalog owns the markup | `highlight_text` (trusted HTML only), `strip_html_comments`, `translate` (raw constant or fallback), `xoTrans` (trusted catalog or escaped missing key) |
+| Boolean, structured or pass-through data | `extract_hashtags`, `is_image`, `array_filter`, `array_sort`, `parse_url`, `ray` |
+
+`form_input` and `generate_csrf_token` assign complete HTML. Render the assigned markup with `<{$field nofilter}>`. An invalid token name clears the assigned field. Set boolean attributes such as `disabled` with a boolean. ARIA attributes retain their literal text. `generate_csrf_token name="UPLOAD"` obtains a fresh named field from XOOPS. Use one field per form. When `FormExtension` was given a `XoopsSecurity` object (its constructor's optional argument), a same-origin POST opened with `form_open` always includes a field; there is no option to leave it out. Without one, `form_open` adds no field. Boolean template parameters accept true/false, 1/0, yes/no and on/off. File helpers require a readable regular file below the configured XOOPS root or document root. A file whose real path below that root, with links resolved, has a folder or file name that starts with a dot, and the private xoops_data, xoops_lib and vendor directories at that root, are excluded. The Base64 helper is for files named as image, PDF, style, script and font assets (it checks the extension, not the content) up to 2 MiB by default. Use `maxBytes` to specify a different limit.
+
+In `render_pagination`, use `{start}` or `{page}` in the URL pattern for offsets or pages. `band` selects fixed page groups. Nonblank `firstLabel` and `lastLabel` strings enable boundary controls. `prevLabel`, `nextLabel` and `ariaLabel` localize the accessibility labels. Use `prevText` and `nextText` for visible link text. `social_share` accepts an ordered `platforms` list, including `x` and `whatsapp`, and a keyed `labels` map. `render_breadcrumbs` accepts `linkLast=true` and `escapedLabels=true` for existing display-formatted labels.
+
+CSV output retains interchange semantics, including negative numbers and formula-like text. Set `spreadsheet_safe=true` when CSV is intended for a spreadsheet.
+
+Local avatars are displayed by default. Set `gravatar=true` to opt into the email-derived third-party URL.
+Config lookups leave out keys whose names mark them as secret, down to 64 nesting levels; a deeper array comes back as `null`. Session keys must be approved by the PHP code that registers DataExtension,
+for example `new DataExtension(['user_preference'])`.
+
+Use `xoTrans attr=true` to escape the entire translation for a quoted attribute. The function's existing
+`default` argument still supplies missing labels. The modifier returns the escaped key when a label is missing.

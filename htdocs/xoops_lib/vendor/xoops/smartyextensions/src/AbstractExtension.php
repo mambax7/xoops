@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions;
 
+use Xoops\Helpers\Utility\Data;
+
 /**
  * Base class for all XOOPS Smarty extensions.
  *
@@ -26,7 +28,7 @@ namespace Xoops\SmartyExtensions;
  *       $template->assign($params['assign'], $rawValue);  // raw
  *       return '';
  *   }
- *   return htmlspecialchars($rawValue, ENT_QUOTES, 'UTF-8');  // escaped
+ *   return HtmlBuilder::escape($rawValue);  // escaped
  *
  * Exception — HTML-generating functions
  * --------------------------------------
@@ -93,6 +95,80 @@ abstract class AbstractExtension
         foreach ($this->getBlockHandlers() as $name => $callback) {
             $smarty->registerPlugin('block', $name, $callback, false);
         }
+    }
+
+    /** Accept the conventional boolean spellings used in Smarty attributes. */
+    protected static function booleanParam(mixed $value, bool $default = false): bool
+    {
+        return match (\is_string($value) ? \strtolower($value) : $value) {
+            true, 1, '1', 'true', 'yes', 'on' => true,
+            false, 0, '0', 'false', 'no', 'off', '' => false,
+            default => $default,
+        };
+    }
+
+    /**
+     * Append encoded parameters before the fragment, preserving existing query bytes.
+     * @param array<array-key, mixed> $params
+     */
+    protected static function appendQuery(string $url, array $params): string
+    {
+        $parts = \explode('#', $url, 2);
+        $path = \explode('?', $parts[0], 2);
+        $pairs = [];
+        $remaining = $params;
+        foreach (\explode('&', $path[1] ?? '') as $pair) {
+            if ($pair === '') {
+                continue;
+            }
+            $name = \urldecode(\explode('=', $pair, 2)[0]);
+            $key = \array_key_exists($name, $params) ? $name : \explode('[', $name, 2)[0];
+            if (!\array_key_exists($key, $params)) {
+                $pairs[] = $pair;
+            } elseif (\array_key_exists($key, $remaining)) {
+                $encoded = Data::toQueryString([$key => $remaining[$key]]);
+                if ($encoded !== '') {
+                    $pairs[] = $encoded;
+                }
+                unset($remaining[$key]);
+            }
+        }
+        $query = Data::toQueryString($remaining);
+        if ($query !== '') {
+            $pairs[] = $query;
+        }
+        return $path[0] . ($pairs ? '?' . \implode('&', $pairs) : '') . (isset($parts[1]) ? '#' . $parts[1] : '');
+    }
+
+    protected static function isValidTokenName(string $name): bool
+    {
+        return 1 === \preg_match('/^[A-Za-z0-9_]{1,64}\z/', $name);
+    }
+
+    /**
+     * Whether the viewer may see debug output: debug mode on (debug_mode 1, 2 or 3; any other
+     * value is off), and the audience of core's debug
+     * logger (XoopsLogger::debugLevel(): 0 everyone, 1 members, 2 system admins), as
+     * class/template.php decides for the Smarty console. A level core does not know means
+     * admins only, as core's own default.
+     */
+    protected static function isDebugAudience(): bool
+    {
+        $config = $GLOBALS['xoopsConfig'] ?? [];
+        if (!\is_array($config) || !\in_array($config['debug_mode'] ?? null, [1, 2, 3, '1', '2', '3'], true)) {
+            return false;
+        }
+        if (!\is_callable([\XoopsLogger::class, 'debugLevel'])) {
+            return false;
+        }
+        $level = \XoopsLogger::debugLevel();
+        $viewer = $GLOBALS['xoopsUser'] ?? null;
+
+        return match ($level) {
+            0 => true,
+            1 => \is_object($viewer),
+            default => \is_object($viewer) && \method_exists($viewer, 'isAdmin') && (bool) $viewer->isAdmin(1),
+        };
     }
 
     /**

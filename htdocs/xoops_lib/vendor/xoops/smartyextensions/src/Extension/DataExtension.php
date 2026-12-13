@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -16,6 +17,13 @@ use Xoops\SmartyExtensions\AbstractExtension;
  */
 final class DataExtension extends AbstractExtension
 {
+    private const BASE64_FILE_MAX_BYTES = 2097152;
+
+    /** @param list<string> $publicSessionKeys Session keys explicitly approved for template output. */
+    public function __construct(private readonly array $publicSessionKeys = [])
+    {
+    }
+
     public function getFunctions(): array
     {
         return [
@@ -51,17 +59,38 @@ final class DataExtension extends AbstractExtension
         $array = $params['array'] ?? [];
         $separator = $params['separator'] ?? ',';
 
-        if (empty($array)) {
+        if (!\is_iterable($array) || $array === [] || !\is_string($separator) || \strlen($separator) !== 1) {
             return '';
         }
 
-        $output = \fopen('php://temp', 'r+');
-        foreach ($array as $row) {
-            \fputcsv($output, (array) $row, $separator, '"', '\\');
+        $output = \fopen('php://temp', 'w+b');
+        if ($output === false) {
+            return '';
         }
-        \rewind($output);
-        $result = \stream_get_contents($output);
-        \fclose($output);
+
+        $spreadsheetSafe = self::booleanParam($params['spreadsheet_safe'] ?? null);
+        try {
+            foreach ($array as $row) {
+                $fields = [];
+                foreach ((array) $row as $field) {
+                    if ($field !== null && !\is_scalar($field)) {
+                        // Match fputcsv's native string conversion, including Stringable objects.
+                        \settype($field, 'string');
+                    }
+                    $fields[] = $spreadsheetSafe && \is_string($field) ? self::spreadsheetCell($field) : $field;
+                }
+                if (\fputcsv($output, $fields, $separator, '"', '') === false) {
+                    return '';
+                }
+            }
+            \rewind($output);
+            $result = \stream_get_contents($output);
+        } finally {
+            \fclose($output);
+        }
+        if ($result === false) {
+            return '';
+        }
 
         if (!empty($params['assign'])) {
             // assign stores raw CSV; callers escape when embedding in HTML
@@ -69,34 +98,44 @@ final class DataExtension extends AbstractExtension
             return '';
         }
 
-        return \htmlspecialchars($result, ENT_QUOTES, 'UTF-8');
+        return HtmlBuilder::escape($result);
+    }
+
+    private static function spreadsheetCell(string $value): string
+    {
+        if (
+            \preg_match('/^[\t\r\n]|^\s*[=+@-]/', $value) === 1
+            && \preg_match('/^-[0-9]+(?:\.[0-9]+)?\z/', $value) !== 1
+        ) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 
     public function base64EncodeFile(array $params, object $template): string
     {
         $filePath = $params['path'] ?? $params['filePath'] ?? '';
 
-        if (!\is_string($filePath) || !self::isLocalPath($filePath)) {
-            return '';
+        $realPath = \is_string($filePath) ? self::readableFile($filePath) : null;
+        $limit = $params['maxBytes'] ?? null;
+        if (\is_string($limit) && \ctype_digit($limit)) {
+            $limit = \filter_var(\ltrim($limit, '0'), FILTER_VALIDATE_INT);
         }
-
-        $realPath = \realpath($filePath);
-        if ($realPath === false || !\is_file($realPath) || !\is_readable($realPath)) {
-            return '';
+        if (!\is_int($limit) || $limit <= 0) {
+            $limit = self::BASE64_FILE_MAX_BYTES;
         }
-
-        // Enforce web root boundary: only allow files under XOOPS_ROOT_PATH
-        // or the document root. Fail closed if neither is available.
-        $webRoot = \defined('XOOPS_ROOT_PATH') ? (string) \constant('XOOPS_ROOT_PATH') : ($_SERVER['DOCUMENT_ROOT'] ?? '');
-        if ($webRoot === '') {
-            return '';
+        $safeAsset = $realPath !== null && \preg_match('/\.(?:gif|jpe?g|png|webp|avif|svg|ico|bmp|pdf|css|js|woff2?)\z/i', $realPath);
+        $data = $safeAsset ? self::readForBase64($realPath, $limit) : false;
+        if ($data !== false && \strlen($data) > $limit) {
+            $data = false;
+            try {
+                \trigger_error('base64_encode_file exceeded maxBytes.', E_USER_WARNING);
+            } catch (\Throwable) {
+                // An error handler must not prevent the empty result from reaching the template.
+            }
         }
-        $resolvedRoot = \realpath($webRoot);
-        if ($resolvedRoot === false || !\str_starts_with($realPath, $resolvedRoot . \DIRECTORY_SEPARATOR)) {
-            return '';
-        }
-
-        $result = \base64_encode(\file_get_contents($realPath));
+        $result = $data === false ? '' : \base64_encode($data);
 
         if (!empty($params['assign'])) {
             $template->assign($params['assign'], $result);
@@ -104,6 +143,31 @@ final class DataExtension extends AbstractExtension
         }
 
         return $result;
+    }
+
+    private static function readForBase64(string $path, int $remaining): string|false
+    {
+        $stream = @\fopen($path, 'rb');
+        if ($stream === false) {
+            return false;
+        }
+
+        try {
+            $data = '';
+            while ($remaining >= 0 && !\feof($stream)) {
+                // Cap before adding the overflow probe byte, even for PHP_INT_MAX.
+                $length = \min(8191, $remaining) + 1;
+                $chunk = @\fread($stream, $length);
+                if ($chunk === false || ($chunk === '' && !\feof($stream))) {
+                    return false;
+                }
+                $data .= $chunk;
+                $remaining -= \strlen($chunk);
+            }
+            return $data;
+        } finally {
+            \fclose($stream);
+        }
     }
 
     public function embedPdf(array $params, object $template): string
@@ -116,9 +180,9 @@ final class DataExtension extends AbstractExtension
             return '';
         }
 
-        $safeUrl = \htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
-        $safeWidth = \htmlspecialchars($width, ENT_QUOTES, 'UTF-8');
-        $safeHeight = \htmlspecialchars($height, ENT_QUOTES, 'UTF-8');
+        $safeUrl = HtmlBuilder::escape($url);
+        $safeWidth = HtmlBuilder::escape(\is_string($width) || \is_int($width) ? (string) $width : '100%');
+        $safeHeight = HtmlBuilder::escape(\is_string($height) || \is_int($height) ? (string) $height : '600');
 
         $html = '<iframe src="' . $safeUrl . '" width="' . $safeWidth . '" height="' . $safeHeight . '" style="border:none;" loading="lazy" title="PDF Document"></iframe>';
 
@@ -138,17 +202,17 @@ final class DataExtension extends AbstractExtension
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 
         foreach ($pages as $page) {
-            $loc = \htmlspecialchars($page['url'] ?? '', ENT_XML1, 'UTF-8');
+            $loc = \htmlspecialchars($page['url'] ?? '', ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
             $xml .= "  <url>\n    <loc>{$loc}</loc>\n";
 
             if (!empty($page['lastmod'])) {
-                $xml .= '    <lastmod>' . \htmlspecialchars($page['lastmod'], ENT_XML1, 'UTF-8') . "</lastmod>\n";
+                $xml .= '    <lastmod>' . \htmlspecialchars($page['lastmod'], ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8') . "</lastmod>\n";
             }
             if (!empty($page['changefreq'])) {
-                $xml .= '    <changefreq>' . \htmlspecialchars($page['changefreq'], ENT_XML1, 'UTF-8') . "</changefreq>\n";
+                $xml .= '    <changefreq>' . \htmlspecialchars($page['changefreq'], ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8') . "</changefreq>\n";
             }
             if (isset($page['priority'])) {
-                $xml .= '    <priority>' . \htmlspecialchars((string) $page['priority'], ENT_XML1, 'UTF-8') . "</priority>\n";
+                $xml .= '    <priority>' . \htmlspecialchars((string) $page['priority'], ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8') . "</priority>\n";
             }
 
             $xml .= "  </url>\n";
@@ -174,8 +238,8 @@ final class DataExtension extends AbstractExtension
 
         $html = '';
         foreach ($config as $name => $content) {
-            $safeName = \htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8');
-            $safeContent = \htmlspecialchars((string) $content, ENT_QUOTES, 'UTF-8');
+            $safeName = HtmlBuilder::escape((string) $name);
+            $safeContent = HtmlBuilder::escape((string) $content);
             $html .= '<meta name="' . $safeName . '" content="' . $safeContent . '">' . "\n";
         }
 
@@ -189,7 +253,7 @@ final class DataExtension extends AbstractExtension
 
     public function getReferrer(array $params, object $template): string
     {
-        $referrer = $_SERVER['HTTP_REFERER'] ?? '';
+        $referrer = \is_string($_SERVER['HTTP_REFERER'] ?? null) ? $_SERVER['HTTP_REFERER'] : '';
 
         if (!empty($params['assign'])) {
             // assign stores raw value; callers escape when interpolating into HTML
@@ -197,13 +261,13 @@ final class DataExtension extends AbstractExtension
             return '';
         }
 
-        return \htmlspecialchars($referrer, ENT_QUOTES, 'UTF-8');
+        return HtmlBuilder::escape($referrer);
     }
 
     public function getSessionData(array $params, object $template): string
     {
         $key = $params['key'] ?? '';
-        $result = $_SESSION[$key] ?? null;
+        $result = \in_array($key, $this->publicSessionKeys, true) ? ($_SESSION[$key] ?? null) : null;
 
         if (!empty($params['assign'])) {
             $template->assign($params['assign'], $result);
@@ -214,17 +278,21 @@ final class DataExtension extends AbstractExtension
             return '';
         }
 
-        return \htmlspecialchars((string) $result, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return HtmlBuilder::escape((string) $result);
     }
 
     // ---------------------------------------------------------------
     //  Modifiers
     // ---------------------------------------------------------------
 
+    /**
+     * @param array<array-key, mixed> $array
+     * @return list<mixed>
+     */
     public function arrayFilter(array $array, string $key, mixed $value): array
     {
         return \array_values(\array_filter($array, static function ($item) use ($key, $value): bool {
-            return isset($item[$key]) && $item[$key] == $value;
+            return (\is_array($item) || $item instanceof \ArrayAccess) && isset($item[$key]) && $item[$key] == $value;
         }));
     }
 
@@ -258,14 +326,13 @@ final class DataExtension extends AbstractExtension
 
         $result = \json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        // Display modifier: the documented sink is <pre> text, so encode < > & (quotes
-        // stay readable; do not place the result inside an attribute)
-        return \htmlspecialchars($result !== false ? $result : '{}', ENT_NOQUOTES, 'UTF-8');
+        return HtmlBuilder::escape($result !== false ? $result : '{}');
     }
 
     public function getFileSize(string $file): string
     {
-        if (!self::isLocalPath($file) || !\file_exists($file)) {
+        $file = self::readableFile($file);
+        if ($file === null) {
             return '';
         }
 
@@ -286,7 +353,8 @@ final class DataExtension extends AbstractExtension
 
     public function getMimeType(string $file): string
     {
-        if (!self::isLocalPath($file) || !\file_exists($file)) {
+        $file = self::readableFile($file);
+        if ($file === null) {
             return '';
         }
 
@@ -305,6 +373,29 @@ final class DataExtension extends AbstractExtension
     public function stripHtmlComments(string $html): string
     {
         return \preg_replace('/<!--.*?-->/s', '', $html);
+    }
+
+    private static function readableFile(string $path): ?string
+    {
+        $root = \defined('XOOPS_ROOT_PATH') ? XOOPS_ROOT_PATH : ($_SERVER['DOCUMENT_ROOT'] ?? '');
+        if (!self::isLocalPath($path) || !\is_string($root) || !self::isLocalPath($root)) {
+            return null;
+        }
+        $root = \realpath($root);
+        $file = \realpath($path);
+        if ($root === false || $file === false || !\is_dir($root)) {
+            return null;
+        }
+        $prefix = \rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        if (!\str_starts_with($file, $prefix) || !\is_file($file) || !\is_readable($file)) {
+            return null;
+        }
+        $relative = \str_replace(DIRECTORY_SEPARATOR, '/', \substr($file, \strlen($prefix)));
+        if (\preg_match('#(?:^|/)\.|^(?:xoops_data|xoops_lib|vendor)/#i', $relative)) {
+            return null;
+        }
+
+        return $file;
     }
 
     /**

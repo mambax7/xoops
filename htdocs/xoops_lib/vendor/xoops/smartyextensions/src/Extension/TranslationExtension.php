@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -16,7 +17,7 @@ use Xoops\SmartyExtensions\AbstractExtension;
  * ESCAPING (ADR-003) — deliberate exception to {@see AbstractExtension}'s
  * escape-on-direct-output contract: the resolved CATALOG STRING is always
  * emitted RAW (translated strings legitimately carry markup — 24
- * markup-bearing core constants, 99-Addendum §2.1). What the TEMPLATE passes
+ * markup-bearing core constants). What the TEMPLATE passes
  * in is escaped: the ad-hoc PLACEHOLDER VALUES and the `default=` text
  * (unless `escape=false` is passed), and a KEY that does not resolve
  * (always). The result is therefore HTML in every case, and the assigned
@@ -30,7 +31,7 @@ final class TranslationExtension extends AbstractExtension
     /** @var list<string> params consumed by xoTrans() itself, never treated as ad-hoc {name} placeholders */
     private const RESERVED_PARAMS = [
         'key', 'id', 'domain', 'file', 'dirname', 'params', 'count',
-        'default', 'assign', 'locale', 'context', 'escape',
+        'default', 'assign', 'locale', 'context', 'escape', 'attr',
     ];
 
     public function __construct(private readonly bool $debug = false)
@@ -77,8 +78,11 @@ final class TranslationExtension extends AbstractExtension
         $count = (array_key_exists('count', $params) && is_numeric($params['count'])) ? (int) $params['count'] : null;
 
         $values = $this->placeholderValues($params);
-        $escape = $this->escapeEnabled($params['escape'] ?? null);
-        if ($escape) {
+        $escape = $params['escape'] ?? null;
+        $attribute = self::booleanParam($params['attr'] ?? null)
+            || (is_string($escape) && strtolower(trim($escape)) === 'all');
+        $escapeValues = !$attribute && self::booleanParam($escape, true);
+        if ($escapeValues) {
             $values = $this->escapeValues($values);
         }
 
@@ -86,12 +90,15 @@ final class TranslationExtension extends AbstractExtension
         if (null === $out) {
             if (array_key_exists('default', $params)) {
                 $default = $this->toAttributeString($params['default']);
-                $out     = $escape ? $this->escape($default) : $default;
+                $out = $escapeValues ? HtmlBuilder::escape($default) : $default;
             } else {
-                $out = $this->escape($key);
+                $out = $attribute ? $key : HtmlBuilder::escape($key);
             }
         }
 
+        if ($attribute) {
+            $out = HtmlBuilder::escape($out);
+        }
         if (!empty($params['assign']) && method_exists($template, 'assign')) {
             $template->assign($this->toAttributeString($params['assign']), $out);
 
@@ -123,20 +130,6 @@ final class TranslationExtension extends AbstractExtension
     }
 
     /**
-     * Read the escape= attribute: only an explicit, recognized false turns
-     * escaping off. An invalid or unrecognized value must never silently
-     * disable it.
-     */
-    private function escapeEnabled(mixed $flag): bool
-    {
-        // Only a scalar is read. filter_var() would coerce a null to '',
-        // a RECOGNIZED false, and wrongly disable escaping; an object
-        // could throw while being converted and break rendering.
-        return !is_scalar($flag)
-            || false !== filter_var($flag, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-    }
-
-    /**
      * Same lookup as {@see xoTrans()}, without placeholders and without a
      * default. A key that does not resolve is returned HTML-escaped.
      *
@@ -144,7 +137,7 @@ final class TranslationExtension extends AbstractExtension
      */
     public function xoTransModifier(string $key, string $dirname = '', string $domain = 'main'): string
     {
-        return $this->lookup($key, $dirname, $domain) ?? $this->escape($key);
+        return $this->lookup($key, $dirname, $domain) ?? HtmlBuilder::escape($key);
     }
 
     /**
@@ -305,7 +298,7 @@ final class TranslationExtension extends AbstractExtension
                 continue;
             }
             try {
-                $out[$name] = $this->escape((string) $value);
+                $out[$name] = HtmlBuilder::escape((string) $value);
             } catch (\Throwable) {
                 // A throwing Stringable::__toString() must never break
                 // rendering. The value is dropped, not passed on: a second
@@ -315,11 +308,6 @@ final class TranslationExtension extends AbstractExtension
         }
 
         return $out;
-    }
-
-    private function escape(string $text): string
-    {
-        return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     private function stringify(mixed $value): string

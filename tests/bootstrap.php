@@ -494,7 +494,7 @@ if (!function_exists('formatTimestamp')) {
 }
 
 /**
- * Stub XoopsSecurity for tests — provides createToken() without sessions.
+ * Stub XoopsSecurity for tests — provides createToken()/getTokenHTML() without sessions.
  */
 if (!class_exists('XoopsSecurity')) {
     class XoopsSecurity
@@ -508,6 +508,11 @@ if (!class_exists('XoopsSecurity')) {
         public function createToken($timeout = 0, $name = 'XOOPS_TOKEN')
         {
             return 'test_token_' . $name;
+        }
+
+        public function getTokenHTML($name = 'XOOPS_TOKEN')
+        {
+            return '<input type="hidden" name="' . $name . '_REQUEST" id="' . $name . '_REQUEST" value="' . $this->createToken(0, $name) . '" />';
         }
 
         public function check($clearIfValid = true, $token = false, $name = 'XOOPS_TOKEN')
