@@ -1,6 +1,7 @@
 <?php
 
 use Xmf\Request;
+use Xoops\Helpers\Utility\Filesystem;
 
 /**
  * Base SystemFineUploadHandler class to work with ajaxfineupload.php endpoint
@@ -356,8 +357,8 @@ abstract class SystemFineUploadHandler
             if ('' === $tmpName || !is_string($tmpName) || !is_readable($tmpName)) {
                 return ['error' => 'File is empty.', 'preventRetry' => true];
             }
-            $mimeType = mime_content_type($tmpName);
-            if (false === $mimeType || !in_array($mimeType, $this->allowedMimeTypes, true)) {
+            $mimeType = Filesystem::mimeType($tmpName);
+            if (null === $mimeType || !in_array($mimeType, $this->allowedMimeTypes, true)) {
                 return ['error' => 'File is of an invalid type.', 'preventRetry' => true];
             }
         }
@@ -583,34 +584,16 @@ abstract class SystemFineUploadHandler
 
     /**
      * Removes a directory and all files contained inside
+     *
+     * Links inside the tree are removed, never followed, so a link to a
+     * folder outside the upload area cannot get that folder emptied.
+     *
      * @param string $dir
      * @return bool true when the directory and everything in it were removed
      */
     protected function removeDir($dir)
     {
-        $items = scandir($dir);
-        if (false === $items) {
-            return false;
-        }
-
-        foreach ($items as $item) {
-            if ('.' == $item || '..' == $item) {
-                continue;
-            }
-
-            // Build the full child path so recursion and deletion act on the
-            // intended entry rather than a bare name resolved against the CWD.
-            $child = $dir . DIRECTORY_SEPARATOR . $item;
-            if (is_dir($child)) {
-                $this->removeDir($child);
-            } else {
-                unlink($child);
-            }
-        }
-
-        // rmdir() only succeeds on an empty directory, so its result covers
-        // every entry, including ones a void-returning override left behind.
-        return rmdir($dir);
+        return Filesystem::deleteDirectory((string) $dir);
     }
 
     /**
