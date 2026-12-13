@@ -366,7 +366,12 @@ class XoopsSessionHandler implements
             return true;
         }
 
-        $clientIp = (string)$_SERVER['REMOTE_ADDR'];
+        // Compare with the address read() and write() use. An XMF without the
+        // trusted-proxy check takes the proxy_env header from any client; with
+        // such a library keep comparing with the connecting address.
+        $clientIp = \defined(\Xmf\ProxyCheck::class . '::TRUSTED_PROXIES_VARIABLE')
+            ? (string) \Xmf\IPAddress::fromRequest()->asReadable()
+            : (string) $_SERVER['REMOTE_ADDR'];
 
         $levelMasks = $this->bitMasks[$this->securityLevel] ?? null;
         if ($levelMasks === null) {
