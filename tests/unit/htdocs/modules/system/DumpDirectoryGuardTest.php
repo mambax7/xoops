@@ -481,7 +481,8 @@ final class DumpDirectoryGuardTest extends TestCase
         self::assertSame("-- dump body\n", file_get_contents($dumps[0]));
         self::assertStringContainsString('op=dump_download&amp;file=' . urlencode(basename($dumps[0])), $html);
         self::assertStringContainsString('icon:success.png', $html);
-        self::assertStringNotContainsString('0600', $html);
+        // The whole warning text: the random dump name in the link may contain "0600".
+        self::assertStringNotContainsString('could not be restricted to the owner (0600)', $html);
     }
 
     #[Test]

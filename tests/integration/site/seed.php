@@ -20,6 +20,7 @@ declare(strict_types=1);
 // Installation-only process started by InstalledSite::start(). The HTTP
 // workers never include this fixture. Only a docroot InstalledSite generated
 // is accepted: one of the known harness stems plus 16 random hex digits.
+$reportSeedFailure = require dirname(__DIR__, 2) . '/fixtures/seed-failure-report.php';
 $root = (string) getenv('XOOPS_HTTP_SITE_ROOT');
 if (!preg_match('~/(?:twofactor|auth|banners|images|preload)_http_[a-f0-9]{16}/htdocs$~', str_replace('\\', '/', $root))) {
     throw new RuntimeException('Invalid disposable docroot');
@@ -38,6 +39,7 @@ $xoops = new xos_kernel_Xoops2();
 require XOOPS_ROOT_PATH . '/include/functions.php';
 require XOOPS_ROOT_PATH . '/install/include/makedata.php';
 $dbm = new Db_manager();
+set_exception_handler($reportSeedFailure);
 foreach (['sql/mysql.structure.sql', 'sql/mysql.data.sql', 'language/english/mysql.lang.data.sql'] as $file) {
     if (!$dbm->queryFromFile(XOOPS_ROOT_PATH . '/install/' . $file)) {
         throw new RuntimeException('Installer SQL failed: ' . $file . ' ' . $dbm->db->error());
