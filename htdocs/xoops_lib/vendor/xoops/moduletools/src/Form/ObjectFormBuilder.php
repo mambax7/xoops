@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Form;
 
+use Xmf\Request;
 use Xoops\Helpers\Utility\HtmlBuilder;
+use Xoops\Helpers\Utility\Number;
 use Xoops\ModuleTools\Common\Output;
 use Xoops\ModuleTools\Object\DynamicObject;
 
@@ -13,7 +15,7 @@ final class ObjectFormBuilder
 {
     public static function build(DynamicObject $object, string $caption = '', string $operation = 'save', string|false $action = false, string|false $submitCaption = false, string|false $cancelAction = false, bool $captcha = false): \XoopsThemeForm
     {
-        $action = false === $action ? (string) xoops_getenv('SCRIPT_NAME') : $action;
+        $action = false === $action ? Request::getString('SCRIPT_NAME', '', 'SERVER') : $action;
         $form = new \XoopsThemeForm($caption ?: $object->title('s'), 'moduletools_object_form', $action, 'post', true);
         $form->setExtra('enctype="multipart/form-data"');
 
@@ -61,7 +63,7 @@ final class ObjectFormBuilder
         if (in_array(trim($cancelAction), ['history.back()', 'history.go(-1)'], true)) {
             return "onclick='history.back()'";
         }
-        $target = Output::localPath($cancelAction, (string) xoops_getenv('SCRIPT_NAME'));
+        $target = Output::localPath($cancelAction, Request::getString('SCRIPT_NAME', '', 'SERVER'));
         $href   = json_encode($target, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
         return "onclick='location.href=" . $href . "'";
@@ -134,7 +136,7 @@ final class ObjectFormBuilder
             return $tray;
         }
 
-        $size = min(80, max(5, (int) ($metadata['size'] ?? 50)));
+        $size = (int) Number::clamp((int) ($metadata['size'] ?? 50), 5, 80);
         $maxLength = max($size, (int) ($metadata['maxlength'] ?? 255));
         return new \XoopsFormText($caption, $name, $size, $maxLength, $text);
     }

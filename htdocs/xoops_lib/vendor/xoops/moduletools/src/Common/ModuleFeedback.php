@@ -140,13 +140,6 @@ class ModuleFeedback extends \XoopsObject
     /** Consumer module constant first, then the package catalog, then the English fallback. */
     private function constantValue(string $moduleDirNameUpper, string $suffix, string $fallback): string
     {
-        $consumerConstant = '_CO_' . $moduleDirNameUpper . '_' . $suffix;
-        if ('' !== $moduleDirNameUpper && \defined($consumerConstant)) {
-            return (string)\constant($consumerConstant);
-        }
-        \Xoops\ModuleTools\Internal\PackageLanguage::load('common');
-        $constant = '_CO_MTOOLS_' . $suffix;
-
-        return \defined($constant) ? (string)\constant($constant) : $fallback;
+        return \Xoops\ModuleTools\Internal\PackageLanguage::label($moduleDirNameUpper, $suffix, $fallback);
     }
 }

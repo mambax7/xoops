@@ -4,14 +4,32 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Internal;
 
+use Xoops\Helpers\Utility\Filesystem;
+
 /**
  * Whether one directory lies inside another, for recursive copies that must never walk
- * their own output.
+ * their own output, and whether a file operation stays inside an allowed base.
  *
  * @internal
  */
 final class PathContainment
 {
+    public static function isAllowedPath(string $path, ?string $allowedBasePath): bool
+    {
+        if (!self::isSafePath($path)) {
+            return false;
+        }
+        if ($allowedBasePath !== null) {
+            return Filesystem::isWithin($path, $allowedBasePath);
+        }
+        foreach (['XOOPS_ROOT_PATH', 'XOOPS_UPLOAD_PATH'] as $constant) {
+            if (defined($constant) && Filesystem::isWithin($path, (string) constant($constant))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * A symlink, or a Windows junction: PHP reports a junction as is_dir() but not is_link(),
      * and its filetype() as "unknown".
@@ -21,15 +39,20 @@ final class PathContainment
         return \is_link($path) || 'unknown' === @\filetype($path);
     }
 
-    /** Whether `$path` is `$root` or below it; Windows paths compare case-insensitively. */
+    /**
+     * Whether `$path` is `$root` or below it. On Windows a backslash separates directories and
+     * paths compare case-insensitively; elsewhere a backslash is an ordinary file-name character.
+     */
     public static function isInside(string $path, string $root): bool
     {
-        $path = \rtrim(\str_replace('\\', '/', $path), '/') . '/';
-        $root = \rtrim(\str_replace('\\', '/', $root), '/') . '/';
+        if ('\\' === \DIRECTORY_SEPARATOR) {
+            $path = \rtrim(\str_replace('\\', '/', $path), '/') . '/';
+            $root = \rtrim(\str_replace('\\', '/', $root), '/') . '/';
 
-        return '\\' === \DIRECTORY_SEPARATOR
-            ? 0 === \strncasecmp($path, $root, \strlen($root))
-            : \str_starts_with($path, $root);
+            return 0 === \strncasecmp($path, $root, \strlen($root));
+        }
+
+        return \str_starts_with(\rtrim($path, '/') . '/', \rtrim($root, '/') . '/');
     }
 
     /**
@@ -54,5 +77,21 @@ final class PathContainment
         } while ($dir !== $parent);
 
         return false;
+    }
+
+    public static function isSafePath(string $path): bool
+    {
+        return '' !== $path
+            && !str_contains($path, "\0")
+            && !str_contains($path, '://')
+            && !str_contains($path, '..');
+    }
+
+    public static function normalizeMode(mixed $mode): ?int
+    {
+        if (is_string($mode) && preg_match('/^[0-7]{1,4}\z/', $mode)) {
+            $mode = octdec($mode);
+        }
+        return is_int($mode) && $mode >= 0 && $mode <= 0777 ? $mode : null;
     }
 }

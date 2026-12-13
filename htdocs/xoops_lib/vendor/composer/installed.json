@@ -1838,17 +1838,17 @@
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.7.3",
-            "version_normalized": "1.7.3.0",
+            "version": "v1.8.0",
+            "version_normalized": "1.8.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "818feebf4591625dbacf0b23722373cf12aedd0d"
+                "reference": "88412117ba9fda0593fc908f13341f2ce9959c72"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/818feebf4591625dbacf0b23722373cf12aedd0d",
-                "reference": "818feebf4591625dbacf0b23722373cf12aedd0d",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/88412117ba9fda0593fc908f13341f2ce9959c72",
+                "reference": "88412117ba9fda0593fc908f13341f2ce9959c72",
                 "shasum": ""
             },
             "require": {
@@ -1857,20 +1857,23 @@
                 "ext-tokenizer": "*",
                 "php": "^8.2",
                 "symfony/yaml": "^6.0 || ^7.0",
-                "xoops/helpers": "^1.1",
-                "xoops/xmf": "^1.3.3"
+                "xoops/helpers": "^1.2",
+                "xoops/xmf": "^1.4"
             },
             "require-dev": {
                 "nikic/php-parser": "^5.0",
                 "phpstan/phpstan": "^2.0",
                 "phpunit/phpunit": "^11.5",
-                "rector/rector": "^2.4",
+                "rector/rector": "^2.5.9",
                 "smarty/smarty": "^5.0",
                 "squizlabs/php_codesniffer": "^3.10 || ^4.0",
                 "xoops/rector-xoops": "^1.0.0-alpha2@alpha"
             },
-            "time": "2026-11-22T00:47:39+00:00",
-            "published-time": "2026-11-22T00:48:01+00:00",
+            "suggest": {
+                "xoops/smartyextensions": "Template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
+            },
+            "time": "2026-12-13T05:33:22+00:00",
+            "published-time": "2026-12-13T05:35:25+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xoops\ModuleTools\Admin;
 
 use Xmf\Request;
+use Xoops\Helpers\Service\Url;
 use Xoops\ModuleTools\Common\Output;
 use Xoops\ModuleTools\Object\DynamicObject;
 use Xoops\ModuleTools\Permission\ItemPermission;
@@ -84,7 +85,8 @@ final readonly class ObjectController
                     if ('' === $name) {
                         continue;
                     }
-                    // replace() restores the previous grants on failure; the object stays saved,
+                    // replace() keeps or puts back the previous grants on failure where it can
+                    // (replaceWithOutcome() says whether it could); the object stays saved,
                     // so report the failure instead of redirecting with a success message.
                     if (!$permissions->replace($name, (int) $object->getVar($key, 'n'), array_map(intval(...), (array) ($_POST[$name] ?? [])))) {
                         return false;
@@ -158,8 +160,8 @@ final readonly class ObjectController
 
         $message = false === $confirmMessage ? (defined('_DELETE') ? _DELETE : 'Delete this record?') : $confirmMessage;
         xoops_confirm(
-            ['op' => $operation, $key => $id, 'confirm' => 1, 'redirect_page' => (string) ($_SERVER['HTTP_REFERER'] ?? xoops_getenv('SCRIPT_NAME'))],
-            xoops_getenv('SCRIPT_NAME'),
+            ['op' => $operation, $key => $id, 'confirm' => 1, 'redirect_page' => (string) ($_SERVER['HTTP_REFERER'] ?? Request::getString('SCRIPT_NAME', '', 'SERVER'))],
+            Request::getString('SCRIPT_NAME', '', 'SERVER'),
             sprintf($message, (string) $object->getVar((string) $this->handler->identifierName, 's')),
             defined('_DELETE') ? _DELETE : 'Delete',
         );
@@ -186,19 +188,13 @@ final readonly class ObjectController
 
     /**
      * A redirect target that stays on this site: a local path, or an absolute URL under XOOPS_URL
-     * (the referer is absolute by nature). Anything else falls back to the current script.
+     * (the referer is absolute by nature). Anything else falls back to the current script, as
+     * does a target whose path holds an encoded slash or backslash (%2f, %5c) or that starts or
+     * ends with a space.
      */
     private static function onSiteTarget(string $target): string
     {
-        $fallback = (string) xoops_getenv('SCRIPT_NAME');
-        if (defined('XOOPS_URL') && '' !== $target) {
-            $site = rtrim((string) XOOPS_URL, '/') . '/';
-            if (0 === strncasecmp($target, $site, strlen($site)) && 1 !== preg_match('/[\x00-\x1F\x7F]|\\\\/', $target)) {
-                return $target;
-            }
-        }
-
-        return Output::localPath($target, $fallback);
+        return Url::onSiteTarget($target, Request::getString('SCRIPT_NAME', '', 'SERVER'));
     }
 
     private function receiveUploads(\XoopsObject $object): void

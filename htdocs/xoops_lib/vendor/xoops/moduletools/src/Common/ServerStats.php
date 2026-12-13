@@ -85,16 +85,8 @@ trait ServerStats
     private static function serverStatsLabel(string $moduleDirName, string $suffix): string
     {
         $moduleKey = \mb_strtoupper((string) \preg_replace('/[^A-Za-z0-9]+/', '_', $moduleDirName));
-        $consumerConstant = '_CO_' . $moduleKey . '_' . $suffix;
-        if (\defined($consumerConstant)) {
-            return (string) \constant($consumerConstant);
-        }
 
-        \Xoops\ModuleTools\Internal\PackageLanguage::load('common');
-
-        $fallbackConstant = '_CO_MTOOLS_' . $suffix;
-
-        return \defined($fallbackConstant) ? (string) \constant($fallbackConstant) : $suffix;
+        return \Xoops\ModuleTools\Internal\PackageLanguage::label($moduleKey, $suffix, $suffix);
     }
 
     private static function escapeServerStat(string $value): string

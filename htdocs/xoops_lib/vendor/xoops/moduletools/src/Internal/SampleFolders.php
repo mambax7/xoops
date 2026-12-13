@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Internal;
 
-use Xoops\ModuleTools\Common\SysUtility;
+use Xoops\Helpers\Utility\Filesystem;
 
 /**
  * Copies the `[source, destination]` sample-data folder pairs of a module's `config/config.php`
@@ -24,7 +24,7 @@ final class SampleFolders
      *
      * @return list<array{string, string}> the pairs that were not copied
      */
-    public static function copy(array $pairs): array
+    public static function copy(array $pairs, ?callable $onFile = null): array
     {
         $failed = [];
         foreach ($pairs as $pair) {
@@ -32,7 +32,15 @@ final class SampleFolders
             if (self::isAbsent((string)$source)) {
                 continue;
             }
-            if (!SysUtility::rcopy($source, $destination)) {
+            $options = ['links' => 'fail', 'dirMode' => 0755];
+            if ($onFile !== null) {
+                $options['onFile'] = $onFile;
+            }
+            if (
+                !Webmaster::isCurrentUser() || !PathContainment::isSafePath((string) $source)
+                || !PathContainment::isSafePath((string) $destination)
+                || !Filesystem::copyDirectory((string) $source, (string) $destination, $options)
+            ) {
                 $failed[] = [(string)$source, (string)$destination];
             }
         }

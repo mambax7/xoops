@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Admin;
 
+use Xmf\Request;
 use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\ModuleTools\Common\Output;
 use Xoops\ModuleTools\Internal\Presentation\ObjectValuePresenter;
@@ -199,7 +200,7 @@ class ObjectTable
         foreach ($this->introButtons as $button) {
             $html .= '<p><a class="btn btn-primary" href="' . $escape(Output::navigationTarget($button['location'])) . '">' . $escape($button['value']) . '</a></p>';
         }
-        $script = $escape(xoops_getenv('SCRIPT_NAME'));
+        $script = $escape(Request::getString('SCRIPT_NAME', '', 'SERVER'));
         if ([] !== $this->filters && $this->showTools) {
             $html .= '<form method="get" action="' . $script . '" class="moduletools-filters">';
             foreach ($this->filters as $key => $filter) {
@@ -248,7 +249,7 @@ class ObjectTable
             }
             if ([] !== $this->actions || [] !== $this->customActions) {
                 $id = (int) $object->getVar($key, 'n');
-                $script = $escape(xoops_getenv('SCRIPT_NAME'));
+                $script = $escape(Request::getString('SCRIPT_NAME', '', 'SERVER'));
                 $links = [];
                 foreach ($this->actions as $action) {
                     $operation = 'edit' === $action ? 'mod' : ('delete' === $action ? 'del' : $action);

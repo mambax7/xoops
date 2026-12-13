@@ -104,13 +104,13 @@ class TestdataButtons
             \xoops_loadLanguage('admin/modulesadmin', 'system');
             // The data links carry the token too, so a testdata/index.php may validate it
             // directly (the reference endpoint additionally confirms load/clear via xoops_confirm()).
-            $adminObject->addItemButton(\constant('_CO_MTOOLS_LOAD_SAMPLEDATA'), $helper->url('testdata/index.php?op=load' . $tokenParam), 'add');
-            $adminObject->addItemButton(\constant('_CO_MTOOLS_SAVE_SAMPLEDATA'), $helper->url('testdata/index.php?op=save' . $tokenParam), 'add');
-            $adminObject->addItemButton(\constant('_CO_MTOOLS_CLEAR_SAMPLEDATA'), $helper->url('testdata/index.php?op=clear' . $tokenParam), 'alert');
+            $adminObject->addItemButton(PackageLanguage::label('', 'LOAD_SAMPLEDATA', 'Import Sample Data (will delete ALL current data)'), $helper->url('testdata/index.php?op=load' . $tokenParam), 'add');
+            $adminObject->addItemButton(PackageLanguage::label('', 'SAVE_SAMPLEDATA', 'Export Tables to YAML'), $helper->url('testdata/index.php?op=save' . $tokenParam), 'add');
+            $adminObject->addItemButton(PackageLanguage::label('', 'CLEAR_SAMPLEDATA', 'Clear Sample Data'), $helper->url('testdata/index.php?op=clear' . $tokenParam), 'alert');
             //    $adminObject->addItemButton(constant('_CO_MTOOLS_EXPORT_SCHEMA'), $helper->url( 'testdata/index.php?op=exportschema'), 'add');
-            $adminObject->addItemButton(\constant('_CO_MTOOLS_HIDE_SAMPLEDATA_BUTTONS'), '?op=hide_buttons' . $tokenParam, 'delete');
+            $adminObject->addItemButton(PackageLanguage::label('', 'HIDE_SAMPLEDATA_BUTTONS', 'Hide the Import buttons'), '?op=hide_buttons' . $tokenParam, 'delete');
         } else {
-            $adminObject->addItemButton(\constant('_CO_MTOOLS_SHOW_SAMPLEDATA_BUTTONS'), '?op=show_buttons' . $tokenParam, 'add');
+            $adminObject->addItemButton(PackageLanguage::label('', 'SHOW_SAMPLEDATA_BUTTONS', 'Show the Import buttons'), '?op=show_buttons' . $tokenParam, 'add');
             // $displaySampleButton = $config['displaySampleButton'];
         }
     }
@@ -151,12 +151,12 @@ class TestdataButtons
 
         $out = self::sampleDataStyle() . '<div class="xo-sampledata">';
         if ($show) {
-            $out .= $btn(\constant('_CO_MTOOLS_LOAD_SAMPLEDATA'), $helper->url('testdata/index.php?op=load&amp;XOOPS_TOKEN_REQUEST=' . $token));
-            $out .= $btn(\constant('_CO_MTOOLS_SAVE_SAMPLEDATA'), $helper->url('testdata/index.php?op=save&amp;XOOPS_TOKEN_REQUEST=' . $token));
-            $out .= $btn(\constant('_CO_MTOOLS_CLEAR_SAMPLEDATA'), $helper->url('testdata/index.php?op=clear&amp;XOOPS_TOKEN_REQUEST=' . $token), 'danger');
-            $out .= $btn(\constant('_CO_MTOOLS_HIDE_SAMPLEDATA_BUTTONS'), '?op=hide_buttons&amp;XOOPS_TOKEN_REQUEST=' . $token, 'muted');
+            $out .= $btn(PackageLanguage::label('', 'LOAD_SAMPLEDATA', 'Import Sample Data (will delete ALL current data)'), $helper->url('testdata/index.php?op=load&amp;XOOPS_TOKEN_REQUEST=' . $token));
+            $out .= $btn(PackageLanguage::label('', 'SAVE_SAMPLEDATA', 'Export Tables to YAML'), $helper->url('testdata/index.php?op=save&amp;XOOPS_TOKEN_REQUEST=' . $token));
+            $out .= $btn(PackageLanguage::label('', 'CLEAR_SAMPLEDATA', 'Clear Sample Data'), $helper->url('testdata/index.php?op=clear&amp;XOOPS_TOKEN_REQUEST=' . $token), 'danger');
+            $out .= $btn(PackageLanguage::label('', 'HIDE_SAMPLEDATA_BUTTONS', 'Hide the Import buttons'), '?op=hide_buttons&amp;XOOPS_TOKEN_REQUEST=' . $token, 'muted');
         } else {
-            $out .= $btn(\constant('_CO_MTOOLS_SHOW_SAMPLEDATA_BUTTONS'), '?op=show_buttons&amp;XOOPS_TOKEN_REQUEST=' . $token);
+            $out .= $btn(PackageLanguage::label('', 'SHOW_SAMPLEDATA_BUTTONS', 'Show the Import buttons'), '?op=show_buttons&amp;XOOPS_TOKEN_REQUEST=' . $token);
         }
 
         return $out . '</div>';
@@ -184,27 +184,27 @@ class TestdataButtons
     public static function hideButtons(\Xmf\Module\Helper $modhelper): void
     {
         if (!self::checkToken()) {
-            \redirect_header($modhelper->url('admin/index.php'), 3, \implode('<br>', self::runtimeSecurity()->getErrors()));
+            $modhelper->redirect('admin/index.php', 3, \implode('<br>', self::runtimeSecurity()->getErrors()));
             return;
         }
         $yamlFile                   = $modhelper->path('config/admin.yml');
         $app                        = [];
         $app['displaySampleButton'] = 0;
         Yaml::save($app, $yamlFile);
-        \redirect_header($modhelper->url('admin/index.php'), 0, '');
+        $modhelper->redirect('admin/index.php', 0, '');
     }
 
     public static function showButtons(\Xmf\Module\Helper $modhelper): void
     {
         if (!self::checkToken()) {
-            \redirect_header($modhelper->url('admin/index.php'), 3, \implode('<br>', self::runtimeSecurity()->getErrors()));
+            $modhelper->redirect('admin/index.php', 3, \implode('<br>', self::runtimeSecurity()->getErrors()));
             return;
         }
         $yamlFile                   = $modhelper->path('config/admin.yml');
         $app                        = [];
         $app['displaySampleButton'] = 1;
         Yaml::save($app, $yamlFile);
-        \redirect_header($modhelper->url('admin/index.php'), 0, '');
+        $modhelper->redirect('admin/index.php', 0, '');
     }
 
     /**
@@ -216,7 +216,7 @@ class TestdataButtons
     public static function setSampleButtonConfig(\Xmf\Module\Helper $modhelper, int $value): void
     {
         if (!self::checkToken()) {
-            \redirect_header($modhelper->url('admin/index.php'), 3, \implode('<br>', self::runtimeSecurity()->getErrors()));
+            $modhelper->redirect('admin/index.php', 3, \implode('<br>', self::runtimeSecurity()->getErrors()));
             return;
         }
         $module = $modhelper->getModule();
@@ -231,7 +231,7 @@ class TestdataButtons
                 }
             }
         }
-        \redirect_header($modhelper->url('admin/index.php'), 0, '');
+        $modhelper->redirect('admin/index.php', 0, '');
     }
 
     /**

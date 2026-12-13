@@ -41,4 +41,32 @@ final class PackageLanguage
 
         return false;
     }
+
+    /**
+     * A label: the consumer's `_CO_<DIRNAME>_<SUFFIX>`, else the package's `_CO_MTOOLS_<SUFFIX>`
+     * (its catalog is loaded on demand in the site language), else `$fallback`. Never a fatal
+     * error for a constant the consumer did not define, and never the constant's name.
+     */
+    public static function label(string $dirnameUpper, string $suffix, string $fallback = ''): string
+    {
+        $consumer = '_CO_' . $dirnameUpper . '_' . $suffix;
+        if ('' !== $dirnameUpper && \defined($consumer)) {
+            return (string) \constant($consumer);
+        }
+
+        $package = '_CO_MTOOLS_' . $suffix;
+        if (!\defined($package)) {
+            self::load('common', self::siteLanguage());
+        }
+
+        return \defined($package) ? (string) \constant($package) : $fallback;
+    }
+
+    /** @legacy-global-accessor */
+    private static function siteLanguage(): string
+    {
+        $config = $GLOBALS['xoopsConfig'] ?? [];
+
+        return \is_array($config) ? (string) ($config['language'] ?? 'english') : 'english';
+    }
 }

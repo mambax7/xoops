@@ -30,7 +30,7 @@ every request. Nothing to install, nothing to activate — there is no `mtools` 
 composer require xoops/moduletools
 ```
 
-Requirements: PHP 8.2+, `xoops/xmf ^1.3.3`, `xoops/helpers ^1.1`. Smarty is Core's; the library
+Requirements: PHP 8.2+, `xoops/xmf ^1.4`, `xoops/helpers ^1.2`. Smarty is Core's; the library
 ships no templates.
 
 **XOOPS 2.7.0–2.7.4** sites keep using the separately distributed mTools *module*; the class names
@@ -289,7 +289,10 @@ $excerpt = Text::truncateHtml($body, 300);
 
 Pagination: use the `render_pagination` Smarty plugin from `xoops/smartyextensions` for new
 templates. `PaginationState` (`offset()`, `limitClause()`, `pages()`, `hasNext()` …) is the
-PHP-side value object when you need the numbers; `Paginator` is the legacy HTML bar.
+PHP-side value object when you need the numbers (since 1.8.0 it forwards to xoops/helpers
+`Utility\Pagination`); `Paginator` is the legacy HTML bar. Before smartyextensions 2.1.0 the
+plugin has no translated labels, no first/last links and does not keep the page's other query
+parameters: keep `Paginator` on pages that need those until then.
 
 ## Permissions
 
@@ -323,6 +326,10 @@ match (\Xmf\Request::getCmd('op', '')) {
     default => null,
 };
 ```
+
+`loadData()` and `clearData()` refuse, changing nothing, when another table's foreign key would
+cascade on delete. Two cases are not checked: a cascade from a table in a database the site's
+database account cannot see, and triggers on the tables written (they run as usual).
 
 The admin buttons appear when the `displaySampleButton` preference (see `StandardConfig`) is on:
 

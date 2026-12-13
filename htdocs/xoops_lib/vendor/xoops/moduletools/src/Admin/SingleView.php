@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Admin;
 
+use Xmf\Request;
 use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\ModuleTools\Internal\Presentation\ObjectValuePresenter;
 
@@ -57,7 +58,7 @@ final class SingleView
         if ([] !== $this->actions && is_object($handler) && is_string($handler->keyName ?? null)) {
             $key = (string) $handler->keyName;
             $id = (int) $this->object->getVar($key, 'n');
-            $script = $escape(xoops_getenv('SCRIPT_NAME'));
+            $script = $escape(Request::getString('SCRIPT_NAME', '', 'SERVER'));
             $links = [];
             foreach ($this->actions as $action) {
                 $action = (string) $action;

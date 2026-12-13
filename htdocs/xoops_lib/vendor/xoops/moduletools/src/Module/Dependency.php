@@ -106,16 +106,6 @@ final class Dependency
 
     private static function normalizeVersion(string $version): string
     {
-        $version = trim($version);
-
-        if ('' === $version) {
-            return '0.0.0';
-        }
-
-        if (preg_match('/^\d+$/', $version) === 1 && (int)$version >= 100) {
-            return number_format(((int)$version) / 100, 2, '.', '');
-        }
-
-        return preg_replace('/-(alpha|beta|rc)\d*/i', '', $version) ?? $version;
+        return \Xoops\ModuleTools\Internal\VersionString::normalize($version);
     }
 }

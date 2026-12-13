@@ -131,7 +131,7 @@ final class ConsumerBridgeGenerator
         $testsPath = $modulePath . '/tests';
         $docsPath = $modulePath . '/docs/architecture';
         foreach ([$modernPath, $testsPath, $docsPath] as $directory) {
-            if (!is_dir($directory) && !mkdir($directory, 0777, true) && !is_dir($directory)) {
+            if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
                 throw new \RuntimeException('Unable to create bridge directory: ' . $directory);
             }
         }

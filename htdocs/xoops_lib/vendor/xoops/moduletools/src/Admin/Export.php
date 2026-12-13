@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Admin;
 
+use Xoops\Helpers\Utility\Str;
 use Xoops\ModuleTools\Internal\Presentation\ObjectValuePresenter;
 
 /** Streams a standards-compliant UTF-8 CSV export without temporary files. */
@@ -19,8 +20,43 @@ final class Export
     ) {
     }
 
+    /**
+     * Object methods that render a column, by field name (a field without one prints its
+     * stored value).
+     *
+     * @param array<array-key, mixed> $methods
+     * @throws \InvalidArgumentException for an unknown field or a non-string method
+     */
+    public function setOutputMethods(array $methods): void
+    {
+        if ($methods !== []) {
+            $known = $this->handler->create(false)->vars;
+            if ($this->fields !== false) {
+                $known = array_intersect_key($known, array_flip(array_map(strval(...), $this->fields)));
+            }
+            foreach ($methods as $field => $method) {
+                if (!array_key_exists($field, $known) || !is_string($method)) {
+                    throw new \InvalidArgumentException('Expected a string method name for a known export field.');
+                }
+            }
+        }
+        $this->outputMethods = $methods;
+    }
+
+    /**
+     * Stores the map unchecked, as it always has: entries for fields that are not exported are
+     * ignored by render(), and so is a method name that is not a string.
+     *
+     * @deprecated 1.8.0 Misspelled; use setOutputMethods(), which checks the map.
+     * @legacy-global-accessor
+     *
+     * @param array<string, string> $methods
+     */
     public function setOuptutMethods(array $methods): void
     {
+        if (isset($GLOBALS['xoopsLogger']) && \is_object($GLOBALS['xoopsLogger']) && \method_exists($GLOBALS['xoopsLogger'], 'addDeprecated')) {
+            $GLOBALS['xoopsLogger']->addDeprecated('Export::setOuptutMethods() is deprecated since ModuleTools 1.8.0, use setOutputMethods().');
+        }
         $this->outputMethods = $methods;
     }
     public function setNotDisplayFields(array|string $fields): void
@@ -47,7 +83,7 @@ final class Export
         fwrite($stream, "\xEF\xBB\xBF");
         $headerWritten = false;
         foreach ($this->handler->getObjects($this->criteria) as $object) {
-            $keys = array_values(array_filter(array_keys($object->vars), fn (string $key): bool => (false === $this->fields || in_array($key, $this->fields, true)) && !in_array($key, $this->excluded, true)));
+            $keys = $this->columnKeys($object->vars);
             if (!$headerWritten) {
                 fputcsv($stream, array_map(fn (string $key): string => self::csvCell((string) ($object->vars[$key]['form_caption'] ?? $key)), $keys), escape: '');
                 $headerWritten = true;
@@ -65,10 +101,26 @@ final class Export
         exit;
     }
 
-    /** Neutralize formula prefixes, including tab/CR/LF, with a leading quote. */
+    /**
+     * The exported columns: the $fields list in its own order (unknown and repeated names
+     * skipped), or every object field in object order; excluded fields left out.
+     *
+     * @param array<string, mixed> $vars the object's vars
+     *
+     * @return list<string>
+     */
+    private function columnKeys(array $vars): array
+    {
+        $keys = false === $this->fields
+            ? array_map(strval(...), array_keys($vars))
+            : array_values(array_unique(array_filter(array_map(strval(...), $this->fields), static fn (string $key): bool => array_key_exists($key, $vars))));
+
+        return array_values(array_filter($keys, fn (string $key): bool => !in_array($key, $this->excluded, true)));
+    }
+
+    /** Neutralize formula prefixes, including tab/CR/LF, with a leading quote (helpers 1.2 owns the rule). */
     private static function csvCell(string $value): string
     {
-        // Only a genuinely negative number keeps its sign; "+1" is still a formula to a spreadsheet.
-        return '' !== $value && str_contains("=+-@\t\r\n", $value[0]) && !('-' === $value[0] && is_numeric($value)) ? "'" . $value : $value;
+        return Str::escapeCsvCell($value);
     }
 }
