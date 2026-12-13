@@ -32,6 +32,8 @@ Below are language differences from one version to the next.
 - added define('_US_LOGOUT_UNCONFIRMED', 'This device is logged out, but the site could not confirm that its remembered sign-in was cancelled. If you think the cookie was copied, use "Forget remembered devices" or change your password.');
 - added define('_US_REMEMBER_NOT_SAVED', 'You are signed in, but this device could not be remembered. You will be asked for your password next time.');
 /htdocs/install/language/english/install.php
+- added define('ADMIN_SHOW_PASSWORDS', 'Show passwords');
+- added define('ADMIN_HIDE_PASSWORDS', 'Hide passwords');
 - added define('ERR_PASSWORD_CHARACTER', 'The password contains a character that cannot be used.');
 - added define('TOGGLE_NAVIGATION', 'Toggle navigation');
 /upgrade/language/english/upgrade.php

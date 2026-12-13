@@ -4,6 +4,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.7.5 NOT RELEASED
 ===================================
 Enhancements:
+- On the installer's Initial settings page, one button shows or hides both administrator password fields. Submitting the form hides them again.
 - SCEditor now grows with its content, embeds pasted YouTube links and enables undo/redo by default. Existing Editors preferences are preserved.
 - System Modules, Installable Modules and the Modern module admin header show published GitHub releases. A module can declare its source with `module_github_repository` in `xoops_version.php` (for example, `XoopsModules27x/wgsimpleacc`). Otherwise XOOPS checks the module directory name in XoopsModules27x first, then XoopsModules25x if the first repository is missing or has no releases. The manual check stores results for one day in a dedicated cache. If the check reaches its time or request limit, click the button again to continue with the remaining modules.
 - the Composer Packages panel has a Newer version column and highlights packages with a newer stable release on the installed release line. The Check for newer versions button fetches release information from Packagist separately from the dashboard load. Successful package checks are cached for one day and failures are retried after one hour. Packages skipped by the time limit can be checked on the next request (admin.php, modules/system/themes/ComposerUpdates.php and composer_packages.tpl)
