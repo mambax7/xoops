@@ -48,16 +48,19 @@ final class SCEditorConfig
      */
     public const PLUGINS = ['autosave', 'autoyoutube', 'plaintext', 'undo'];
 
+    // Autosave shares drafts by URL. Plaintext strips formatting on every paste.
+    private const DEFAULT_PLUGINS = ['autoyoutube', 'undo'];
+
     /**
      * The preference rows: name => [title, formtype, valuetype, default, order].
      * Titles are _MD_AM_ constants; each has a matching ...DSC description.
      */
     private const ITEMS = [
         'sceditor_toolbar'    => ['_MD_AM_SCEDITOR_TOOLBAR', 'select_multi', 'array', null, 1],
-        'sceditor_plugins'    => ['_MD_AM_SCEDITOR_PLUGINS', 'select_multi', 'array', [], 2],
+        'sceditor_plugins'    => ['_MD_AM_SCEDITOR_PLUGINS', 'select_multi', 'array', self::DEFAULT_PLUGINS, 2],
         'sceditor_emoticons'  => ['_MD_AM_SCEDITOR_EMOTICONS', 'yesno', 'int', 1, 3],
         'sceditor_resize'     => ['_MD_AM_SCEDITOR_RESIZE', 'yesno', 'int', 1, 4],
-        'sceditor_autoexpand' => ['_MD_AM_SCEDITOR_AUTOEXPAND', 'yesno', 'int', 0, 5],
+        'sceditor_autoexpand' => ['_MD_AM_SCEDITOR_AUTOEXPAND', 'yesno', 'int', 1, 5],
         'sceditor_spellcheck' => ['_MD_AM_SCEDITOR_SPELLCHECK', 'yesno', 'int', 1, 6],
         'sceditor_width'      => ['_MD_AM_SCEDITOR_WIDTH', 'textbox', 'text', '100%', 7],
         'sceditor_height'     => ['_MD_AM_SCEDITOR_HEIGHT', 'textbox', 'text', '400px', 8],
@@ -120,10 +123,10 @@ final class SCEditorConfig
 
         return [
             'toolbar'    => $list($saved['sceditor_toolbar'] ?? null, self::buttons(), self::buttons()),
-            'plugins'    => $list($saved['sceditor_plugins'] ?? null, self::PLUGINS, []),
+            'plugins'    => $list($saved['sceditor_plugins'] ?? null, self::PLUGINS, self::DEFAULT_PLUGINS),
             'emoticons'  => (bool) ($saved['sceditor_emoticons'] ?? true),
             'resize'     => (bool) ($saved['sceditor_resize'] ?? true),
-            'autoexpand' => (bool) ($saved['sceditor_autoexpand'] ?? false),
+            'autoexpand' => (bool) ($saved['sceditor_autoexpand'] ?? true),
             'spellcheck' => (bool) ($saved['sceditor_spellcheck'] ?? true),
             // Raw: FormSCEditor validates CSS lengths (normalizeCssLength()).
             'width'      => (string) ($saved['sceditor_width'] ?? '100%'),

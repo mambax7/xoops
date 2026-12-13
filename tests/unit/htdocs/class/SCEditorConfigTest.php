@@ -34,9 +34,19 @@ final class SCEditorConfigTest extends TestCase
             . 'print,maximize,source',
             SCEditorConfig::toolbar($settings),
         );
-        $this->assertSame([], $settings['plugins']);
+        $this->assertSame(['autoyoutube', 'undo'], $settings['plugins']);
+        $this->assertTrue($settings['autoexpand']);
         $this->assertTrue($settings['emoticons']);
         $this->assertSame('100%', $settings['width']);
+    }
+
+    #[Test]
+    public function savedPreferencesCanDisablePluginsAndGrowth(): void
+    {
+        $settings = SCEditorConfig::settings(['sceditor_plugins' => [], 'sceditor_autoexpand' => 0]);
+
+        $this->assertSame([], $settings['plugins']);
+        $this->assertFalse($settings['autoexpand']);
     }
 
     #[Test]
@@ -68,7 +78,8 @@ final class SCEditorConfigTest extends TestCase
 
         $this->assertSame(SCEditorConfig::buttons(), unserialize($items['sceditor_toolbar']['value'], ['allowed_classes' => false]));
         $this->assertSame(SCEditorConfig::buttons(), $items['sceditor_toolbar']['options']);
-        $this->assertSame(serialize([]), $items['sceditor_plugins']['value']);
+        $this->assertSame(serialize(['autoyoutube', 'undo']), $items['sceditor_plugins']['value']);
+        $this->assertSame('1', $items['sceditor_autoexpand']['value']);
         $this->assertSame(SCEditorConfig::PLUGINS, $items['sceditor_plugins']['options']);
         $this->assertNotContains('alternative-lists', SCEditorConfig::PLUGINS, 'it writes [list], which XOOPS does not decode');
         $this->assertSame('_MD_AM_SCEDITOR_WIDTHDSC', $items['sceditor_width']['desc']);
