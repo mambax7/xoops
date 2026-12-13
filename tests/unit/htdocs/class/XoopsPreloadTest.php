@@ -539,6 +539,39 @@ class XoopsPreloadTest extends TestCase
     }
 
     /**
+     * Damaged names in a cached list. The first two lead back into modules/, so the
+     * folder containment check alone would accept them: only the name rule stops them.
+     * A backslash is a path separator on Windows only.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function damagedCachedNameProvider(): array
+    {
+        return [
+            'traversal'        => ['../modules/system'],
+            'backslashes'      => ['..\\modules\\system'],
+            'absolute path'    => [XOOPS_ROOT_PATH . '/modules/system'],
+            'trailing newline' => ["system\n"],
+        ];
+    }
+
+    /**
+     * A damaged name in a cached list is skipped and the other names still register
+     * their preloads, without a database read.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('damagedCachedNameProvider')]
+    public function testDamagedCachedNameIsSkipped(string $name): void
+    {
+        $this->withoutActiveModulesEntry(function () use ($name): void {
+            \XoopsCache::write('system_modules_active', ['system', 'pm', $name]);
+            $probe   = new ActiveModulesReadProbe(['unused']);
+            $modules = array_values(array_unique(array_column($probe->_preloads, 'module')));
+            $this->assertSame(0, $probe->reads);
+            $this->assertSame(['system', 'pm'], $modules);
+        });
+    }
+
+    /**
      * An unavailable database yields a distinct failure without printing anything,
      * and hands back the caller's error handler and mysqli report mode. Each case runs in its own process with display_errors on.
      *

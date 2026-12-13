@@ -123,14 +123,29 @@ class XoopsPreload
         return $this->activeModuleListAvailable;
     }
 
-    private function preloadDirectory(mixed $module): string|false
+    /**
+     * The folder of a module named in the active-module list.
+     *
+     * The names in that list go into include paths. Every caller that builds a path from
+     * one resolves it here and skips a name that gives false.
+     *
+     * @param mixed $module a name from the active-module list
+     *
+     * @return string|false the canonical folder under modules/, or false
+     */
+    public static function moduleDirectory(mixed $module): string|false
     {
         // Use the same single-directory-name rule as the module installer.
         if (!is_string($module) || preg_match('/\A(?!\.)[\p{L}\p{N}\p{M}._-]+\z/u', $module) !== 1) {
             return false;
         }
 
-        $moduleRoot = PathGuard::resolveDir(XOOPS_ROOT_PATH . '/modules', $module);
+        return PathGuard::resolveDir(XOOPS_ROOT_PATH . '/modules', $module);
+    }
+
+    private function preloadDirectory(mixed $module): string|false
+    {
+        $moduleRoot = self::moduleDirectory($module);
         if ($moduleRoot === false) {
             return false;
         }
