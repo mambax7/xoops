@@ -141,6 +141,27 @@ final class XoopsFormRendererEscapingTest extends TestCase
 
     #[Test]
     #[DataProvider('rendererProvider')]
+    public function passwordVisibilityCanBeDisabledPerField(string $shortName): void
+    {
+        $class = 'XoopsFormRenderer' . $shortName;
+        $renderer = new $class();
+        $field = new \XoopsFormPassword('Password', 'pass', 20, 64);
+
+        self::assertTrue($field->getVisibilityToggle());
+        $enabled = $renderer->renderFormPassword($field);
+        self::assertStringContainsString('type="password"', $enabled);
+        self::assertStringContainsString('<button type="button"', $enabled);
+        self::assertStringContainsString('data-password-toggle', $enabled);
+        self::assertStringContainsString('aria-pressed="false"', $enabled);
+
+        $field->setVisibilityToggle(false);
+        self::assertFalse($field->getVisibilityToggle());
+        self::assertSame(strstr($enabled, '<button', true), $renderer->renderFormPassword($field));
+        self::assertTrue((new \XoopsFormPassword('Other', 'other', 20, 64))->getVisibilityToggle());
+    }
+
+    #[Test]
+    #[DataProvider('rendererProvider')]
     public function optionsAreMatchedAsSubmittedStrings(string $rendererName): void
     {
         require_once XOOPS_ROOT_PATH . '/class/xoopsformloader.php';

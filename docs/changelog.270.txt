@@ -4,6 +4,8 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.7.5 NOT RELEASED
 ===================================
 Enhancements:
+- Password fields in all five core form renderers, the login block and the System and Profile login pages now have a Show password button. Submitting the form hides the password again.
+- Module developers can call $field->setVisibilityToggle(false) to omit the button on an individual XoopsFormPassword field.
 - On the installer's Initial settings page, one button shows or hides both administrator password fields. Submitting the form hides them again.
 - SCEditor now grows with its content, embeds pasted YouTube links and enables undo/redo by default. Existing Editors preferences are preserved.
 - System Modules, Installable Modules and the Modern module admin header show published GitHub releases. A module can declare its source with `module_github_repository` in `xoops_version.php` (for example, `XoopsModules27x/wgsimpleacc`). Otherwise XOOPS checks the module directory name in XoopsModules27x first, then XoopsModules25x if the first repository is missing or has no releases. The manual check stores results for one day in a dedicated cache. If the check reaches its time or request limit, click the button again to continue with the remaining modules.

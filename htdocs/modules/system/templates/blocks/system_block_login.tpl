@@ -3,7 +3,7 @@
         <{$block.lang_username}><br>
         <input type="text" name="uname" size="12" value="<{$block.unamevalue}>" maxlength="25"/><br>
         <{$block.lang_password}><br>
-        <input type="password" name="pass" size="12" maxlength="32"/><br>
+        <input type="password" name="pass" size="12" maxlength="32"/><{xoPasswordToggle}><br>
         <{if isset($block.lang_rememberme)}>
             <input type="checkbox" name="rememberme" value="On" class="formButton"/>
             <{$block.lang_rememberme}>

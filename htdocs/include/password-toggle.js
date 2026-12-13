@@ -1,6 +1,7 @@
 document.querySelectorAll('button[data-password-toggle]').forEach((button) => {
-    const ids = button.dataset.passwordToggle;
-    const fields = ids.trim().split(/\s+/).map((id) => document.getElementById(id));
+    // Single controls sit beside their input, even when multiple forms use the same field name.
+    const ids = button.dataset.passwordToggle.trim();
+    const fields = ids ? ids.split(/\s+/).map((id) => document.getElementById(id)) : [button.previousElementSibling];
     if (!button.form || fields.some((field) => !field || field.form !== button.form || field.type !== 'password')) {
         return;
     }
@@ -14,7 +15,9 @@ document.querySelectorAll('button[data-password-toggle]').forEach((button) => {
         button.textContent = visible ? button.dataset.hideLabel : showLabel;
     }
 
-    button.setAttribute('aria-controls', ids);
+    if (ids) {
+        button.setAttribute('aria-controls', ids);
+    }
     button.addEventListener('click', () => setVisible(button.getAttribute('aria-pressed') !== 'true'));
     button.form.addEventListener('submit', () => setVisible(false));
     button.hidden = false;

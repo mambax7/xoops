@@ -57,6 +57,8 @@ class XoopsFormPassword extends XoopsFormElement
      */
     public $autoComplete = false;
 
+    private bool $visibilityToggle = true;
+
     /**
      * Constructor
      *
@@ -118,6 +120,28 @@ class XoopsFormPassword extends XoopsFormElement
     public function setValue($value)
     {
         $this->_value = $value;
+    }
+
+    /** Show the visibility button for this field in supporting renderers. */
+    public function setVisibilityToggle(bool $enabled): void
+    {
+        $this->visibilityToggle = $enabled;
+    }
+
+    public function getVisibilityToggle(): bool
+    {
+        return $this->visibilityToggle;
+    }
+
+    /** Shared with login templates. Place immediately after the password input. */
+    public static function visibilityButton(): string
+    {
+        $show = defined('_SHOW_PASSWORD') ? _SHOW_PASSWORD : 'Show password';
+        $hide = defined('_HIDE_PASSWORD') ? _HIDE_PASSWORD : 'Hide password';
+
+        return '<button type="button" class="btn btn-outline-secondary" hidden data-password-toggle'
+            . ' aria-pressed="false" data-hide-label="' . htmlspecialchars($hide, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+            . htmlspecialchars($show, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button>';
     }
 
     /**

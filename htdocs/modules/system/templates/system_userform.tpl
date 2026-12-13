@@ -2,7 +2,7 @@
     <legend class="bold"><{$lang_login}></legend>
     <form action="user.php" method="post">
         <{$lang_username}> <input type="text" name="uname" size="26" maxlength="25" value=""/><br><br>
-        <{$lang_password}> <input type="password" name="pass" size="21" maxlength="32"/><br><br>
+        <{$lang_password}> <input type="password" name="pass" size="21" maxlength="32"/><{xoPasswordToggle}><br><br>
         <{if isset($lang_rememberme)}>
             <input type="checkbox" name="rememberme" value="On" />
             <{$lang_rememberme}>

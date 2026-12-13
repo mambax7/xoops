@@ -87,6 +87,8 @@ define('_LIST', 'List');
 define('_LOGIN', 'User Login');
 define('_USERNAME', 'Username: ');
 define('_PASSWORD', 'Password: ');
+define('_SHOW_PASSWORD', 'Show password');
+define('_HIDE_PASSWORD', 'Hide password');
 define('_SELECT', 'Select');
 define('_IMAGE', 'Image');
 define('_SEND', 'Send');

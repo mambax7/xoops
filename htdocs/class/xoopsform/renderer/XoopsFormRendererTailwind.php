@@ -616,7 +616,8 @@ EOJS;
             . self::ATTR_VALUE . $this->esc($element->getValue()) . '"'
             . $this->renderExtra($element)
             . ($element->autoComplete ? '' : ' autocomplete="off"')
-            . '>';
+            . '>'
+            . ($element->getVisibilityToggle() ? XoopsFormPassword::visibilityButton() : '');
     }
 
     /**

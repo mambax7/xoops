@@ -94,7 +94,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ob_start();
 
 $extraSources = '<script type="text/javascript" src="./assets/js/zxcvbn.js"></script>';
-$extraSources .= '<script src="../include/password-toggle.js"></script>';
 if ($isadmin) {
     $pageHasForm = false;
     $pageHasHelp = false;

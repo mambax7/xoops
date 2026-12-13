@@ -43,6 +43,8 @@ Below are language differences from one version to the next.
 - added define('_BANNERS_LOGGED_OUT', 'You have logged out of the banner client area.');
 - added define('_BANNERS_SEND_STATS_CONFIRM', 'Send the statistics for banner %d to your account email address?');
 /htdocs/language/english/global.php
+- added define('_SHOW_PASSWORD', 'Show password');
+- added define('_HIDE_PASSWORD', 'Hide password');
 - added define('_XOBJ_ERR_LEVEL_UNREADABLE', 'The account was not saved: its current level could not be read. Please try again.');
 - added define('_XOBJ_ERR_LEVEL_DEVICES', 'The account was not activated: its remembered devices could not be forgotten. Please try again.');
 - added define('_XOBJ_ERR_LEVEL_CHANGED', 'The account was not saved: its level was changed by someone else in the meantime. Reload the account and try again.');
