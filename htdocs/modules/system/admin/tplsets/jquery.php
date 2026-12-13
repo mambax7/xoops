@@ -1,6 +1,7 @@
 <?php
 
 use Xmf\Request;
+use Xoops\Helpers\Utility\Filesystem;
 
 /**
  * Template Manager
@@ -50,7 +51,6 @@ if (file_exists(__DIR__ . '/../../language/' . $xoopsConfig['language'] . '/admi
     include_once __DIR__ . '/../../language/english/admin/tplsets.php';
 }
 
-XoopsLoad::load('XoopsRequest');
 // The containment contract shared by all four tplsets endpoints, pinned
 // by the PathGuard truth-table test: NUL refusal, realpath with
 // ValueError backstop, false-result refusal, boundary-aware root
@@ -59,7 +59,7 @@ require_once XOOPS_ROOT_PATH . '/class/PathGuard.php';
 
 $GLOBALS['xoopsLogger']->usePopup = true;
 
-$op = XoopsRequest::getCmd('op', 'default');
+$op = Request::getCmd('op', 'default');
 switch ($op) {
     // Display tree folder
     case 'tpls_display_folder':
@@ -113,14 +113,13 @@ switch ($op) {
                 // All files
                 foreach ($files as $file) {
                     if (file_exists($requestDir . $file) && $file !== '.' && $file !== '..' && !is_dir($requestDir . $file) && $file !== 'index.html') {
-                        $extensions      = ['.html', '.htm', '.css', '.tpl'];
-                        $extension_verif = strtolower((string) strrchr($file, '.'));
+                        $extensions = ['html', 'htm', 'css', 'tpl'];
                         // Safe by construction: the allowlist below admits
                         // only these four tokens, so $ext can never carry
                         // attribute- or JS-breaking characters (review catch).
-                        $ext = ltrim($extension_verif, '.');
+                        $ext = Filesystem::extension((string) $file);
 
-                        if (in_array($extension_verif, $extensions, true)) {
+                        if (in_array($ext, $extensions, true)) {
                             // JS string literals inside an HTML attribute need
                             // json_encode() THEN htmlspecialchars(): entities
                             // decode before the JS parser runs, so htmlentities()

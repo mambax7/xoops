@@ -336,7 +336,7 @@ function b_system_info_show($options)
                         $block['groups'][$i]['users'][] = [
                             'id'      => $userinfo['uid'],
                             'name'    => $myts->htmlSpecialChars($userinfo['uname']),
-                            'msglink' => '<a href="mailto:' . htmlspecialchars((string) $userinfo['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"><img src="' . XOOPS_URL . '/images/icons/em_small.gif" border="0" width="16" height="14" alt="" /></a>',
+                            'msglink' => '<a href="mailto:' . \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $userinfo['email']) . '"><img src="' . XOOPS_URL . '/images/icons/em_small.gif" border="0" width="16" height="14" alt="" /></a>',
                             'avatar'  => XOOPS_UPLOAD_URL . '/' . $userinfo['user_avatar'],
                         ];
                     } else {
@@ -707,11 +707,7 @@ function b_system_themes_show($options)
         // including spaces and non-ASCII — so rawurlencode is needed to
         // produce a valid URL component, and htmlspecialchars is needed
         // to make the result safe inside the src="..." attribute.
-        $themeShotUrl = htmlspecialchars(
-            XOOPS_THEME_URL . '/' . rawurlencode($currentTheme) . '/shot.gif',
-            ENT_QUOTES | ENT_SUBSTITUTE,
-            'UTF-8'
-        );
+        $themeShotUrl = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) (XOOPS_THEME_URL . '/' . rawurlencode($currentTheme) . '/shot.gif'));
         $themeSelect = '<img vspace="2" id="xoops_theme_img" src="'
             . $themeShotUrl . '" '
             . ' alt="screenshot" width="' . (int)$options[1] . '" />'

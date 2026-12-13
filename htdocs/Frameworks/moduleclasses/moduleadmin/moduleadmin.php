@@ -163,12 +163,12 @@ class ModuleAdmin
             if ($this->_obj->adminmenu[$i]['link'] !== 'admin/index.php') {
                 // Escape the admin-defined menu values before they land in the
                 // href/title/src/alt attribute and text contexts.
-                $menuLink  = htmlspecialchars((string) $this->_obj->adminmenu[$i]['link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $menuDesc  = htmlspecialchars((string) ($this->_obj->adminmenu[$i]['desc'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $menuTitle = htmlspecialchars((string) $this->_obj->adminmenu[$i]['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $menuLink  = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $this->_obj->adminmenu[$i]['link']);
+                $menuDesc  = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) ($this->_obj->adminmenu[$i]['desc'] ?? ''));
+                $menuTitle = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $this->_obj->adminmenu[$i]['title']);
                 // icon may be a full URL (direct URL access to icons in modules admin).
-                $iconRaw   = filter_var($this->_obj->adminmenu[$i]['icon'], FILTER_VALIDATE_URL) ? $this->_obj->adminmenu[$i]['icon'] : $path . $this->_obj->adminmenu[$i]['icon'];
-                $menuIcon  = htmlspecialchars((string) $iconRaw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $iconRaw   = \Xoops\Helpers\Utility\Str::isUrl((string) $this->_obj->adminmenu[$i]['icon']) ? $this->_obj->adminmenu[$i]['icon'] : $path . $this->_obj->adminmenu[$i]['icon'];
+                $menuIcon  = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $iconRaw);
                 $ret .= "<a href=\"../" . $menuLink . "\" title=\"" . $menuDesc . "\">";
                 $ret .= "<img src=\"" . $menuIcon . "\" alt=\"" . $menuTitle . "\" />";
                 $ret .= '<span>' . $menuTitle . '</span>';
@@ -215,10 +215,10 @@ class ModuleAdmin
             foreach ($this->_itemButton as $button) {
                 // Escape the attribute/text values; $extra is pre-rendered markup
                 // (event handlers / extra attributes) and passes through raw.
-                $btnTitle = htmlspecialchars((string) $button['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $btnLink  = htmlspecialchars((string) $button['link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $btnIconRaw = filter_var($button['icon'], FILTER_VALIDATE_URL) ? $button['icon'] : $path . $button['icon'];
-                $btnIcon  = htmlspecialchars((string) $btnIconRaw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $btnTitle = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $button['title']);
+                $btnLink  = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $button['link']);
+                $btnIconRaw = \Xoops\Helpers\Utility\Str::isUrl((string) $button['icon']) ? $button['icon'] : $path . $button['icon'];
+                $btnIcon  = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $btnIconRaw);
                 $ret .= "<a class='ui-corner-all tooltip' href='" . $btnLink . "' title='" . $btnTitle . "' " . $button['extra'] . '>';
                 $ret .= "<img src='" . $btnIcon . "' title='" . $btnTitle . "' alt='" . $btnTitle . "' />" . $btnTitle;
                 $ret .= "</a>\n";
@@ -527,7 +527,7 @@ class ModuleAdmin
     {
         static $allowed = 'h1|h2|h3|h4|h5|h6|p|br|hr|ul|ol|li|strong|b|em|i|u|code|pre|blockquote|span';
 
-        $escaped = htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $escaped = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $line);
 
         // preg_replace_callback() returns ?string; fall back to the fully-escaped
         // line if the PCRE engine ever fails, so output is never unsanitized.
@@ -560,7 +560,7 @@ class ModuleAdmin
         // Module metadata comes from the module's own xoops_version.php (trusted,
         // but installing a module already implies code trust). Escape it anyway
         // before it lands in this admin-CP page as a hardening measure.
-        $esc          = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $esc          = static fn($v) => \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $v);
         $module_info  = "<div id=\"about\"><label class=\"label_after\">" . _AM_MODULEADMIN_ABOUT_DESCRIPTION . "</label>\n"
                         . '<text>' . $esc($this->_obj->getInfo('description')) . "</text><br>\n"
                       . "<label class=\"label_after\">" . _AM_MODULEADMIN_ABOUT_UPDATEDATE . "</label>\n"
@@ -607,7 +607,7 @@ class ModuleAdmin
                   . "<div style=\"clear: both; height: 1em;\"></div>\n"
                   . "<form action=\"https://www.paypal.com/cgi-bin/webscr\" method=\"post\" target=\"_blank\" rel=\"external\">\n"
                   . "<input name=\"cmd\" type=\"hidden\" value=\"_donations\">\n"
-                  . "<input name=\"business\" type=\"hidden\" value=\"" . htmlspecialchars((string) $business, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "\">\n"
+                  . "<input name=\"business\" type=\"hidden\" value=\"" . \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $business) . "\">\n"
                   . "<input name=\"currency_code\" type=\"hidden\" value=\"" . _AM_MODULEADMIN_ABOUT_AMOUNT_CURRENCY . "\">\n"
                   . "<label class=\"label_after\" for=\"amount\">" . _AM_MODULEADMIN_ABOUT_AMOUNT . "</label><text><input class=\"donate_amount\" type=\"text\" name=\"amount\" value=\"" . _AM_MODULEADMIN_ABOUT_AMOUNT_SUGGESTED . "\" title=\"" . _AM_MODULEADMIN_ABOUT_AMOUNT_TTL . "\" pattern=\"" . _AM_MODULEADMIN_ABOUT_AMOUNT_PATTERN . "\"></text>\n"
                   . "<br>\n"
@@ -710,9 +710,9 @@ class ModuleAdmin
         foreach (array_keys((array) $this->_obj->adminmenu) as $i) {
             // Escape the admin-defined menu values before they land in attribute,
             // CSS url() and text contexts (defence-in-depth on trusted metadata).
-            $menuTitle = htmlspecialchars((string) $this->_obj->adminmenu[$i]['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $menuLink  = htmlspecialchars((string) $this->_obj->adminmenu[$i]['link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $menuIcon  = htmlspecialchars((string) $this->_obj->adminmenu[$i]['icon'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $menuTitle = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $this->_obj->adminmenu[$i]['title']);
+            $menuLink  = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $this->_obj->adminmenu[$i]['link']);
+            $menuIcon  = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $this->_obj->adminmenu[$i]['icon']);
             if ($this->_obj->adminmenu[$i]['link'] == 'admin/' . $menu) {
                 $navigation .= $menuTitle . ' | ';
                 $ret = "<div class=\"CPbigTitle\" style=\"background-image: url('" . $path . $menuIcon . "'); background-repeat: no-repeat; background-position: left; padding-left: 50px;\">

@@ -496,7 +496,7 @@ class XoopsMediaUploader
         // The allowlist checked the uploaded name, not this one: a target name
         // (or the stripping above: shell.ph#p) can still end in an executable
         // extension, and a dot-file (.htaccess) configures the directory.
-        $savedExt = strtolower((string) pathinfo($this->savedFileName, PATHINFO_EXTENSION));
+        $savedExt = \Xoops\Helpers\Utility\Filesystem::extension((string) $this->savedFileName);
         if (str_starts_with($this->savedFileName, '.')
             || in_array($savedExt, array_map('strtolower', (array) $this->extensionsToBeSanitized), true)) {
             $this->setErrors(_ER_UP_INVALIDFILENAME);
@@ -511,7 +511,7 @@ class XoopsMediaUploader
         }
 
         // Check for IE XSS vulnerability for image files
-        $ext = strtolower(substr(strrchr($this->savedDestination, '.'), 1));
+        $ext = \Xoops\Helpers\Utility\Filesystem::extension((string) $this->savedDestination);
         if (in_array($ext, $this->imageExtensions)) {
             $info = getimagesize($this->savedDestination);
             if ($info === false || ($this->imageExtensions[(int) $info[2]] ?? null) !== $ext) {

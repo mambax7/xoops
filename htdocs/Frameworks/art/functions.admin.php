@@ -67,8 +67,8 @@ if (!defined('FRAMEWORKS_ART_FUNCTIONS_ADMIN')):
     ';
         foreach (array_keys($adminmenu) as $key) {
             // Escape the admin-defined menu link/title (defence-in-depth).
-            $menuLink  = htmlspecialchars((string) $adminmenu[$key]['link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $menuTitle = htmlspecialchars((string) $adminmenu[$key]['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $menuLink  = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $adminmenu[$key]['link']);
+            $menuTitle = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $adminmenu[$key]['title']);
             $adminmenu_text .= (($currentoption == $key) ? '<li class="current">' : '<li>') . '<a href="' . $module_link . $menuLink . '"><span>' . $menuTitle . '</span></a></li>';
         }
         if ($GLOBALS['xoopsModule']->getVar('hasconfig') || $GLOBALS['xoopsModule']->getVar('hascomments') || $GLOBALS['xoopsModule']->getVar('hasnotification')) {

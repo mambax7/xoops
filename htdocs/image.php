@@ -275,7 +275,7 @@ function exitBlankImage()
 function imageCacheKey(array $query, string $imageFilename): string
 {
     $known  = ['id', 'url', 'src', 'width', 'height', 'color', 'filter', 'radius', 'angle', 'cropratio', 'quality'];
-    $params = array_intersect_key($query, array_flip($known));
+    $params = \Xoops\Helpers\Utility\Arr::only($query, $known);
     // Only the source selector in use counts: id wins over url, url over src.
     // The id is read the way Request::getInt() reads it: the first integer run.
     preg_match('/-?\d+/', is_scalar($params['id'] ?? null) ? (string) $params['id'] : '', $idDigits);
