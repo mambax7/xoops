@@ -25,28 +25,13 @@
 # Name the directory itself: "/dir/** export-ignore" drops the files but
 # leaves an empty "dir" folder in the archive.
 /_archive export-ignore
-/tests export-ignore
-/upgrade/tests export-ignore
-/htdocs/modules/system/themes/*/tests export-ignore
+tests export-ignore
 /tests_codex2 export-ignore
 /tools export-ignore
 /.ai export-ignore
-/.github export-ignore
-/.githooks export-ignore
-
-# docs/ ships the end-user documents only: a new file there stays out of
-# the package until it is listed here.
-/docs/* export-ignore
-/docs/2fa-operations.md -export-ignore
-/docs/changelog.250.txt -export-ignore
-/docs/changelog.270.txt -export-ignore
-/docs/changelog.txt -export-ignore
-/docs/custom-blocks-tutorial.md -export-ignore
-/docs/fixing_permissions.txt -export-ignore
-/docs/lang_diff.txt -export-ignore
-/docs/license.txt -export-ignore
-/docs/README.txt -export-ignore
-/docs/TRANSLATIONS.md -export-ignore
+.github export-ignore
+.githooks export-ignore
+release_notes.txt export-ignore
 
 .gitattributes export-ignore
 .gitignore export-ignore
