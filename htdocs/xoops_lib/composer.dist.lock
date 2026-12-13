@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "710b28a620f27f5cce29358ef740c5a3",
+    "content-hash": "fd03376f9f3cc605904c0a2fa74125ef",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
@@ -1719,16 +1719,16 @@
         },
         {
             "name": "xoops/helpers",
-            "version": "v1.1.4",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/helpers.git",
-                "reference": "aef77e5bd829fdb4e1b0896f28ed0d792ec53167"
+                "reference": "4c1f887de1967b8f0f04910152abe3a46864e507"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/helpers/zipball/aef77e5bd829fdb4e1b0896f28ed0d792ec53167",
-                "reference": "aef77e5bd829fdb4e1b0896f28ed0d792ec53167",
+                "url": "https://api.github.com/repos/XOOPS/helpers/zipball/4c1f887de1967b8f0f04910152abe3a46864e507",
+                "reference": "4c1f887de1967b8f0f04910152abe3a46864e507",
                 "shasum": ""
             },
             "require": {
@@ -1737,7 +1737,7 @@
             },
             "require-dev": {
                 "ezyang/htmlpurifier": "^4.18",
-                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan": "^2.1.45",
                 "phpunit/phpunit": "^11.0"
             },
             "suggest": {
@@ -1776,10 +1776,10 @@
             ],
             "support": {
                 "issues": "https://github.com/XOOPS/helpers/issues",
-                "source": "https://github.com/XOOPS/helpers/tree/v1.1.4"
+                "source": "https://github.com/XOOPS/helpers/tree/v1.2.0"
             },
-            "time": "2026-11-22T00:47:32+00:00",
-            "published-time": "2026-11-22T00:47:55+00:00"
+            "time": "2026-12-13T02:58:00+00:00",
+            "published-time": "2026-12-13T03:05:00+00:00"
         },
         {
             "name": "xoops/moduletools",

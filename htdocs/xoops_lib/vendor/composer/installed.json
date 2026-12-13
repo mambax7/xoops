@@ -1771,17 +1771,17 @@
         },
         {
             "name": "xoops/helpers",
-            "version": "v1.1.4",
-            "version_normalized": "1.1.4.0",
+            "version": "v1.2.0",
+            "version_normalized": "1.2.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/helpers.git",
-                "reference": "aef77e5bd829fdb4e1b0896f28ed0d792ec53167"
+                "reference": "4c1f887de1967b8f0f04910152abe3a46864e507"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/helpers/zipball/aef77e5bd829fdb4e1b0896f28ed0d792ec53167",
-                "reference": "aef77e5bd829fdb4e1b0896f28ed0d792ec53167",
+                "url": "https://api.github.com/repos/XOOPS/helpers/zipball/4c1f887de1967b8f0f04910152abe3a46864e507",
+                "reference": "4c1f887de1967b8f0f04910152abe3a46864e507",
                 "shasum": ""
             },
             "require": {
@@ -1790,7 +1790,7 @@
             },
             "require-dev": {
                 "ezyang/htmlpurifier": "^4.18",
-                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan": "^2.1.45",
                 "phpunit/phpunit": "^11.0"
             },
             "suggest": {
@@ -1799,8 +1799,8 @@
                 "ext-zip": "Required for zip/unzip filesystem operations",
                 "ezyang/htmlpurifier": "Required by Service\\HtmlSanitizer; without it every entry point returns null so callers can fall back"
             },
-            "time": "2026-11-22T00:47:32+00:00",
-            "published-time": "2026-11-22T00:47:55+00:00",
+            "time": "2026-12-13T02:58:00+00:00",
+            "published-time": "2026-12-13T03:05:00+00:00",
             "type": "library",
             "extra": {
                 "xoops-helpers": {
@@ -1832,7 +1832,7 @@
             ],
             "support": {
                 "issues": "https://github.com/XOOPS/helpers/issues",
-                "source": "https://github.com/XOOPS/helpers/tree/v1.1.4"
+                "source": "https://github.com/XOOPS/helpers/tree/v1.2.0"
             },
             "install-path": "../xoops/helpers"
         },

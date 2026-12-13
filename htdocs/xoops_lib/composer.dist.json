@@ -30,7 +30,7 @@
     "smottt/wideimage": "^1.1",
     "symfony/var-dumper": "^7.2",
     "tecnickcom/tcpdf": "^6.10",
-    "xoops/helpers": "^1.1",
+    "xoops/helpers": "^1.2.0",
     "xoops/moduletools": "^1.7.1",
     "xoops/regdom": "^2.1.0",
     "xoops/smartyextensions": "^2.0@beta",
