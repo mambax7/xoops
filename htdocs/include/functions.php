@@ -205,7 +205,10 @@ function xoops_getActiveModules()
         return $modules_active;
     }
     xoops_load('XoopsCache');
-    if (!$modules_active = XoopsCache::read('system_modules_active')) {
+    $modules_active = XoopsCache::read('system_modules_active');
+    // Every installed site has the System module active, so an entry without it is
+    // damaged and is rebuilt, as XoopsPreload::setPreloads() treats it.
+    if (!is_array($modules_active) || !in_array('system', $modules_active, true)) {
         $modules_active = xoops_setActiveModules();
     }
 

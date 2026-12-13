@@ -937,9 +937,11 @@ class XoopsTestDatabasePreload extends XoopsPreloadItem
     }
 }
 
-// Inject our preload event into the XoopsPreload event registry via reflection
+// Inject our preload event into the XoopsPreload event registry via reflection.
+// The seeded list holds System: XoopsPreload reads the database for a cached list without it,
+// and the unit suite must not depend on a database.
 $savedActiveModules = XoopsCache::read('system_modules_active');
-XoopsCache::write('system_modules_active', ['test-bootstrap']);
+XoopsCache::write('system_modules_active', ['system']);
 try {
     $preloadInstance = XoopsPreload::getInstance();
 } finally {

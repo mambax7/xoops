@@ -519,10 +519,40 @@ class XoopsPreloadTest extends TestCase
     public function testCacheHitDoesNotReadTheDatabase(): void
     {
         $this->withoutActiveModulesEntry(function (): void {
-            \XoopsCache::write('system_modules_active', ['profile']);
+            \XoopsCache::write('system_modules_active', ['system', 'profile']);
             $probe = new ActiveModulesReadProbe(['unused']);
             $this->assertSame(0, $probe->reads);
             $this->assertSame('ProfileCorePreload', $probe->_events['coreuserstart'][0]['class_name']);
+        });
+    }
+
+    /**
+     * A cached list without the System module is damaged: every installed site has System
+     * active. It is treated as a missing entry, so the database list is used for this
+     * request and the entry is left as it is.
+     *
+     * @return array<string, array{0: array<mixed>}>
+     */
+    public static function cachedListWithoutSystemProvider(): array
+    {
+        return [
+            'other modules only'         => [['pm', 'profile']],
+            'damaged system name'        => [['system/', 'pm']],
+            'system in another case'     => [['System', 'pm']],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('cachedListWithoutSystemProvider')]
+    public function testCachedListWithoutSystemIsReadFromTheDatabase(array $cached): void
+    {
+        $this->withoutActiveModulesEntry(function () use ($cached): void {
+            \XoopsCache::write('system_modules_active', $cached);
+            $probe   = new ActiveModulesReadProbe(['system', 'pm']);
+            $modules = array_values(array_unique(array_column($probe->_preloads, 'module')));
+            $this->assertSame(1, $probe->reads);
+            $this->assertTrue($probe->hasActiveModuleList());
+            $this->assertSame(['system', 'pm'], $modules);
+            $this->assertSame($cached, \XoopsCache::read('system_modules_active'));
         });
     }
 

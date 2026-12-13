@@ -84,9 +84,11 @@ class XoopsPreload
     public function setPreloads()
     {
         $modules_list = XoopsCache::read('system_modules_active');
-        if (!is_array($modules_list) || [] === $modules_list) {
+        if (!is_array($modules_list) || !in_array('system', $modules_list, true)) {
             // The entry is gone (cache files deleted, entry expired, folder cleared by a
-            // wizard). Listeners cannot be added later in this request: the first events
+            // wizard), or it is damaged: every installed site has the System module
+            // active, so a list without it is not a list of this site's modules.
+            // Listeners cannot be added later in this request: the first events
             // fire before the database layer exists, and Protector's pre- and postcheck
             // include each other when only the later events reach them. The list stays
             // with this request; xoops_getActiveModules() writes the entry again later,
