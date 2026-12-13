@@ -291,7 +291,7 @@ switch ($op) {
         $module      = Request::getArray('module', [], 'POST');
         foreach ($module as $mid) {
             $mid                          = (int) $mid;
-            $newname[$mid]                = trim((string) XoopsFilterInput::clean($newname[$mid], 'STRING'));
+            $newname[$mid]                = trim((string) \Xmf\FilterInput::clean($newname[$mid], 'STRING'));
             $modifs_mods[$i]['mid']       = $mid;
             $modifs_mods[$i]['oldname']   = htmlspecialchars($oldname[$mid], ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $modifs_mods[$i]['newname']   = htmlspecialchars(trim($newname[$mid]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -308,7 +308,7 @@ switch ($op) {
         $write  = false;
         $module = Request::getArray('module', [], 'POST');
         foreach ($module as $mid) {
-            $newname[$mid] = trim((string) XoopsFilterInput::clean($newname[$mid], 'STRING'));
+            $newname[$mid] = trim((string) \Xmf\FilterInput::clean($newname[$mid], 'STRING'));
             if ($oldname[$mid] != $newname[$mid]) {
                 $ret[] = xoops_module_change($mid, $newname[$mid]);
                 $write = true;

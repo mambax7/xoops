@@ -21,12 +21,11 @@ include_once dirname(__DIR__) . '/mainfile.php';
 $xoopsLogger->activated = false;
 $myts                   = \MyTextSanitizer::getInstance();
 
-XoopsLoad::load('XoopsRequest');
 // PHP has already decoded the form body once; decoding again would turn
 // literal %3C...%3E text into markup.
-$content = XoopsRequest::getText('text', '', 'POST');
+$content = \Xmf\Request::getText('text', '', 'POST');
 
-if (!$GLOBALS['xoopsSecurity']->validateToken(XoopsRequest::getString('token', '', 'POST'), false)) {
+if (!$GLOBALS['xoopsSecurity']->validateToken(\Xmf\Request::getString('token', '', 'POST'), false)) {
     $content = 'Direct access is not allowed!!!';
 }
 $html    = \Xmf\Request::getInt('html', 0, 'POST') ? 1 : 0;
