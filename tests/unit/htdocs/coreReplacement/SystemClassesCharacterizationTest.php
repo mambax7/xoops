@@ -118,6 +118,82 @@ final class SystemClassesCharacterizationTest extends TestCase
         $this->assertSame([['title' => 'Advisory', 'link' => $expected, 'cve' => '', 'severity' => '']], $found['acme/package']);
     }
 
+    // ------------------------------------------------------------ ComposerInfo: the installed packages
+
+    /**
+     * Contents of vendor/composer/installed.json and the outcome of reading it. null
+     * writes no file; UNREADABLE puts something there that cannot be read.
+     *
+     * @return array<string, array{string|null, string}>
+     */
+    public static function installedFileProvider(): array
+    {
+        $valid   = '{"packages":[{"name":"acme/package","version":"1.2.3","dist":{"type":"zip"}}],"dev":true}';
+        $found   = 'return [{"name":"acme\/package","version":"1.2.3"}]';
+        $syntax  = 'throw JsonException: Syntax error';
+        $noList  = 'throw RuntimeException: Composer installed.json has no package list.';
+        $invalid = 'throw RuntimeException: Composer installed.json contains invalid package metadata.';
+        $noRead  = 'throw RuntimeException: Failed to read Composer installed.json.';
+
+        return [
+            'installed packages'             => [$valid, $found],
+            'pretty-printed'                 => ["\n  " . $valid . "\n", $found],
+            'no packages installed'          => ['{"packages":[],"dev":true}', 'return []'],
+            'object without packages'        => ['{"dev":true}', $noList],
+            'Composer 1 list of packages'    => ['[{"name":"acme/package","version":"1.2.3"}]', $noList],
+            'JSON null'                      => ['null', $noList],
+            'package without a version'      => ['{"packages":[{"name":"acme/package"}]}', $invalid],
+            'package name not a string'      => ['{"packages":[{"name":7,"version":"1.2.3"}]}', $invalid],
+            'truncated JSON'                 => ['{"packages": [', $syntax],
+            'empty file'                     => ['', $syntax],
+            'byte order mark'                => ["\xEF\xBB\xBF" . $valid, $syntax],
+            'missing file'                   => [null, $noRead],
+            'unreadable file'                => [self::UNREADABLE, $noRead],
+        ];
+    }
+
+    private const UNREADABLE = "\0unreadable";
+
+    /**
+     * ComposerInfo reads XOOPS_TRUST_PATH/vendor/composer/installed.json. The bootstrap has
+     * defined that constant, so each case runs the shipped method in its own process with
+     * the constant set to a temporary folder (tests/fixtures/composer-installed-packages.php).
+     */
+    #[Test]
+    #[DataProvider('installedFileProvider')]
+    public function installedPackagesAreReadOrReported(?string $content, string $expected): void
+    {
+        $trust = $this->root . '/trust';
+        $file  = $trust . '/vendor/composer/installed.json';
+        mkdir(\dirname($file), 0775, true);
+        if ($content === self::UNREADABLE) {
+            if (DIRECTORY_SEPARATOR === '\\') {
+                // Windows has no unreadable mode for chmod(); a folder in the file's place
+                // fails to open with "Permission denied", as an unreadable file does elsewhere.
+                mkdir($file);
+            } else {
+                file_put_contents($file, '{"packages":[]}');
+                chmod($file, 0000);
+                if (is_readable($file)) {
+                    $this->markTestSkipped('this account reads files whatever their mode (root)');
+                }
+            }
+        } elseif ($content !== null) {
+            file_put_contents($file, $content);
+        }
+
+        $command = escapeshellarg(PHP_BINARY) . ' -d display_errors=stderr '
+            . escapeshellarg(\dirname(__DIR__, 3) . '/fixtures/composer-installed-packages.php') . ' '
+            . escapeshellarg($trust) . ' 2>&1';
+        exec($command, $output, $status);
+        if (is_file($file)) {
+            chmod($file, 0644);
+        }
+
+        $this->assertSame(0, $status, implode("\n", $output));
+        $this->assertSame($expected, implode("\n", $output));
+    }
+
     // ------------------------------------------------------------ SystemCorePreload: the redirect message, escaped once
 
     /**
