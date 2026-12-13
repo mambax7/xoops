@@ -29,7 +29,7 @@
     "smarty/smarty": "^4.5",
     "smottt/wideimage": "^1.1",
     "symfony/var-dumper": "^7.2",
-    "tecnickcom/tcpdf": "^6.10",
+    "tecnickcom/tcpdf": "^7.0",
     "xoops/helpers": "^1.2.0",
     "xoops/moduletools": "^1.8.0",
     "xoops/regdom": "^2.1.0",
