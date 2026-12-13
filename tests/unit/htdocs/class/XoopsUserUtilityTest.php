@@ -748,13 +748,16 @@ class XoopsUserUtilityTest extends TestCase
     {
         $storage = $this->keyFileStorage();
         $this->assertTrue((new \Xmf\Key\Basic($storage, 'rememberme'))->create());
+        // Some XMF releases leave the lock file of create() behind, so the read is judged
+        // by what it adds to the folder.
+        $before = scandir($this->keyDir);
 
         [$snapshot, $warnings] = self::withRecordedWarnings(static fn () => \XoopsUserUtility::rememberKey($storage));
 
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64,}$/D', $snapshot?->getSigning() ?? '');
         $this->assertSame($snapshot->getSigning(), include $this->keyFile());
         $this->assertSame([], $warnings);
-        $this->assertFileDoesNotExist($this->keyDir . '/unit-key-rememberme.lock', 'an intact key is read without taking the lock');
+        $this->assertSame($before, scandir($this->keyDir), 'an intact key is read without creating a lock file');
     }
 
     public function testRememberKeyIsTheKeyAnotherRequestStored(): void

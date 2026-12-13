@@ -2045,20 +2045,21 @@
         },
         {
             "name": "xoops/xmf",
-            "version": "v1.3.4-RC6",
-            "version_normalized": "1.3.4.0-RC6",
+            "version": "v1.4.1",
+            "version_normalized": "1.4.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/xmf.git",
-                "reference": "151379018242349aa7b8b8fe94bab4b7ded06626"
+                "reference": "30d24cc1d5ec12469579cd8ac7fe107513f1b82c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/151379018242349aa7b8b8fe94bab4b7ded06626",
-                "reference": "151379018242349aa7b8b8fe94bab4b7ded06626",
+                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/30d24cc1d5ec12469579cd8ac7fe107513f1b82c",
+                "reference": "30d24cc1d5ec12469579cd8ac7fe107513f1b82c",
                 "shasum": ""
             },
             "require": {
+                "ext-mbstring": "*",
                 "firebase/php-jwt": "^7.0",
                 "kint-php/kint": "^6.0",
                 "php": "^8.2",
@@ -2066,13 +2067,13 @@
                 "webmozart/assert": "^1.11 || ^2.0"
             },
             "require-dev": {
-                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan": "^2.3",
                 "phpunit/phpunit": "^11.0",
                 "roave/security-advisories": "dev-latest",
                 "squizlabs/php_codesniffer": "^3.11 || ^4.0"
             },
-            "time": "2026-12-02T08:22:20+00:00",
-            "published-time": "2026-12-02T08:29:11+00:00",
+            "time": "2026-12-13T06:55:24+00:00",
+            "published-time": "2026-12-13T07:01:39+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
