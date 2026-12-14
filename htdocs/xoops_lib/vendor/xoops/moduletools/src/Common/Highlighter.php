@@ -26,20 +26,11 @@ final readonly class Highlighter
         if ([] === $this->terms) {
             return self::escape($text);
         }
-        // Match on the raw text and escape each piece afterwards: a term can never match
+        // XMF matches on the raw text and escapes each piece afterwards: a term can never match
         // inside an entity the escaping produced ("amp" must not split "&amp;").
-        $pattern = '/(' . implode('|', array_map(static fn (string $term): string => preg_quote($term, '/'), $this->terms)) . ')/iu';
-        $pieces  = preg_split($pattern, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
-        if (false === $pieces) {
-            return self::escape($text);
-        }
         $open = '<mark class="' . HtmlBuilder::escape($this->cssClass) . '">';
-        $out  = '';
-        foreach ($pieces as $index => $piece) {
-            $out .= 1 === $index % 2 ? $open . self::escape($piece) . '</mark>' : self::escape($piece);
-        }
 
-        return $out;
+        return \Xmf\Highlighter::applyPlainText($this->terms, $text, $open, '</mark>');
     }
 
     private static function escape(string $text): string

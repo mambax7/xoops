@@ -249,7 +249,7 @@
             </tr>
             </tfoot>
         </table>
-        <{securityToken}>
+        <{generate_csrf_token}>
     </form>
 <{/if}>
 

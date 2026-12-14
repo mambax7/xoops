@@ -18,6 +18,8 @@
  */
 use Xmf\Request;
 
+require_once dirname(__DIR__, 2) . '/include/language_label.php';
+
 // Check users rights
 if (!is_object($xoopsUser) || !is_object($xoopsModule) || !$xoopsUser->isAdmin($xoopsModule->getVar('mid'))) {
     exit(_NOPERM);
@@ -60,7 +62,7 @@ switch ($op) {
             redirect_header('admin.php?fct=preferences', 1);
         }
         $confcatName  = (string) $confcat->getVar('confcat_name');
-        $confcatTitle = defined($confcatName) ? (string) constant($confcatName) : htmlspecialchars($confcatName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $confcatTitle = system_language_label($confcatName) ?? htmlspecialchars($confcatName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $xoBreadCrumb->addLink($confcatTitle);
         $xoBreadCrumb->addHelp(system_adminVersion('preferences', 'help'));
         $xoBreadCrumb->render();
@@ -77,8 +79,8 @@ switch ($op) {
         for ($i = 0; $i < $confcount; ++$i) {
             // A language pack that predates a preference shows the constant
             // name rather than throwing on the whole page.
-            $title = defined($config[$i]->getVar('conf_title')) ? constant($config[$i]->getVar('conf_title')) : $config[$i]->getVar('conf_title');
-            $desc  = defined($config[$i]->getVar('conf_desc')) ? constant($config[$i]->getVar('conf_desc')) : '';
+            $title = system_language_label($config[$i]->getVar('conf_title')) ?? $config[$i]->getVar('conf_title');
+            $desc  = system_language_label($config[$i]->getVar('conf_desc')) ?? '';
 
             switch ($config[$i]->getVar('conf_formtype')) {
 
@@ -97,8 +99,8 @@ switch ($op) {
                     $options = $config_handler->getConfigOptions(new Criteria('conf_id', $config[$i]->getVar('conf_id')));
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
-                        $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
-                        $optkey = defined($options[$j]->getVar('confop_name')) ? constant($options[$j]->getVar('confop_name')) : $options[$j]->getVar('confop_name');
+                        $optval = system_language_label($options[$j]->getVar('confop_value')) ?? $options[$j]->getVar('confop_value');
+                        $optkey = system_language_label($options[$j]->getVar('confop_name')) ?? $options[$j]->getVar('confop_name');
                         $ele->addOption($optval, $optkey);
                     }
                     break;
@@ -108,8 +110,8 @@ switch ($op) {
                     $options = $config_handler->getConfigOptions(new Criteria('conf_id', $config[$i]->getVar('conf_id')));
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
-                        $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
-                        $optkey = defined($options[$j]->getVar('confop_name')) ? constant($options[$j]->getVar('confop_name')) : $options[$j]->getVar('confop_name');
+                        $optval = system_language_label($options[$j]->getVar('confop_value')) ?? $options[$j]->getVar('confop_value');
+                        $optkey = system_language_label($options[$j]->getVar('confop_name')) ?? $options[$j]->getVar('confop_name');
                         $ele->addOption($optval, $optkey);
                     }
                     break;
@@ -306,8 +308,8 @@ switch ($op) {
             $form->addElement(new XoopsFormHidden('redirect', XOOPS_URL . '/modules/' . $module->getVar('dirname') . '/' . $module->getInfo('adminindex')));
         }
         for ($i = 0; $i < $count; ++$i) {
-            $title       = defined($config[$i]->getVar('conf_title')) ? constant($config[$i]->getVar('conf_title')) : $config[$i]->getVar('conf_title');
-            $description = defined($config[$i]->getVar('conf_desc')) ? constant($config[$i]->getVar('conf_desc')) : htmlspecialchars($config[$i]->getVar('conf_desc'), ENT_QUOTES, 'UTF-8');
+            $title       = system_language_label($config[$i]->getVar('conf_title')) ?? $config[$i]->getVar('conf_title');
+            $description = system_language_label($config[$i]->getVar('conf_desc')) ?? htmlspecialchars($config[$i]->getVar('conf_desc'), ENT_QUOTES, 'UTF-8');
             switch ($config[$i]->getVar('conf_formtype')) {
 
                 case 'textarea':
@@ -325,8 +327,8 @@ switch ($op) {
                     $options = $config_handler->getConfigOptions(new Criteria('conf_id', $config[$i]->getVar('conf_id')));
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
-                        $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
-                        $optkey = defined($options[$j]->getVar('confop_name')) ? constant($options[$j]->getVar('confop_name')) : $options[$j]->getVar('confop_name');
+                        $optval = system_language_label($options[$j]->getVar('confop_value')) ?? $options[$j]->getVar('confop_value');
+                        $optkey = system_language_label($options[$j]->getVar('confop_name')) ?? $options[$j]->getVar('confop_name');
                         $ele->addOption($optval, $optkey);
                     }
                     break;
@@ -336,8 +338,8 @@ switch ($op) {
                     $options = $config_handler->getConfigOptions(new Criteria('conf_id', $config[$i]->getVar('conf_id')));
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
-                        $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
-                        $optkey = defined($options[$j]->getVar('confop_name')) ? constant($options[$j]->getVar('confop_name')) : $options[$j]->getVar('confop_name');
+                        $optval = system_language_label($options[$j]->getVar('confop_value')) ?? $options[$j]->getVar('confop_value');
+                        $optkey = system_language_label($options[$j]->getVar('confop_name')) ?? $options[$j]->getVar('confop_name');
                         $ele->addOption($optval, $optkey);
                     }
                     break;
@@ -543,7 +545,7 @@ switch ($op) {
             $preferences['id']    = $confcats[$i]->getVar('confcat_id');
             $preferences['image'] = system_AdminIcons('xoops/' . $image[$i]);
             $confcatName          = (string) $confcats[$i]->getVar('confcat_name');
-            $preferences['name']  = defined($confcatName) ? constant($confcatName) : htmlspecialchars($confcatName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $preferences['name']  = system_language_label($confcatName) ?? htmlspecialchars($confcatName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             ++$count_prefs;
             $preferences['newline'] = ($count_prefs % $nbcolonnes_pref == 1);// ? true : false;
             $xoopsTpl->assign('newline', $preferences['newline']);

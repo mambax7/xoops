@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -16,6 +17,21 @@ use Xoops\SmartyExtensions\AbstractExtension;
  */
 final class FormatExtension extends AbstractExtension
 {
+    /**
+     * Optional host-supplied timestamp formatter: fn(int $timestamp, string $format): string.
+     *
+     * @var (callable(int, string): string)|null
+     */
+    private $dateFormatter;
+
+    /**
+     * @param (callable(int, string): string)|null $dateFormatter Optional callback used to format numeric timestamps when no explicit timezone is passed
+     */
+    public function __construct(?callable $dateFormatter = null)
+    {
+        $this->dateFormatter = $dateFormatter;
+    }
+
     public function getFunctions(): array
     {
         return [
@@ -68,7 +84,7 @@ final class FormatExtension extends AbstractExtension
         }
 
         // DateInterval::format() keeps literal format text, so encode direct output
-        return \htmlspecialchars($result, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return HtmlBuilder::escape($result);
     }
 
     /**
@@ -97,15 +113,18 @@ final class FormatExtension extends AbstractExtension
      */
     public function formatDate(string|int $date, string $format = 'Y-m-d H:i:s'): string
     {
+        if (\is_numeric($date) && $this->dateFormatter !== null) {
+            return HtmlBuilder::escape(($this->dateFormatter)((int) $date, $format));
+        }
         $dateObj = $this->toDateTime($date);
 
         // Already-formatted display strings (e.g. XOOPS formatTimestamp output) are
-        // returned unchanged rather than re-parsed and reformatted (S3).
+        // returned unchanged rather than re-parsed and reformatted.
         if ($dateObj === null) {
-            return \htmlspecialchars((string) $date, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            return HtmlBuilder::escape((string) $date);
         }
 
-        return \htmlspecialchars($dateObj->format($format), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return HtmlBuilder::escape($dateObj->format($format));
     }
 
     /**
@@ -117,14 +136,27 @@ final class FormatExtension extends AbstractExtension
     {
         $date = $this->toDateTime($timestamp);
 
-        // A pre-formatted display string cannot be made relative — pass it through (S3).
+        // A pre-formatted display string cannot be made relative — pass it through.
         if ($date === null) {
-            return \htmlspecialchars((string) $timestamp, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            return HtmlBuilder::escape((string) $timestamp);
         }
 
         $now = new \DateTimeImmutable();
+        // Past or future comes from the real instants: in the hour a DST change repeats, wall-clock
+        // values can run backwards.
+        $isFuture = $date > $now;
+        if (\is_numeric($timestamp) && $this->dateFormatter !== null) {
+            // The host supplies clock readings without offsets. Avoid applying PHP's own DST rules.
+            $zone = new \DateTimeZone('UTC');
+            $format = 'Y-m-d H:i:s';
+            $localDate = \DateTimeImmutable::createFromFormat('!' . $format, ($this->dateFormatter)((int) $timestamp, $format), $zone);
+            $localNow = \DateTimeImmutable::createFromFormat('!' . $format, ($this->dateFormatter)($now->getTimestamp(), $format), $zone);
+            if ($localDate !== false && $localNow !== false) {
+                $date = $localDate;
+                $now = $localNow;
+            }
+        }
         $diff = $now->diff($date);
-        $isFuture = (bool) $diff->invert === false && ($diff->y + $diff->m + $diff->d + $diff->h + $diff->i + $diff->s) > 0;
         $suffix = $isFuture ? ' from now' : ' ago';
 
         return match (true) {
@@ -138,7 +170,7 @@ final class FormatExtension extends AbstractExtension
     }
 
     /**
-     * Resolve a temporal input to a DateTimeImmutable for formatting (S3).
+     * Resolve a temporal input to a DateTimeImmutable for formatting.
      *
      * Numeric values are treated as Unix timestamps and ISO-8601-style strings
      * (YYYY-MM-DD[ T]HH:MM[:SS]) are parsed. Any other string is assumed to be an
@@ -149,7 +181,7 @@ final class FormatExtension extends AbstractExtension
     {
         try {
             if (\is_numeric($value)) {
-                return new \DateTimeImmutable('@' . (int) $value);
+                return (new \DateTimeImmutable('@' . (int) $value))->setTimezone(new \DateTimeZone(\date_default_timezone_get()));
             }
 
             if (\preg_match('/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?$/', (string) $value) === 1) {
@@ -190,28 +222,28 @@ final class FormatExtension extends AbstractExtension
         }
 
         // ICU echoes an unknown currency code, and the symbol is free text
-        return \htmlspecialchars($result, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return HtmlBuilder::escape($result);
     }
 
     /**
      * Format a number with grouped thousands and decimal places.
      *
      * @param float|int|string $number
-     * @param int              $decimals     Number of decimal places (default 2)
+     * @param int              $decimals     Number of decimal places (default 0)
      * @param string           $decPoint     Decimal separator (default '.')
      * @param string           $thousandsSep Thousands separator (default ',')
      */
     public function numberFormat(
         float|int|string $number,
-        int $decimals = 2,
+        int $decimals = 0,
         string $decPoint = '.',
         string $thousandsSep = ',',
     ): string {
         // Clamp: number_format() allocates one byte per requested decimal
-        $result = \number_format((float) $number, \max(0, \min(20, $decimals)), $decPoint, $thousandsSep);
+        $result = \number_format(\is_numeric($number) ? (float) $number : 0.0, \max(0, \min(20, $decimals)), $decPoint, $thousandsSep);
 
         // Separators are free text
-        return \htmlspecialchars($result, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return HtmlBuilder::escape($result);
     }
 
     /**
@@ -258,7 +290,7 @@ final class FormatExtension extends AbstractExtension
         }
 
         // Unrecognised input is shown as-is, so encode it like any display text
-        return \htmlspecialchars($phoneNumber, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return HtmlBuilder::escape($phoneNumber);
     }
 
     /**

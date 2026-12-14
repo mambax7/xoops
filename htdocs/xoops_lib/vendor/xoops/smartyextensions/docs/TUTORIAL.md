@@ -4,6 +4,17 @@ This tutorial walks through practical usage of each extension in XOOPS templates
 
 For the full plugin reference table, see [README.md](../README.md).
 
+## Upgrading templates to 2.0.0 RC1
+
+- Pass plain text to `nl2p`. Remove any earlier `|escape` and move intentional HTML into the template.
+- With a host formatter, `relative_time` compares the two clock readings without applying PHP's local daylight saving rules. The timestamps determine whether the date is past or future.
+- Register public session keys in PHP before reading them with `get_session_data`.
+- Use `xoTrans attr=true` for quoted attributes. Keep markup in element content.
+- Pass a string as the `xo_module_url` path. A parameter such as `params=['a[x]' => 'new']` replaces every existing `a[x]` pair with one value. Use `null` to remove that key and keep its siblings.
+- Give pagination links nonblank `firstLabel` and `lastLabel` values to show them. A blank share label falls back to the platform name.
+
+See the [release notes](../CHANGELOG.md) for the full migration list.
+
 ## Table of Contents
 
 - [Getting Started](#getting-started)
@@ -165,16 +176,18 @@ Use `truncate_words` to limit by word count:
 
 The `nl2p` modifier converts double newlines into `<p>` tags and single newlines into `<br>`.
 
-> **HTML output warning**: `nl2p` returns raw HTML markup. The input is not escaped, so pass only trusted or pre-sanitized content. Do not apply `|escape` after `nl2p` or the tags will be visible as text.
+`nl2p` escapes the input before adding paragraph and line break tags. Render the generated HTML with `nofilter` when Smarty auto-escaping is enabled.
 
 ```smarty
-<{$userBio|nl2p}>
+<{$userBio|nl2p nofilter}>
 ```
 
 Input: `"First paragraph.\n\nSecond paragraph.\nWith a line break."`
 Output: `<p>First paragraph.</p><p>Second paragraph.<br>With a line break.</p>`
 
 ### Highlighting search terms
+
+For plain text, use `<{$article.title|highlight_plain_text:$searchQuery nofilter}>`. It escapes the title before adding highlight markup.
 
 > **HTML output warning**: `highlight_text` wraps matches in `<span>` tags and returns raw HTML. Ensure the source text is already escaped or trusted. Do not apply `|escape` after this modifier. A custom class may contain only letters, digits, `_`, `-` and spaces (up to 64 characters); anything else falls back to `highlight`.
 
@@ -519,9 +532,11 @@ Encode a file as a base64 string, for example to inline images in emails or data
 <{/if}>
 ```
 
-Paths that resolve outside the web root are silently rejected.
+Use a public image, PDF, stylesheet, script or font file. The default limit is 2 MiB. Set `maxBytes` to change it. Paths outside the root, hidden files and directories, and the root's `vendor`, `xoops_data` and `xoops_lib` directories are excluded.
 
 ### CSV generation
+
+For spreadsheet downloads, add `spreadsheet_safe=true`. Leave it off for data interchange to preserve negative numbers and formula-like text.
 
 ```smarty
 <{array_to_csv array=$rows separator="," assign="csvData"}>
@@ -561,7 +576,13 @@ Returns an empty string if `url` is empty.
 
 ### Session data
 
-Returns `null` (via `assign`) or an empty string (direct output) if the key does not exist.
+The default `new DataExtension()` exposes no session keys. Replace its registration in the quick start with the following PHP to approve the example key.
+
+```php
+$registry->add(new DataExtension(['user_preference']));
+```
+
+Missing and unapproved keys yield `null` through `assign` and an empty string on direct output.
 
 ```smarty
 <{get_session_data key="user_preference" assign="pref"}>
@@ -602,6 +623,8 @@ FormExtension provides form rendering with automatic CSRF token injection.
 ```
 
 The `form_open` function automatically injects a hidden CSRF token field for POST forms when `XoopsSecurity` is available. The token is only added when the form submits back to this site: a relative `action`, or an absolute one with the same scheme, host and port as `XOOPS_URL`. Forms posting anywhere else never receive it.
+
+`form_input` assigns complete HTML. For example, render `<{form_input name="q" value=$query assign="field"}>` with `<{$field nofilter}>`. Arrays and objects without a string representation yield an empty value. Boolean attributes accept their own names case-insensitively. Use `hidden="until-found"` for content that browser search can reveal.
 
 `form_input` passes extra parameters through as attributes, but drops names that are not plain attribute names, any `on*` event handler, and a `formaction` pointing off-site.
 
@@ -933,15 +956,15 @@ Example output with `XOOPS_URL` = `https://example.com`: `https://example.com/mo
 
 ### User avatars
 
-Returns an empty string if no avatar can be resolved (no XOOPS avatar and no email for Gravatar). Check when using with `assign`:
+`xo_avatar` uses local avatars by default. Add `gravatar=true` to allow the browser to request an avatar from Gravatar using a hash of the email address. If no avatar is available, the tag emits nothing.
 
 ```smarty
-<{* By user ID (looks up XOOPS avatar, falls back to Gravatar) *}>
+<{* Look up a local avatar by user ID *}>
 <{xo_avatar uid=$userId size=64 class="rounded-circle" assign="avatar"}>
-<{if $avatar}><{$avatar}><{/if}>
+<{if $avatar}><{$avatar nofilter}><{/if}>
 
 <{* By email (Gravatar only) — direct output *}>
-<{xo_avatar email=$userEmail size=48}>
+<{xo_avatar email=$userEmail gravatar=true size=48}>
 ```
 
 ### Notifications
@@ -1001,7 +1024,9 @@ gets their own language. Two forms do not: the tags that read an `assign`ed resu
 modifier. On a page that is output-cached and shown in more than one language, wrap them in
 `<{nocache}>…<{/nocache}>` as above.
 
-**Escaping.** The translation itself is printed as it is, because translations may contain
+For a quoted attribute, use `<button title="<{xoTrans key='_MI_NEWS_TITLE' attr=true}>">`. This escapes the complete translation once, including placeholder values. `escape="all"` is equivalent. The tag now reserves `attr`. If your translation uses a `{attr}` placeholder, pass its value in `params`, for example `<{xoTrans key="_MI_NEWS_FIELD" params=['attr' => $fieldName]}>`. Omit any additional escape filter when printing an assigned result.
+
+**Escaping.** In element content the translation itself is printed as it is, because translations may contain
 markup such as `<strong>`. That makes a catalog as trusted as a template: whoever can edit one
 can put markup, and with it script, on the page, so never load text that a visitor typed into a
 catalog. The placeholder values are HTML-escaped, so `name=$author` is safe
@@ -1028,7 +1053,7 @@ another constant.
 
 ### Debug output
 
-Only renders when XOOPS debug mode is active:
+Debug output requires an active XOOPS debug mode and a logger that allows the current viewer to see it.
 
 ```smarty
 <{xo_debug var=$someVariable label="My Variable"}>

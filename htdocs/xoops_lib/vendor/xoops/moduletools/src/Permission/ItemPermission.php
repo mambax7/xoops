@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Permission;
 
+use Xmf\Permissions\CoreGroupPermissionGateway;
+use Xmf\Permissions\GroupPermissionSynchronizer;
+use Xoops\ModuleTools\Internal\Permission\XmfGatewayAdapter;
+
 final readonly class ItemPermission
 {
     public function __construct(
@@ -66,30 +70,39 @@ final readonly class ItemPermission
     /** @param list<int> $groupIds */
     public function replace(string $name, int $itemId, array $groupIds): bool
     {
-        $this->assertArguments($name, $itemId);
-        $previous = $this->gateway->groupIds($name, $itemId, $this->moduleId);
-        if (!$this->gateway->delete($name, $itemId, $this->moduleId)) {
-            return false;
-        }
-        if ($this->addAll($name, $itemId, $this->normalizeIds($groupIds))) {
-            return true;
-        }
-        // ponytail: no transaction on the gateway; best-effort restore of the previous grants
-        $this->gateway->delete($name, $itemId, $this->moduleId);
-        $this->addAll($name, $itemId, $this->normalizeIds($previous));
-        return false;
+        return \in_array(
+            $this->replaceWithOutcome($name, $itemId, $groupIds),
+            [GroupPermissionSynchronizer::UNCHANGED, GroupPermissionSynchronizer::REPLACED],
+            true,
+        );
     }
 
-    /** @param list<int> $groupIds */
-    private function addAll(string $name, int $itemId, array $groupIds): bool
+    /**
+     * replace() that says what happened: one of XMF's GroupPermissionSynchronizer outcome
+     * constants (UNCHANGED, REPLACED, NOT_REMOVED, RESTORED, RESTORE_FAILED, READ_FAILED,
+     * LOCK_TIMEOUT). Only RESTORE_FAILED means "check the item"; the others leave a
+     * consistent state.
+     *
+     * For the core gateway, XMF's own core gateway is built over the same handler (and so the
+     * same connection): an unreadable current state writes nothing, and the item is locked
+     * against other writers while it is rewritten. Any other gateway is adapted. When granting
+     * the missing groups or the delete fails, the grants are read again and left alone if they
+     * are still the previous ones (RESTORED, or NOT_REMOVED after the delete), else put back.
+     * When a grant fails after the delete, they are put back directly (RESTORED). When that read
+     * or the restore fails, the item may lack grants or hold extra ones (RESTORE_FAILED).
+     *
+     * @param list<int> $groupIds
+     */
+    public function replaceWithOutcome(string $name, int $itemId, array $groupIds): string
     {
-        foreach ($groupIds as $groupId) {
-            if (!$this->gateway->add($name, $itemId, $groupId, $this->moduleId)) {
-                return false;
-            }
-        }
+        $this->assertArguments($name, $itemId);
+        $gateway = $this->gateway instanceof XoopsPermissionGateway
+            // the injected gateway's handler: XoopsPermissionGateway has no getter for it
+            ? new CoreGroupPermissionGateway((new \ReflectionProperty(XoopsPermissionGateway::class, 'handler'))->getValue($this->gateway))
+            : new XmfGatewayAdapter($this->gateway);
+        $sync = new GroupPermissionSynchronizer($gateway);
 
-        return true;
+        return $sync->synchronizeWithOutcome($this->moduleId, $name, $itemId, $this->normalizeIds($groupIds));
     }
 
     public function delete(string $name, int $itemId): bool
@@ -109,7 +122,7 @@ final readonly class ItemPermission
 
     private function assertName(string $name): void
     {
-        if (1 !== preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/', $name)) {
+        if (1 !== preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/', $name)) {
             throw new \InvalidArgumentException('Invalid permission name.');
         }
     }

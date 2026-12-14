@@ -24,8 +24,6 @@ if (!defined('XOOPS_MAINFILE_INCLUDED')) {
     xoops_loadLanguage('main', 'pm');
 }
 
-XoopsLoad::load('XoopsRequest');
-
 $subject_icons = XoopsLists::getSubjectsList();
 
 /**
@@ -137,16 +135,16 @@ function pmRenderInvalidRecipient(): void
     echo "[ <a href='javascript:history.go(-1)'>" . pmSafeGoBack() . '</a> ]</div>';
 }
 
-$op = XoopsRequest::getCmd('op', '', 'POST');
+$op = \Xmf\Request::getCmd('op', '', 'POST');
 
-$reply     = XoopsRequest::getBool('reply', 0, 'GET');
-$send      = XoopsRequest::getBool('send', 0, 'GET');
-$send2     = XoopsRequest::getBool('send2', 0, 'GET');
-$sendmod   = XoopsRequest::getBool('sendmod', 0, 'POST'); // send from other modules with post data
-$to_userid = XoopsRequest::getInt('to_userid', 0, 'GET');
-$msg_id    = XoopsRequest::getInt('msg_id', 0, 'GET');
+$reply     = \Xmf\Request::getBool('reply', 0, 'GET');
+$send      = \Xmf\Request::getBool('send', 0, 'GET');
+$send2     = \Xmf\Request::getBool('send2', 0, 'GET');
+$sendmod   = \Xmf\Request::getBool('sendmod', 0, 'POST'); // send from other modules with post data
+$to_userid = \Xmf\Request::getInt('to_userid', 0, 'GET');
+$msg_id    = \Xmf\Request::getInt('msg_id', 0, 'GET');
 
-if (XoopsRequest::getString('refresh', '', 'GET') === '' && $op !== 'submit') {
+if (\Xmf\Request::getString('refresh', '', 'GET') === '' && $op !== 'submit') {
     $jump = 'pmlite.php?refresh=' . time();
     if ($send == 1) {
         $jump .= "&send={$send}";

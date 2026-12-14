@@ -7,7 +7,7 @@
 
         <div class="mb-3">
             <{$block.lang_password}>
-            <input class="form-control" type="password" name="pass" placeholder="<{$smarty.const.THEME_PASS}>">
+            <input class="form-control" type="password" name="pass" placeholder="<{$smarty.const.THEME_PASS}>"><{xoPasswordToggle}>
         </div>
 
         <div class="form-check">

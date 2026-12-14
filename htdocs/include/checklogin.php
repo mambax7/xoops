@@ -21,10 +21,9 @@ require_once XOOPS_ROOT_PATH . '/include/twofactor.php';
 xoops_2fa_loadLanguage('user2fa');
 
 // from $_POST we use keys: uname, pass, rememberme, xoops_redirect
-XoopsLoad::load('XoopsRequest');
-$uname = XoopsRequest::getString('uname', '', 'POST');
-$rememberme = XoopsRequest::getString('rememberme', '', 'POST');
-$redirect = XoopsRequest::getUrl('xoops_redirect', '', 'POST');
+$uname = \Xmf\Request::getString('uname', '', 'POST');
+$rememberme = \Xmf\Request::getString('rememberme', '', 'POST');
+$redirect = \Xmf\Request::getUrl('xoops_redirect', '', 'POST');
 
 require_once $GLOBALS['xoops']->path('include/loginsession.php');
 // The password as typed (as registration stores it), then the legacy filtered form.

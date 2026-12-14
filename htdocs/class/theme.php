@@ -442,6 +442,7 @@ class xos_opal_Theme
         }
         // Load global javascript
         $this->addScript('include/xoops.js');
+        $this->addScript('include/password-toggle.js', ['defer' => 'defer']);
         $this->loadLocalization();
 
         if ($this->bufferOutput) {

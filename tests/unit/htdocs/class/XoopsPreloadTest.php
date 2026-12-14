@@ -519,10 +519,40 @@ class XoopsPreloadTest extends TestCase
     public function testCacheHitDoesNotReadTheDatabase(): void
     {
         $this->withoutActiveModulesEntry(function (): void {
-            \XoopsCache::write('system_modules_active', ['profile']);
+            \XoopsCache::write('system_modules_active', ['system', 'profile']);
             $probe = new ActiveModulesReadProbe(['unused']);
             $this->assertSame(0, $probe->reads);
             $this->assertSame('ProfileCorePreload', $probe->_events['coreuserstart'][0]['class_name']);
+        });
+    }
+
+    /**
+     * A cached list without the System module is damaged: every installed site has System
+     * active. It is treated as a missing entry, so the database list is used for this
+     * request and the entry is left as it is.
+     *
+     * @return array<string, array{0: array<mixed>}>
+     */
+    public static function cachedListWithoutSystemProvider(): array
+    {
+        return [
+            'other modules only'         => [['pm', 'profile']],
+            'damaged system name'        => [['system/', 'pm']],
+            'system in another case'     => [['System', 'pm']],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('cachedListWithoutSystemProvider')]
+    public function testCachedListWithoutSystemIsReadFromTheDatabase(array $cached): void
+    {
+        $this->withoutActiveModulesEntry(function () use ($cached): void {
+            \XoopsCache::write('system_modules_active', $cached);
+            $probe   = new ActiveModulesReadProbe(['system', 'pm']);
+            $modules = array_values(array_unique(array_column($probe->_preloads, 'module')));
+            $this->assertSame(1, $probe->reads);
+            $this->assertTrue($probe->hasActiveModuleList());
+            $this->assertSame(['system', 'pm'], $modules);
+            $this->assertSame($cached, \XoopsCache::read('system_modules_active'));
         });
     }
 
@@ -535,6 +565,39 @@ class XoopsPreloadTest extends TestCase
             $probe   = new ActiveModulesReadProbe(['profile', '.', 'not a module', 123, 'pm']);
             $modules = array_values(array_unique(array_column($probe->_preloads, 'module')));
             $this->assertSame(['profile', 'pm'], $modules);
+        });
+    }
+
+    /**
+     * Damaged names in a cached list. The first two lead back into modules/, so the
+     * folder containment check alone would accept them: only the name rule stops them.
+     * A backslash is a path separator on Windows only.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function damagedCachedNameProvider(): array
+    {
+        return [
+            'traversal'        => ['../modules/system'],
+            'backslashes'      => ['..\\modules\\system'],
+            'absolute path'    => [XOOPS_ROOT_PATH . '/modules/system'],
+            'trailing newline' => ["system\n"],
+        ];
+    }
+
+    /**
+     * A damaged name in a cached list is skipped and the other names still register
+     * their preloads, without a database read.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('damagedCachedNameProvider')]
+    public function testDamagedCachedNameIsSkipped(string $name): void
+    {
+        $this->withoutActiveModulesEntry(function () use ($name): void {
+            \XoopsCache::write('system_modules_active', ['system', 'pm', $name]);
+            $probe   = new ActiveModulesReadProbe(['unused']);
+            $modules = array_values(array_unique(array_column($probe->_preloads, 'module')));
+            $this->assertSame(0, $probe->reads);
+            $this->assertSame(['system', 'pm'], $modules);
         });
     }
 

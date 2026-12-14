@@ -217,18 +217,7 @@ class SysUtility
      */
     public static function prepareFolder($folder): void
     {
-        if (!self::isSafeFilesystemPath((string)$folder)) {
-            throw new \RuntimeException(\sprintf('Refusing unsafe directory path: %s', $folder));
-        }
-
-        if (!\is_dir($folder) && !@\mkdir($folder, 0755, true) && !\is_dir($folder)) {
-            throw new \RuntimeException(\sprintf('Unable to create the %s directory', $folder));
-        }
-
-        $indexFile = rtrim((string)$folder, '/\\') . '/index.html';
-        if (!is_file($indexFile)) {
-            file_put_contents($indexFile, '<script>history.go(-1);</script>');
-        }
+        self::createFolder($folder);
     }
 
     /**

@@ -23,9 +23,9 @@ include_once __DIR__ . '/admin_header.php';
 // for the delete below; XoopsPreload loads it only for an active module
 include_once dirname(__DIR__) . '/preloads/core.php';
 xoops_cp_header();
-$indexAdmin = new ModuleAdmin();
+$indexAdmin = \Xmf\Module\Admin::getInstance();
 $indexAdmin->addItemButton(_PROFILE_AM_ADDUSER, 'user.php?op=new', 'add', '');
-echo $indexAdmin->addNavigation(basename(__FILE__));
+$indexAdmin->displayNavigation(basename(__FILE__));
 echo $indexAdmin->renderButton('right', '');
 
 $op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', 'list', 'GET');

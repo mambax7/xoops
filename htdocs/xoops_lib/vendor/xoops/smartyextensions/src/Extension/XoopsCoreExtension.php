@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xmf\I18n\Security\PathException;
+use Xmf\I18n\Security\PathGuard;
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -55,7 +58,9 @@ final class XoopsCoreExtension extends AbstractExtension
         global $xoopsConfig;
 
         $name = $params['name'] ?? '';
-        $result = $xoopsConfig[$name] ?? null;
+        $result = \is_array($xoopsConfig) && \is_string($name) && !self::isSecretKey($name)
+            ? self::publicConfigValue($xoopsConfig[$name] ?? null)
+            : null;
 
         if (!empty($params['assign'])) {
             $template->assign($params['assign'], $result);
@@ -66,7 +71,30 @@ final class XoopsCoreExtension extends AbstractExtension
             return '';
         }
 
-        return \htmlspecialchars((string) $result, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return HtmlBuilder::escape((string) $result);
+    }
+
+    private static function isSecretKey(string $name): bool
+    {
+        return \preg_match('/pass(?:word|wd)?|pwd|salt|secret|(?:private|api)[_-]?key|token|two[_-]?factor|2fa|otp|\A(?:adminmail|smtpuser|ldap_manager_dn)\z/i', $name) === 1;
+    }
+
+    private static function publicConfigValue(mixed $value, int $depth = 0): mixed
+    {
+        if (!\is_array($value)) {
+            return \is_scalar($value) ? $value : null;
+        }
+        // A configuration array can contain a reference back to itself.
+        if ($depth >= 64) {
+            return null;
+        }
+        $result = [];
+        foreach ($value as $key => $item) {
+            if (!self::isSecretKey((string) $key)) {
+                $result[$key] = self::publicConfigValue($item, $depth + 1);
+            }
+        }
+        return $result;
     }
 
     /**
@@ -167,23 +195,35 @@ final class XoopsCoreExtension extends AbstractExtension
     /**
      * Generates a module-relative URL using XOOPS_URL.
      *
+     * An invalid module name gives an empty result, as does a path whose part before the query or
+     * fragment, taken as written after its leading slashes are removed, holds anything but ASCII
+     * letters, digits, `.`, `_`, `~`, `-` and `/`, or has a `.` or `..` segment or an empty
+     * segment other than one trailing slash, or whose query or fragment holds a literal control
+     * character or a backslash. A space, a percent sign or a non-ASCII character belongs in
+     * `params`.
+     *
      * Usage: <{xo_module_url module="news" path="article.php" params=$queryParams}>
      */
     public function xoModuleUrl(array $params, object $template): string
     {
         $module = $params['module'] ?? '';
-        $path = \ltrim($params['path'] ?? '', '/');
-        $queryParams = $params['params'] ?? [];
-
-        $baseUrl = \defined('XOOPS_URL') ? \rtrim(XOOPS_URL, '/') : '';
-        $url = $baseUrl . '/modules/' . $module;
-
-        if ($path !== '') {
-            $url .= '/' . $path;
-        }
-
-        if (!empty($queryParams) && \is_array($queryParams)) {
-            $url .= '?' . \http_build_query($queryParams);
+        $url = '';
+        try {
+            $dirname = PathGuard::dirname(\is_string($module) ? $module : '');
+            $path = $params['path'] ?? '';
+            $path = \is_string($path) ? \ltrim($path, '/') : null;
+            if ($path !== null && self::staysInModule($path)) {
+                $baseUrl = \defined('XOOPS_URL') ? \rtrim(XOOPS_URL, '/') : '';
+                $url = $baseUrl . '/modules/' . $dirname;
+                if ($path !== '') {
+                    $url .= '/' . $path;
+                }
+                if (!empty($params['params']) && \is_array($params['params'])) {
+                    $url = self::appendQuery($url, $params['params']);
+                }
+            }
+        } catch (PathException) {
+            $url = '';
         }
 
         if (!empty($params['assign'])) {
@@ -192,7 +232,25 @@ final class XoopsCoreExtension extends AbstractExtension
             return '';
         }
 
-        return \htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+        return HtmlBuilder::escape($url);
+    }
+
+    /**
+     * Whether a module-relative path stays in the module's folder. The part before the query or
+     * fragment is taken as written, without decoding, and must hold only ASCII letters, digits,
+     * `.`, `_`, `~`, `-` and `/`, with no segment that is `.` or `..` and no empty segment except
+     * one trailing slash; with no percent sign there, no encoded dot, slash, backslash or space
+     * can form a segment that a browser or a server resolves as `..`. The query and fragment may
+     * not hold a literal control character or a backslash. Each check passes only on a match
+     * result, so a regex error refuses the path.
+     */
+    private static function staysInModule(string $path): bool
+    {
+        $pathPart = \substr($path, 0, \strcspn($path, '?#'));
+
+        return \preg_match('/[\x00-\x1F\x7F]|\xC2[\x80-\x9F]/', $path) === 0
+            && !\str_contains($path, '\\')
+            && \preg_match('#\A(?:(?!\.\.?(?:/|\z))[A-Za-z0-9._~-]+/)*(?:(?!\.\.?\z)[A-Za-z0-9._~-]+)?\z#', $pathPart) === 1;
     }
 
     /**
@@ -228,18 +286,13 @@ final class XoopsCoreExtension extends AbstractExtension
         $moduleDirname = $params['module'] ?? '';
         $result = '';
 
-        if ($moduleDirname !== '') {
-            $moduleHandler = \xoops_getHandler('module');
-            $module = $moduleHandler->getByDirname($moduleDirname);
-            if ($module) {
-                $menu = $module->getAdminMenu();
-                $result = '<ul class="nav">';
-                foreach ($menu as $item) {
-                    $link = htmlspecialchars($item['link'] ?? '', ENT_QUOTES, 'UTF-8');
-                    $title = htmlspecialchars($item['title'] ?? '', ENT_QUOTES, 'UTF-8');
-                    $result .= '<li class="nav-item"><a class="nav-link" href="' . $link . '">' . $title . '</a></li>';
-                }
-                $result .= '</ul>';
+        $viewer = $GLOBALS['xoopsUser'] ?? null;
+        if ($viewer instanceof \XoopsUser && \is_string($moduleDirname) && \preg_match('/^[a-z0-9_-]+\z/i', $moduleDirname) && \function_exists('xoops_getHandler')) {
+            $handler = \xoops_getHandler('module');
+            $module = \is_callable([$handler, 'getByDirname']) ? $handler->getByDirname($moduleDirname) : null;
+            $moduleId = $module instanceof \XoopsModule ? (int) \filter_var($module->getVar('mid'), FILTER_VALIDATE_INT) : 0;
+            if ($module instanceof \XoopsModule && $moduleId > 0 && $viewer->isAdmin($moduleId)) {
+                $result = self::adminMenuList($module, $moduleDirname);
             }
         }
 
@@ -252,16 +305,52 @@ final class XoopsCoreExtension extends AbstractExtension
     }
 
     /**
-     * Renders a user avatar image with Gravatar fallback.
+     * The module's admin menu as a list of its safe links, or '' when the menu cannot be read.
+     *
+     * A module's menu file may use constants from its admin and modinfo language files, which its
+     * admin pages load and a front-end page does not, so both are loaded first. An error while the
+     * menu is read gives an empty menu: the page still renders, and the error text is not shown.
+     */
+    private static function adminMenuList(\XoopsModule $module, string $dirname): string
+    {
+        try {
+            if (\function_exists('xoops_loadLanguage')) {
+                \xoops_loadLanguage('admin', $dirname);
+                \xoops_loadLanguage('modinfo', $dirname);
+            }
+            $base = (\defined('XOOPS_URL') && \is_string(XOOPS_URL) ? \rtrim(XOOPS_URL, '/') : '') . '/modules/' . $dirname . '/';
+            $result = '<ul class="nav">';
+            foreach ($module->getAdminMenu() as $item) {
+                $link = $item['link'] ?? '';
+                if (!\is_string($link) || $link === '' || !self::isSafeUrl($link)) {
+                    continue;
+                }
+                if (!\str_starts_with($link, '/') && \parse_url($link, PHP_URL_SCHEME) === null) {
+                    $link = $base . $link;
+                }
+                $link = HtmlBuilder::escape($link);
+                $title = HtmlBuilder::escape(\is_string($item['title'] ?? null) ? $item['title'] : '');
+                $result .= '<li class="nav-item"><a class="nav-link" href="' . $link . '">' . $title . '</a></li>';
+            }
+        } catch (\Throwable) {
+            return '';
+        }
+
+        return $result . '</ul>';
+    }
+
+    /**
+     * Renders a local user avatar with optional Gravatar fallback.
      *
      * Usage: <{xo_avatar uid=$userId size=64}>
-     *        <{xo_avatar email=$email size=48 class="rounded-circle"}>
+     *        <{xo_avatar email=$email gravatar=true size=48 class="rounded-circle"}>
      */
     public function xoAvatar(array $params, object $template): string
     {
         $uid = (int) ($params['uid'] ?? 0);
         $email = $params['email'] ?? '';
-        $size = (int) ($params['size'] ?? 64);
+        $gravatar = self::booleanParam($params['gravatar'] ?? null);
+        $size = \max(1, \min(512, (int) ($params['size'] ?? 64)));
         $class = $params['class'] ?? 'avatar';
 
         $avatarUrl = '';
@@ -275,14 +364,14 @@ final class XoopsCoreExtension extends AbstractExtension
                 if ($avatar && $avatar !== 'blank.gif') {
                     $avatarUrl = (\defined('XOOPS_UPLOAD_URL') ? XOOPS_UPLOAD_URL : 'uploads') . '/' . $avatar;
                 }
-                if ($email === '') {
+                if ($gravatar && $email === '') {
                     $email = $user->getVar('email', 'n');
                 }
             }
         }
 
         // Gravatar fallback
-        if ($avatarUrl === '' && $email !== '') {
+        if ($gravatar && $avatarUrl === '' && \is_string($email) && \trim($email) !== '') {
             $hash = \md5(\strtolower(\trim($email)));
             $avatarUrl = 'https://www.gravatar.com/avatar/' . $hash . '?s=' . $size . '&d=mp';
         }
@@ -291,8 +380,8 @@ final class XoopsCoreExtension extends AbstractExtension
             return '';
         }
 
-        $safeUrl = \htmlspecialchars($avatarUrl, ENT_QUOTES, 'UTF-8');
-        $safeClass = \htmlspecialchars($class, ENT_QUOTES, 'UTF-8');
+        $safeUrl = HtmlBuilder::escape($avatarUrl);
+        $safeClass = HtmlBuilder::escape(\is_string($class) ? $class : 'avatar');
         $html = '<img src="' . $safeUrl . '" width="' . $size . '" height="' . $size . '" class="' . $safeClass . '" alt="Avatar" loading="lazy">';
 
         if (!empty($params['assign'])) {
@@ -311,18 +400,15 @@ final class XoopsCoreExtension extends AbstractExtension
      */
     public function xoDebug(array $params, object $template): string
     {
-        // Only output in debug mode
-        global $xoopsConfig;
-        $debugMode = (int) ($xoopsConfig['debug_mode'] ?? 0);
-        if ($debugMode === 0) {
+        if (!self::isDebugAudience()) {
             return '';
         }
 
         $var = $params['var'] ?? null;
         $label = $params['label'] ?? 'debug';
 
-        $dump = \htmlspecialchars(\print_r($var, true), ENT_QUOTES, 'UTF-8');
-        $safeLabel = \htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+        $dump = HtmlBuilder::escape(\print_r($var, true));
+        $safeLabel = HtmlBuilder::escape(\is_string($label) ? $label : 'debug');
 
         return '<details class="xo-debug" style="background:#f8f9fa;border:1px solid #dee2e6;padding:0.5em;margin:0.5em 0;font-family:monospace;font-size:0.85em;">'
             . '<summary><strong>' . $safeLabel . '</strong></summary>'

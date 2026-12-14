@@ -14,6 +14,7 @@ namespace Xoops\ModuleTools\Common;
  */
 
 use Xmf\Request;
+use Xoops\Helpers\Service\Url;
 use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\ModuleTools\Internal\Presentation\SortControlBuilder;
 
@@ -107,8 +108,8 @@ class Output
         $content = $myts->undoHtmlSpecialChars($myts->displayTarea($content));
         if (null !== $xoTheme && \is_object($xoTheme)) {
             $xoTheme->addMeta('meta', 'keywords', \strip_tags($content));
-        } else {    // Compatibility for old Xoops versions
-            $xoopsTpl->assign('xoops_metaKeywords', \strip_tags($content));
+        } else {    // no theme object: the variable class/theme.php and the themes read
+            $xoopsTpl->assign('xoops_meta_keywords', \strip_tags($content));
         }
     }
 
@@ -122,8 +123,8 @@ class Output
         $content = $myts->undoHtmlSpecialChars($myts->displayTarea($content));
         if (null !== $xoTheme && \is_object($xoTheme)) {
             $xoTheme->addMeta('meta', 'description', \strip_tags($content));
-        } else {    // Compatibility for old Xoops versions
-            $xoopsTpl->assign('xoops_metaDescription', \strip_tags($content));
+        } else {    // no theme object: the variable class/theme.php and the themes read
+            $xoopsTpl->assign('xoops_meta_description', \strip_tags($content));
         }
     }
 
@@ -136,11 +137,7 @@ class Output
      */
     public static function localPath(string $path, string $fallback = 'index.php'): string
     {
-        if (self::isLocalPath($path)) {
-            return $path;
-        }
-
-        return self::isLocalPath($fallback) ? $fallback : 'index.php';
+        return Url::localPath($path, $fallback);
     }
 
     /**
@@ -149,14 +146,6 @@ class Output
      */
     public static function navigationTarget(string $url, string $fallback = 'index.php'): string
     {
-        return 1 === \preg_match('#^https?://#i', $url) ? $url : self::localPath($url, $fallback);
-    }
-
-    private static function isLocalPath(string $path): bool
-    {
-        return '' !== $path
-            && 1 !== \preg_match('/^\s|[\x00-\x1F\x7F]|\\\\/', $path)
-            && !\str_starts_with($path, '//')
-            && 1 !== \preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:/', $path);
+        return Url::navigationTarget($url, $fallback);
     }
 }

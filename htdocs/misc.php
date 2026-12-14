@@ -121,11 +121,11 @@ EOAVJS;
                     $temp = $GLOBALS['xoopsSecurity']->getErrors();
                     $errorMessage = (is_array($temp)) ? implode('<br>', $temp) : $temp;
                 }
-                if (!$error && false === filter_var($ymail, FILTER_VALIDATE_EMAIL)) {
+                if (!$error && !\Xoops\Helpers\Utility\Str::isEmail((string) $ymail)) {
                     $error = true;
                     $errorMessage = _MSC_INVALIDEMAIL1;
                 }
-                if (!$error && false === filter_var($fmail, FILTER_VALIDATE_EMAIL)) {
+                if (!$error && !\Xoops\Helpers\Utility\Str::isEmail((string) $fmail)) {
                     $error = true;
                     $errorMessage = _MSC_INVALIDEMAIL1;
                 }
@@ -246,13 +246,13 @@ EOAVJS;
             $form->addElement($ynameElelment, true);
             $ymailElelment = new XoopsFormText(_MSC_YOUREMAILC, 'ymail', 48, 96, $ymail);
             $form->addElement($ymailElelment, true);
-            if ('' !== $ymail && false === filter_var($ymail, FILTER_VALIDATE_EMAIL)) {
+            if ('' !== $ymail && !\Xoops\Helpers\Utility\Str::isEmail((string) $ymail)) {
                 $ynameElelment->setDescription(_MSC_INVALIDEMAIL1);
             }
             $fnameElement = new XoopsFormText(_MSC_FRIENDNAMEC, 'fname', 32, 64, $fname);
             $form->addElement($fnameElement, true);
             $fmailElelment = new XoopsFormText(_MSC_FRIENDEMAILC, 'fmail', 48, 96, $fmail);
-            if ('' !== $fmail && false === filter_var($fmail, FILTER_VALIDATE_EMAIL)) {
+            if ('' !== $fmail && !\Xoops\Helpers\Utility\Str::isEmail((string) $fmail)) {
                 $fmailElelment->setDescription(_MSC_INVALIDEMAIL1);
             }
             $form->addElement($fmailElelment, true);

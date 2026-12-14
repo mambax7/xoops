@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Common;
 
+use Xoops\Helpers\Utility\Number;
 use Xoops\ModuleTools\Internal\PngMetadata;
 
 /**
@@ -203,7 +204,7 @@ final class Resizer implements ImageResizerInterface
 
     private function save(\GdImage $image, string $path, string $mime, int $quality): bool
     {
-        $quality = \max(0, \min(100, $quality));
+        $quality = (int) Number::clamp($quality, 0, 100);
 
         return match ($mime) {
             self::PNG_MIME  => \imagepng($image, $path, $this->pngLevel($quality)),
@@ -217,6 +218,6 @@ final class Resizer implements ImageResizerInterface
     /** Map quality 0–100 to PNG zlib compression 9–0 (higher quality => less compression). */
     private function pngLevel(int $quality): int
     {
-        return \max(0, \min(9, 9 - (int) \round($quality / 100 * 9)));
+        return (int) Number::clamp(9 - (int) \round($quality / 100 * 9), 0, 9);
     }
 }

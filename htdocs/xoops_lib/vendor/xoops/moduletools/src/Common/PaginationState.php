@@ -4,26 +4,23 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Common;
 
+use Xoops\Helpers\Utility\Pagination;
+
 /**
  * Pure pagination math extracted from {@see Paginator}.
  *
  * Given a total row count, a page size, the requested page and a band size, it computes
  * the page count, the clamped current page, the row offset/range and the page band — with
- * NO `$_GET`/`$_SERVER` reads, NO HTML and NO free-form SQL. That purity makes it the
- * promotion-ready half of the pagination story (a candidate for xoops/helpers or XMF);
- * the legacy {@see Paginator} now delegates its math here and keeps only the
- * request-reading and Bootstrap markup.
+ * NO `$_GET`/`$_SERVER` reads and NO HTML. Since 1.8.0 the arithmetic is xoops/helpers'
+ * `Utility\Pagination` (moved there from this class); this class keeps its interface and
+ * the SQL `limitClause()`, which belongs to the database side.
  *
  * @api Stable Common-tier API (Lab\* is experimental, module-local code is private).
  * @since 1.2.0
  */
 final readonly class PaginationState implements PaginationStateInterface
 {
-    private int $total;
-    private int $limit;
-    private int $pageLimit;
-    private int $pageCount;
-    private int $currentPage;
+    private Pagination $pagination;
 
     /**
      * @param int $total       total rows in the unpaginated result
@@ -33,90 +30,86 @@ final readonly class PaginationState implements PaginationStateInterface
      */
     public function __construct(int $total, int $limit = 20, int $currentPage = 1, int $pageLimit = 10)
     {
-        $this->total       = \max(0, $total);
-        $this->limit       = $limit > 0 ? $limit : 20;
-        $this->pageLimit   = $pageLimit > 0 ? $pageLimit : 10;
-        $this->pageCount   = (int) \max(1, (int) \ceil($this->total / $this->limit));
-        $this->currentPage = \max(1, \min($currentPage, $this->pageCount));
+        $this->pagination = new Pagination($total, $limit, $currentPage, $pageLimit);
     }
 
     public function total(): int
     {
-        return $this->total;
+        return $this->pagination->total();
     }
 
     public function limit(): int
     {
-        return $this->limit;
+        return $this->pagination->limit();
     }
 
     public function pageCount(): int
     {
-        return $this->pageCount;
+        return $this->pagination->pageCount();
     }
 
     public function currentPage(): int
     {
-        return $this->currentPage;
+        return $this->pagination->currentPage();
     }
 
     public function offset(): int
     {
-        return ($this->currentPage - 1) * $this->limit;
+        return $this->pagination->offset();
     }
 
     public function rangeStart(): int
     {
-        return 0 === $this->total ? 0 : $this->offset() + 1;
+        return $this->pagination->rangeStart();
     }
 
     public function rangeEnd(): int
     {
-        return 0 === $this->total ? 0 : (int) \min($this->currentPage * $this->limit, $this->total);
+        return $this->pagination->rangeEnd();
     }
 
     public function hasPrevious(): bool
     {
-        return $this->currentPage > 1;
+        return $this->pagination->hasPrevious();
     }
 
     public function hasNext(): bool
     {
-        return $this->currentPage < $this->pageCount;
+        return $this->pagination->hasNext();
     }
 
     public function isFirst(): bool
     {
-        return 1 === $this->currentPage;
+        return $this->pagination->isFirst();
     }
 
     public function isLast(): bool
     {
-        return $this->currentPage === $this->pageCount;
+        return $this->pagination->isLast();
     }
 
     public function band(): int
     {
-        return (int) \ceil($this->currentPage / $this->pageLimit);
+        return $this->pagination->band();
     }
 
     public function bandStart(): int
     {
-        return ($this->band() - 1) * $this->pageLimit + 1;
+        return $this->pagination->bandStart();
     }
 
     public function bandEnd(): int
     {
-        return (int) \min($this->pageCount, $this->band() * $this->pageLimit);
+        return $this->pagination->bandEnd();
     }
 
     public function pages(): array
     {
-        return \range($this->bandStart(), $this->bandEnd());
+        return $this->pagination->pages();
     }
 
     public function limitClause(): string
     {
-        return \sprintf(' LIMIT %d, %d', $this->offset(), $this->limit);
+        return \sprintf(' LIMIT %d, %d', $this->pagination->offset(), $this->pagination->limit());
     }
 }

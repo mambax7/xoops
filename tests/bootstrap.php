@@ -494,7 +494,7 @@ if (!function_exists('formatTimestamp')) {
 }
 
 /**
- * Stub XoopsSecurity for tests — provides createToken() without sessions.
+ * Stub XoopsSecurity for tests — provides createToken()/getTokenHTML() without sessions.
  */
 if (!class_exists('XoopsSecurity')) {
     class XoopsSecurity
@@ -508,6 +508,11 @@ if (!class_exists('XoopsSecurity')) {
         public function createToken($timeout = 0, $name = 'XOOPS_TOKEN')
         {
             return 'test_token_' . $name;
+        }
+
+        public function getTokenHTML($name = 'XOOPS_TOKEN')
+        {
+            return '<input type="hidden" name="' . $name . '_REQUEST" id="' . $name . '_REQUEST" value="' . $this->createToken(0, $name) . '" />';
         }
 
         public function check($clearIfValid = true, $token = false, $name = 'XOOPS_TOKEN')
@@ -932,9 +937,11 @@ class XoopsTestDatabasePreload extends XoopsPreloadItem
     }
 }
 
-// Inject our preload event into the XoopsPreload event registry via reflection
+// Inject our preload event into the XoopsPreload event registry via reflection.
+// The seeded list holds System: XoopsPreload reads the database for a cached list without it,
+// and the unit suite must not depend on a database.
 $savedActiveModules = XoopsCache::read('system_modules_active');
-XoopsCache::write('system_modules_active', ['test-bootstrap']);
+XoopsCache::write('system_modules_active', ['system']);
 try {
     $preloadInstance = XoopsPreload::getInstance();
 } finally {

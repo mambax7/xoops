@@ -36,7 +36,17 @@ class XoopsLocalAbstract
     public static function substr($str, $start, $length, $trimmarker = '...')
     {
         if (!XOOPS_USE_MULTIBYTES) {
-            return (strlen($str) - $start <= $length) ? substr($str, $start, $length) : substr($str, $start, $length - strlen($trimmarker)) . $trimmarker;
+            if (strlen($str) - $start <= $length) {
+                return substr($str, $start, $length);
+            }
+            $cut = $length - strlen($trimmarker);
+            // A byte cut, but never inside a UTF-8 character. Without _CHARSET
+            // (a script that loads no language file) the charset is unknown.
+            if (function_exists('mb_strcut') && defined('_CHARSET') && 0 === strcasecmp(_CHARSET, 'UTF-8')) {
+                return mb_strcut($str, $start, $cut, 'UTF-8') . $trimmarker;
+            }
+
+            return substr($str, $start, $cut) . $trimmarker;
         }
         if (function_exists('mb_internal_encoding') && @mb_internal_encoding(_CHARSET)) {
             $str2 = mb_strcut($str, $start, $length - strlen($trimmarker));

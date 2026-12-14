@@ -35,7 +35,15 @@ final class UpdateChecker
      */
     public static function checkVerModule(\Xmf\Module\Helper $helper, ?string $source = 'github', ?string $default = 'master', ?string $repository = null): ?array
     {
+        // getModule() logs and returns no module when the dirname is not installed.
+        /** @var \XoopsModule|false|null $module */
         $module = $helper->getModule();
+        // Without a resolved consumer the default repository would be guessed from this
+        // package's own folder and the installed version read as 0.0.0. An explicit
+        // repository can still be queried.
+        if (!$module instanceof \XoopsModule && null === $repository) {
+            return null;
+        }
         $moduleDirName = $module instanceof \XoopsModule
             ? basename((string)$module->getVar('dirname'))
             : basename(\dirname(__DIR__, 2));

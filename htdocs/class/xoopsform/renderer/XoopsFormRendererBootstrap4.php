@@ -408,7 +408,8 @@ EOJS;
         return '<input class="form-control" type="password" name="'
             . $element->getName() . '" id="' . $element->getName() . '" size="' . $element->getSize()
             . '" maxlength="' . $element->getMaxlength() . '" value="' . $this->escapeElementValue($element->getValue()) . '"'
-            . $element->getExtra() . ' ' . ($element->autoComplete ? '' : 'autocomplete="off" ') . '/>';
+            . $element->getExtra() . ' ' . ($element->autoComplete ? '' : 'autocomplete="off" ') . '/>'
+            . ($element->getVisibilityToggle() ? XoopsFormPassword::visibilityButton() : '');
     }
 
     /**

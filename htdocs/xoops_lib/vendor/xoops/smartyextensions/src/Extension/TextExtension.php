@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xmf\Highlighter;
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -22,6 +24,7 @@ final class TextExtension extends AbstractExtension
             'excerpt' => $this->excerpt(...),
             'truncate_words' => $this->truncateWords(...),
             'nl2p' => $this->nl2p(...),
+            'highlight_plain_text' => $this->highlightPlainText(...),
             'highlight_text' => $this->highlightText(...),
             'reading_time' => $this->readingTime(...),
             'pluralize' => $this->pluralize(...),
@@ -31,10 +34,16 @@ final class TextExtension extends AbstractExtension
 
     public function excerpt(string $text, int $length = 100, string $ending = '...'): string
     {
+        if ($length <= 0) {
+            return '';
+        }
         if (\mb_strlen($text, 'UTF-8') <= $length) {
             return $text;
         }
 
+        if ($length <= \mb_strlen($ending, 'UTF-8')) {
+            return \mb_substr($ending, 0, $length, 'UTF-8');
+        }
         $truncated = \mb_substr($text, 0, $length - \mb_strlen($ending, 'UTF-8'), 'UTF-8');
 
         $lastSpace = \mb_strrpos($truncated, ' ', 0, 'UTF-8');
@@ -71,7 +80,7 @@ final class TextExtension extends AbstractExtension
         foreach ($paragraphs as $paragraph) {
             $paragraph = \trim($paragraph);
             if ($paragraph !== '') {
-                $html .= '<p>' . \nl2br($paragraph, false) . '</p>' . "\n";
+                $html .= '<p>' . \nl2br(HtmlBuilder::escape($paragraph), false) . '</p>' . "\n";
             }
         }
 
@@ -96,6 +105,22 @@ final class TextExtension extends AbstractExtension
             static fn (array $m): string => '<span class="' . $class . '">' . $m[1] . '</span>',
             $text,
         ) ?? $text;
+    }
+
+    /**
+     * Highlight literal terms in untrusted plain text and return safely escaped HTML.
+     *
+     * Delegates to {@see Highlighter::applyPlainText()} with escaped `<span class="...">` wrappers.
+     *
+     * @output trusted HTML
+     *
+     * @param string|string[] $terms
+     */
+    public function highlightPlainText(string $text, string|array $terms, string $class = 'highlight'): string
+    {
+        $pre = '<span class="' . HtmlBuilder::escape($class) . '">';
+
+        return Highlighter::applyPlainText($terms, $text, $pre, '</span>');
     }
 
     public function readingTime(string $text, int $wordsPerMinute = 200): string

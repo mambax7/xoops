@@ -189,7 +189,7 @@ class MainControllerTest extends TestCase
     // =========================================================================
 
     /**
-     * Verify that POST data is sanitized using XoopsFilterInput.
+     * Verify that POST data is sanitized using Xmf\FilterInput.
      */
     public function testSanitizesPostDataUsingFilterInput(): void
     {
@@ -202,9 +202,9 @@ class MainControllerTest extends TestCase
         // In confirm operation, should clean module names
         $confirmSection = $this->extractOperationSection('confirm');
         $this->assertStringContainsString(
-            'XoopsFilterInput::clean',
+            '\Xmf\FilterInput::clean',
             $confirmSection,
-            'Should use XoopsFilterInput to clean input'
+            'Should use Xmf\FilterInput to clean input'
         );
 
         $this->assertStringContainsString(
@@ -396,7 +396,7 @@ class MainControllerTest extends TestCase
 
         // Should trim and clean new names
         $this->assertStringContainsString(
-            'trim((string) XoopsFilterInput::clean($newname[$mid], \'STRING\'))',
+            'trim((string) \Xmf\FilterInput::clean($newname[$mid], \'STRING\'))',
             $confirmSection,
             'Should trim and clean new module names'
         );

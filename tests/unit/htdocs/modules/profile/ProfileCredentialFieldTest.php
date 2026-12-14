@@ -212,7 +212,7 @@ final class ProfileCredentialFieldTest extends TestCase
 
         $field = (string) file_get_contents(XOOPS_ROOT_PATH . '/modules/profile/class/field.php');
         self::assertStringContainsString(
-            "\$optval = htmlspecialchars((string) (defined(\$options[\$key]) ? constant(\$options[\$key]) : \$options[\$key]), ENT_QUOTES | ENT_HTML5, 'UTF-8');",
+            "\$optval = htmlspecialchars((string) self::resolveLabel(\$options[\$key]), ENT_QUOTES | ENT_HTML5, 'UTF-8');",
             $field,
             'the member-facing edit element'
         );

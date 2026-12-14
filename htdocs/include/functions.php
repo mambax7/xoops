@@ -164,15 +164,28 @@ function xoops_loadLanguage($name, $domain = '', $language = null)
     //    $language = empty($language) ? $GLOBALS['xoopsConfig']['language'] : $language;
     global $xoopsConfig;
     $language = empty($language) ? $xoopsConfig['language'] : $language;
-    $path     = ((empty($domain) || 'global' === $domain) ? '' : "modules/{$domain}/") . 'language';
-    if (!file_exists($fileinc = $GLOBALS['xoops']->path("{$path}/{$language}/{$name}.php"))) {
-        if (!file_exists($fileinc = $GLOBALS['xoops']->path("{$path}/english/{$name}.php"))) {
-            return false;
+    // Keep the file inside a language folder (plain PHP: this also runs from install/ and
+    // upgrade/). A name may name a sub folder ("admin/menus") but no ".." segment or NUL
+    // byte; a domain is a module dirname; a language that is not a plain folder name reads
+    // the English copy.
+    $name = (string) $name;
+    if (false !== strpos($name, "\0") || in_array('..', preg_split('#[/\\\\]#', $name), true)) {
+        return false;
+    }
+    $isGlobal = empty($domain) || 'global' === $domain;
+    if (!$isGlobal && !preg_match('/^[A-Za-z0-9_-]+$/D', (string) $domain)) {
+        return false;
+    }
+    $path      = ($isGlobal ? '' : "modules/{$domain}/") . 'language';
+    $language  = (string) $language;
+    $languages = preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', $language) ? array_unique([$language, 'english']) : ['english'];
+    foreach ($languages as $candidate) {
+        if (file_exists($fileinc = $GLOBALS['xoops']->path("{$path}/{$candidate}/{$name}.php"))) {
+            return include_once $fileinc;
         }
     }
-    $ret = include_once $fileinc;
 
-    return $ret;
+    return false;
 }
 
 /**
@@ -192,7 +205,10 @@ function xoops_getActiveModules()
         return $modules_active;
     }
     xoops_load('XoopsCache');
-    if (!$modules_active = XoopsCache::read('system_modules_active')) {
+    $modules_active = XoopsCache::read('system_modules_active');
+    // Every installed site has the System module active, so an entry without it is
+    // damaged and is rebuilt, as XoopsPreload::setPreloads() treats it.
+    if (!is_array($modules_active) || !in_array('system', $modules_active, true)) {
         $modules_active = xoops_setActiveModules();
     }
 
@@ -275,6 +291,7 @@ function xoops_header($closehead = true)
 
     $headItems = [];
     $headItems[] = '<script type="text/javascript" src="' . XOOPS_URL . '/include/xoops.js"></script>';
+    $headItems[] = '<script defer src="' . XOOPS_URL . '/include/password-toggle.js"></script>';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all" href="' . XOOPS_URL . '/xoops.css">';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all"  as="font" crossorigin="anonymous" href="' . XOOPS_URL . '/media/font-awesome6/css/fontawesome.min.css">';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all"  as="font" crossorigin="anonymous" href="' . XOOPS_URL . '/media/font-awesome6/css/solid.min.css">';

@@ -20,7 +20,7 @@
 include_once __DIR__ . '/admin_header.php';
 xoops_cp_header();
 
-$indexAdmin = new ModuleAdmin();
+$indexAdmin = \Xmf\Module\Admin::getInstance();
 //-----------------------
 // $xpPartnerHandler = xoops_getModuleHandler('partners', $xoopsModule->getVar('dirname'));
 
@@ -35,7 +35,7 @@ $indexAdmin = new ModuleAdmin();
 // $indexAdmin->addInfoBoxLine(_MD_XPARTNERS_DASHBOARD,  "<infolabel>" ._MD_XPARTNERS_TOTALPARTNERS. "</infolabel><infotext>", $totalPartners."</infotext>");
 //----------------------------
 
-echo $indexAdmin->addNavigation(basename(__FILE__));
+$indexAdmin->displayNavigation(basename(__FILE__));
 echo $indexAdmin->renderIndex();
 
 include_once __DIR__ . '/admin_footer.php';

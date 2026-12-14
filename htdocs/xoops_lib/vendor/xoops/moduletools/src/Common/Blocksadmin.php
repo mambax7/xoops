@@ -18,8 +18,12 @@ namespace Xoops\ModuleTools\Common;
 
 use Xmf\Request;
 use Xmf\Module\Helper;
+use Xmf\Permissions\GroupPermissionSynchronizer;
 use Xoops\Helpers\Service\Url;
 use Xoops\Helpers\Utility\HtmlBuilder;
+use Xoops\ModuleTools\Internal\PackageLanguage;
+use Xoops\ModuleTools\Permission\ItemPermission;
+use Xoops\ModuleTools\Permission\XoopsPermissionGateway;
 
 /**
  * class Blocksadmin
@@ -91,16 +95,16 @@ class Blocksadmin
         $moduleList[-1] = \_AM_SYSTEM_BLOCKS_TOPPAGE;
         $moduleList[0]  = \_AM_SYSTEM_BLOCKS_ALLPAGES;
         \ksort($moduleList);
-        echo "<h4 style='text-align:left;'>" . \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'BADMIN') . '</h4>';
+        echo "<h4 style='text-align:left;'>" . PackageLanguage::label($this->moduleDirNameUpper, 'BADMIN', 'Block Administration') . '</h4>';
         $scriptName = Request::getString('SCRIPT_NAME', '', 'SERVER');
         echo "<form action='" . HtmlBuilder::escape($scriptName) . "' name='blockadmin' method='post'>";
         echo "<table width='100%' class='outer' cellpadding='4' cellspacing='1'>
-        <tr valign='middle'><th align='center'>" . \_AM_SYSTEM_BLOCKS_TITLE . "</th><th align='center' nowrap='nowrap'>" . \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'SIDE') . '<br>' . \_LEFT . '-' . \_CENTER . '-' . \_RIGHT . "</th>
-        <th align='center'>" . \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'WEIGHT') . "</th>
-        <th align='center'>" . \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'VISIBLE') . "</th><th align='center'>" . \_AM_SYSTEM_BLOCKS_VISIBLEIN . "</th>
+        <tr valign='middle'><th align='center'>" . \_AM_SYSTEM_BLOCKS_TITLE . "</th><th align='center' nowrap='nowrap'>" . PackageLanguage::label($this->moduleDirNameUpper, 'SIDE', 'Alignment') . '<br>' . \_LEFT . '-' . \_CENTER . '-' . \_RIGHT . "</th>
+        <th align='center'>" . PackageLanguage::label($this->moduleDirNameUpper, 'WEIGHT', 'Weight') . "</th>
+        <th align='center'>" . PackageLanguage::label($this->moduleDirNameUpper, 'VISIBLE', 'Visible') . "</th><th align='center'>" . \_AM_SYSTEM_BLOCKS_VISIBLEIN . "</th>
         <th align='center'>" . \_AM_SYSTEM_ADGS . "</th>
         <th align='center'>" . \_AM_SYSTEM_BLOCKS_BCACHETIME . "</th>
-        <th align='center'>" . \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'ACTION') . '</th>
+        <th align='center'>" . PackageLanguage::label($this->moduleDirNameUpper, 'ACTION', 'Action') . '</th>
         </tr>';
         $blockArray = \XoopsBlock::getByModule($xoopsModule->mid());
         $blockCount = \count($blockArray);
@@ -218,8 +222,8 @@ class Blocksadmin
             // Actions
 
             echo "<td class='$class' align='center'>
-                <a href='blocksadmin.php?op=edit&amp;bid=" . $i->getVar('bid') . "'><img src=" . $pathIcon16 . '/edit.png' . " alt='" . \_EDIT . "' title='" . \_EDIT . "'></a>
-                <a href='blocksadmin.php?op=clone&amp;bid=" . $i->getVar('bid') . "'><img src=" . $pathIcon16 . '/editcopy.png' . " alt='" . \_CLONE . "' title='" . \_CLONE . "'></a>";
+                <a href='blocksadmin.php?op=edit&amp;bid=" . $i->getVar('bid') . "'><img src='" . \htmlspecialchars($pathIcon16 . '/edit.png', \ENT_QUOTES) . "' alt='" . \_EDIT . "' title='" . \_EDIT . "'></a>
+                <a href='blocksadmin.php?op=clone&amp;bid=" . $i->getVar('bid') . "'><img src='" . \htmlspecialchars($pathIcon16 . '/editcopy.png', \ENT_QUOTES) . "' alt='" . \_CLONE . "' title='" . \_CLONE . "'></a>";
             //            if ('S' !== $i->getVar('block_type') && 'M' !== $i->getVar('block_type')) {
             //                echo "&nbsp;<a href='" . XOOPS_URL . '/modules/system/admin.php?fct=blocksadmin&amp;op=delete&amp;bid=' . $i->getVar('bid') . "'><img src=" . $pathIcon16 . '/delete.png' . " alt='" . _DELETE . "' title='" . _DELETE . "'>
             //                     </a>";
@@ -228,7 +232,7 @@ class Blocksadmin
             //            if ('S' !== $i->getVar('block_type') && 'M' !== $i->getVar('block_type')) {
             if (!\in_array($i->getVar('block_type'), ['M', 'S'])) {
                 echo "&nbsp;
-                <a href='blocksadmin.php?op=delete&amp;bid=" . $i->getVar('bid') . '&amp;XOOPS_TOKEN_REQUEST=' . $deleteToken . "'><img src=" . $pathIcon16 . '/delete.png' . " alt='" . \_DELETE . "' title='" . \_DELETE . "'>
+                <a href='blocksadmin.php?op=delete&amp;bid=" . $i->getVar('bid') . '&amp;XOOPS_TOKEN_REQUEST=' . $deleteToken . "'><img src='" . \htmlspecialchars($pathIcon16 . '/delete.png', \ENT_QUOTES) . "' alt='" . \_DELETE . "' title='" . \_DELETE . "'>
                      </a>";
             }
             echo "
@@ -280,11 +284,19 @@ class Blocksadmin
             throw new \RuntimeException("Query Failed! SQL: $sql Error: " . $this->db->error());
         }
         // The block's own permission and template rows go with it; nothing else references them.
-        $sql = \sprintf("DELETE FROM `%s` WHERE gperm_itemid = %u AND gperm_modid = 1 AND gperm_name = 'block_read'", $this->db->prefix('group_permission'), $bid);
-        $this->db->exec($sql);
+        // The block is gone already: a gateway that throws is reported like a failed delete.
+        try {
+            $permissionsDeleted = $this->blockPermissions()->delete('block_read', (int) $bid);
+        } catch (\Throwable) {
+            $permissionsDeleted = false;
+        }
         $sql = \sprintf("DELETE FROM `%s` WHERE tpl_refid = %u AND tpl_type = 'block'", $this->db->prefix('tplfile'), $bid);
         $this->db->exec($sql);
 
+        if (!$permissionsDeleted) {
+            $this->helper->redirect('admin/blocksadmin.php?op=list', 5, PackageLanguage::label('', 'PERMISSION_DELETE_FAILED', 'The block was deleted, but its permissions could not be removed. Check the block permissions.'));
+            return;
+        }
         $this->helper->redirect('admin/blocksadmin.php?op=list', 1, _AM_DBUPDATED);
     }
 
@@ -314,7 +326,7 @@ class Blocksadmin
         $isCustom = \in_array($myblock->getVar('block_type'), ['C', 'E']);
         $block    = [
             'title'      => self::blockLabel($myblock, 'title') . ' Clone',
-            'form_title' => \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'BLOCKS_CLONEBLOCK'),
+            'form_title' => PackageLanguage::label($this->moduleDirNameUpper, 'BLOCKS_CLONEBLOCK', 'Clone a block'),
             'name'       => self::blockLabel($myblock, 'name'),
             'side'       => $myblock->getVar('side'),
             'weight'     => $myblock->getVar('weight'),
@@ -330,7 +342,7 @@ class Blocksadmin
             'template'   => $myblock->getVar('template'),
             'options'    => $myblock->getVar('options'),
         ];
-        echo '<a href="blocksadmin.php">' . \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'BADMIN') . '</a>&nbsp;<span style="font-weight:bold;">&raquo;&raquo;</span>&nbsp;' . \_AM_SYSTEM_BLOCKS_CLONEBLOCK . '<br><br>';
+        echo '<a href="blocksadmin.php">' . PackageLanguage::label($this->moduleDirNameUpper, 'BADMIN', 'Block Administration') . '</a>&nbsp;<span style="font-weight:bold;">&raquo;&raquo;</span>&nbsp;' . \_AM_SYSTEM_BLOCKS_CLONEBLOCK . '<br><br>';
         //        $form = new Blockform();
         //        $form->render();
 
@@ -406,10 +418,7 @@ class Blocksadmin
             $sql = 'INSERT INTO ' . $this->db->prefix('block_module_link') . ' (block_id, module_id) VALUES (' . (int) $newid . ', ' . (int) $bmid . ')';
             $this->db->exec($sql);
         }
-        foreach ($groups as $iValue) {
-            $sql = 'INSERT INTO ' . $this->db->prefix('group_permission') . ' (gperm_groupid, gperm_itemid, gperm_modid, gperm_name) VALUES (' . (int) $iValue . ', ' . (int) $newid . ", 1, 'block_read')";
-            $this->db->exec($sql);
-        }
+        $this->assertPermissionsSaved([$this->blockPermissions()->replaceWithOutcome('block_read', (int) $newid, (array) $groups)]);
         $this->helper->redirect('admin/blocksadmin.php?op=list', 1, _AM_DBUPDATED);
     }
 
@@ -478,7 +487,7 @@ class Blocksadmin
             'template'   => $myblock->getVar('template'),
             'options'    => $myblock->getVar('options'),
         ];
-        echo '<a href="blocksadmin.php">' . \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'BADMIN') . '</a>&nbsp;<span style="font-weight:bold;">&raquo;&raquo;</span>&nbsp;' . \_AM_SYSTEM_BLOCKS_EDITBLOCK . '<br><br>';
+        echo '<a href="blocksadmin.php">' . PackageLanguage::label($this->moduleDirNameUpper, 'BADMIN', 'Block Administration') . '</a>&nbsp;<span style="font-weight:bold;">&raquo;&raquo;</span>&nbsp;' . \_AM_SYSTEM_BLOCKS_EDITBLOCK . '<br><br>';
 
         $this->render($block);
     }
@@ -536,16 +545,9 @@ class Blocksadmin
                 }
             }
         }
-        // Scoped like orderBlock(): other modules' permissions can share this item id.
-        $sql = \sprintf("DELETE FROM `%s` WHERE gperm_itemid = %u AND gperm_modid = 1 AND gperm_name = 'block_read'", $this->db->prefix('group_permission'), $bid);
-        $this->db->exec($sql);
-        if (!empty($groups)) {
-            foreach ($groups as $grp) {
-                $sql = \sprintf("INSERT INTO `%s` (gperm_groupid, gperm_itemid, gperm_modid, gperm_name) VALUES (%u, %u, 1, 'block_read')", $this->db->prefix('group_permission'), $grp, $bid);
-                $this->db->exec($sql);
-            }
-        }
-        $this->helper->redirect('admin/blocksadmin.php', 1, \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'UPDATE_SUCCESS'));
+        // Scoped to the system module (id 1): other modules' permissions can share this item id.
+        $this->assertPermissionsSaved([$this->blockPermissions()->replaceWithOutcome('block_read', (int) $bid, (array) ($groups ?: []))]);
+        $this->helper->redirect('admin/blocksadmin.php', 1, PackageLanguage::label($this->moduleDirNameUpper, 'UPDATE_SUCCESS', 'Update successful'));
     }
 
     /**
@@ -583,6 +585,7 @@ class Blocksadmin
         array $bmodule
     ): void {
         $this->assertToken();
+        $outcomes = [];
         foreach (\array_keys($bid) as $i) {
             $blockId = (int)$bid[$i];
             if ($blockId <= 0) {
@@ -612,17 +615,11 @@ class Blocksadmin
                     }
                 }
             }
-            $sql = \sprintf("DELETE FROM `%s` WHERE gperm_itemid = %u AND gperm_modid = 1 AND gperm_name = 'block_read'", $this->db->prefix('group_permission'), $blockId);
-            $this->db->exec($sql);
-            if (!empty($groups[$i]) && \is_array($groups[$i])) {
-                foreach ($groups[$i] as $grp) {
-                    $sql = \sprintf("INSERT INTO `%s` (gperm_groupid, gperm_itemid, gperm_modid, gperm_name) VALUES (%u, %u, 1, 'block_read')", $this->db->prefix('group_permission'), $grp, $blockId);
-                    $this->db->exec($sql);
-                }
-            }
+            $outcomes[] = $this->blockPermissions()->replaceWithOutcome('block_read', (int) $blockId, !empty($groups[$i]) && \is_array($groups[$i]) ? $groups[$i] : []);
         }
+        $this->assertPermissionsSaved($outcomes);
 
-        $this->helper->redirect('admin/blocksadmin.php', 1, \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'UPDATE_SUCCESS'));
+        $this->helper->redirect('admin/blocksadmin.php', 1, PackageLanguage::label($this->moduleDirNameUpper, 'UPDATE_SUCCESS', 'Update successful'));
     }
 
     /**
@@ -650,9 +647,9 @@ class Blocksadmin
                                         9 => \_AM_SYSTEM_BLOCKS_CBBOTTOM,
                                     ]);
         $form->addElement($sideSelect);
-        $form->addElement(new \XoopsFormText(\constant('_CO_' . $this->moduleDirNameUpper . '_' . 'WEIGHT'), 'bweight', 2, 5, $block['weight']));
-        $form->addElement(new \XoopsFormRadioYN(\constant('_CO_' . $this->moduleDirNameUpper . '_' . 'VISIBLE'), 'bvisible', $block['visible']));
-        $modSelect = new \XoopsFormSelect(\constant('_CO_' . $this->moduleDirNameUpper . '_' . 'VISIBLEIN'), 'bmodule', $block['modules'], 5, true);
+        $form->addElement(new \XoopsFormText(PackageLanguage::label($this->moduleDirNameUpper, 'WEIGHT', 'Weight'), 'bweight', 2, 5, $block['weight']));
+        $form->addElement(new \XoopsFormRadioYN(PackageLanguage::label($this->moduleDirNameUpper, 'VISIBLE', 'Visible'), 'bvisible', $block['visible']));
+        $modSelect = new \XoopsFormSelect(PackageLanguage::label($this->moduleDirNameUpper, 'VISIBLEIN', 'Visible In'), 'bmodule', $block['modules'], 5, true);
         /** @var \XoopsModuleHandler $moduleHandler */
         $moduleHandler = xoops_getHandler('module');
         $criteria      = new \CriteriaCompo(new \Criteria('hasmain', '1'));
@@ -795,5 +792,36 @@ class Blocksadmin
     private static function runtimeGlobal(string $name): mixed
     {
         return $GLOBALS[$name] ?? null;
+    }
+
+    /** Block permissions belong to the system module (id 1). */
+    private function blockPermissions(): ItemPermission
+    {
+        return new ItemPermission(1, XoopsPermissionGateway::fromCore());
+    }
+
+    /**
+     * Stops with an error message unless every replacement succeeded; a failed restore says
+     * the grants need checking, a failure next to blocks whose new grants were saved that the
+     * save was partial, any other failure that nothing changed.
+     *
+     * @param list<string> $outcomes ItemPermission::replaceWithOutcome() results (XMF outcome constants)
+     */
+    private function assertPermissionsSaved(array $outcomes): void
+    {
+        $saved = [GroupPermissionSynchronizer::UNCHANGED, GroupPermissionSynchronizer::REPLACED];
+        $failed = \array_values(\array_filter($outcomes, static fn (string $o): bool => !\in_array($o, $saved, true)));
+        if ([] === $failed) {
+            return;
+        }
+        $message = match (true) {
+            \in_array(GroupPermissionSynchronizer::RESTORE_FAILED, $failed, true)
+                => PackageLanguage::label('', 'PERMISSION_RESTORE_FAILED', 'The block permissions could not be saved, and the previous permissions could not be restored. Check the block permissions.'),
+            \in_array(GroupPermissionSynchronizer::REPLACED, $outcomes, true)
+                => PackageLanguage::label('', 'PERMISSION_SAVE_PARTIAL', 'Some block permissions were saved and others could not be; those blocks kept their previous permissions. Check the block permissions.'),
+            default => PackageLanguage::label('', 'PERMISSION_SAVE_FAILED', 'The block permissions could not be saved; the previous permissions were kept.'),
+        };
+        $this->helper->redirect('admin/blocksadmin.php', 5, $message);
+        exit;
     }
 }

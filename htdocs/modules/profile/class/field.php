@@ -27,6 +27,25 @@
  */
 class ProfileField extends XoopsObject
 {
+    /**
+     * A field title or option label is translated only when it names a language constant
+     * (_UPPER_CASE) holding a string; any other text, including another constant's name,
+     * is returned as typed.
+     *
+     * @param mixed $label title or option label from the field definition
+     *
+     * @return mixed
+     */
+    private static function resolveLabel($label)
+    {
+        if (!is_string($label) || !preg_match('/^_[A-Z][A-Z0-9_]*\z/', $label) || !defined($label)) {
+            return $label;
+        }
+        $value = constant($label);
+
+        return is_string($value) ? $value : $label;
+    }
+
     public $field_id;
     public $cat_id;
     public $field_type;
@@ -129,7 +148,7 @@ class ProfileField extends XoopsObject
             : (in_array($this->getVar('field_name'), $this->getUserVars()) ? $user->getVar($this->getVar('field_name'), 'e') : $profile->getVar($this->getVar('field_name'), 'e'));
 
         $caption = $this->getVar('field_title');
-        $caption = defined($caption) ? constant($caption) : $caption;
+        $caption = self::resolveLabel($caption);
         $name    = $this->getVar('field_name', 'e');
         $options = $this->getVar('field_options');
         if (is_array($options)) {
@@ -137,8 +156,8 @@ class ProfileField extends XoopsObject
 
             foreach (array_keys($options) as $key) {
                 // Option labels are text; checkbox, radio and select labels are emitted raw.
-                $optval = htmlspecialchars((string) (defined($options[$key]) ? constant($options[$key]) : $options[$key]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                $optkey = defined($key) ? constant($key) : $key;
+                $optval = htmlspecialchars((string) self::resolveLabel($options[$key]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $optkey = self::resolveLabel($key);
                 unset($options[$key]);
                 $options[$optkey] = $optval;
             }
@@ -332,8 +351,7 @@ class ProfileField extends XoopsObject
                     return '';
                 }
 
-                $label = $options[$key];
-                return htmlspecialchars(defined($label) ? constant($label) : $label, ENT_QUOTES | ENT_HTML5);
+                return htmlspecialchars(self::resolveLabel($options[$key]), ENT_QUOTES | ENT_HTML5);
 
             case 'select_multi':
             case 'checkbox':
@@ -343,7 +361,7 @@ class ProfileField extends XoopsObject
                 if (count($options) > 0) {
                     foreach (array_keys($options) as $key) {
                         if (in_array((string) $key, $values, true)) {
-                            $ret[$key] = htmlspecialchars(defined($options[$key]) ? constant($options[$key]) : $options[$key], ENT_QUOTES | ENT_HTML5);
+                            $ret[$key] = htmlspecialchars(self::resolveLabel($options[$key]), ENT_QUOTES | ENT_HTML5);
                         }
                     }
                 }

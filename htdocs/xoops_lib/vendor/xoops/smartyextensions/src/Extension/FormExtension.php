@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -47,23 +48,23 @@ final class FormExtension extends AbstractExtension
         if (!\is_string($rawAction) || !self::isSafeUrl($rawAction)) {
             $rawAction = '';
         }
-        $action = \htmlspecialchars($rawAction, ENT_QUOTES, 'UTF-8');
-        $method = \htmlspecialchars($params['method'] ?? 'post', ENT_QUOTES, 'UTF-8');
+        $action = HtmlBuilder::escape($rawAction);
+        $method = \is_string($params['method'] ?? null) ? $params['method'] : 'post';
 
-        $html = '<form action="' . $action . '" method="' . $method . '"';
+        $html = '<form action="' . $action . '" method="' . HtmlBuilder::escape($method) . '"';
 
         // Pass through optional HTML attributes
-        $passthrough = ['enctype', 'class', 'id', 'name', 'target', 'autocomplete'];
-        foreach ($passthrough as $attr) {
-            if (isset($params[$attr])) {
-                $html .= ' ' . $attr . '="' . \htmlspecialchars($params[$attr], ENT_QUOTES, 'UTF-8') . '"';
+        $passthrough = ['enctype', 'class', 'id', 'name', 'target', 'autocomplete', 'accept-charset', 'novalidate'];
+        foreach ($params as $attr => $value) {
+            if (\is_string($attr) && (\in_array($attr, $passthrough, true) || \preg_match('/^(?:aria|data)-[a-z0-9_.:-]+\z/i', $attr))) {
+                $html .= self::attribute($attr, $value);
             }
         }
 
         $html .= '>';
 
         // Inject XOOPS CSRF token for same-origin POST forms (when security is available)
-        if ($this->security !== null && \strtolower($params['method'] ?? 'post') === 'post' && self::isSameOrigin($rawAction)) {
+        if ($this->security !== null && \strtolower($method) === 'post' && self::isSameOrigin($rawAction)) {
             $html .= "\n" . $this->security->getTokenHTML();
         }
 
@@ -88,9 +89,10 @@ final class FormExtension extends AbstractExtension
      */
     public function formInput(array $params, object $template): string
     {
-        $type = \htmlspecialchars($params['type'] ?? 'text', ENT_QUOTES, 'UTF-8');
-        $name = \htmlspecialchars($params['name'] ?? '', ENT_QUOTES, 'UTF-8');
-        $value = \htmlspecialchars((string) ($params['value'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $type = HtmlBuilder::escape(\is_string($params['type'] ?? null) ? $params['type'] : 'text');
+        $name = HtmlBuilder::escape(\is_string($params['name'] ?? null) ? $params['name'] : '');
+        $input = $params['value'] ?? '';
+        $value = \is_scalar($input) || $input instanceof \Stringable ? HtmlBuilder::escape((string) $input) : '';
 
         $html = '<input type="' . $type . '" name="' . $name . '" value="' . $value . '"';
 
@@ -119,12 +121,41 @@ final class FormExtension extends AbstractExtension
             ) {
                 continue;
             }
-            $html .= ' ' . $attr . '="' . \htmlspecialchars((string) $attrValue, ENT_QUOTES, 'UTF-8') . '"';
+            $html .= self::attribute($attr, $attrValue);
         }
 
         $html .= ' />';
-
+        $assign = $params['assign'] ?? null;
+        if (\is_string($assign) && $assign !== '' && \is_callable([$template, 'assign'])) {
+            $template->assign($assign, $html);
+            return '';
+        }
         return $html;
+    }
+
+    private static function attribute(string $name, mixed $value): string
+    {
+        $booleans = ['disabled', 'checked', 'readonly', 'required', 'multiple', 'autofocus', 'formnovalidate', 'novalidate', 'hidden', 'inert', 'ismap'];
+        $lower = \strtolower($name);
+        if ($lower === 'hidden' && \is_string($value)) {
+            if (\strtolower($value) === 'until-found') {
+                return ' ' . $name . '="until-found"';
+            }
+            if ($value === '') {
+                return ' ' . $name;
+            }
+        }
+        if (\in_array($lower, $booleans, true)) {
+            $named = \is_string($value) && \strtolower($value) === $lower;
+            return self::booleanParam($value, $named) ? ' ' . $name : '';
+        }
+        if (!\is_scalar($value)) {
+            return '';
+        }
+        if (\is_bool($value) && \str_starts_with($lower, 'aria-')) {
+            $value = $value ? 'true' : 'false';
+        }
+        return ' ' . $name . '="' . HtmlBuilder::escape((string) $value) . '"';
     }
 
     /**
@@ -141,14 +172,14 @@ final class FormExtension extends AbstractExtension
      */
     public function createButton(array $params, object $template): string
     {
-        $label = \htmlspecialchars($params['label'] ?? 'Button', ENT_QUOTES, 'UTF-8');
-        $type = \htmlspecialchars($params['type'] ?? 'button', ENT_QUOTES, 'UTF-8');
-        $class = \htmlspecialchars($params['class'] ?? 'btn', ENT_QUOTES, 'UTF-8');
+        $label = HtmlBuilder::escape(\is_string($params['label'] ?? null) ? $params['label'] : 'Button');
+        $type = HtmlBuilder::escape(\is_string($params['type'] ?? null) ? $params['type'] : 'button');
+        $class = HtmlBuilder::escape(\is_string($params['class'] ?? null) ? $params['class'] : 'btn');
         $icon = $params['icon'] ?? '';
 
         $iconHtml = '';
-        if ($icon !== '') {
-            $safeIcon = \htmlspecialchars($icon, ENT_QUOTES, 'UTF-8');
+        if (\is_string($icon) && $icon !== '') {
+            $safeIcon = HtmlBuilder::escape($icon);
             $iconHtml = '<i class="' . $safeIcon . '"></i> ';
         }
 
@@ -177,19 +208,19 @@ final class FormExtension extends AbstractExtension
     {
         $errors = $params['errors'] ?? [];
 
-        if (empty($errors)) {
+        if (!\is_iterable($errors) || $errors === []) {
             return '';
         }
 
         $html = '<div class="alert alert-danger"><ul class="mb-0">';
         foreach ($errors as $field => $fieldErrors) {
-            $safeField = \htmlspecialchars((string) $field, ENT_QUOTES, 'UTF-8');
-            if (\is_array($fieldErrors)) {
-                foreach ($fieldErrors as $error) {
-                    $html .= '<li><strong>' . $safeField . ':</strong> ' . \htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') . '</li>';
+            $label = \is_string($field) ? '<strong>' . HtmlBuilder::escape($field) . ':</strong> ' : '';
+            // One message, or a list of them; an object prints its __toString() text, never its properties.
+            $messages = \is_iterable($fieldErrors) && !$fieldErrors instanceof \Stringable ? $fieldErrors : [$fieldErrors];
+            foreach ($messages as $error) {
+                if (\is_scalar($error) || $error instanceof \Stringable) {
+                    $html .= '<li>' . $label . HtmlBuilder::escape((string) $error) . '</li>';
                 }
-            } else {
-                $html .= '<li><strong>' . $safeField . ':</strong> ' . \htmlspecialchars((string) $fieldErrors, ENT_QUOTES, 'UTF-8') . '</li>';
             }
         }
         $html .= '</ul></div>';
@@ -294,11 +325,11 @@ final class FormExtension extends AbstractExtension
     {
         $message = $params['message'] ?? '';
 
-        if ($message === '') {
+        if (!\is_string($message) || $message === '') {
             return '';
         }
 
-        $html = '<div class="alert alert-danger" role="alert">' . \htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</div>';
+        $html = '<div class="alert alert-danger" role="alert">' . HtmlBuilder::escape($message) . '</div>';
 
         if (!empty($params['assign'])) {
             $template->assign($params['assign'], $html);

@@ -325,6 +325,13 @@ $xoopsSecurity->checkBadips();
  * Load Language settings and defines
  */
 $xoopsPreload->triggerEvent('core.include.common.language');
+// A language-switching preload may have set the language from request text, and many
+// paths are built from it: keep it only if it names a folder under language/.
+if (!preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', (string) ($xoopsConfig['language'] ?? ''))
+    || !is_dir(XOOPS_ROOT_PATH . '/language/' . $xoopsConfig['language'])
+) {
+    $xoopsConfig['language'] = 'english';
+}
 xoops_loadLanguage('global');
 xoops_loadLanguage('errors');
 xoops_loadLanguage('pagetype');

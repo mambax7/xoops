@@ -134,8 +134,7 @@ if ($isadmin) {
         <div id="password">
             <div id="passwordinput">
                 <?php
-                echo xoPassField('adminpass', '', ADMIN_PASS_LABEL);
-                echo xoPassField('adminpass2', '', ADMIN_CONFIRMPASS_LABEL);
+                xoAdminPasswordFields();
                 if (isset($error['pass'])) {
                     foreach ($error['pass'] as $errmsg) {
                         echo '<div class="alert alert-danger"><span class="fa-solid fa-ban text-danger"></span> ' . $errmsg . '</div>';

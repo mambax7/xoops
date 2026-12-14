@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\ModuleTools\Common;
 
+use Xoops\Helpers\Utility\Data;
 use Xoops\Helpers\Utility\HtmlBuilder;
 
 /*
@@ -35,6 +36,12 @@ use Xoops\Helpers\Utility\HtmlBuilder;
  *             templates with the `render_pagination` Smarty plugin
  *             (NavigationExtension, Bootstrap 5) instead. Kept for BC for any
  *             PHP-side caller that still needs limit/offset data.
+ *
+ *             Before xoops/smartyextensions 2.1.0 the plugin cannot replace this
+ *             class on every page: it has no translated labels, no first/last
+ *             links and drops the page's other query parameters. Keep this class
+ *             on such pages until the bundled plugin has the `keep`, `param` and
+ *             label parameters.
  *
  *             NOT a promotion-ready public API as written: it reads
  *             $_SERVER['PHP_SELF'], builds hrefs by hand, returns raw SQL LIMIT
@@ -131,15 +138,11 @@ class Paginator
      */
     public function processQuery(array $usedQuery): string
     {
-        $queryString = (string) ($_SERVER['QUERY_STRING'] ?? '');
-        // parse_str() cut the string at a raw NUL byte up to PHP 8.5 and throws as of 8.6.
-        if (\str_contains($queryString, "\0")) {
-            return '';
-        }
-        \parse_str($queryString, $queryVars);
-        $filtered = \array_diff_key($queryVars, \array_flip($usedQuery));
+        // fromQueryString() gives [] for a raw NUL byte, which parse_str() throws on as of PHP 8.6.
+        $queryVars = Data::fromQueryString((string) ($_SERVER['QUERY_STRING'] ?? ''));
+        $filtered  = \array_diff_key($queryVars, \array_flip($usedQuery));
 
-        return [] === $filtered ? '' : '?' . \http_build_query($filtered, '', '&', \PHP_QUERY_RFC3986);
+        return [] === $filtered ? '' : '?' . Data::toQueryString($filtered);
     }
 
     /**

@@ -16,6 +16,7 @@ namespace Xoops\ModuleTools\Common;
  * @author    XOOPS Development Team
  */
 
+use Xoops\Helpers\Utility\Str;
 use Xoops\ModuleTools\Internal\PackageLanguage;
 
 /**
@@ -83,8 +84,9 @@ class LetterChoice
         }
         // A caller-supplied alphabet wins; otherwise the module's language/<lang>/alphabet.php, then a-z.
         $this->alphabet = [] !== $alphabet ? $alphabet : (is_file($languageFile) ? require $languageFile : range('a', 'z'));
-        $this->url      = $url ?? $_SERVER['SCRIPT_NAME'];
-        if ('' !== $extra_arg && '&amp;' !== \mb_substr($extra_arg, -5) && '&' !== \mb_substr($extra_arg, -1)) {
+        // Through Request: filtered, and '' (not a warning) when the server sets none.
+        $this->url      = $url ?? \Xmf\Request::getString('SCRIPT_NAME', '', 'SERVER');
+        if ('' !== $extra_arg && !Str::endsWith($extra_arg, ['&amp;', '&'])) {
             $this->extra = '&amp;' . $extra_arg;
         }
     }
@@ -101,8 +103,8 @@ class LetterChoice
         $moduleDirNameUpper = \mb_strtoupper($moduleDirName);
         \xoops_loadLanguage('common', $moduleDirName);
         \xoops_loadLanguage('alphabet', $moduleDirName);
-        $all   = \constant('_CO_MTOOLS_ALL');
-        $other = \constant('_CO_MTOOLS_OTHER');
+        $all   = PackageLanguage::label('', 'ALL', 'All');
+        $other = PackageLanguage::label('', 'OTHER', 'Other');
 
         $ret = '';
 
@@ -163,7 +165,10 @@ class LetterChoice
         $choiceByLetterTpl          = new \XoopsTpl();
         $choiceByLetterTpl->setCaching(\Smarty\Smarty::CACHING_OFF);
         $choiceByLetterTpl->assign('alphabet', $alphabetArray);
-        $ret .= $choiceByLetterTpl->fetch("db:{$this->modHelper->dirname()}_letterschoice.tpl");
+        // The module's template when it registers one, else the package default.
+        $ret .= $choiceByLetterTpl->fetch(
+            \Xoops\ModuleTools\Internal\Presentation\PackageTemplate::resolve($choiceByLetterTpl, "{$this->modHelper->dirname()}_letterschoice.tpl", 'moduletools_letterschoice.tpl')
+        );
         unset($choiceByLetterTpl);
 
         return $ret;

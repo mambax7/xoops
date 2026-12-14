@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -53,7 +54,7 @@ final class TokenExtension extends AbstractExtension
             return '';
         }
 
-        $escaped = \htmlspecialchars((string) $token, ENT_QUOTES, 'UTF-8');
+        $escaped = HtmlBuilder::escape((string) $token);
 
         return '<meta name="xoops-token" content="' . $escaped . '">';
     }

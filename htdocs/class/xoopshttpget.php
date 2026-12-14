@@ -112,7 +112,7 @@ class XoopsHttpGet
         // private) is rejected. This is deliberate — the resolver is IPv4-only, and
         // reliably classifying private/reserved IPv6 (mapped/loopback/ULA) across the PHP
         // 8.2 floor is error-prone, so we fail closed rather than risk an SSRF gap.
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
+        if (\Xoops\Helpers\Utility\Str::isIp($host)) {
             $ips = [$host];
         } else {
             // @-suppressed: an unresolvable host emits a benign "host not found"

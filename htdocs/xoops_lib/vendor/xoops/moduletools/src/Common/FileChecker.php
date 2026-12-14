@@ -118,87 +118,17 @@ class FileChecker
      */
     public static function setFilePermissions($target, $mode = 0644, ?string $allowedBasePath = null): bool
     {
-        if (!self::isAllowedPath((string)$target, $allowedBasePath) || !\is_file((string)$target)) {
+        $mode = PathContainment::normalizeMode($mode);
+        if ($mode === null || !self::isAllowedPath((string)$target, $allowedBasePath) || !\is_file((string)$target)) {
             return false;
         }
 
-        return @\chmod((string)$target, self::normalizeMode($mode, 0644));
+        return @\chmod((string)$target, $mode);
     }
 
     private static function isAllowedPath(string $path, ?string $allowedBasePath): bool
     {
-        // A ".." segment is rejected before either containment check: resolveExistingPath()
-        // canonicalises only the nearest existing ancestor, so "<base>/new/../../x" would
-        // otherwise resolve inside the base while the operation targets a path outside it.
-        if ('' === $path || str_contains($path, "\0") || str_contains($path, '://') || str_contains($path, '..')) {
-            return false;
-        }
-
-        if (null === $allowedBasePath) {
-            return self::isUnderKnownBase($path);
-        }
-
-        $base = realpath($allowedBasePath);
-        $target = self::resolveExistingPath($path);
-
-        return false !== $base
-            && false !== $target
-            && self::isContainedPath($target, $base);
-    }
-
-    private static function isUnderKnownBase(string $path): bool
-    {
-        $target = self::resolveExistingPath($path);
-        if (false === $target) {
-            return false;
-        }
-
-        foreach (['XOOPS_ROOT_PATH', 'XOOPS_UPLOAD_PATH'] as $constant) {
-            if (!defined($constant)) {
-                continue;
-            }
-
-            $base = realpath((string)constant($constant));
-            if (false !== $base && self::isContainedPath($target, $base)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function isContainedPath(string $target, string $base): bool
-    {
-        $base = rtrim($base, DIRECTORY_SEPARATOR);
-
-        return $target === $base || str_starts_with($target, $base . DIRECTORY_SEPARATOR);
-    }
-
-    private static function resolveExistingPath(string $path): string|false
-    {
-        $current = $path;
-        while ('' !== $current && $current !== \dirname($current)) {
-            $resolved = realpath($current);
-            if (false !== $resolved) {
-                return $resolved;
-            }
-            // A dangling link fails realpath() but is still followed by the write: falling back
-            // to its parent would approve a target outside the base.
-            if (PathContainment::isLink($current)) {
-                return false;
-            }
-            $current = \dirname($current);
-        }
-
-        return realpath($current);
-    }
-
-    private static function normalizeMode($mode, int $fallback): int
-    {
-        $mode = (int)$mode;
-        $allowedModes = [0644, 0664, 0755, 0775];
-
-        return in_array($mode, $allowedModes, true) ? $mode : $fallback;
+        return PathContainment::isAllowedPath($path, $allowedBasePath);
     }
 
     private static function message(string $suffix, string $fallback): string

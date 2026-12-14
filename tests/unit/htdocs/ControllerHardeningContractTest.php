@@ -97,11 +97,11 @@ final class ControllerHardeningContractTest extends TestCase
             self::src('class/xoopsmailer.php')
         );
         $this->assertStringContainsString(
-            'value=\"" . htmlspecialchars((string) $business, ENT_QUOTES | ENT_SUBSTITUTE, \'UTF-8\') . "\\">',
+            'value=\"" . \\Xoops\\Helpers\\Utility\\HtmlBuilder::escape((string) $business) . "\\">',
             self::src('Frameworks/moduleclasses/moduleadmin/moduleadmin.php')
         );
         $this->assertStringContainsString(
-            "'<a href=\"mailto:' . htmlspecialchars((string) \$userinfo['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')",
+            "'<a href=\"mailto:' . \\Xoops\\Helpers\\Utility\\HtmlBuilder::escape((string) \$userinfo['email'])",
             self::src('modules/system/blocks/system_blocks.php')
         );
         $this->assertStringContainsString("1 === preg_match('#^https?://#i', (string) \$thisUser->getVar('url', 'n'))", self::src('userinfo.php'));

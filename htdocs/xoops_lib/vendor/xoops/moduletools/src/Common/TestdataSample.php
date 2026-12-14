@@ -16,11 +16,11 @@ namespace Xoops\ModuleTools\Common;
  * @author    XOOPS Development Team
  */
 
-use Xmf\Database\TableLoad;
 use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\ModuleTools\Internal\PackageLanguage;
 use Xoops\ModuleTools\Internal\SampleFolders;
-use Xoops\ModuleTools\Utility;
+use Xoops\ModuleTools\Internal\SampleDataStore;
+use Xoops\ModuleTools\Internal\PathContainment;
 
 /**
  * Class TestdataSample
@@ -54,106 +54,123 @@ class TestdataSample
         }
     }
 
-    /** Absolute path of one sample-data file: <module>/testdata/<language>/<table>.yml */
-    private function dataFile(string $table): string
-    {
-        return $this->modHelper->path('testdata/' . $this->language . $table . '.yml');
-    }
-
-    // XMF TableLoad for SAMPLE data
-
     public function loadData(): void
     {
-        $this->assertAuthorized();
-        $configurator = new Configurator($this->modHelper->path());
-        $tables       = $this->modHelper->getModule()->getInfo('tables');
-
-        // load module tables
-        foreach ($tables as $table) {
-            $tabledata = \Xmf\Yaml::readWrapped($this->dataFile((string) $table));
-            \Xmf\Database\TableLoad::truncateTable($table);
-            \Xmf\Database\TableLoad::loadTableFromArray($table, $tabledata);
-        }
-
-        // load permissions
-        $table     = 'group_permission';
-        $tabledata = \Xmf\Yaml::readWrapped($this->dataFile($table));
-        $mid       = $this->modHelper->getModule()->getVar('mid');
-        $this->loadTableFromArrayWithReplace($table, $tabledata, 'gperm_modid', $mid);
-
-        //  ---  COPY test folder files ---------------
-        if (\is_array($configurator->copyTestFolders) && \count($configurator->copyTestFolders) > 0) {
-            // A sample folder the module does not ship is skipped, as at install time.
-            $failed = \array_column(SampleFolders::copy($configurator->copyTestFolders), 1);
-            // rcopy() is webmaster-only: a module-only admin gets the rows but not the files,
-            // and must be told so instead of seeing a success message.
-            if ([] !== $failed) {
-                PackageLanguage::load('common', \rtrim($this->language, '/'));
-                \redirect_header(
-                    $this->modHelper->url('admin/index.php'),
-                    5,
-                    \sprintf(
-                        \defined('_CO_MTOOLS_LOAD_SAMPLEDATA_COPYFAIL') ? \_CO_MTOOLS_LOAD_SAMPLEDATA_COPYFAIL : 'Sample data rows were imported, but these folders could not be copied (copying files requires a webmaster): %s',
-                        HtmlBuilder::escape(\implode(', ', $failed)),
-                    ),
-                );
+        $this->assertAuthorizedOrThrow();
+        try {
+            $store = $this->store();
+            $configurator = new Configurator($this->modHelper->path());
+            $handler = xoops_getHandler('groupperm');
+            if (!is_object($handler)) {
+                throw new \RuntimeException('The XOOPS group permission handler is unavailable.');
             }
+            $import = $store->load($this->fixtureDirectory(), $handler);
+        } catch (\Throwable $error) {
+            $this->redirect(5, HtmlBuilder::escape($error->getMessage()));
+            return;
         }
-        \redirect_header($this->modHelper->url('admin/index.php'), 1, \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'LOAD_SAMPLEDATA_SUCCESS'));
+        $tables = $import['tables'];
+        $notes = match ($import['grants']) {
+            'replaced' => '',
+            'absent' => ' ' . $this->label('LOAD_SAMPLEDATA_NO_PERMISSIONS', 'The module has no permission sample file; its permissions were left unchanged.'),
+            'empty' => ' ' . $this->label('LOAD_SAMPLEDATA_EMPTY_PERMISSIONS', 'The permission sample file holds no valid grant, so it was skipped; the permissions of the module were left unchanged.'),
+            'mixed' => ' ' . $this->label('LOAD_SAMPLEDATA_MIXED_PERMISSIONS', 'The permission sample file holds grants of more than one module, so it was skipped; the permissions of the module were left unchanged.'),
+        };
+        if ($import['skippedGrants'] > 0) {
+            $notes .= ' ' . sprintf($this->label('LOAD_SAMPLEDATA_SKIPPED_PERMISSIONS', 'Invalid permission rows skipped: %d.'), $import['skippedGrants']);
+        }
+        $notes .= $this->replacementNotes($import);
+        $files = [];
+        try {
+            $failed = array_column(SampleFolders::copy($configurator->copyTestFolders, static function (string $path) use (&$files): void {
+                $files[] = $path;
+            }), 1);
+        } catch (\Throwable $error) {
+            $failed = [$error->getMessage()];
+        }
+        if ($failed !== []) {
+            $message = sprintf($this->label('LOAD_SAMPLEDATA_COPYFAIL', 'Rows imported, but these folders could not be copied: %s'), HtmlBuilder::escape(implode(', ', $failed)));
+            $message .= ' ' . sprintf(
+                $this->label('LOAD_SAMPLEDATA_RECOVERY', 'Committed tables: %s. Completed file writes: %s. Retry copying the failed folders, or restore the listed data and files from your pre-import backup. Remove files that were newly created.'),
+                HtmlBuilder::escape(implode(', ', $tables)),
+                HtmlBuilder::escape(implode(', ', $files)) ?: '0',
+            );
+            $this->redirect(5, $message . $notes);
+            return;
+        }
+        $this->redirect($notes === '' ? 1 : 5, $this->label('LOAD_SAMPLEDATA_SUCCESS', 'Sample data imported.') . $notes);
     }
 
+    /**
+     * Says that the tables were written without a transaction, and why, and which tables' incoming
+     * foreign keys could not be read.
+     *
+     * @param array{untransacted: array<string, null|string>, unverifiedForeignKeys: list<string>} $outcome
+     */
+    private function replacementNotes(array $outcome): string
+    {
+        $notes = '';
+        if ($outcome['untransacted'] !== []) {
+            $notes .= ' ' . sprintf(
+                $this->label('SAMPLEDATA_NO_TRANSACTION', 'The tables were changed without a transaction, because %s: a failure could not have been rolled back.'),
+                HtmlBuilder::escape(SampleDataStore::engineList($outcome['untransacted'])),
+            );
+        }
+        if ($outcome['unverifiedForeignKeys'] !== []) {
+            $notes .= ' ' . sprintf(
+                $this->label('SAMPLEDATA_FOREIGN_KEYS_UNVERIFIED', 'The foreign keys referencing %s could not be read, so it was not checked whether deleting their rows changed rows in other tables.'),
+                HtmlBuilder::escape(implode(', ', $outcome['unverifiedForeignKeys'])),
+            );
+        }
+        return $notes;
+    }
+
+    /**
+     * Exports every table and this module's grants, from one consistent read, to a new
+     * Exports-<date>-<random> folder of the module's testdata/<language>/ (see
+     * SampleDataStore::export()). A failed export publishes nothing and is reported; its unfinished
+     * folder is removed, or named in the message when it cannot be.
+     */
     public function saveData(): void
     {
-        $this->assertAuthorized();
-        global $xoopsConfig;
-        $tables = $this->modHelper->getModule()->getInfo('tables');
-
-        $languageFolder = $this->modHelper->path('testdata/' . $this->language);
-        if (!\file_exists($languageFolder . '/')) {
-            Utility::createFolder($languageFolder . '/');
+        $this->assertAuthorizedOrThrow();
+        try {
+            $this->store()->export($this->fixtureDirectory(true));
+        } catch (\Throwable $error) {
+            $this->redirect(5, \sprintf(
+                $this->label('SAVE_SAMPLEDATA_FAILURE', 'The export failed, and nothing was exported: %s'),
+                HtmlBuilder::escape($error->getMessage()),
+            ));
+            return;
         }
-        $exportFolder = $languageFolder . '/Exports-' . \date('Y-m-d-H-i-s') . '/';
-        Utility::createFolder($exportFolder);
-
-        // save module tables
-        foreach ($tables as $table) {
-            TableLoad::saveTableToYamlFile($table, $exportFolder . $table . '.yml');
-        }
-
-        // save permissions
-        $criteria = new \CriteriaCompo();
-        $criteria->add(new \Criteria('gperm_modid', $this->modHelper->getModule()->getVar('mid')));
-        $skipColumns[] = 'gperm_id';
-        TableLoad::saveTableToYamlFile('group_permission', $exportFolder . 'group_permission.yml', $criteria, $skipColumns);
-        unset($criteria);
-
-        \redirect_header($this->modHelper->url('admin/index.php'), 1, \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'LOAD_SAMPLEDATA_SUCCESS'));
+        $this->redirect(1, $this->label('SAVE_SAMPLEDATA_SUCCESS', 'Export Tables to YAML successfully'));
     }
 
+    /**
+     * @deprecated 1.8.0 Never implemented (its button has always been commented out); it now says
+     *             so instead of returning an empty page. Kept for the public API.
+     */
     public function exportSchema(): void
     {
-        try {
-            // TODO set exportSchema
-            //        $migrate = new Migrate($moduleDirName);
-            //        $migrate->saveCurrentSchema();
-            //
-            //        redirect_header('../admin/index.php', 1, constant('_CO_MTOOLS_EXPORT_SCHEMA_SUCCESS'));
-        } catch (\Throwable) {
-            exit(\constant('_CO_' . $this->moduleDirNameUpper . '_' . 'EXPORT_SCHEMA_ERROR'));
-        }
+        $this->assertAuthorized();
+        \redirect_header(
+            $this->modHelper->url('admin/index.php'),
+            3,
+            PackageLanguage::label('', 'EXPORT_SCHEMA_UNAVAILABLE', 'Exporting the database schema is not available.'),
+        );
     }
 
     public function clearData(): void
     {
-        $this->assertAuthorized();
-        // Load language files
-        $this->modHelper->loadLanguage('common');
-        $tables = $this->modHelper->getModule()->getInfo('tables');
-        // truncate module tables
-        foreach ($tables as $table) {
-            \Xmf\Database\TableLoad::truncateTable($table);
+        $this->assertAuthorizedOrThrow();
+        try {
+            $outcome = $this->store()->clear();
+        } catch (\Throwable $error) {
+            $this->redirect(5, HtmlBuilder::escape($error->getMessage()));
+            return;
         }
-        \redirect_header($this->modHelper->url('admin/index.php'), 1, \constant('_CO_' . $this->moduleDirNameUpper . '_' . 'CLEAR_SAMPLEDATA_OK'));
+        $note = $this->replacementNotes($outcome);
+        $this->redirect($note === '' ? 1 : 5, $this->label('CLEAR_SAMPLEDATA_OK', 'Sample data cleared.') . $note);
     }
 
     /**
@@ -187,59 +204,85 @@ class TestdataSample
         return !empty($GLOBALS['xoopsUserIsAdmin']);
     }
 
-    /**
-     * loadTableFromArrayWithReplace
-     *
-     * @param string $table  value which should be used instead of original value of $search
-     *
-     * @param array  $data   array of rows to insert
-     *                       Each element of the outer array represents a single table row.
-     *                       Each row is an associative array in 'column' => 'value' format.
-     * @param string $search name of column for which the value should be replaced
-     * @param        $replace
-     */
-    private function loadTableFromArrayWithReplace($table, $data, $search, $replace): void
+    private function store(): SampleDataStore
     {
-        /** @var \XoopsMySQLDatabase $db */
-        $db = \XoopsDatabaseFactory::getDatabaseConnection();
+        $module = $this->modHelper->getModule();
+        if (!$module instanceof \XoopsModule || $module->getVar('dirname') !== $this->moduleDirName) {
+            throw new \RuntimeException('The consumer module could not be resolved.');
+        }
+        $id = filter_var($module->getVar('mid'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $tables = $module->getInfo('tables');
+        if ($id === false || !is_array($tables)) {
+            throw new \RuntimeException('Invalid module id or table manifest.');
+        }
+        if (!self::canAdminister($id)) {
+            throw new \RuntimeException('Permission denied for the requested module.');
+        }
+        return new SampleDataStore(\XoopsDatabaseFactory::getDatabaseConnection(), $id, $tables);
+    }
 
-        $prefixedTable = $db->prefix($table);
-        $count         = 0;
-
-        $sql = 'DELETE FROM ' . $prefixedTable . ' WHERE `' . $search . '`=' . $db->quote($replace);
-
-        $db->exec($sql);
-
-        foreach ($data as $row) {
-            $insertInto  = 'INSERT INTO ' . $prefixedTable . ' (';
-            $valueClause = ' VALUES (';
-            $first       = true;
-            foreach ($row as $column => $value) {
-                // Validate before emitting the separator, or a skipped column leaves "(`a`, , `c`)".
-                if (!preg_match('/^[A-Za-z0-9_]+$/', (string)$column)) {
-                    continue;
-                }
-                if ($first) {
-                    $first = false;
-                } else {
-                    $insertInto  .= ', ';
-                    $valueClause .= ', ';
-                }
-
-                $insertInto .= '`' . $column . '`';
-                if ($search === $column) {
-                    $valueClause .= $db->quote($replace);
-                } else {
-                    $valueClause .= $db->quote($value);
+    private function fixtureDirectory(bool $create = false): string
+    {
+        $root = realpath($this->modHelper->path());
+        $language = rtrim($this->language, '/');
+        if ($root === false || !preg_match('/^[A-Za-z0-9_-]+$/D', $language)) {
+            throw new \RuntimeException('Invalid module sample-data directory.');
+        }
+        $path = $root;
+        foreach (['testdata', $language] as $part) {
+            $path .= DIRECTORY_SEPARATOR . $part;
+            if (!is_dir($path) && $create && !PathContainment::isLink($path)) {
+                if (!mkdir($path, 0755) && !is_dir($path)) {
+                    throw new \RuntimeException('Cannot create the sample-data directory.');
                 }
             }
-
-            $sql = $insertInto . ') ' . $valueClause . ')';
-
-            $result = $db->exec($sql);
-            if (false !== $result) {
-                ++$count;
+            $real = realpath($path);
+            if ($real === false || !is_dir($real) || !PathContainment::isInside($real, $root)) {
+                throw new \RuntimeException('Missing or invalid module sample-data directory.');
             }
+            $path = $real;
+        }
+        return $path;
+    }
+
+    private function label(string $suffix, string $fallback): string
+    {
+        return PackageLanguage::label($this->moduleDirNameUpper, $suffix, $fallback);
+    }
+
+    private function redirect(int $delay, string $message): void
+    {
+        if (is_callable([$this->modHelper, 'redirect'])) {
+            $this->modHelper->redirect('admin/index.php', $delay, $message);
+            return;
+        }
+        \redirect_header($this->modHelper->url('admin/index.php'), $delay, $message);
+    }
+
+    /** @legacy-global-accessor */
+    private static function canAdminister(int $moduleId): bool
+    {
+        $user = $GLOBALS['xoopsUser'] ?? null;
+        return $user instanceof \XoopsUser && $user->isAdmin($moduleId);
+    }
+
+    /**
+     * Every state-changing action needs an administrator session and the one-time
+     * token that TestdataButtons puts on the links; a consumer's testdata/index.php
+     * dispatch cannot bypass it. redirect_header() exits.
+     */
+    private function assertAuthorizedOrThrow(): void
+    {
+        if (!TestdataButtons::isAuthorizedRequest()) {
+            // An admin with a used or expired token sees why, not a misleading "no permission".
+            $security = self::runtimeSecurity();
+            $errors   = self::runtimeUserIsAdmin() && \is_object($security) ? (array) $security->getErrors() : [];
+            \redirect_header(
+                $this->modHelper->url('admin/index.php'),
+                3,
+                [] !== $errors ? \implode('<br>', $errors) : (\defined('_NOPERM') ? \_NOPERM : 'Permission denied.'),
+            );
+            throw new \RuntimeException('Permission denied.');
         }
     }
 }

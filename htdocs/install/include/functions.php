@@ -259,6 +259,18 @@ function xoFormField($name, $value, $label, $help = '')
     echo '</div>';
 }
 
+function xoAdminPasswordFields(): void
+{
+    xoPassField('adminpass', '', ADMIN_PASS_LABEL);
+    xoPassField('adminpass2', '', ADMIN_CONFIRMPASS_LABEL);
+
+    $show = defined('ADMIN_SHOW_PASSWORDS') ? ADMIN_SHOW_PASSWORDS : 'Show passwords';
+    $hide = defined('ADMIN_HIDE_PASSWORDS') ? ADMIN_HIDE_PASSWORDS : 'Hide passwords';
+    echo '<button type="button" class="btn btn-outline-secondary btn-sm mb-3" hidden'
+        . ' data-password-toggle="adminpass adminpass2" aria-pressed="false" data-hide-label="' . installerHtmlSpecialChars($hide) . '">'
+        . installerHtmlSpecialChars($show) . '</button>';
+}
+
 /**
  * @param        $name
  * @param        $value

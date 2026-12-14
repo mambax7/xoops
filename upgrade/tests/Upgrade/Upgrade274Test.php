@@ -386,6 +386,21 @@ final class Upgrade274Test extends TestCase
     }
 
     #[Test]
+    public function editorPrefsAddsOnlyMissingGrowthAndLeavesSavedPluginsAlone(): void
+    {
+        $patch = $this->editorPatch(1);
+        $present = $this->answer;
+        $this->answer = static fn (string $sql): array|false => str_contains($sql, "conf_name = 'sceditor_autoexpand'")
+            ? false
+            : $present($sql);
+
+        self::assertTrue($patch->apply_editorprefs());
+        self::assertCount(1, $this->exec);
+        self::assertStringStartsWith('INSERT INTO `xoops_config` ', $this->exec[0]);
+        self::assertStringContainsString("'sceditor_autoexpand', '_MD_AM_SCEDITOR_AUTOEXPAND', '1'", $this->exec[0]);
+    }
+
+    #[Test]
     public function editorPrefsIsIdempotentAndMatchesAnOptionByNameAndValue(): void
     {
         $patch = $this->editorPatch(1);

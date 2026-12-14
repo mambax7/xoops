@@ -323,7 +323,12 @@ class XoopsModule extends XoopsObject
             return true;
         }
         global $xoopsConfig;
-        if (file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/language/' . $xoopsConfig['language'] . '/modinfo.php'))) {
+        // A language that is not a plain folder name reads the English copy.
+        $language = (string) $xoopsConfig['language'];
+        if (!preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', $language)) {
+            $language = 'english';
+        }
+        if (file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/language/' . $language . '/modinfo.php'))) {
             include_once $file;
         } elseif (file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/language/english/modinfo.php'))) {
             include_once $file;

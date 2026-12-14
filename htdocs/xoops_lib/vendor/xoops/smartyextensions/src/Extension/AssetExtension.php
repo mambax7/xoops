@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\SmartyExtensions\Extension;
 
+use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\SmartyExtensions\AbstractExtension;
 
 /**
@@ -56,7 +57,7 @@ final class AssetExtension extends AbstractExtension
      *
      * Parameters:
      *   file  — URL or path to the stylesheet (required)
-     *   media — media attribute (default: "all")
+     *   media — media attribute (default: "all", also for a value that is no string)
      */
     public function requireCss(array $params, object $template): string
     {
@@ -67,7 +68,7 @@ final class AssetExtension extends AbstractExtension
 
         $this->css[$file] = [
             'file'  => $file,
-            'media' => $params['media'] ?? 'all',
+            'media' => \is_string($params['media'] ?? null) ? $params['media'] : 'all',
         ];
 
         return '';
@@ -115,8 +116,8 @@ final class AssetExtension extends AbstractExtension
 
         $html = '';
         foreach ($this->css as $entry) {
-            $safeFile = \htmlspecialchars($entry['file'], ENT_QUOTES, 'UTF-8');
-            $safeMedia = \htmlspecialchars($entry['media'], ENT_QUOTES, 'UTF-8');
+            $safeFile = HtmlBuilder::escape($entry['file']);
+            $safeMedia = HtmlBuilder::escape($entry['media']);
             $html .= '<link rel="stylesheet" href="' . $safeFile . '" media="' . $safeMedia . '">' . "\n";
         }
 
@@ -140,7 +141,7 @@ final class AssetExtension extends AbstractExtension
 
         $html = '';
         foreach ($this->js as $entry) {
-            $safeFile = \htmlspecialchars($entry['file'], ENT_QUOTES, 'UTF-8');
+            $safeFile = HtmlBuilder::escape($entry['file']);
             $attrs = '';
             if ($entry['defer']) {
                 $attrs .= ' defer';

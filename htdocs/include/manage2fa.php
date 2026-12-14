@@ -61,7 +61,7 @@ $qrFor = static function (string $secret) use ($user): string {
     try {
         $issuer = (string) $GLOBALS['xoopsConfig']['sitename'];
         // Key URI label: issuer and account are encoded separately around a literal colon.
-        $uri = 'otpauth://totp/' . rawurlencode($issuer) . ':' . rawurlencode((string) $user->getVar('uname', 'n')) . '?' . http_build_query(['secret' => $secret, 'issuer' => $issuer, 'algorithm' => 'SHA1', 'digits' => 6, 'period' => 30], '', '&', PHP_QUERY_RFC3986);
+        $uri = 'otpauth://totp/' . rawurlencode($issuer) . ':' . rawurlencode((string) $user->getVar('uname', 'n')) . '?' . \Xoops\Helpers\Utility\Data::toQueryString(['secret' => $secret, 'issuer' => $issuer, 'algorithm' => 'SHA1', 'digits' => 6, 'period' => 30]);
 
         return (new \chillerlan\QRCode\QRCode(new \chillerlan\QRCode\QROptions(['outputBase64' => true])))->render($uri);
     } catch (\Throwable) {

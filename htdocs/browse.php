@@ -67,7 +67,7 @@ if (false === $file || false === $dir
 // that is read. Only a regular file is served, and never PHP source. The file name
 // (not its directories: an installation may live under "site.php/") is compared in
 // lower case, and "phtml" is named because it does not contain ".php".
-$ext = strtolower((string) pathinfo($file, PATHINFO_EXTENSION));
+$ext = \Xoops\Helpers\Utility\Filesystem::extension((string) $file);
 if (!is_file($file) || str_contains(strtolower(basename($file)), '.php') || 'phtml' === $ext) {
     http_response_code(404);
     exit();
