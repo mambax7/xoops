@@ -189,6 +189,15 @@ final class XoopsLegacyTreeSqlTest extends TestCase
         return $tree;
     }
 
+    public function testMissingParentRootAndChain(): void
+    {
+        $tree = $this->tree();
+        self::assertSame([9], $tree->getAllParentId(9, '', [9]));
+        $this->db->rowQueue = [[0], [7], [3], [0]];
+        self::assertSame([], $tree->getAllParentId(3));
+        self::assertSame([7, 3], $tree->getAllParentId(9));
+    }
+
     private function topic(): \XoopsTopic
     {
         $topic        = (new \ReflectionClass(\XoopsTopic::class))->newInstanceWithoutConstructor();

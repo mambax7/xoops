@@ -249,8 +249,11 @@ class XoopsTree
                 E_USER_ERROR,
             );
         }
-        [$r_id] = $this->db->fetchRow($result);
-        $r_id = (int) $r_id;
+        $row = $this->db->fetchRow($result);
+        if (false === $row) {
+            return $idarray;
+        }
+        $r_id = (int) $row[0];
         if ($r_id === 0) {
             return $idarray;
         }
