@@ -198,6 +198,15 @@ final class XoopsLegacyTreeSqlTest extends TestCase
         self::assertSame([7, 3], $tree->getAllParentId(9));
     }
 
+    public function testMissingCountZeroAndPositiveCount(): void
+    {
+        $topic = $this->topic();
+        self::assertFalse($topic->topicExists(1, 'Title'));
+        $this->db->rowQueue = [['0'], ['1']];
+        self::assertFalse($topic->topicExists(1, 'Title'));
+        self::assertTrue($topic->topicExists(1, 'Title'));
+    }
+
     private function topic(): \XoopsTopic
     {
         $topic        = (new \ReflectionClass(\XoopsTopic::class))->newInstanceWithoutConstructor();
