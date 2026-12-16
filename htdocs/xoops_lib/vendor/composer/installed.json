@@ -2838,17 +2838,17 @@
         },
         {
             "name": "xoops/helpers",
-            "version": "v1.2.0",
-            "version_normalized": "1.2.0.0",
+            "version": "v1.2.1",
+            "version_normalized": "1.2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/helpers.git",
-                "reference": "4c1f887de1967b8f0f04910152abe3a46864e507"
+                "reference": "f560e1f23eb5e55b52ee8455b19ee08471db9587"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/helpers/zipball/4c1f887de1967b8f0f04910152abe3a46864e507",
-                "reference": "4c1f887de1967b8f0f04910152abe3a46864e507",
+                "url": "https://api.github.com/repos/XOOPS/helpers/zipball/f560e1f23eb5e55b52ee8455b19ee08471db9587",
+                "reference": "f560e1f23eb5e55b52ee8455b19ee08471db9587",
                 "shasum": ""
             },
             "require": {
@@ -2866,8 +2866,8 @@
                 "ext-zip": "Required for zip/unzip filesystem operations",
                 "ezyang/htmlpurifier": "Required by Service\\HtmlSanitizer; without it every entry point returns null so callers can fall back"
             },
-            "time": "2026-12-13T02:58:00+00:00",
-            "published-time": "2026-12-13T03:05:00+00:00",
+            "time": "2026-12-15T13:59:10+00:00",
+            "published-time": "2026-12-15T13:59:39+00:00",
             "type": "library",
             "extra": {
                 "xoops-helpers": {
@@ -2882,7 +2882,7 @@
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
-                "GPL-2.0-or-later"
+                "MIT"
             ],
             "authors": [
                 {
@@ -2899,7 +2899,7 @@
             ],
             "support": {
                 "issues": "https://github.com/XOOPS/helpers/issues",
-                "source": "https://github.com/XOOPS/helpers/tree/v1.2.0"
+                "source": "https://github.com/XOOPS/helpers/tree/v1.2.1"
             },
             "install-path": "../xoops/helpers"
         },
