@@ -302,13 +302,15 @@ final class FrontEndCharacterizationTest extends TestCase
     {
         $form    = self::request('/modules/pm/pmlite.php?refresh=1&send2=1&to_userid=1');
         $subject = 'CR submit ' . bin2hex(random_bytes(4));
+        $body    = 'Submitted text ' . bin2hex(random_bytes(4));
         $before  = self::rowCount('priv_msgs');
         $offset  = self::serverLogSize();
 
-        $page = self::request('/modules/pm/pmlite.php', self::token($form['body']) + ['op' => 'SUBMIT', 'to_userid' => '1', 'subject' => $subject, 'message' => 'Body', 'msg_image' => '']);
+        $page = self::request('/modules/pm/pmlite.php', self::token($form['body']) + ['op' => 'SUBMIT', 'to_userid' => '1', 'subject' => $subject, 'message' => $body, 'msg_image' => '']);
 
         $this->assertSame($before + 1, self::rowCount('priv_msgs'), self::text($page['body']));
-        $this->assertSame(1, (int) self::$db->query('SELECT COUNT(*) FROM `' . self::$prefix . "_priv_msgs` WHERE subject='" . self::$db->real_escape_string($subject) . "' AND to_userid=1")->fetch_row()[0]);
+        $messages = self::$db->query('SELECT msg_text FROM `' . self::$prefix . "_priv_msgs` WHERE subject='" . self::$db->real_escape_string($subject) . "' AND to_userid=1")->fetch_all();
+        $this->assertSame([[$body]], $messages);
         $this->assertSame([], self::phpErrorsSince($offset));
     }
 
