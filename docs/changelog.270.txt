@@ -1,6 +1,19 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
+2.7.5 RC2                     2026-12
+===================================
+Changes since RC1
+- xoops_setcookie() accepts a PHP-style options array as its third argument. Existing positional calls continue to work.
+- Updated Helpers to 1.2.1, ModuleTools to 1.8.2 and SmartyExtensions to 2.0.0. XMF remains at 1.4.1.
+- The xBootstrap5 Publisher breadcrumb separates the module, category and article.
+- The upgrade wizard explains why a previous step can still require work. It removes unchanged retired vendor files from 2.7.4.2 and preserves local additions and edits.
+- Finish the wizard after applying all patches and choosing whether to archive unused theme assets. Delete the renamed upgrade folder and continue to update the System module. If the rename fails, follow the on-screen instructions.
+- The uploader handles a missing file name in error headings. The legacy tree and topic classes handle an empty query result without changing their return values.
+- Added the XOOPS copyright notice to the password toggle script.
+- Updated regression tests for XML-RPC dates, PHP reflection, runtime files, source paths, temporary sites, private messages and shared state.
+
+===================================
 2.7.5 RC1                     2026-12
 ===================================
 Enhancements:
