@@ -141,6 +141,7 @@ define('_AM_SYSTEM_USERS_ACTIVEUSER', 'Only active users');
 define('_AM_SYSTEM_USERS_INACTIVEUSER', 'Only inactive users');
 // Error
 define('_AM_SYSTEM_USERS_PSEUDO_ERROR', 'User name %s already exists');
+define('_AM_SYSTEM_USERS_INVALID_EMAIL', 'The e-mail address is not valid');
 define('_AM_SYSTEM_USERS_MAIL_ERROR', 'User email %s already exists');
 //2.5.4
 define('_AM_SYSTEM_USERS_ACCEPT_EMAIL', 'Accept email from Admin');

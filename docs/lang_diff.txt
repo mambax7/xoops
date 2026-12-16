@@ -6,6 +6,8 @@ Below are language differences from one version to the next.
 ================================
 2026/11: Version 2.7.5 NOT RELEASED
 ================================
+/htdocs/modules/system/language/english/admin/users.php
+- added define('_AM_SYSTEM_USERS_INVALID_EMAIL', 'The e-mail address is not valid');
 /htdocs/modules/system/language/english/admin/modulereleases.php
 - added the GitHub module release column, refresh action, and release status messages.
 - added a message for resuming a paused GitHub release check.

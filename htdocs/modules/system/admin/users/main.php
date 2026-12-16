@@ -179,18 +179,17 @@ switch ($op) {
         }
         break;
 
-        // Save user
     // Save user
 case 'users_save':
     global $xoopsConfig, $xoopsModule, $xoopsUser;
 
-    if (Request::hasVar('uid')) {
-        // --- Update user ---
-        if (!$GLOBALS['xoopsSecurity']->check()) {
-            redirect_header('admin.php?fct=users', 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
-            break;
-        }
+    if (!$GLOBALS['xoopsSecurity']->check()) {
+        redirect_header('admin.php?fct=users', 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
+        break;
+    }
 
+    $isEdit = Request::hasVar('uid');
+    if ($isEdit) {
         $edituser = $member_handler->getUser($uid);
         if (!$edituser) {
             xoops_error(_AM_SYSTEM_USERS_NO_SUCH_USER);
@@ -200,9 +199,48 @@ case 'users_save':
             xoops_error(_NOPERM);
             break;
         }
+    }
 
-        // --- Validation ---
-        $uname = Request::getString('uname', '', 'POST');
+    $uname = Request::getString('uname', '', 'POST');
+    $email = Request::getEmail('email', '', 'POST');
+    if ('' === $uname) {
+        xoops_error(sprintf(_XOBJ_ERR_REQUIRED, _AM_SYSTEM_USERS_NICKNAME));
+        break;
+    }
+    if ('' === $email) {
+        if ('' === Request::getString('email', '', 'POST', Request::MASK_ALLOW_RAW)) {
+            xoops_error(sprintf(_XOBJ_ERR_REQUIRED, _AM_SYSTEM_USERS_EMAIL));
+        } else {
+            xoops_error(defined('_AM_SYSTEM_USERS_INVALID_EMAIL') ? _AM_SYSTEM_USERS_INVALID_EMAIL : 'The e-mail address is not valid');
+        }
+        break;
+    }
+
+    $pass1 = Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
+    $pass2 = Request::getVar('pass2', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
+    if (!$isEdit || '' !== $pass1 || '' !== $pass2) {
+        if ('' === $pass1 || '' === $pass2) {
+            xoops_error(sprintf(_XOBJ_ERR_REQUIRED, '' === $pass1 ? _AM_SYSTEM_USERS_PASSWORD : _AM_SYSTEM_USERS_RETYPEPD));
+            break;
+        }
+        if ($pass1 !== $pass2) {
+            xoops_error(_AM_SYSTEM_USERS_STNPDNM);
+            break;
+        }
+        if (mb_strtolower($pass1, 'UTF-8') === mb_strtolower($uname, 'UTF-8')) {
+            xoops_error(_AM_SYSTEM_USERS_PWDEQUALSUNAME);
+            break;
+        }
+
+        xoops_load('XoopsUserUtility');
+        $problem = XoopsUserUtility::passwordProblem($pass1);
+        if ('' !== $problem) {
+            xoops_error($problem);
+            break;
+        }
+    }
+
+    if ($isEdit) {
         if ($edituser->getVar('uname', 'n') !== $uname) {
             $duplicate = new CriteriaCompo(new Criteria('uname', [$uname], 'IN'));
             $duplicate->add(new Criteria('uid', (int) $edituser->getVar('uid'), '<>'));
@@ -212,39 +250,16 @@ case 'users_save':
             }
         }
 
-        if ($edituser->getVar('email', 'n') != Request::getEmail('email') &&
-            $member_handler->getUserCount(new Criteria('email', Request::getEmail('email'))) > 0) {
-            xoops_error(sprintf(_AM_SYSTEM_USERS_MAIL_ERROR, htmlspecialchars(Request::getEmail('email'), ENT_QUOTES | ENT_HTML5)));
+        if ($edituser->getVar('email', 'n') != $email &&
+            $member_handler->getUserCount(new Criteria('email', $email)) > 0) {
+            xoops_error(sprintf(_AM_SYSTEM_USERS_MAIL_ERROR, htmlspecialchars($email, ENT_QUOTES | ENT_HTML5)));
             break;
         }
-
-        if ('' !== Request::getVar('pass2', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM) &&
-            Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM) !== Request::getVar('pass2', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)) {
-            xoops_error(_AM_SYSTEM_USERS_STNPDNM);
-            break;
-        }
-
-        if ('' !== Request::getVar('pass2', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM) &&
-            '' !== Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM) &&
-            mb_strtolower(Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM), 'UTF-8') === mb_strtolower($uname, 'UTF-8')) {
-            xoops_error(_AM_SYSTEM_USERS_PWDEQUALSUNAME);
-            break;
-        }
-
-        xoops_load('XoopsUserUtility');
-        $problem = '' !== Request::getVar('pass2', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)
-            ? XoopsUserUtility::passwordProblem(Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM))
-            : '';
-        if ('' !== $problem) {
-            xoops_error($problem);
-            break;
-        }
-        // --- End Validation ---
 
         // Apply changes
         $edituser->setVar('name', Request::getString('name'));
         $edituser->setVar('uname', $uname);
-        $edituser->setVar('email', Request::getEmail('email'));
+        $edituser->setVar('email', $email);
         $edituser->setVar('url', formatURL(Request::getUrl('url')));
         $edituser->setVar('user_icq', Request::getString('user_icq'));
         $edituser->setVar('user_from', Request::getString('user_from'));
@@ -266,8 +281,8 @@ case 'users_save':
         $edituser->setVar('user_intrest', Request::getString('user_intrest'));
         $edituser->setVar('user_mailok', Request::getInt('user_mailok', 0));
 
-        if ('' !== Request::getVar('pass2', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)) {
-            $edituser->setVar('pass', password_hash(Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM), PASSWORD_DEFAULT));
+        if ('' !== $pass1) {
+            $edituser->setVar('pass', password_hash($pass1, PASSWORD_DEFAULT));
         }
 
         // The writer can return the existing UID even when field validation failed.
@@ -303,49 +318,9 @@ case 'users_save':
         break;
 
     } else {
-        // --- Add user ---
-        if (!$GLOBALS['xoopsSecurity']->check()) {
-            redirect_header('admin.php?fct=users', 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
-            break;
-        }
-
-        if (!Request::getString('uname') || !Request::getString('email') || !Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)) {
-            xoops_error(_AM_SYSTEM_USERS_YMCACF);
-            break;
-        }
-
-        /** @var XoopsMemberHandler $member_handler */
-        $member_handler = xoops_getHandler('member');
-
-        // Unique username
-        if ($member_handler->getUserCount(new Criteria('uname', Request::getString('uname'))) > 0) {
-            xoops_error('User name ' . htmlspecialchars(Request::getString('uname'), ENT_QUOTES | ENT_HTML5) . ' already exists');
-            break;
-        }
-
-        // Password confirmation is required for new users
-        $pass1 = Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
-        $pass2 = Request::getVar('pass2', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
-
-        if ('' === $pass2) {
-            xoops_error(_AM_SYSTEM_USERS_STNPDNM);
-            break;
-        }
-
-        if ($pass1 !== $pass2) {
-            xoops_error(_AM_SYSTEM_USERS_STNPDNM);
-            break;
-        }
-
-        if (mb_strtolower($pass1, 'UTF-8') === mb_strtolower(Request::getString('uname', '', 'POST'), 'UTF-8')) {
-            xoops_error(_AM_SYSTEM_USERS_PWDEQUALSUNAME);
-            break;
-        }
-
-        xoops_load('XoopsUserUtility');
-        $problem = XoopsUserUtility::passwordProblem($pass1);
-        if ('' !== $problem) {
-            xoops_error($problem);
+        // Add user
+        if ($member_handler->getUserCount(new Criteria('uname', $uname)) > 0) {
+            xoops_error(sprintf(_AM_SYSTEM_USERS_PSEUDO_ERROR, htmlspecialchars($uname, ENT_QUOTES | ENT_HTML5)));
             break;
         }
 
@@ -353,8 +328,8 @@ case 'users_save':
         $newuser->setVar('user_viewemail', Request::getInt('user_viewemail', 0));
         $newuser->setVar('attachsig', Request::getInt('attachsig', 0));
         $newuser->setVar('name', Request::getString('name'));
-        $newuser->setVar('uname', Request::getString('uname'));
-        $newuser->setVar('email', Request::getEmail('email'));
+        $newuser->setVar('uname', $uname);
+        $newuser->setVar('email', $email);
         $newuser->setVar('url', formatURL(Request::getUrl('url')));
         $newuser->setVar('user_avatar', 'avatars/blank.gif');
         $newuser->setVar('user_regdate', time());
