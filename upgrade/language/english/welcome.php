@@ -13,6 +13,7 @@ define(
 <em>Upgrade</em> will examine this XOOPS installation and apply any needed patches to make it compatible 
 with the new XOOPS code. Patches may include database changes, adding default settings for new
 configuration items, file and data updates, and more.
+The wizard checks each step against your site’s current state, so an earlier version’s step may still have work to do.
 <p>
 After each patch, the upgrader will report the status, and wait for your input to continue. At the
 end of the upgrade, control will pass to the system module update function.
