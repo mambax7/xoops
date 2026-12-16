@@ -76,27 +76,30 @@ trait CoreReplacementSiteTrait
             proc_close(self::$server);
         }
         self::$server = null;
-        if (self::$db instanceof mysqli) {
-            $result = self::$db->query("SHOW TABLES LIKE '" . self::$db->real_escape_string(self::$prefix) . "\\_%'");
-            $tables = $result ? array_column($result->fetch_all(), 0) : [];
-            self::$db->query('SET FOREIGN_KEY_CHECKS=0');
-            foreach ($tables as $table) {
-                self::$db->query('DROP TABLE IF EXISTS `' . $table . '`');
+        try {
+            if (self::$db instanceof mysqli) {
+                $result = self::$db->query("SHOW TABLES LIKE '" . self::$db->real_escape_string(self::$prefix) . "\\_%'");
+                $tables = $result ? array_column($result->fetch_all(), 0) : [];
+                self::$db->query('SET FOREIGN_KEY_CHECKS=0');
+                foreach ($tables as $table) {
+                    self::$db->query('DROP TABLE IF EXISTS `' . $table . '`');
+                }
+                self::$db->close();
             }
-            self::$db->close();
-        }
-        self::$db = null;
-        $keep = getenv('XOOPS_CR_LOG_DIR');
-        if (is_string($keep) && $keep !== '' && is_dir($keep) && self::$temp !== '') {
-            // Kept for the record before the folder goes: the logs are the only trace of a failed request.
-            foreach (['server.log', 'access.log', 'seed.log'] as $log) {
-                if (is_file(self::$temp . '/' . $log)) {
-                    copy(self::$temp . '/' . $log, $keep . '/' . basename(self::$temp) . '-' . substr((string) strrchr(static::class, '\\'), 1) . '-' . $log);
+        } finally {
+            self::$db = null;
+            $keep = getenv('XOOPS_CR_LOG_DIR');
+            if (is_string($keep) && $keep !== '' && is_dir($keep) && self::$temp !== '') {
+                // Kept for the record before the folder goes: the logs are the only trace of a failed request.
+                foreach (['server.log', 'access.log', 'seed.log'] as $log) {
+                    if (is_file(self::$temp . '/' . $log)) {
+                        copy(self::$temp . '/' . $log, $keep . '/' . basename(self::$temp) . '-' . substr((string) strrchr(static::class, '\\'), 1) . '-' . $log);
+                    }
                 }
             }
-        }
-        if (self::$temp !== '' && is_dir(self::$temp)) {
-            self::removeTree(self::$temp, (string) realpath(self::$temp));
+            if (self::$temp !== '' && is_dir(self::$temp)) {
+                self::removeTree(self::$temp, (string) realpath(self::$temp));
+            }
         }
     }
 
