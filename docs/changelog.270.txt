@@ -4,6 +4,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.7.5 RC2                     2026-12
 ===================================
 Changes since RC1
+- Add User and Edit User now show which fields failed validation. An invalid edit no longer reports a successful save.
 - xoops_setcookie() accepts a PHP-style options array as its third argument. Existing positional calls continue to work.
 - Updated Helpers to 1.2.1, ModuleTools to 1.8.2 and SmartyExtensions to 2.0.0. XMF remains at 1.4.1.
 - The xBootstrap5 Publisher breadcrumb separates the module, category and article.

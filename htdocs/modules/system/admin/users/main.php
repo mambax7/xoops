@@ -270,8 +270,9 @@ case 'users_save':
             $edituser->setVar('pass', password_hash(Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM), PASSWORD_DEFAULT));
         }
 
-        if (!$member_handler->insertUser($edituser)) {
-            xoops_error($edituser->getHtmlErrors());
+        // The writer can return the existing UID even when field validation failed.
+        if (!$member_handler->insertUser($edituser) || $edituser->getErrors()) {
+            xoops_error($edituser->getErrors() ? $edituser->getHtmlErrors() : _AM_SYSTEM_DBERROR);
             break;
         }
         xoops_load('XoopsUserUtility');
@@ -377,8 +378,8 @@ case 'users_save':
         $newuser->setVar('user_intrest', Request::getString('user_intrest'));
         $newuser->setVar('user_mailok', Request::getString('user_mailok'));
 
-        if (!$member_handler->insertUser($newuser)) {
-            xoops_error(_AM_SYSTEM_USERS_CNRNU);
+        if (!$member_handler->insertUser($newuser) || $newuser->getErrors()) {
+            xoops_error($newuser->getErrors() ? $newuser->getHtmlErrors() : _AM_SYSTEM_USERS_CNRNU);
             break;
         }
 
