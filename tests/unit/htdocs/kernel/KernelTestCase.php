@@ -69,7 +69,6 @@ abstract class KernelTestCase extends TestCase
         while ($ref) {
             if ($ref->hasProperty($property)) {
                 $prop = $ref->getProperty($property);
-                $prop->setAccessible(true);
                 $prop->setValue($object, $value);
                 return;
             }
@@ -91,7 +90,6 @@ abstract class KernelTestCase extends TestCase
         while ($ref) {
             if ($ref->hasProperty($property)) {
                 $prop = $ref->getProperty($property);
-                $prop->setAccessible(true);
                 return $prop->getValue($object);
             }
             $ref = $ref->getParentClass();

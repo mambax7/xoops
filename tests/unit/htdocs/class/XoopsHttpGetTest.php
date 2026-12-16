@@ -65,7 +65,6 @@ class XoopsHttpGetTest extends TestCase
         $httpGet = new XoopsHttpGet($url);
 
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'url');
-        $ref->setAccessible(true);
 
         $this->assertSame($url, $ref->getValue($httpGet));
     }
@@ -86,7 +85,6 @@ class XoopsHttpGetTest extends TestCase
         $httpGet = new XoopsHttpGet('https://example.com');
 
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'useCurl');
-        $ref->setAccessible(true);
 
         $this->assertTrue($ref->getValue($httpGet));
     }
@@ -101,7 +99,6 @@ class XoopsHttpGetTest extends TestCase
         $httpGet = new XoopsHttpGet('');
 
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'url');
-        $ref->setAccessible(true);
 
         $this->assertSame('', $ref->getValue($httpGet));
     }
@@ -115,7 +112,6 @@ class XoopsHttpGetTest extends TestCase
         $httpGet = new XoopsHttpGet($url);
 
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'url');
-        $ref->setAccessible(true);
 
         $this->assertSame($url, $ref->getValue($httpGet));
     }
@@ -165,7 +161,6 @@ class XoopsHttpGetTest extends TestCase
         $httpGet = new XoopsHttpGet('https://example.com');
 
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'error');
-        $ref->setAccessible(true);
         $ref->setValue($httpGet, 'Something went wrong');
 
         $this->assertSame('Something went wrong', $httpGet->getError());
@@ -179,7 +174,6 @@ class XoopsHttpGetTest extends TestCase
         $httpGet = new XoopsHttpGet('https://example.com');
 
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'error');
-        $ref->setAccessible(true);
         $ref->setValue($httpGet, '');
 
         $this->assertSame('', $httpGet->getError());
@@ -198,7 +192,6 @@ class XoopsHttpGetTest extends TestCase
 
         // Ensure useCurl is true (default when curl is available)
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'useCurl');
-        $ref->setAccessible(true);
         $this->assertTrue($ref->getValue($httpGet), 'Precondition: useCurl should be true');
 
         $result = $httpGet->fetch();
@@ -217,7 +210,6 @@ class XoopsHttpGetTest extends TestCase
 
         // Force useCurl to false via reflection
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'useCurl');
-        $ref->setAccessible(true);
         $ref->setValue($httpGet, false);
 
         $result = $httpGet->fetch();
@@ -250,7 +242,6 @@ class XoopsHttpGetTest extends TestCase
 
         // Force useCurl to false
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'useCurl');
-        $ref->setAccessible(true);
         $ref->setValue($httpGet, false);
 
         $result = $httpGet->fetch();
@@ -270,7 +261,6 @@ class XoopsHttpGetTest extends TestCase
         $httpGet = new XoopsHttpGet('https://example.com');
 
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'error');
-        $ref->setAccessible(true);
 
         $this->assertNull($ref->getValue($httpGet));
     }
@@ -286,7 +276,6 @@ class XoopsHttpGetTest extends TestCase
         $httpGet = new XoopsHttpGet('https://example.com');
 
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'useCurl');
-        $ref->setAccessible(true);
 
         $this->assertTrue($ref->getValue($httpGet));
     }
@@ -379,7 +368,6 @@ class XoopsHttpGetTest extends TestCase
 
         // Force useCurl to false
         $ref = new ReflectionProperty(XoopsHttpGet::class, 'useCurl');
-        $ref->setAccessible(true);
         $ref->setValue($httpGet, false);
 
         // Second call uses fopen
