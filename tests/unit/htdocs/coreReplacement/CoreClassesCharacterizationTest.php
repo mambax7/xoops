@@ -59,9 +59,27 @@ final class CoreClassesCharacterizationTest extends TestCase
     /** RAW as htmlspecialchars(ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') gives it. */
     private const ESCAPED = "A&amp;B &quot;&lt;i&gt;&quot; &#039;q&#039; \u{FFFD}";
 
+    private const GLOBAL_KEYS = ['xoopsModule', 'xoopsConfig', 'xoTheme'];
+    private array $savedGlobals = [];
+
+    protected function setUp(): void
+    {
+        foreach (self::GLOBAL_KEYS as $key) {
+            if (array_key_exists($key, $GLOBALS)) {
+                $this->savedGlobals[$key] = $GLOBALS[$key];
+            }
+        }
+    }
+
     protected function tearDown(): void
     {
-        unset($GLOBALS['xoopsModule'], $GLOBALS['xoopsConfig'], $GLOBALS['xoTheme']);
+        foreach (self::GLOBAL_KEYS as $key) {
+            if (array_key_exists($key, $this->savedGlobals)) {
+                $GLOBALS[$key] = $this->savedGlobals[$key];
+            } else {
+                unset($GLOBALS[$key]);
+            }
+        }
     }
 
     // --- class/xoopshttpget.php: Str::isIp -------------------------------------------
