@@ -56,7 +56,13 @@ Below are language differences from one version to the next.
 /upgrade/language/english/upd_2.7.4-to-2.7.5.php (new file)
 - added define('_XOOPS_UPGRADE_275_HTACCESS_UPDATED', '%s was updated so that Apache 2.4 denies access to it as Apache 2.2 does');
 - added define('_XOOPS_UPGRADE_275_HTACCESS_NOT_WRITTEN', '%s could not be written. It still uses Apache 2.2 syntax, which Apache 2.4 answers with a server error instead of denying access. Replace it with xoops_data/.htaccess from this release.');
+/upgrade/language/english/finish.php
+- added define('_XOOPS_UPGRADE_FINISH', 'Finish and rename the upgrade folder');
+- added define('_XOOPS_UPGRADE_DELETE_FOLDER', 'Upgrade patches complete. Delete the folder %s from the server and continue to update the System module.');
+- added define('_XOOPS_UPGRADE_INCOMPLETE', 'The upgrade could not verify every patch. Check the upgrade files before trying again.');
+- added define('_XOOPS_UPGRADE_RENAME_FAILED', 'Could not rename the upgrade folder. Check the upgrade results before removing the folder manually. Continue to update the System module.');
 /upgrade/language/english/welcome.php
+- added to _XOOPS_UPGRADE_WELCOME: The wizard checks each step against your site’s current state, so an earlier version’s step may still have work to do.
 - added define('_XOOPS_UPGRADE_BACKUP_CONFIRM', 'I have a current backup of the database, mainfile.php and the xoops_data folder, and I know how to restore it.');
 - added define('_XOOPS_UPGRADE_BACKUP_REQUIRED', 'The patches change the database and files in place and cannot be undone from here. Make a backup first, then tick the box below to continue.');
 /htdocs/language/english/comment.php

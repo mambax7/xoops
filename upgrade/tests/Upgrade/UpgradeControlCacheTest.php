@@ -82,6 +82,37 @@ final class UpgradeControlCacheTest extends TestCase
         self::assertSame(0, $control->countUpgradeQueue());
     }
 
+    #[Test]
+    public function onlyACompletedQueueCanRenameTheWizard(): void
+    {
+        require_once dirname(__DIR__) . '/fixtures/XoopsMySQLDatabaseStub.php';
+        $control = new UpgradeControl($this->createMock(XoopsMySQLDatabase::class));
+        $root = sys_get_temp_dir() . '/xoops_finish_' . bin2hex(random_bytes(8));
+        $source = $root . '/upgrade';
+        $cwd = getcwd();
+        mkdir($source, 0700, true);
+        try {
+            self::assertFalse($control->renameCompletedUpgrade($root));
+            $control->upgradeQueue = ['patch' => $this->pendingPatch()];
+            self::assertFalse($control->renameCompletedUpgrade($root));
+            self::assertDirectoryExists($source);
+            $control->upgradeQueue['patch']->applied = true;
+            chdir($source);
+            $name = $control->renameCompletedUpgrade($root);
+            self::assertIsString($name);
+            self::assertMatchesRegularExpression('/^upgrade_remove_[a-f0-9]{16}$/D', $name);
+            self::assertDirectoryDoesNotExist($source);
+            self::assertDirectoryExists($root . '/' . $name);
+            self::assertFalse($control->renameCompletedUpgrade($root));
+        } finally {
+            chdir($cwd);
+            foreach (glob($root . '/*') as $dir) {
+                rmdir($dir);
+            }
+            rmdir($root);
+        }
+    }
+
     private function pendingPatch(): PatchStatus
     {
         $status          = (new \ReflectionClass(PatchStatus::class))->newInstanceWithoutConstructor();
