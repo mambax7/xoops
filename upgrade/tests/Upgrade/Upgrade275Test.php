@@ -242,6 +242,53 @@ final class Upgrade275Test extends TestCase
         self::assertStringContainsString('text-danger', $patch->message());
     }
 
+    #[Test]
+    public function copyOverRemovesOnlyRetiredVendorFilesWithTheirOriginalContents(): void
+    {
+        $manifest = require dirname(__DIR__, 2) . '/upd_2.7.4-to-2.7.5/retired-vendor.php';
+        self::assertCount(216, $manifest);
+        foreach (array_keys($manifest) as $relative) {
+            self::assertMatchesRegularExpression('~^vendor/(?!.*\.\.)[^:\\\\]+$~D', $relative);
+        }
+
+        $dir = XOOPS_TRUST_PATH . '/vendor/dflydev/apache-mime-types/tests/Dflydev/ApacheMimeTypes/Fixtures';
+        $missing = [];
+        for ($parent = $dir; !is_dir($parent); $parent = dirname($parent)) {
+            $missing[] = $parent;
+        }
+        $stock = $dir . '/mime.types';
+        $edited = $stock . '.json';
+        $local = $dir . '/local.txt';
+        foreach ([$stock, $edited, $local] as $file) {
+            self::assertFileDoesNotExist($file);
+        }
+        try {
+            foreach (array_reverse($missing) as $parent) {
+                mkdir($parent);
+            }
+            file_put_contents($stock, "dflydev/apache-mime-types\tdflydevamt ddevamt\ndflydev/yet-another-mime-type\tdflydevyamt\n");
+            file_put_contents($edited, 'customized');
+            file_put_contents($local, 'local');
+            $patch = $this->patch();
+            self::assertContains('retiredvendor', $patch->isApplied()->tasks);
+            self::assertTrue($patch->apply_retiredvendor());
+            self::assertFileDoesNotExist($stock);
+            self::assertTrue($patch->check_retiredvendor());
+            self::assertTrue($patch->apply_retiredvendor());
+            self::assertSame('customized', file_get_contents($edited));
+            self::assertSame('local', file_get_contents($local));
+        } finally {
+            foreach ([$stock, $edited, $local] as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+            foreach ($missing as $parent) {
+                rmdir($parent);
+            }
+        }
+    }
+
     private function patch(): Upgrade_275
     {
         return new Upgrade_275(
