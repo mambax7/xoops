@@ -912,6 +912,9 @@ Direct output (`<{xo_get_config name="sitename"}>`) is already HTML-escaped; an
 Smarty's default `$escape_html` off; with `$escape_html` on, print `<{$siteName}>`
 without it (Smarty 4 would encode it twice).
 
+A lookup visits at most 4,096 array entries across all nested branches. If it
+exceeds that limit, `xo_get_config` assigns null and direct output is empty.
+
 ### Current user
 
 ```smarty
@@ -956,7 +959,7 @@ Example output with `XOOPS_URL` = `https://example.com`: `https://example.com/mo
 
 ### User avatars
 
-`xo_avatar` uses local avatars by default. Add `gravatar=true` to allow the browser to request an avatar from Gravatar using a hash of the email address. If no avatar is available, the tag emits nothing.
+`xo_avatar` uses local avatars by default. Add `gravatar=true` to allow the browser to request an avatar from Gravatar using a hash of the email address. If no avatar is available, the tag emits nothing and assigns an empty string when `assign` is set. Reusing the same variable in a loop clears the previous user's image.
 
 ```smarty
 <{* Look up a local avatar by user ID *}>

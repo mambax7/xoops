@@ -84,6 +84,8 @@ final class FormExtension extends AbstractExtension
     /**
      * Renders an HTML input element.
      *
+     * Returns or assigns finished HTML (exception to the raw-in-assign contract).
+     *
      * Usage: <{form_input type="text" name="title" value=$title class="form-control"}>
      *        <{form_input type="email" name="email" value=$email placeholder="you@example.com"}>
      */

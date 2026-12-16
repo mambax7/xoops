@@ -3062,24 +3062,24 @@
         },
         {
             "name": "xoops/smartyextensions",
-            "version": "v2.0.0-RC1",
-            "version_normalized": "2.0.0.0-RC1",
+            "version": "v2.0.0",
+            "version_normalized": "2.0.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/smartyextensions.git",
-                "reference": "e522cc1fc42a197d5c43c1c3e702c2e6f394ed6d"
+                "reference": "6d68ce9e68e8f309d10c98a93d402b48ce176721"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/smartyextensions/zipball/e522cc1fc42a197d5c43c1c3e702c2e6f394ed6d",
-                "reference": "e522cc1fc42a197d5c43c1c3e702c2e6f394ed6d",
+                "url": "https://api.github.com/repos/XOOPS/smartyextensions/zipball/6d68ce9e68e8f309d10c98a93d402b48ce176721",
+                "reference": "6d68ce9e68e8f309d10c98a93d402b48ce176721",
                 "shasum": ""
             },
             "require": {
                 "chillerlan/php-qrcode": "^5.0 || ^6.0",
                 "php": "^8.2",
                 "smarty/smarty": "^4.6.1 || ^5.9.1",
-                "xoops/helpers": "^1.2",
+                "xoops/helpers": "^1.2 || ^2.0",
                 "xoops/xmf": "^1.4"
             },
             "require-dev": {
@@ -3087,8 +3087,8 @@
                 "phpunit/phpunit": "^11.0",
                 "squizlabs/php_codesniffer": "^3.11 || ^4.0"
             },
-            "time": "2026-12-13T09:45:20+00:00",
-            "published-time": "2026-12-13T09:48:52+00:00",
+            "time": "2026-12-16T08:28:49+00:00",
+            "published-time": "2026-12-16T08:58:24+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -3111,7 +3111,7 @@
             "homepage": "https://xoops.org",
             "support": {
                 "issues": "https://github.com/XOOPS/smartyextensions/issues",
-                "source": "https://github.com/XOOPS/smartyextensions/tree/v2.0.0-RC1"
+                "source": "https://github.com/XOOPS/smartyextensions/tree/v2.0.0"
             },
             "install-path": "../xoops/smartyextensions"
         },

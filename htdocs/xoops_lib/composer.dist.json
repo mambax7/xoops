@@ -33,7 +33,7 @@
     "xoops/helpers": "^1.2.1",
     "xoops/moduletools": "^1.8.2",
     "xoops/regdom": "^2.1.0",
-    "xoops/smartyextensions": "^2.0.0-RC1",
+    "xoops/smartyextensions": "^2.0.0",
     "xoops/xmf": "^1.4.1"
   },
   "suggest": {
