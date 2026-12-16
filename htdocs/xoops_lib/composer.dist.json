@@ -31,7 +31,7 @@
     "symfony/var-dumper": "^7.2",
     "tecnickcom/tcpdf": "^7.0",
     "xoops/helpers": "^1.2.1",
-    "xoops/moduletools": "^1.8.0",
+    "xoops/moduletools": "^1.8.2",
     "xoops/regdom": "^2.1.0",
     "xoops/smartyextensions": "^2.0.0-RC1",
     "xoops/xmf": "^1.4.1"

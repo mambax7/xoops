@@ -23,6 +23,9 @@ use Xoops\Helpers\Utility\Filesystem;
 /** @internal Sample-data import/export for one installed module. */
 final readonly class SampleDataStore
 {
+    // Override completion_type so the caller keeps its session without starting another transaction.
+    private const ROLLBACK = 'ROLLBACK AND NO CHAIN NO RELEASE';
+
     /** @var list<string> */
     private array $tables;
 
@@ -49,7 +52,7 @@ final readonly class SampleDataStore
      * The module's fixtures and, when the module ships one, its permission fixture. A permission
      * row that is not a grant group_permission can store (see validGrant()) is left out and
      * counted. The permission fixture is left out whole when it holds no valid grant, or valid
-     * grants of more than one source module (its rows are then not counted).
+     * grants of more than one source module (invalid rows are still counted).
      *
      * @return array{fixtures: array<string, list<array<string, mixed>>>, grants: 'replaced'|'absent'|'empty'|'mixed', skipped: int}
      */
@@ -90,7 +93,7 @@ final readonly class SampleDataStore
         $sources = array_unique(array_map(intval(...), array_column($grants, 'gperm_modid')));
         if (count($sources) > 1) {
             // Which module's grants are meant is unknown: the grants stay as they are.
-            return ['fixtures' => $fixtures, 'grants' => 'mixed', 'skipped' => 0];
+            return ['fixtures' => $fixtures, 'grants' => 'mixed', 'skipped' => $skipped];
         }
         $fixtures['group_permission'] = array_map(function (array $row): array {
             $row['gperm_modid'] = $this->moduleId;
@@ -320,14 +323,50 @@ final readonly class SampleDataStore
     }
 
     /**
+     * Coordinate load and clear even when they touch different sets of tables.
+     * An import with grants can include MyISAM while a clear uses only InnoDB.
+     *
+     * @param array<string, list<array<string, mixed>>> $fixtures
+     * @param array<int, true> $lockedItems
+     * @return array{untransacted: array<string, null|string>, unverifiedForeignKeys: list<string>}
+     */
+    private function replace(array $fixtures, array $lockedItems = []): array
+    {
+        if ($fixtures === []) {
+            return ['untransacted' => [], 'unverifiedForeignKeys' => []];
+        }
+        $scope = $this->db->prefix('modules') . ':samples:' . $this->moduleId;
+        $name = "SHA2(CONCAT(DATABASE(), '/', " . $this->db->quote($scope) . "), 256)";
+        $release = false;
+        try {
+            $lock = $this->firstRow("SELECT GET_LOCK($name, 5) AS sample_lock", $release);
+            // A lost answer can mean the lock was granted. A known timeout needs no release.
+            if (!isset($lock['sample_lock']) || (int) $lock['sample_lock'] !== 1) {
+                throw new \RuntimeException('Unable to lock the module for sample replacement. Retry later.');
+            }
+            return $this->replaceLocked($fixtures, $lockedItems);
+        } finally {
+            if ($release) {
+                try {
+                    $released = $this->firstRow("SELECT RELEASE_LOCK($name) AS sample_lock");
+                } catch (\Throwable) {
+                    $released = false;
+                }
+                if ((int) ($released['sample_lock'] ?? 0) !== 1) {
+                    error_log('ModuleTools could not confirm sample lock release. Close this database session.');
+                }
+            }
+        }
+    }
+
+    /**
      * Runs in one transaction when every table written is known to be InnoDB. Otherwise it runs
      * without one, after the same checks, and a failure after the first write is reported as not
      * rolled back. Needs no global privilege: an engine or foreign keys the account cannot read
      * are reported, not refused. It refuses, before the first write, a cascading foreign key it
      * can see, an unknown column, NULL in a column that requires a value, a row that leaves out a
      * NOT NULL column without a default, a grant item that was not locked, and, in a transaction,
-     * a table whose engine is no longer InnoDB (or can no longer be read) under the lock. Without a transaction nothing serializes two replacements of the same
-     * module: run one import or clear at a time.
+     * a table whose engine is no longer InnoDB (or can no longer be read) under the lock. The module lock does not provide rollback.
      *
      * @param array<string, list<array<string, mixed>>> $fixtures
      * @param array<int, true> $lockedItems
@@ -335,9 +374,9 @@ final readonly class SampleDataStore
      * @return array{untransacted: array<string, null|string>, unverifiedForeignKeys: list<string>}
      *         the tables that kept it out of a transaction, with their storage engines (null: the
      *         engine could not be read), empty when it ran in one; and the tables whose incoming
-     *         foreign keys could not be read
+     *         foreign keys could not be read in full
      */
-    private function replace(array $fixtures, array $lockedItems = []): array
+    private function replaceLocked(array $fixtures, array $lockedItems): array
     {
         $db = $this->db;
         $untransacted = [];
@@ -397,7 +436,12 @@ final readonly class SampleDataStore
             foreach ($fixtures as $table => $rows) {
                 $name = $this->quotedTable($table);
                 $touched[] = $table;
-                $this->execute("DELETE FROM $name" . $this->scope($table), "clear $table");
+                $scope = $this->scope($table);
+                if ($table === 'group_permission') {
+                    // A new item can appear after the census on non-transactional tables.
+                    $scope .= ' AND gperm_itemid IN (' . implode(',', array_keys($lockedItems)) . ')';
+                }
+                $this->execute("DELETE FROM $name" . $scope, "clear $table");
                 foreach ($rows as $row) {
                     $keys = implode('`, `', array_keys($row));
                     // A YAML true/false is 1/0, as for a boolean column; (string) false would be ''.
@@ -406,7 +450,7 @@ final readonly class SampleDataStore
                 }
             }
             if ($transaction) {
-                $this->execute('COMMIT', 'commit sample replacement');
+                $this->execute('COMMIT AND NO CHAIN NO RELEASE', 'commit sample replacement');
             }
         } catch (\Throwable $failure) {
             if (!$transaction) {
@@ -421,7 +465,7 @@ final readonly class SampleDataStore
                 ), 0, $failure);
             }
             try {
-                $rolledBack = (bool) $db->exec('ROLLBACK');
+                $rolledBack = (bool) $db->exec(self::ROLLBACK);
             } catch (\Throwable) {
                 $rolledBack = false;
             }
@@ -499,7 +543,7 @@ final readonly class SampleDataStore
                 $this->writeFixtures($staging, $tables);
             }
         } finally {
-            $this->execute('ROLLBACK', 'close the sample export snapshot');
+            $this->execute(self::ROLLBACK, 'close the sample export snapshot');
         }
 
         if (!$transactional) {
@@ -590,7 +634,7 @@ final readonly class SampleDataStore
      * account has no privilege on, so without PROCESS a cascade from such a table, for instance in
      * another schema, is not detected.
      *
-     * @return bool false when neither source could be read: the incoming foreign keys are unknown
+     * @return bool false when only partial or no metadata is available
      */
     private function assertNoDeleteCascade(string $table): bool
     {
@@ -623,7 +667,7 @@ final readonly class SampleDataStore
         return (string) $row['child_name'];
     }
 
-    /** @return null|string a child table (schema/table) the account can see, '' for none, null when unreadable */
+    /** @return null|string a visible cascading child, or null when absence cannot be verified */
     private function cascadingChildFromConstraints(string $table): ?string
     {
         $name = $this->db->quote($this->db->prefix($table));
@@ -632,10 +676,8 @@ final readonly class SampleDataStore
         $row = $this->firstRow("SELECT (SELECT CONCAT(CONSTRAINT_SCHEMA, '/', TABLE_NAME) FROM information_schema.REFERENTIAL_CONSTRAINTS"
             . " WHERE UNIQUE_CONSTRAINT_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = $name"
             . " AND DELETE_RULE NOT IN ('RESTRICT', 'NO ACTION') LIMIT 1) AS child_name");
-        if ($row === false || !array_key_exists('child_name', $row)) {
-            return null;
-        }
-        return (string) $row['child_name'];
+        // An empty result here only rules out the children visible to this account.
+        return isset($row['child_name']) ? (string) $row['child_name'] : null;
     }
 
     /**
@@ -644,18 +686,28 @@ final readonly class SampleDataStore
      *
      * @return array<string, mixed>|false
      */
-    private function firstRow(string $sql): array|false
+    private function firstRow(string $sql, ?bool &$release = null): array|false
     {
         try {
             $result = $this->db->query($sql);
         } catch (\Throwable) {
+            if ($release !== null) {
+                // An unconfirmed query must not release another hold on this session.
+                error_log('ModuleTools could not confirm sample lock acquisition. Close this database session.');
+            }
             return false;
         }
         if ($result === false) {
             return false;
         }
         try {
+            if ($release !== null) {
+                $release = true;
+            }
             $row = $this->db->fetchArray($result);
+            if ($release && is_array($row) && array_key_exists('sample_lock', $row)) {
+                $release = (int) $row['sample_lock'] === 1;
+            }
             return is_array($row) ? $row : [];
         } finally {
             $this->db->freeRecordSet($result);

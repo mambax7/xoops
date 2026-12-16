@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "34d9e8632e4ab40a3ee4319230566c94",
+    "content-hash": "ec8bd4073981438eb8f24add4e52a25d",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
@@ -2807,16 +2807,16 @@
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.8.0",
+            "version": "v1.8.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "88412117ba9fda0593fc908f13341f2ce9959c72"
+                "reference": "f9a8674ba4eb70ccbc81107a6663481e64763cea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/88412117ba9fda0593fc908f13341f2ce9959c72",
-                "reference": "88412117ba9fda0593fc908f13341f2ce9959c72",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/f9a8674ba4eb70ccbc81107a6663481e64763cea",
+                "reference": "f9a8674ba4eb70ccbc81107a6663481e64763cea",
                 "shasum": ""
             },
             "require": {
@@ -2825,7 +2825,7 @@
                 "ext-tokenizer": "*",
                 "php": "^8.2",
                 "symfony/yaml": "^6.0 || ^7.0",
-                "xoops/helpers": "^1.2",
+                "xoops/helpers": "^1.2 || ^2.0",
                 "xoops/xmf": "^1.4"
             },
             "require-dev": {
@@ -2866,8 +2866,8 @@
                 "issues": "https://github.com/XOOPS/moduletools/issues",
                 "source": "https://github.com/XOOPS/moduletools"
             },
-            "time": "2026-12-13T05:33:22+00:00",
-            "published-time": "2026-12-13T05:35:25+00:00"
+            "time": "2026-12-16T04:53:45+00:00",
+            "published-time": "2026-12-16T04:59:24+00:00"
         },
         {
             "name": "xoops/regdom",

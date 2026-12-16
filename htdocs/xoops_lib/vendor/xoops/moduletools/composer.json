@@ -16,7 +16,7 @@
     "ext-mbstring": "*",
     "ext-tokenizer": "*",
     "symfony/yaml": "^6.0 || ^7.0",
-    "xoops/helpers": "^1.2",
+    "xoops/helpers": "^1.2 || ^2.0",
     "xoops/xmf": "^1.4"
   },
   "suggest": {

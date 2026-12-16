@@ -2905,17 +2905,17 @@
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.8.0",
-            "version_normalized": "1.8.0.0",
+            "version": "v1.8.2",
+            "version_normalized": "1.8.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "88412117ba9fda0593fc908f13341f2ce9959c72"
+                "reference": "f9a8674ba4eb70ccbc81107a6663481e64763cea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/88412117ba9fda0593fc908f13341f2ce9959c72",
-                "reference": "88412117ba9fda0593fc908f13341f2ce9959c72",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/f9a8674ba4eb70ccbc81107a6663481e64763cea",
+                "reference": "f9a8674ba4eb70ccbc81107a6663481e64763cea",
                 "shasum": ""
             },
             "require": {
@@ -2924,7 +2924,7 @@
                 "ext-tokenizer": "*",
                 "php": "^8.2",
                 "symfony/yaml": "^6.0 || ^7.0",
-                "xoops/helpers": "^1.2",
+                "xoops/helpers": "^1.2 || ^2.0",
                 "xoops/xmf": "^1.4"
             },
             "require-dev": {
@@ -2939,8 +2939,8 @@
             "suggest": {
                 "xoops/smartyextensions": "Template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
             },
-            "time": "2026-12-13T05:33:22+00:00",
-            "published-time": "2026-12-13T05:35:25+00:00",
+            "time": "2026-12-16T04:53:45+00:00",
+            "published-time": "2026-12-16T04:59:24+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {

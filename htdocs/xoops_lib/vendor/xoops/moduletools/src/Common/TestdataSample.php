@@ -103,7 +103,7 @@ class TestdataSample
 
     /**
      * Says that the tables were written without a transaction, and why, and which tables' incoming
-     * foreign keys could not be read.
+     * foreign keys could not be read in full.
      *
      * @param array{untransacted: array<string, null|string>, unverifiedForeignKeys: list<string>} $outcome
      */
@@ -118,7 +118,7 @@ class TestdataSample
         }
         if ($outcome['unverifiedForeignKeys'] !== []) {
             $notes .= ' ' . sprintf(
-                $this->label('SAMPLEDATA_FOREIGN_KEYS_UNVERIFIED', 'The foreign keys referencing %s could not be read, so it was not checked whether deleting their rows changed rows in other tables.'),
+                $this->label('SAMPLEDATA_FOREIGN_KEYS_UNVERIFIED', 'The foreign keys referencing %s could not be read in full. Check whether deleting rows affected other tables.'),
                 HtmlBuilder::escape(implode(', ', $outcome['unverifiedForeignKeys'])),
             );
         }

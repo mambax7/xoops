@@ -19,7 +19,7 @@ legacy `mtools_setup` table are intentionally not part of this library.
 
 ## Requirements
 
-- PHP 8.2+, XOOPS 2.7.5+ or 2.8.0+ (`xoops/xmf` ^1.4, `xoops/helpers` ^1.2). Smarty is Core's; the
+- PHP 8.2+, XOOPS 2.7.5+ or 2.8.0+ (`xoops/xmf` ^1.4, `xoops/helpers` ^1.2 or ^2.0). Smarty is Core's; the
   library ships no templates and only drives `XoopsTpl` from PHP.
 
 ## Development

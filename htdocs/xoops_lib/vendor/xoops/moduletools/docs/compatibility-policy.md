@@ -48,7 +48,7 @@ Until it is announced, the period is open-ended and nothing is removed.
 
 ## Versioning
 
-ModuleTools 1.8.0 provides API 1.3.0. Consumers needing its added public surface
+ModuleTools 1.8.0 through 1.8.2 provide API 1.3.0. Consumers needing its added public surface
 (such as `Permission\ItemPermission::replaceWithOutcome()` or
 `Admin\Export::setOutputMethods()`) must explicitly request `minimumApiVersion: '1.3.0'` in
 `ConsumerRuntime::guard()`; `Common\Output::navigationTarget()` needs '1.2.0'.
