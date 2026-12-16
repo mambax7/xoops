@@ -8,6 +8,46 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 ## [Unreleased]
 
 ### Bug Fixes
+- **upgrade**: Rename the completed wizard and prompt for deletion
+- **upgrade**: Remove only unchanged retired vendor files on copy-over
+- **xbootstrap5**: Separate Publisher category and article breadcrumbs
+- **uploader**: Format an empty error heading before file selection
+- **topic**: Handle a missing topic count row
+- **tree**: Preserve parent IDs at the end of a result set
+
+### Documentation
+- **upgrade**: Explain why earlier steps can still apply
+- **core**: Add the XOOPS notice to the password toggle script
+
+### Miscellaneous
+- **deps**: Update xoops/smartyextensions to 2.0.0
+- **deps**: Update xoops/moduletools to 1.8.2
+- **deps**: Update xoops/helpers to 1.2.1
+
+### Testing
+- **core**: Verify the child process and site identity before login
+- **core**: Retain logs and clean up the site after database teardown errors
+- **core**: Validate the disposable site root before loading the seed
+- **pm**: Verify the submitted private message body
+- **smarty**: Restore the original extension registry after the format date check
+- **core**: Restore existing module, config and theme globals
+- **core**: Exclude runtime xoops_data from the constructor scan
+- **system**: Resolve source paths from the test suite root
+- **xmlrpc**: Resolve story dates when each access check runs
+- **core**: Remove obsolete reflection access calls from HTTP and kernel tests
+
+## [v2.7.5-RC1] - 2026-12-14
+
+### Bug Fixes
+- **dist**: Ship the docs folder and keep release notes out of the source package
+- **core**: Treat a cached module list without System as a cold cache
+- **core**: Check module names and filter files before object filters load
+- **core**: Load language files and labels only by checked names
+- **core**: Leave the inline notification form off cached pages
+- **core**: Keep a member behind a trusted proxy logged in
+- **core**: Never cut a UTF-8 character in xoops_substr()
+- **system**: Remove a link in an upload folder instead of emptying its target
+- **system**: Template dates follow the site and member time zone
 - **system**: Validate module release continuation order
 - **system**: Bound GitHub module release refreshes
 - **system**: Retain release results after failed refreshes
@@ -72,23 +112,37 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - XOOPS 2.7.5 supports PHP 8.2 through 8.6
 
 ### Features
+- **form**: Show or hide passwords in core renderers and login templates
+- **install**: Show/hide control for the administrator password on the "Initial settings" step
+- **editor**: Enable SCEditor auto-expand, YouTube embeds and undo by default
 - **system**: Extend GitHub checks to installable modules
 - **system**: Show published GitHub module releases
 - **system**: Show Composer updates and refresh bundled packages
 - **auth**: Forget remembered devices
 
 ### Miscellaneous
+- **deps**: Update firebase/php-jwt and php-debugbar within their ranges
+- **deps**: Update tecnickcom/tcpdf to 7.0
+- **deps**: Update xoops/smartyextensions to 2.0.0-RC1
+- **deps**: Update xoops/moduletools to 1.8.0
+- **deps**: Update xoops/xmf to 1.4.1
+- **deps**: Update xoops/helpers to 1.2.0
 - **xoops_lib**: Update XMF to 1.3.4 RC6
 - **xoops_lib**: Update helpers to 1.1.4, XMF to 1.3.4 RC4 and moduletools to 1.7.3
 - **xoops_lib**: Update smartyextensions to 2.0.0 Beta3
 
 ### Other
+- XOOPS 2.7.5 RC1: release date and version
+- - remove Bootstrap5 examples
 - Bootstrap 5.3.9
 
 ### Performance
 - **auth**: Index the remember-me cleanup and batch bulk device forgetting
 
 ### Refactor
+- **system**: Use the template plugins for the form token and the year
+- **core**: Use xoops/helpers for extensions, escaping, query strings and checks
+- **core**: Use xoops/xmf for module admin pages and request input
 - **auth**: Read the sign-in query into a map instead of match side effects
 - **auth**: Make remember-me key and account reads clear to static analysis
 - **user**: Read the new password constants through the usual guard
@@ -98,6 +152,8 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - **image**: Serve image.php?id= by the category's read right
 
 ### Testing
+- **system**: Read the installed packages ComposerInfo reads now
+- **core**: Characterization tests for the pages and classes about to change
 - **system**: Cover normalized release versions
 - **auth**: Require a POST confirmation form and a redirect home after a closed-site sign-out
 - **auth**: Move header tags into the file header of LogoutConfirmationTest
