@@ -11,6 +11,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - **core**: Accept a cookie options array alongside the positional API
 
 ### Bug Fixes
+- **protector**: Trust IPv6 loopback (`::1`) by default on new installations. Existing reliable IP settings are unchanged.
 - **system**: Check required fields and invalid email addresses before saving users
 - **system**: Show field validation errors when adding or editing a user
 - **upgrade**: Rename the completed wizard and prompt for deletion

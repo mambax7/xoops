@@ -24,6 +24,7 @@
  * 2. on a cold cache (xoops_cache emptied) both still run, and the request
  *    after it is warm again.
  *
+ * Pass --ipv6 to exercise a fresh installation on IPv6 loopback beyond the F5 limit.
  * Uses only explicitly disposable database settings (XOOPS_2FA_TEST_*).
  */
 declare(strict_types=1);
@@ -129,7 +130,8 @@ try {
     coldCopy($source, $docroot);
     foreach (['data', 'data/data', 'data/configs', 'data/caches', 'data/caches/smarty_compile', 'data/caches/smarty_cache', 'data/caches/xoops_cache', 'data/logs', 'data/protector'] as $dir) { mkdir($temp . '/' . $dir, 0700); }
     copy($source . '/install/include/license.dist.php', $temp . '/data/data/license.php');
-    $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+    $ipv6 = in_array('--ipv6', $argv, true);
+    $socket = stream_socket_server($ipv6 ? 'tcp://[::1]:0' : 'tcp://127.0.0.1:0', $errno, $error);
     coldCheck(is_resource($socket), 'Cannot reserve HTTP port');
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
@@ -139,8 +141,8 @@ try {
         $main = preg_replace('/define\(\'' . $key . '\', \'[^\']*\'\);/', 'define(' . var_export($key, true) . ', ' . var_export($value, true) . ');', $main);
     }
     file_put_contents($docroot . '/mainfile.php', $main);
-    $secure = "<?php\n";
-    foreach (['XOOPS_DB_TYPE' => 'mysql', 'XOOPS_DB_CHARSET' => 'utf8mb4', 'XOOPS_DB_PREFIX' => $prefix, 'XOOPS_DB_HOST' => (getenv('XOOPS_2FA_TEST_HOST') ?: '127.0.0.1') . ':' . (getenv('XOOPS_2FA_TEST_PORT') ?: '3306'), 'XOOPS_DB_USER' => getenv('XOOPS_2FA_TEST_USER') ?: 'root', 'XOOPS_DB_PASS' => getenv('XOOPS_2FA_TEST_PASSWORD') ?: '', 'XOOPS_DB_NAME' => getenv('XOOPS_2FA_TEST_DATABASE'), 'XOOPS_DB_PCONNECT' => 0] as $key => $value) {
+    $secure = "<?php\ndefine('XOOPS_DB_PASS', (string) getenv('XOOPS_2FA_TEST_PASSWORD'));\n";
+    foreach (['XOOPS_DB_TYPE' => 'mysql', 'XOOPS_DB_CHARSET' => 'utf8mb4', 'XOOPS_DB_PREFIX' => $prefix, 'XOOPS_DB_HOST' => (getenv('XOOPS_2FA_TEST_HOST') ?: '127.0.0.1') . ':' . (getenv('XOOPS_2FA_TEST_PORT') ?: '3306'), 'XOOPS_DB_USER' => getenv('XOOPS_2FA_TEST_USER') ?: 'root', 'XOOPS_DB_NAME' => getenv('XOOPS_2FA_TEST_DATABASE'), 'XOOPS_DB_PCONNECT' => 0] as $key => $value) {
         $secure .= 'define(' . var_export($key, true) . ', ' . var_export($value, true) . ");\n";
     }
     file_put_contents($temp . '/data/data/secure.php', $secure);
@@ -149,6 +151,7 @@ try {
     file_put_contents($docroot . '/precheck-probe.php', <<<'PROBE'
         <?php
         require __DIR__ . '/mainfile.php';
+        echo 'REMOTE[' . $_SERVER['REMOTE_ADDR'] . ']';
         echo 'PROBE[' . (defined('PROTECTOR_PRECHECK_INCLUDED') ? 'pre' : '-') . '|' . (defined('PROTECTOR_POSTCHECK_INCLUDED') ? 'post' : '-') . ']';
         PROBE);
     putenv('XOOPS_HTTP_SITE_ROOT=' . $docroot);
@@ -196,6 +199,29 @@ try {
     $page = coldRequest($siteUrl . '/precheck-probe.php', $guest);
     coldCheck(str_contains($page['body'], 'PROBE[pre|post]'), 'Request after the cold one: Protector did not run both stages: ' . substr(strip_tags($page['body']), 0, 800));
     echo "PASS: on a cold cache Protector's precheck and postcheck run\n";
+
+    if ($ipv6) {
+        $settings = $db->query("SELECT c.conf_name, c.conf_value FROM `{$prefix}_config` c
+            JOIN `{$prefix}_modules` m ON m.mid = c.conf_modid WHERE m.dirname = 'protector'
+            AND c.conf_name IN ('reliable_ips', 'dos_f5count', 'dos_expire', 'dos_f5action', 'global_disabled')");
+        $conf = array_column($settings->fetch_all(MYSQLI_ASSOC), 'conf_value', 'conf_name');
+        $ips = unserialize($conf['reliable_ips'], ['allowed_classes' => false]);
+        coldCheck($ips === ['^192\.168\.', '127.0.0.1', '::1'], 'Unexpected reliable IP defaults');
+        $limit = (int) $conf['dos_f5count'];
+        coldCheck(!$conf['global_disabled'] && $limit > 0 && $conf['dos_f5action'] === 'exit', 'F5 protection is inactive');
+        $log = $temp . '/php-error.log';
+        $before = is_file($log) ? hash_file('sha256', $log) : null;
+        $start = microtime(true);
+        for ($i = 0; $i < $limit + 2; ++$i) {
+            $page = coldRequest($siteUrl . '/precheck-probe.php', $guest);
+            coldPageIsClean($page, 'IPv6 loopback');
+            coldCheck(str_contains($page['body'], 'REMOTE[::1]PROBE[pre|post]'), 'IPv6 request did not finish both checks');
+            coldCheck(!preg_match('/(?:Warning|Notice|Deprecated|Fatal error|Parse error)(?:<\/b>)?:/i', $page['body']), 'PHP diagnostic on IPv6 request');
+        }
+        coldCheck(microtime(true) - $start < (int) $conf['dos_expire'], 'Requests exceeded the F5 window');
+        coldCheck($before === (is_file($log) ? hash_file('sha256', $log) : null), 'IPv6 requests changed the PHP log');
+        echo "PASS: fresh Protector installation served $i IPv6 loopback requests beyond the limit of $limit\n";
+    }
 } catch (Throwable $e) {
     $status = 1;
     fwrite(STDERR, $e->getMessage() . "\n");
