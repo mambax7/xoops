@@ -1,0 +1,86 @@
+name: Release candidate report
+description: Report a problem while testing a XOOPS release candidate.
+title: "[RC] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This form creates a public issue.** If you suspect a security problem, stop here.
+        Use [Report a vulnerability in the Security tab](https://github.com/XOOPS/XoopsCore27/security/advisories/new) instead.
+        Do not file a public issue or post sensitive details.
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: What kind of problem did you find?
+      description: If you choose Security, close this form and use the private reporting link above.
+      multiple: false
+      options:
+        - Data loss
+        - Security
+        - Broken upgrade
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: xoops-version
+    attributes:
+      label: XOOPS version tested
+      description: Include the release candidate number and the commit if you tested a development build.
+      placeholder: "2.7.5-RC2"
+    validations:
+      required: true
+
+  - type: input
+    id: php-version
+    attributes:
+      label: PHP version
+      placeholder: "8.2.36"
+    validations:
+      required: true
+
+  - type: input
+    id: database
+    attributes:
+      label: Database and version
+      placeholder: "MySQL 8.4.10 or MariaDB 10.11.18"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: upgrade-origin
+    attributes:
+      label: How did you install this release candidate?
+      description: For Other, include your starting version in the steps below.
+      multiple: false
+      options:
+        - Fresh install
+        - Upgrade from 2.7.4.2
+        - Upgrade from 2.7.5-RC1
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps in order, including any modules or settings needed to reproduce the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include the affected page or upgrade step. Remove private data from messages, logs and screenshots.
+    validations:
+      required: true
