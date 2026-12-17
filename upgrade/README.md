@@ -23,3 +23,9 @@ visit the modules administation area and update any modules as indicated.
 
 Delete the upgrade directory from your root directory. Also, delete the install
 directory if it exists. Turn your system back on and explore
+
+## Locked out by Protector
+
+See [Locked out by Protector in the 2.7.5 upgrade guide](../docs/README.txt)
+in the distribution for recovery steps and the locations of the Bad IPs
+and Group 1 files. Keep the site restricted during recovery.
