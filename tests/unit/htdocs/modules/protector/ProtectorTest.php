@@ -398,6 +398,35 @@ class ProtectorTest extends TestCase
     }
 
     #[Test]
+    public function group1UpdateRequiresValidEntriesAndCurrentAddress(): void
+    {
+        $server = $_SERVER;
+        $matched = $this->protector->ip_matched_info;
+        try {
+            $_SERVER['REMOTE_ADDR'] = '192.0.2.12';
+            self::assertSame([], $this->protector->group1IpsForUpdate(" \r\n\t"));
+            self::assertNull($this->protector->group1IpsForUpdate(null));
+            self::assertSame(['192.0.2.12'], $this->protector->group1IpsForUpdate('192.0.2.12'));
+            self::assertSame(['192.0.', '::1'], $this->protector->group1IpsForUpdate(" 192.0. \r\n\r\n::1"));
+            self::assertNull($this->protector->group1IpsForUpdate("192.0.20.\n::1"));
+            foreach (['0', 'admin', '/.*/', '192.0.2.0/24', '1..', '256.', '1.2.3.4.', ':', '2001:::',
+                '12345:', '1:2:3:4:5:6:7:8:', "192.0.2.12\0"] as $invalid) {
+                self::assertNull($this->protector->group1IpsForUpdate("192.0.2.\n" . $invalid), $invalid);
+            }
+            $_SERVER['REMOTE_ADDR'] = '::1';
+            self::assertSame(['::1'], $this->protector->group1IpsForUpdate('::1'));
+            self::assertNull($this->protector->group1IpsForUpdate('127.0.0.1'));
+            $_SERVER['REMOTE_ADDR'] = '2001:db8::1';
+            self::assertSame(['2001:db8:'], $this->protector->group1IpsForUpdate('2001:DB8:'));
+            self::assertSame(['2001:db8::1'], $this->protector->group1IpsForUpdate('2001:0db8:0:0:0:0:0:1'));
+            self::assertNull($this->protector->group1IpsForUpdate('2001:db9:'));
+        } finally {
+            $_SERVER = $server;
+            $this->protector->ip_matched_info = $matched;
+        }
+    }
+
+    #[Test]
     public function getFilepath4group1ipsContainsProtectorDir(): void
     {
         $path = \Protector::get_filepath4group1ips();

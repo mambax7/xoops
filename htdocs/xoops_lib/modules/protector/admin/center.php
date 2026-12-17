@@ -44,6 +44,16 @@ if ($action !== '') {
     if ($action === 'update_ips') {
         $error_msg = '';
 
+        $group1_ips = $protector->group1IpsForUpdate(
+            Request::getVar('group1_ips', null, 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)
+        );
+        if (null === $group1_ips) {
+            $message = defined('_AM_MSG_GROUP1IPSINVALID') ? _AM_MSG_GROUP1IPSINVALID
+                : 'Group 1 requires valid addresses or prefixes including your current IP. Neither list was saved.';
+            redirect_header('center.php?page=center', 3, $message);
+            exit;
+        }
+
         $badIpsText = Request::getText('bad_ips', '', 'POST');
         $lines   = empty($badIpsText) ? [] : explode("\n", trim($badIpsText));
         $bad_ips = [];
@@ -58,10 +68,6 @@ if ($action !== '') {
             // reaches only registered sub-loggers and is lost when none is active.
             trigger_error('[File Write Error] Failed to write bad IPs to file.', E_USER_WARNING);
         }
-
-        $g1IpsText = Request::getText('group1_ips', '', 'POST');
-        $group1_ips = empty($g1IpsText) ? [] : explode("\n", trim($g1IpsText));
-        $group1_ips = array_map('trim', $group1_ips); // Use array_map for trimming
 
         // Replaced atomically with the file's mode kept: readers take no lock,
         // so an in-place truncate let a request see an empty allowlist.

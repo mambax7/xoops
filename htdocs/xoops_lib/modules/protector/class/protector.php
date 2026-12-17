@@ -542,6 +542,39 @@ class Protector
     }
 
     /**
+     * @return list<string>|null Empty disables the restriction. Null rejects the whole submission.
+     */
+    public function group1IpsForUpdate(?string $text): ?array
+    {
+        if (null === $text) {
+            return null;
+        }
+        $ips = [];
+        foreach (preg_split('/\r\n?|\n/', $text) as $line) {
+            $ip = strtolower(trim($line, " \t"));
+            if ('' === $ip) {
+                continue;
+            }
+            if (false !== filter_var($ip, FILTER_VALIDATE_IP)) {
+                $ip = (new \Xmf\IPAddress($ip))->asReadable();
+            } elseif (str_ends_with($ip, '.') && substr_count($ip, '.') <= 3) {
+                $padded = $ip . '0' . str_repeat('.0', 3 - substr_count($ip, '.'));
+                if (false === filter_var($padded, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                    return null;
+                }
+            } elseif (!preg_match('/\A(?:[a-f0-9]{1,4}:){1,7}\z/', $ip)
+                && !(str_ends_with($ip, ':') && filter_var($ip . '1', FILTER_VALIDATE_IP, FILTER_FLAG_IPV6))
+            ) {
+                return null;
+            }
+            $ips[] = $ip;
+        }
+
+        // Use the same request address and prefix semantics as the Group 1 postcheck.
+        return ([] === $ips || $this->ip_match(array_flip($ips))) ? $ips : null;
+    }
+
+    /**
      * Replace the administrator IP allowlist (group1 IPs) atomically.
      *
      * Readers take no lock, so the file is never truncated in place (an empty
