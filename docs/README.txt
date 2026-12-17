@@ -121,6 +121,9 @@ database changes since 2.7.4. The wizard's 2.7.5 patch updates
 xoops_data/.htaccess for Apache 2.4: it rewrites the file only when it still
 holds the two lines XOOPS shipped, and reports a file it cannot write.
 
+When upgrading from 2.7.4.2, sign in again as an administrator to run
+the wizard because 2.7.5 ends your previous session on the first request.
+
 - Theme and module templates: the xoops/smartyextensions 2.0.0 plugins
   sanitize_url, linkify, pretty_print_json, format_phone_number, format_date,
   relative_time, format_currency, number_format, mask_email and datetime_diff,
