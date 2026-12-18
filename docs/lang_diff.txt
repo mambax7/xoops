@@ -6,6 +6,11 @@ Below are language differences from one version to the next.
 ================================
 2026/11: Version 2.7.5 NOT RELEASED
 ================================
+/htdocs/modules/system/language/english/admin/menus.php
+- added define('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS', 'Menu changes were saved, but group permissions could not be saved. Check which groups have access.');
+/htdocs/xoops_lib/modules/protector/language/english/admin.php
+- updated define('_AM_TH_GROUP1IPS','Allowed IPs for Group=1<br><br><span style="font-weight:normal;">Enter one address or prefix per line. Prefixes end in a dot or colon (192.168. or 2001:db8:).<br>Include your current IP or leave blank to allow all IPs.</span>');
+- added define('_AM_MSG_GROUP1IPSINVALID', 'Neither list was saved. Enter valid Group 1 addresses or prefixes that include your current IP, or leave the field blank to allow all IPs.');
 /htdocs/modules/system/language/english/admin/users.php
 - added define('_AM_SYSTEM_USERS_INVALID_EMAIL', 'The e-mail address is not valid');
 /htdocs/modules/system/language/english/admin/modulereleases.php
