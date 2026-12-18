@@ -97,10 +97,14 @@ if (!empty($perms)) {
             $msg[] = $failure;
             continue;
         }
+        $failureReported = false;
         foreach ($desired + array_fill_keys(array_keys($existing), []) as $item_id => $groups) {
             if (!$synchronizer->synchronize($modid, $perm_name, $item_id, $groups)) {
-                $msg[] = $failure;
-                break;
+                if (!$failureReported) {
+                    $msg[] = $failure;
+                    $failureReported = true;
+                }
+                continue;
             }
             foreach ($groups as $group_id) {
                 $msg[] = sprintf(_MD_AM_PERMADDOK, '<strong>' . $esc($perm_name) . '</strong>', '<strong>' . $esc($perm_data['itemname'][$item_id]) . '</strong>', '<strong>' . $esc($group_list[$group_id]) . '</strong>');

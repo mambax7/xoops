@@ -100,13 +100,31 @@ if ($worker) {
     define('_MD_AM_PERMADDOK', 'ok');
     define('_MD_AM_PERMADDNG', 'failed');
     define('_MD_AM_PERMADDNGP', 'parent');
-    $groups = array_fill_keys(explode(',', $argv[1]), [9 => '1']);
-    $groups[1] = [10 => '1']; // Missing parent, must be rejected.
-    $_POST = ['modid' => '7', 'perms' => ['view' => [
-        'groups' => $groups,
-        'parents' => [9 => '', 10 => '9'],
-        'itemname' => [9 => 'Category', 10 => 'Child'],
-    ]]];
+    if ($argv[1] === 'partial') {
+        // Refuse additions for group 5 while keeping the real reads, locks and other writes.
+        $handler = new class($db) extends XoopsGroupPermHandler {
+            public function addRight($gperm_name, $gperm_itemid, $gperm_groupid, $gperm_modid = 1)
+            {
+                return $gperm_groupid !== 5 && parent::addRight($gperm_name, $gperm_itemid, $gperm_groupid, $gperm_modid);
+            }
+        };
+        $view = [
+            'groups' => [1 => [9 => '1'], 5 => [10 => '1']], // Item 11 is unchecked.
+            'parents' => [9 => '', 10 => '', 11 => ''],
+            'itemname' => [9 => 'First', 10 => 'Second', 11 => 'Third'],
+        ];
+        $edit = $view;
+        $edit['groups'] = [5 => [9 => '1', 10 => '1']]; // Two failures, one message.
+        $_POST = ['modid' => '7', 'perms' => ['view' => $view, 'edit' => $edit]];
+    } else {
+        $groups = array_fill_keys(explode(',', $argv[1]), [9 => '1']);
+        $groups[1] = [10 => '1']; // Missing parent, must be rejected.
+        $_POST = ['modid' => '7', 'perms' => ['view' => [
+            'groups' => $groups,
+            'parents' => [9 => '', 10 => '9'],
+            'itemname' => [9 => 'Category', 10 => 'Child'],
+        ]]];
+    }
     require $controller;
     exit;
 }
@@ -154,6 +172,16 @@ try {
     check(in_array($gateway->groupIds('view', 9, 7), [[2, 3], [4, 5]], true), 'Expected one complete selection');
     check($gateway->groupIds('view', 10, 7) === [], 'Unchecked child should lose its grant');
     check($db->conn->query("SELECT COUNT(*) FROM $table")->fetch_row()[0] === '2', 'Unexpected extra rows');
+    check($handler->addRight('view', 10, 2, 7) && $handler->addRight('view', 11, 3, 7), 'Seed partial save');
+    $proc = proc_open([PHP_BINARY, __FILE__, 'partial'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    check(is_resource($proc), 'Start partial save');
+    $result = stream_get_contents($pipes[1]);
+    $error = stream_get_contents($pipes[2]);
+    check(proc_close($proc) === 0 && $error === '', 'Partial save failed ' . $error);
+    check($gateway->groupIds('view', 9, 7) === [1], 'First item must change');
+    check($gateway->groupIds('view', 10, 7) === [2], 'Failed item must keep its grants');
+    check($gateway->groupIds('view', 11, 7) === [], 'Later unchecked item must lose its grant');
+    check($result === 'ok<br>reset failed (view)<br>reset failed (edit)', 'Unexpected messages ' . $result);
     echo "PASS concurrent group permission saves\n";
 } finally {
     foreach ($jobs as [$proc, $pipes]) {
