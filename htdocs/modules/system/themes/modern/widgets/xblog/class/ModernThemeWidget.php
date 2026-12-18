@@ -77,7 +77,7 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$postsTable`"
             . " WHERE `status` = 'published' AND `deleted_at` IS NULL"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($published) = $xoopsDB->fetchRow($result);
         }
 
@@ -85,7 +85,7 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$postsTable`"
             . " WHERE `status` = 'draft' AND `deleted_at` IS NULL"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($drafts) = $xoopsDB->fetchRow($result);
         }
 
@@ -95,7 +95,7 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('xblog_categories')
             . ' WHERE `deleted_at` IS NULL'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($categories) = $xoopsDB->fetchRow($result);
         }
 
@@ -108,7 +108,7 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE p.`deleted_at` IS NULL'
             . ' ORDER BY p.`created_at` DESC LIMIT 5'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $isPublished = ($row['status'] === 'published');
                 $recent[] = [

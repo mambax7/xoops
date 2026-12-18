@@ -73,7 +73,7 @@ class RealestateModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$table`"
             . " WHERE `status` = 'for_sale' AND `is_active` = 1"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($forSale) = $xoopsDB->fetchRow($result);
         }
 
@@ -81,7 +81,7 @@ class RealestateModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$table`"
             . " WHERE `status` = 'for_rent' AND `is_active` = 1"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($forRent) = $xoopsDB->fetchRow($result);
         }
 
@@ -89,7 +89,7 @@ class RealestateModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$table`"
             . " WHERE `status` IN ('sold', 'rented')"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($closed) = $xoopsDB->fetchRow($result);
         }
 
@@ -101,7 +101,7 @@ class RealestateModernThemeWidget implements ModernThemeWidgetInterface
             . " FROM `$table`"
             . ' ORDER BY `created_at` DESC LIMIT 5'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $isActive = ($row['status'] === 'for_sale' || $row['status'] === 'for_rent');
                 $location = $row['city'] ?: '';

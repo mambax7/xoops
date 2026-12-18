@@ -321,7 +321,7 @@ class XoopsGuiModern extends XoopsSystemGui
     private function loadModuleWidgets(&$tpl)
     {
         $widgetLoaderFile = __DIR__ . '/class/WidgetLoader.php';
-        if (file_exists($widgetLoaderFile)) {
+        if (file_exists($widgetLoaderFile) && is_file($widgetLoaderFile)) {
             require_once $widgetLoaderFile;
             $widgetLoader = new ModernThemeWidgetLoader();
             $widgets = $widgetLoader->loadWidgets();

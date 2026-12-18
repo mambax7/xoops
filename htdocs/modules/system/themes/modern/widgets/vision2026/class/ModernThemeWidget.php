@@ -71,14 +71,14 @@ class Vision2026ModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'published'"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($published) = $xoopsDB->fetchRow($result);
         }
 
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'draft'"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($drafts) = $xoopsDB->fetchRow($result);
         }
 
@@ -87,7 +87,7 @@ class Vision2026ModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('vision2026_categories')
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($categories) = $xoopsDB->fetchRow($result);
         }
 
@@ -98,7 +98,7 @@ class Vision2026ModernThemeWidget implements ModernThemeWidgetInterface
             . " FROM `$table`"
             . ' ORDER BY `created_at` DESC LIMIT 5'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $isPublished = ($row['status'] === 'published');
                 $recent[] = [

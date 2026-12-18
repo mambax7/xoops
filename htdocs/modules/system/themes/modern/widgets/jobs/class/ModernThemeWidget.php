@@ -72,7 +72,7 @@ class JobsModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'active' OR `status` = 1"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($activeJobs) = $xoopsDB->fetchRow($result);
         }
 
@@ -80,7 +80,7 @@ class JobsModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('jobs_applications')
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($applications) = $xoopsDB->fetchRow($result);
         }
 
@@ -88,7 +88,7 @@ class JobsModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('jobs_companies')
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($companies) = $xoopsDB->fetchRow($result);
         }
 
@@ -98,7 +98,7 @@ class JobsModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT `job_id`, `title`, `created`, `status`, `location`'
             . " FROM `$table` ORDER BY `created` DESC LIMIT 5"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $isActive = ($row['status'] === 'active' || $row['status'] === '1');
                 $recent[] = [

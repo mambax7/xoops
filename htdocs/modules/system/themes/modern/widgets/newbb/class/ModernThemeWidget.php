@@ -67,7 +67,7 @@ class NewbbModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('newbb_topics')
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($topics) = $xoopsDB->fetchRow($result);
         }
 
@@ -76,7 +76,7 @@ class NewbbModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('newbb_posts')
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($posts) = $xoopsDB->fetchRow($result);
         }
 
@@ -87,7 +87,7 @@ class NewbbModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('newbb_posts')
             . " WHERE `post_time` >= $todayStart"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($today) = $xoopsDB->fetchRow($result);
         }
 
@@ -98,7 +98,7 @@ class NewbbModernThemeWidget implements ModernThemeWidgetInterface
             . ' FROM ' . $xoopsDB->prefix('newbb_posts')
             . ' ORDER BY `post_time` DESC LIMIT 5'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $recent[] = [
                     'title'  => htmlspecialchars($row['subject'], ENT_QUOTES, 'UTF-8'),
