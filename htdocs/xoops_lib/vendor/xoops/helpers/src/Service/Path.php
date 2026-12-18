@@ -3,19 +3,11 @@
 declare(strict_types=1);
 
 /**
- * You may not change or alter any portion of this comment or credits
- * of supporting developers from this source code or any supporting source code
- * which is considered copyrighted (c) material of the original comment or credit authors.
+ * This file is part of XOOPS Helpers.
  *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- */
-
-/**
- * @copyright    2000-2026 XOOPS Project (https://xoops.org/)
- * @license      GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
- * @author       XOOPS Development Team
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org/)
+ * @license   MIT (https://opensource.org/license/mit)
+ * @author    XOOPS Development Team
  */
 
 namespace Xoops\Helpers\Service;
@@ -69,6 +61,13 @@ final class Path
     public static function storage(string $path = ''): string
     {
         return self::locator()->storagePath($path);
+    }
+
+    /** @internal A custom locator can still inherit the default root-based storage path. */
+    public static function hasCustomStorage(): bool
+    {
+        return self::$locator !== null
+            && (new \ReflectionMethod(self::$locator, 'storagePath'))->getDeclaringClass()->getName() !== DefaultPathLocator::class;
     }
 
     public static function uploads(string $path = ''): string

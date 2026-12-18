@@ -20,6 +20,7 @@
     "dflydev/apache-mime-types": "^1.0",
     "erusev/parsedown": "^1.7.4",
     "ezyang/htmlpurifier": "^4.18",
+    "fakerphp/faker": "^1.24.1",
     "firebase/php-jwt": "^7.0",
     "monolog/monolog": "^3.0",
     "php-debugbar/php-debugbar": "^v3.4.0",
@@ -30,11 +31,11 @@
     "smottt/wideimage": "^1.1",
     "symfony/var-dumper": "^7.2",
     "tecnickcom/tcpdf": "^7.0",
-    "xoops/helpers": "^1.2.0",
-    "xoops/moduletools": "^1.8.0",
+    "xoops/helpers": "^1.2.1",
+    "xoops/moduletools": "^1.9.0",
     "xoops/regdom": "^2.1.0",
-    "xoops/smartyextensions": "^2.0.0-RC1",
-    "xoops/xmf": "^1.4.1"
+    "xoops/smartyextensions": "^2.0.0",
+    "xoops/xmf": "^1.5.0"
   },
   "suggest": {
     "ext-sodium": "Required for two-factor enrolment and authenticator-code verification"
