@@ -27,14 +27,7 @@ trait SourceFileTestTrait
     protected string $filePath = '';
 
     /**
-     * Resolve a source file from multiple candidate paths and load its content.
-     *
-     * Searches through candidate paths derived from dirname() at various
-     * levels to handle different project layouts (repo root, webroot, etc.).
-     *
-     * @param string $relativePath Path relative to project root, e.g.
-     *                             'htdocs/modules/system/admin/modulesadmin/main.php'
-     * @param string $skipMessage  Message if the file cannot be found
+     * Read a file relative to the project containing this test suite.
      */
     protected function loadSourceFile(string $relativePath, string $skipMessage = ''): void
     {
@@ -42,43 +35,15 @@ trait SourceFileTestTrait
             $skipMessage = basename($relativePath) . ' not found in expected locations';
         }
 
-        // Locate the repository root by looking for the .git directory
-        // (or .git file in worktrees), then build candidate paths only
-        // within that boundary.
-        $repoRoot = null;
-        for ($level = 3; $level <= 8; ++$level) {
-            $base = dirname(__DIR__, $level);
-            if (is_dir($base . '/.git') || is_file($base . '/.git')) {
-                $repoRoot = realpath($base);
-                break;
-            }
+        $repoRoot = dirname(__DIR__, 5);
+        if (!is_dir($repoRoot . '/tests') || !is_dir($repoRoot . '/htdocs')) {
+            $this->fail('Expected sibling tests/ and htdocs/ directories at the project root');
         }
-
-        if ($repoRoot === null || $repoRoot === false) {
-            $this->markTestSkipped('Could not locate repository root (.git)');
+        $real = realpath($repoRoot . '/' . $relativePath);
+        if ($real === false || !is_file($real) || !str_starts_with($real, $repoRoot . DIRECTORY_SEPARATOR)) {
+            $this->fail($skipMessage);
         }
-
-        // Build candidate paths within the repo root.
-        $candidates = [
-            $repoRoot . '/' . $relativePath,
-        ];
-        // Also try without leading 'htdocs/' for webroot-is-htdocs layouts
-        if (str_starts_with($relativePath, 'htdocs/')) {
-            $candidates[] = $repoRoot . '/' . substr($relativePath, 6);
-        }
-
-        $this->filePath = '';
-        foreach ($candidates as $path) {
-            $real = realpath($path);
-            if ($real !== false && str_starts_with($real, $repoRoot)) {
-                $this->filePath = $real;
-                break;
-            }
-        }
-
-        if ($this->filePath === '') {
-            $this->markTestSkipped($skipMessage);
-        }
+        $this->filePath = $real;
 
         $content = file_get_contents($this->filePath);
         $this->assertNotFalse($content, 'Failed to read source file: ' . basename($this->filePath));

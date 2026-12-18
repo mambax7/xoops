@@ -76,27 +76,30 @@ trait CoreReplacementSiteTrait
             proc_close(self::$server);
         }
         self::$server = null;
-        if (self::$db instanceof mysqli) {
-            $result = self::$db->query("SHOW TABLES LIKE '" . self::$db->real_escape_string(self::$prefix) . "\\_%'");
-            $tables = $result ? array_column($result->fetch_all(), 0) : [];
-            self::$db->query('SET FOREIGN_KEY_CHECKS=0');
-            foreach ($tables as $table) {
-                self::$db->query('DROP TABLE IF EXISTS `' . $table . '`');
+        try {
+            if (self::$db instanceof mysqli) {
+                $result = self::$db->query("SHOW TABLES LIKE '" . self::$db->real_escape_string(self::$prefix) . "\\_%'");
+                $tables = $result ? array_column($result->fetch_all(), 0) : [];
+                self::$db->query('SET FOREIGN_KEY_CHECKS=0');
+                foreach ($tables as $table) {
+                    self::$db->query('DROP TABLE IF EXISTS `' . $table . '`');
+                }
+                self::$db->close();
             }
-            self::$db->close();
-        }
-        self::$db = null;
-        $keep = getenv('XOOPS_CR_LOG_DIR');
-        if (is_string($keep) && $keep !== '' && is_dir($keep) && self::$temp !== '') {
-            // Kept for the record before the folder goes: the logs are the only trace of a failed request.
-            foreach (['server.log', 'access.log', 'seed.log'] as $log) {
-                if (is_file(self::$temp . '/' . $log)) {
-                    copy(self::$temp . '/' . $log, $keep . '/' . basename(self::$temp) . '-' . substr((string) strrchr(static::class, '\\'), 1) . '-' . $log);
+        } finally {
+            self::$db = null;
+            $keep = getenv('XOOPS_CR_LOG_DIR');
+            if (is_string($keep) && $keep !== '' && is_dir($keep) && self::$temp !== '') {
+                // Kept for the record before the folder goes: the logs are the only trace of a failed request.
+                foreach (['server.log', 'access.log', 'seed.log'] as $log) {
+                    if (is_file(self::$temp . '/' . $log)) {
+                        copy(self::$temp . '/' . $log, $keep . '/' . basename(self::$temp) . '-' . substr((string) strrchr(static::class, '\\'), 1) . '-' . $log);
+                    }
                 }
             }
-        }
-        if (self::$temp !== '' && is_dir(self::$temp)) {
-            self::removeTree(self::$temp, (string) realpath(self::$temp));
+            if (self::$temp !== '' && is_dir(self::$temp)) {
+                self::removeTree(self::$temp, (string) realpath(self::$temp));
+            }
         }
     }
 
@@ -228,14 +231,24 @@ trait CoreReplacementSiteTrait
         self::$server = proc_open([PHP_BINARY, '-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_log=' . self::$temp . '/server.log', '-d', 'auto_prepend_file=' . $prepend, '-d', 'error_reporting=-1', '-d', 'session.name=PHPSESSID', '-d', 'disable_functions=mail,popen', '-d', 'SMTP=127.0.0.1', '-d', 'smtp_port=1', '-S', $address, '-t', self::$docroot], [['pipe', 'r'], ['file', self::$temp . '/access.log', 'a'], ['file', self::$temp . '/access.log', 'a']], $pipes, self::$docroot, null, ['create_no_window' => true]);
         self::check(is_resource(self::$server), 'Could not start the HTTP server');
         fclose($pipes[0]);
-        for ($i = 0; $i < 100; ++$i) {
-            $ready = @stream_socket_client('tcp://' . $address, $errno, $error, 0.1);
-            if ($ready) {
-                fclose($ready);
-                break;
+        $probe = '/ready.txt';
+        $nonce = bin2hex(random_bytes(16));
+        self::check(file_put_contents(self::$docroot . $probe, $nonce) === strlen($nonce), 'Cannot write site probe');
+        $context = stream_context_create(['http' => ['timeout' => 0.2, 'follow_location' => 0]]);
+        $ready = false;
+        try {
+            for ($i = 0; $i < 100; ++$i) {
+                self::check(proc_get_status(self::$server)['running'], 'HTTP server exited during startup');
+                if (@file_get_contents(self::$siteUrl . $probe, false, $context) === $nonce) {
+                    $ready = true;
+                    break;
+                }
+                usleep(50000);
             }
-            usleep(50000);
+        } finally {
+            unlink(self::$docroot . $probe);
         }
+        self::check($ready && proc_get_status(self::$server)['running'], 'Disposable HTTP site did not start');
 
         self::request('/user.php');
         self::request('/user.php', ['op' => 'login', 'uname' => self::$adminUser, 'pass' => self::$adminPassword]);

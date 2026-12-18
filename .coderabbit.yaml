@@ -15,7 +15,7 @@ reviews:
   collapse_walkthrough: false
   auto_review:
     enabled: true
-    drafts: false
+    drafts: true
   path_filters:
     # Skip vendored third-party code and generated/lock files (e.g. the
     # xoops/smartyextensions package under htdocs/xoops_lib/vendor).

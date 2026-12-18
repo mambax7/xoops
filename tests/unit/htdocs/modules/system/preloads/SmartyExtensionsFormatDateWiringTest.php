@@ -38,10 +38,9 @@ final class SmartyExtensionsFormatDateWiringTest extends TestCase
         require_once XOOPS_ROOT_PATH . '/modules/system/preloads/smartyextensions.php';
 
         $ref = new \ReflectionProperty(\SystemSmartyextensionsPreload::class, 'registry');
-        $ref->setValue(null, null);
-
+        $registry = $ref->getValue();
+        $hadSecurity = array_key_exists('xoopsSecurity', $GLOBALS);
         $origSecurity = $GLOBALS['xoopsSecurity'] ?? null;
-        $GLOBALS['xoopsSecurity'] = new \XoopsSecurity();
 
         $smarty = new \Smarty();
         $smarty->setLeftDelimiter('<{');
@@ -51,6 +50,8 @@ final class SmartyExtensionsFormatDateWiringTest extends TestCase
         $smarty->setCompileDir($compileDir);
 
         try {
+            $ref->setValue(null, null);
+            $GLOBALS['xoopsSecurity'] = new \XoopsSecurity();
             \SystemSmartyextensionsPreload::eventCoreClassTemplateNew([$smarty]);
 
             $ts = 1700000000;
@@ -66,8 +67,8 @@ final class SmartyExtensionsFormatDateWiringTest extends TestCase
                 $smarty->fetch("string:<{\$ts|format_date:'s'}>"),
             );
         } finally {
-            $ref->setValue(null, null);
-            if ($origSecurity === null) {
+            $ref->setValue(null, $registry);
+            if (!$hadSecurity) {
                 unset($GLOBALS['xoopsSecurity']);
             } else {
                 $GLOBALS['xoopsSecurity'] = $origSecurity;

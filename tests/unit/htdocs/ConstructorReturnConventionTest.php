@@ -23,10 +23,11 @@ use testsupport\ConstructorReturnScanner;
  */
 final class ConstructorReturnConventionTest extends TestCase
 {
-    /** @var string[] bundled third-party trees, never hand-edited */
+    /** @var string[] bundled third-party trees and generated runtime data */
     private const EXCLUDED_PATH_FRAGMENTS = [
         '/class/libraries/vendor/',
         '/xoops_lib/vendor/',
+        '/xoops_data/',
     ];
 
     /** Every first-party constructor under htdocs/ must yield no value. */

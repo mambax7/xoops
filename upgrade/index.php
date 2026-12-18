@@ -102,19 +102,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
     if (empty($_SESSION['preflight_csrf'])) {
         $_SESSION['preflight_csrf'] = bin2hex(random_bytes(32));
     }
-    $op = Xmf\Request::getCmd('action', '', 'POST');
-    if ('' !== $op) {
-        $sentToken = Xmf\Request::getString('upgrade_token', '', 'POST');
-        if (!hash_equals((string) $_SESSION['preflight_csrf'], $sentToken)) {
-            $op = '';
-        }
-    }
-    if (
-        (!$upgradeControl->needUpgrade && 'archivethemes' !== $op)
-        || ($upgradeControl->needUpgrade && 'next' !== $op)
-    ) {
-        $op = '';
-    }
+    $op = $upgradeControl->requestedAction((string) $_SESSION['preflight_csrf']);
     // Patches change the database and files in place and cannot be rolled back
     // from here. The first apply of a session needs the webmaster to confirm,
     // on the welcome form, that a current backup exists.
@@ -167,10 +155,40 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
         }
     }
     if (0 === $upgradeControl->countUpgradeQueue()) {
-        echo $upgradeControl->oneButtonContinueForm(
-            XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin&op=update&module=system',
-            [],
-        );
+        $upgradeControl->loadLanguage('finish');
+        if (!$upgradeControl->canFinish() || !isset($upgradeControl->upgradeQueue['upd_2.7.4-to-2.7.5'])) {
+            $error = true;
+            echo '<p class="alert alert-danger">' . htmlspecialchars(_XOOPS_UPGRADE_INCOMPLETE, ENT_QUOTES, 'UTF-8') . '</p>';
+        } elseif ('finish' === $op && !$error) {
+            // Render from core assets only. The wizard URL will no longer exist.
+            $form = $upgradeControl->oneButtonContinueForm(
+                XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin&op=update&module=system',
+                [],
+            );
+            $renamed = realpath(XOOPS_ROOT_PATH . '/upgrade') === __DIR__
+                ? $upgradeControl->renameCompletedUpgrade(XOOPS_ROOT_PATH)
+                : false;
+            ob_end_clean();
+            if (false !== $renamed) {
+                unset($_SESSION['preflight'], $_SESSION['preflight_csrf'], $_SESSION['upgrade_backup_confirmed'], $_SESSION['upgrade_cache_cleaned']);
+            }
+            $message = false === $renamed ? _XOOPS_UPGRADE_RENAME_FAILED : sprintf(_XOOPS_UPGRADE_DELETE_FOLDER, $renamed);
+            echo '<!doctype html><html lang="' . htmlspecialchars(_LANGCODE, ENT_QUOTES, 'UTF-8') . '"><head>'
+                . '<meta charset="UTF-8"><title>' . htmlspecialchars(_XOOPS_UPGRADE, ENT_QUOTES, 'UTF-8') . '</title>'
+                . '<link rel="stylesheet" href="../media/bootstrap5/css/bootstrap.min.css"></head>'
+                . '<body><main class="container py-5"><h1>' . htmlspecialchars(_XOOPS_UPGRADE, ENT_QUOTES, 'UTF-8') . '</h1>'
+                . '<p class="alert alert-' . (false === $renamed ? 'warning' : 'success') . '">'
+                . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</p>' . $form . '</main></body></html>';
+            exit;
+        }
+        if (!$error) {
+            echo $upgradeControl->oneButtonContinueForm(
+                'index.php',
+                ['action' => 'finish', 'upgrade_token' => (string) $_SESSION['preflight_csrf']],
+                empty($_SESSION['upgrade_backup_confirmed']) ? _XOOPS_UPGRADE_BACKUP_CONFIRM : '',
+                _XOOPS_UPGRADE_FINISH,
+            );
+        }
         $themePatch = ($upgradeControl->upgradeQueue['upd_2.7.4-to-2.7.5'] ?? null)?->getPatch();
         if ($themePatch instanceof Upgrade_275) {
             if ('archivethemes' === $op) {

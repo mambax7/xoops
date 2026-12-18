@@ -60,6 +60,30 @@ final class UpgradeControlFormTest extends TestCase
         self::assertStringNotContainsString('checkbox', $this->control()->oneButtonContinueForm());
     }
 
+    #[Test]
+    public function finishRequiresTheSessionTokenInThePostBody(): void
+    {
+        require_once dirname(__DIR__, 3) . '/htdocs/xoops_lib/vendor/autoload.php';
+        $control = $this->control();
+        $token = bin2hex(random_bytes(32));
+        $_GET = ['action' => 'finish', 'upgrade_token' => $token];
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_POST = [];
+        self::assertSame('', $control->requestedAction($token), 'GET must not finish the wizard');
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = ['action' => 'finish'];
+        self::assertSame('', $control->requestedAction($token), 'Missing POST token');
+        $_POST['upgrade_token'] = str_repeat('x', 64);
+        self::assertSame('', $control->requestedAction($token), 'Wrong POST token');
+        $_POST['upgrade_token'] = $token;
+        self::assertSame('finish', $control->requestedAction($token));
+        $control->needUpgrade = true;
+        self::assertSame('', $control->requestedAction($token), 'Unapplied patches remain');
+        $_POST['action'] = 'next';
+        self::assertSame('next', $control->requestedAction($token));
+    }
+
     private function control(): UpgradeControl
     {
         return new UpgradeControl($this->createMock(XoopsMySQLDatabase::class));

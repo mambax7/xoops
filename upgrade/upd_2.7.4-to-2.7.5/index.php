@@ -21,6 +21,7 @@ use Xoops\Upgrade\XoopsUpgrade;
  *                    that works on Apache 2.2 and 2.4.
  *  2. bootstrapassets — remove retired wizard and editor assets. Theme cleanup is a separate webmaster action.
  *  3. tokensscopeindex — add idx_scope_issued(scope, issued_at) to the tokens table.
+ *  4. retiredvendor — remove unchanged vendor files left over from 2.7.4.2.
  *
  * Why tokensscopeindex: session garbage collection deletes expired remember-me rows with
  * "DELETE ... WHERE issued_at < ? AND scope = 'rememberme' LIMIT 500"
@@ -137,7 +138,7 @@ HTACCESS;
         parent::__construct($db, $control, basename(__DIR__));
         // An installed translation may predate the optional theme cleanup.
         require_once dirname(__DIR__) . '/language/english/upd_2.7.4-to-2.7.5.php';
-        $this->tasks = ['datahtaccess', 'bootstrapassets', 'tokensscopeindex'];
+        $this->tasks = ['datahtaccess', 'bootstrapassets', 'tokensscopeindex', 'retiredvendor'];
     }
 
     // =========================================================================
@@ -282,12 +283,12 @@ HTACCESS;
     /**
      * Yield existing candidates. A false value means the file could not be inspected.
      *
-     * @param array<string, string[]|null> $manifest stock digests, or null for mandatory assets
+     * @param array<string, string|string[]|null> $manifest exact vendor digest, theme digests or null for mandatory assets
      * @return \Generator<string, array{0: string, 1: int, 2: int}|false> relative name => path, device and inode, or failure
      */
-    private function obsoleteBootstrapFiles(array $manifest): \Generator
+    private function obsoleteFiles(array $manifest, string $base = XOOPS_ROOT_PATH): \Generator
     {
-        $root = realpath(XOOPS_ROOT_PATH);
+        $root = realpath($base);
         foreach ($manifest as $relative => $hashes) {
             if (false === $root) {
                 yield $relative => false;
@@ -326,12 +327,25 @@ HTACCESS;
             if ($stat['nlink'] > 1) {
                 continue;
             }
-            $stock = $this->isStockThemeFile($path, $hashes);
+            $stock = is_string($hashes)
+                ? self::matchesVendorDigest($path, $hashes)
+                : $this->isStockThemeFile($path, $hashes);
             if (null === $stock) {
                 yield $relative => false;
             } elseif ($stock) {
                 yield $relative => [$path, $stat['dev'], $stat['ino']];
             }
+        }
+    }
+
+    private static function matchesVendorDigest(string $path, string $digest): ?bool
+    {
+        set_error_handler(static fn (): bool => true, E_WARNING);
+        try {
+            $actual = hash_file('sha256', $path);
+            return false === $actual ? null : $actual === $digest;
+        } finally {
+            restore_error_handler();
         }
     }
 
@@ -370,7 +384,7 @@ HTACCESS;
      */
     public function check_bootstrapassets(): bool
     {
-        return !$this->obsoleteBootstrapFiles(array_fill_keys(self::OBSOLETE_BOOTSTRAP_FILES, null))->valid();
+        return !$this->obsoleteFiles(array_fill_keys(self::OBSOLETE_BOOTSTRAP_FILES, null))->valid();
     }
 
     /**
@@ -380,7 +394,7 @@ HTACCESS;
     {
         $ok = true;
         $manifest = array_fill_keys(self::OBSOLETE_BOOTSTRAP_FILES, null);
-        foreach ($this->obsoleteBootstrapFiles($manifest) as $relative => $candidate) {
+        foreach ($this->obsoleteFiles($manifest) as $relative => $candidate) {
             if (false === $candidate || !$this->removeLeftover($candidate[0])) {
                 $message = false === $candidate ? _XOOPS_UPGRADE_275_ASSET_UNREADABLE : _XOOPS_UPGRADE_275_ASSET_NOT_REMOVED;
                 $this->logError($message, $relative);
@@ -395,7 +409,7 @@ HTACCESS;
      */
     public function hasThemeAssets(): bool
     {
-        return $this->obsoleteBootstrapFiles(require __DIR__ . '/bootstrap-theme-hashes.php')->valid();
+        return $this->obsoleteFiles(require __DIR__ . '/bootstrap-theme-hashes.php')->valid();
     }
 
     /**
@@ -412,7 +426,7 @@ HTACCESS;
         $ok = true;
         set_error_handler(static fn (): bool => true, E_WARNING);
         try {
-            foreach ($this->obsoleteBootstrapFiles($hashes) as $relative => $candidate) {
+            foreach ($this->obsoleteFiles($hashes) as $relative => $candidate) {
                 if (false === $candidate) {
                     $this->logError(_XOOPS_UPGRADE_275_ASSET_UNREADABLE, $relative);
                     $ok = false;
@@ -669,6 +683,43 @@ HTACCESS;
         } catch (\Throwable $e) {
             // the caller re-reads the schema and reports what is left to do
         }
+    }
+
+    public function check_retiredvendor(): bool
+    {
+        $files = require __DIR__ . '/retired-vendor.php';
+
+        return !$this->obsoleteFiles($files, XOOPS_TRUST_PATH)->valid();
+    }
+
+    public function apply_retiredvendor(): bool
+    {
+        $files = require __DIR__ . '/retired-vendor.php';
+        $ok = true;
+        foreach ($this->obsoleteFiles($files, XOOPS_TRUST_PATH) as $relative => $candidate) {
+            if (false === $candidate) {
+                $this->logError(_XOOPS_UPGRADE_275_ASSET_UNREADABLE, $relative);
+                $ok = false;
+                continue;
+            }
+            [$path, $device, $inode] = $candidate;
+            clearstatcache(true);
+            set_error_handler(static fn (): bool => true, E_WARNING);
+            try {
+                $now = lstat($path);
+            } finally {
+                restore_error_handler();
+            }
+            if (false === $now || $now['dev'] !== $device || $now['ino'] !== $inode || $now['nlink'] !== 1
+                || is_link($path) || true !== self::inOriginalDirectory($path)
+                || true !== self::matchesVendorDigest($path, $files[$relative]) || !$this->removeLeftover($path)
+            ) {
+                $this->logError(_XOOPS_UPGRADE_275_ASSET_NOT_REMOVED, $relative);
+                $ok = false;
+            }
+        }
+
+        return $ok;
     }
 }
 

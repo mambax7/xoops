@@ -6,6 +6,13 @@ Below are language differences from one version to the next.
 ================================
 2026/11: Version 2.7.5 NOT RELEASED
 ================================
+/htdocs/modules/system/language/english/admin/menus.php
+- added define('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS', 'Menu changes were saved, but group permissions could not be saved. Check which groups have access.');
+/htdocs/xoops_lib/modules/protector/language/english/admin.php
+- updated define('_AM_TH_GROUP1IPS','Allowed IPs for Group=1<br><br><span style="font-weight:normal;">Enter one address or prefix per line. Prefixes end in a dot or colon (192.168. or 2001:db8:).<br>Include your current IP or leave blank to allow all IPs.</span>');
+- added define('_AM_MSG_GROUP1IPSINVALID', 'Neither list was saved. Enter valid Group 1 addresses or prefixes that include your current IP, or leave the field blank to allow all IPs.');
+/htdocs/modules/system/language/english/admin/users.php
+- added define('_AM_SYSTEM_USERS_INVALID_EMAIL', 'The e-mail address is not valid');
 /htdocs/modules/system/language/english/admin/modulereleases.php
 - added the GitHub module release column, refresh action, and release status messages.
 - added a message for resuming a paused GitHub release check.
@@ -56,7 +63,13 @@ Below are language differences from one version to the next.
 /upgrade/language/english/upd_2.7.4-to-2.7.5.php (new file)
 - added define('_XOOPS_UPGRADE_275_HTACCESS_UPDATED', '%s was updated so that Apache 2.4 denies access to it as Apache 2.2 does');
 - added define('_XOOPS_UPGRADE_275_HTACCESS_NOT_WRITTEN', '%s could not be written. It still uses Apache 2.2 syntax, which Apache 2.4 answers with a server error instead of denying access. Replace it with xoops_data/.htaccess from this release.');
+/upgrade/language/english/finish.php
+- added define('_XOOPS_UPGRADE_FINISH', 'Finish and rename the upgrade folder');
+- added define('_XOOPS_UPGRADE_DELETE_FOLDER', 'Upgrade patches complete. Delete the folder %s from the server and continue to update the System module.');
+- added define('_XOOPS_UPGRADE_INCOMPLETE', 'The upgrade could not verify every patch. Check the upgrade files before trying again.');
+- added define('_XOOPS_UPGRADE_RENAME_FAILED', 'Could not rename the upgrade folder. Check the upgrade results before removing the folder manually. Continue to update the System module.');
 /upgrade/language/english/welcome.php
+- added to _XOOPS_UPGRADE_WELCOME: The wizard checks each step against your site’s current state, so an earlier version’s step may still have work to do.
 - added define('_XOOPS_UPGRADE_BACKUP_CONFIRM', 'I have a current backup of the database, mainfile.php and the xoops_data folder, and I know how to restore it.');
 - added define('_XOOPS_UPGRADE_BACKUP_REQUIRED', 'The patches change the database and files in place and cannot be undone from here. Make a backup first, then tick the box below to continue.');
 /htdocs/language/english/comment.php

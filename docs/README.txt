@@ -121,6 +121,9 @@ database changes since 2.7.4. The wizard's 2.7.5 patch updates
 xoops_data/.htaccess for Apache 2.4: it rewrites the file only when it still
 holds the two lines XOOPS shipped, and reports a file it cannot write.
 
+When upgrading from 2.7.4.2, sign in again as an administrator to run
+the wizard because 2.7.5 ends your previous session on the first request.
+
 - Theme and module templates: the xoops/smartyextensions 2.0.0 plugins
   sanitize_url, linkify, pretty_print_json, format_phone_number, format_date,
   relative_time, format_currency, number_format, mask_email and datetime_diff,
@@ -178,6 +181,29 @@ because an older copy skips the two-factor step.
 - An upgraded site keeps its current editor settings; SCEditor becomes the
   default editor only on a fresh install. To get SCEditor's MP3 button, set
   'mp3' => 1 in xoops_data/configs/textsanitizer/config.php.
+
+Locked out by Protector
+-----------------------------------
+For a temporary ban, wait for it to expire. If another administrator can
+sign in, ask them to correct the affected list in Protector > Protect Center.
+Adding a reliable IP does not clear an existing ban.
+
+For server-side recovery, first restrict access to the site at the web
+server. Look in XOOPS_VAR_PATH/protector/ (usually xoops_data/protector/).
+Protect Center shows the exact paths. Both names end in the same six
+hexadecimal characters for your installation.
+
+- badipsXXXXXX holds blocked addresses. Check it if Protector reports BAD_IP.
+- group1ipsXXXXXX limits Group 1 administrator access. Check it if Protector
+  says the account is disabled for your IP.
+
+Back up the affected file outside the web root. Restore a known good copy
+for this site if available. Otherwise, temporarily rename only that file.
+This lifts the entire restriction for that list. With web access still
+restricted, sign in and rebuild the list in Protect Center using the backup
+as a reference. Preserve unrelated entries and include your current IP in
+any nonempty Group 1 list. Check both lists and verify administrator access
+before reopening the site.
 
 Debugbar module
 -----------------------------------

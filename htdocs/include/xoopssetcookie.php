@@ -21,7 +21,8 @@
  *
  * @param string $name The name of the cookie.
  * @param string|null $value The value of the cookie.
- * @param int $expire The time the cookie expires. This is a Unix timestamp.
+ * @param int|array $expire Unix expiry timestamp or PHP setcookie() options. Omitted keys keep XOOPS defaults.
+ *                          When passing an array, omit the remaining arguments.
  * @param string|null $path The path on the server in which the cookie will be available on.
  * @param string|null $domain The (sub)domain that the cookie is available to.
  * @param bool|null $secure Indicates that the cookie should only be transmitted over a secure HTTPS connection.
@@ -33,7 +34,7 @@
 function xoops_setcookie(
     string $name,
     ?string $value = '',
-    int $expire = 0,
+    int|array $expire = 0,
     ?string $path = '/',
     ?string $domain = '',
     ?bool $secure = null,
@@ -42,6 +43,19 @@ function xoops_setcookie(
 ): bool {
     if (headers_sent()) {
         return false;
+    }
+
+    $options = [];
+    if (is_array($expire)) {
+        if (func_num_args() > 3) {
+            throw new \ValueError('Cannot combine cookie options with positional arguments after argument 3');
+        }
+        $options = array_change_key_case($expire);
+        // Apply the same host and HTTPS rules to both calling conventions.
+        $domain = $options['domain'] ?? '';
+        $secure = $options['secure'] ?? null;
+        unset($options['domain'], $options['secure']);
+        $expire = 0;
     }
 
     // Convert null values to empty string for compatibility with setcookie.
@@ -79,7 +93,7 @@ function xoops_setcookie(
             || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
     }
 
-    $options = [
+    $options += [
         'expires'  => $expire,
         'path'     => $path,
         'secure'   => $secure,

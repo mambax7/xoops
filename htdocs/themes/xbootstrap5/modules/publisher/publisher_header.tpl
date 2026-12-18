@@ -3,9 +3,14 @@
     <{if $module_home || $categoryPath}>
         <ol class="breadcrumb">
             <{if isset($module_home)}>
-                <li class="breadcrumb-item"><{$module_home}></li>
+                <li class="breadcrumb-item<{if empty($categoryPath)}> active<{/if}>"><{$module_home}></li>
             <{/if}>
-            <{$categoryPath|default:''}>
+            <{if !empty($categoryPath)}>
+                <{if !$categoryPath|strstr:'<li>'}>
+                    <{assign var=categoryPath value="<li>$categoryPath</li>"}>
+                <{/if}>
+                <{$categoryPath|replace:'<li>':'<li class="breadcrumb-item">'}>
+            <{/if}>
         </ol>
     <{/if}>
 <{/if}>

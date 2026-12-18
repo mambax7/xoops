@@ -418,11 +418,8 @@ class XoopsTopic
                 E_USER_ERROR,
             );
         }
-        [$count] = $this->db->fetchRow($result);
-        if ($count > 0) {
-            return true;
-        } else {
-            return false;
-        }
+        $row = $this->db->fetchRow($result);
+
+        return false !== $row && $row[0] > 0;
     }
 }

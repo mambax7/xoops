@@ -16,6 +16,9 @@
  * @since
  * @author       XOOPS Development Team, Kazumi Ono (AKA onokazu)
  */
+use Xmf\Permissions\CoreGroupPermissionGateway;
+use Xmf\Permissions\GroupPermissionSynchronizer;
+use Xmf\Permissions\PermissionReadException;
 use Xmf\Request;
 
 /** @var  XoopsUser $xoopsUser */
@@ -44,46 +47,68 @@ $group_list     = $member_handler->getGroupList();
 
 $perms = Request::getArray('perms', [], 'POST');
 if (!empty($perms)) {
-    /** @var  XoopsGroupPermHandler $gperm_handler */
-    $gperm_handler = xoops_getHandler('groupperm');
+    $gateway = CoreGroupPermissionGateway::fromXoops();
+    $synchronizer = new GroupPermissionSynchronizer($gateway);
     foreach ($perms as $perm_name => $perm_data) {
-        if (!is_array($perm_data) || !is_array($perm_data['groups'] ?? null) || !is_array($perm_data['parents'] ?? null) || !is_array($perm_data['itemname'] ?? null)) {
-            $msg[] = sprintf(_MD_AM_PERMRESETNG, htmlspecialchars($module->getVar('name') . '(' . (string) $perm_name . ')', ENT_QUOTES, 'UTF-8'));
+        $failure = sprintf(_MD_AM_PERMRESETNG, $esc($module->getVar('name') . '(' . (string) $perm_name . ')'));
+        if (
+            !is_string($perm_name) || trim($perm_name) === ''
+            || !is_array($perm_data['groups'] ?? null)
+            || !is_array($perm_data['parents'] ?? null)
+            || !is_array($perm_data['itemname'] ?? null)
+            || !$GLOBALS['xoopsSecurity']->check(true, false, $perm_name)
+        ) {
+            $msg[] = $failure;
             continue;
         }
-        if ($GLOBALS['xoopsSecurity']->check(true, false, $perm_name) && false !== $gperm_handler->deleteByModule($modid, $perm_name)) {
-            foreach ($perm_data['groups'] as $group_id => $item_ids) {
-                foreach ($item_ids as $item_id => $selected) {
-                    if ($selected == 1) {
-                        // make sure that all parent ids are selected as well
-                        if ($perm_data['parents'][$item_id] !== '') {
-                            $parent_ids = explode(':', (string) $perm_data['parents'][$item_id]);
-                            foreach ($parent_ids as $pid) {
-                                //                                if ($pid != 0 && !in_array($pid, array_keys($item_ids))) {
-                                if ($pid != 0 && !array_key_exists($pid, $item_ids)) {
-                                    // one of the parent items were not selected, so skip this item
-                                    $msg[] = sprintf(_MD_AM_PERMADDNG, '<strong>' . $esc($perm_name) . '</strong>', '<strong>' . $esc($perm_data['itemname'][$item_id]) . '</strong>', '<strong>' . $esc($group_list[$group_id] ?? $group_id) . '</strong>') . ' (' . _MD_AM_PERMADDNGP . ')';
-                                    continue 2;
-                                }
-                            }
-                        }
-                        /** @var XoopsGroupPerm $gperm */
-                        $gperm = $gperm_handler->create();
-                        $gperm->setVar('gperm_groupid', $group_id);
-                        $gperm->setVar('gperm_name', $perm_name);
-                        $gperm->setVar('gperm_modid', $modid);
-                        $gperm->setVar('gperm_itemid', $item_id);
-                        if (!$gperm_handler->insert($gperm)) {
-                            $msg[] = sprintf(_MD_AM_PERMADDNG, '<strong>' . $esc($perm_name) . '</strong>', '<strong>' . $esc($perm_data['itemname'][$item_id]) . '</strong>', '<strong>' . $esc($group_list[$group_id] ?? $group_id) . '</strong>');
-                        } else {
-                            $msg[] = sprintf(_MD_AM_PERMADDOK, '<strong>' . $esc($perm_name) . '</strong>', '<strong>' . $esc($perm_data['itemname'][$item_id]) . '</strong>', '<strong>' . $esc($group_list[$group_id] ?? $group_id) . '</strong>');
-                        }
-                        unset($gperm);
+
+        $desired = [];
+        foreach ($perm_data['groups'] as $group_id => $item_ids) {
+            if (!is_int($group_id) || $group_id <= 0 || !isset($group_list[$group_id]) || !is_array($item_ids)) {
+                $msg[] = $failure;
+                continue 2;
+            }
+            foreach ($item_ids as $item_id => $selected) {
+                if (
+                    !is_int($item_id) || $item_id < 0
+                    || !is_string($perm_data['parents'][$item_id] ?? null)
+                    || !is_string($perm_data['itemname'][$item_id] ?? null) || !is_scalar($selected)
+                ) {
+                    $msg[] = $failure;
+                    continue 3;
+                }
+                if ($selected != 1) {
+                    continue;
+                }
+                foreach (explode(':', $perm_data['parents'][$item_id]) as $pid) {
+                    if ($pid !== '' && $pid !== '0' && ($item_ids[$pid] ?? null) != 1) {
+                        $msg[] = sprintf(_MD_AM_PERMADDNG, '<strong>' . $esc($perm_name) . '</strong>', '<strong>' . $esc($perm_data['itemname'][$item_id]) . '</strong>', '<strong>' . $esc($group_list[$group_id]) . '</strong>') . ' (' . _MD_AM_PERMADDNGP . ')';
+                        continue 2;
                     }
                 }
+                $desired[$item_id][] = $group_id;
             }
-        } else {
-            $msg[] = sprintf(_MD_AM_PERMRESETNG, $esc($module->getVar('name') . '(' . (string) $perm_name . ')'));
+        }
+
+        // The form replaces the whole permission. Include old items with no boxes checked.
+        try {
+            $existing = $gateway->rightsByItem($perm_name, $modid);
+        } catch (PermissionReadException) {
+            $msg[] = $failure;
+            continue;
+        }
+        $failureReported = false;
+        foreach ($desired + array_fill_keys(array_keys($existing), []) as $item_id => $groups) {
+            if (!$synchronizer->synchronize($modid, $perm_name, $item_id, $groups)) {
+                if (!$failureReported) {
+                    $msg[] = $failure;
+                    $failureReported = true;
+                }
+                continue;
+            }
+            foreach ($groups as $group_id) {
+                $msg[] = sprintf(_MD_AM_PERMADDOK, '<strong>' . $esc($perm_name) . '</strong>', '<strong>' . $esc($perm_data['itemname'][$item_id]) . '</strong>', '<strong>' . $esc($group_list[$group_id]) . '</strong>');
+            }
         }
     }
 }

@@ -274,6 +274,16 @@ class XoopsMediaUploaderTest extends TestCase
         $this->assertIsArray($errors);
     }
 
+    public function testErrorHeadingBeforeSelectionAndWithEscapedName(): void
+    {
+        $uploader = $this->createUploader();
+        $uploader->setErrors('Missing file');
+        $this->assertSame('<h4>' . sprintf(_ER_UP_ERRORSRETURNED, '') . '</h4>Missing file<br>', $uploader->getErrors());
+        $uploader->mediaName = 'a&<b>.jpg';
+        $this->assertStringContainsString('a&amp;&lt;b&gt;.jpg', $uploader->getErrors());
+        $this->assertSame(['Missing file'], $uploader->getErrors(false));
+    }
+
     public function testGetErrorsAsHtmlReturnsString(): void
     {
         $uploader = $this->createUploader();

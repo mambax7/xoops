@@ -5,6 +5,55 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
+## [Unreleased]
+
+### Bug Fixes
+- **system**: Continue saving permission items after a failed save
+- **system**: Synchronize group permission form saves under XMF item locks
+- **system**: Report failed permission saves in menu administration
+- **protector**: Validate Group 1 IPs before saving either list
+- **protector**: Trust IPv6 loopback by default on new installations
+- **system**: Validate required fields and email before saving users
+- **system**: Show field validation errors when adding or editing a user
+- **upgrade**: Rename the completed wizard and prompt for deletion
+- **upgrade**: Remove only unchanged retired vendor files on copy-over
+- **xbootstrap5**: Separate Publisher category and article breadcrumbs
+- **uploader**: Format an empty error heading before file selection
+- **topic**: Handle a missing topic count row
+- **tree**: Preserve parent IDs at the end of a result set
+
+### Documentation
+- **upgrade**: Explain the one-time sign-in after 2.7.4.2
+- **upgrade**: Explain recovery from a Protector IP lockout
+- **upgrade**: Explain why earlier steps can still apply
+- **core**: Add the XOOPS notice to the password toggle script
+
+### Features
+- **core**: Accept a cookie options array alongside the positional API
+
+### Miscellaneous
+- **deps**: Bundle XMF 1.5.0, ModuleTools 1.9.0, Helpers 1.2.1, SmartyExtensions 2.0.0 and Faker 1.24.1
+- **coderabbit**: Review draft pull requests
+- **deps**: Add fakerphp/faker 1.24.1
+- **deps**: Update xoops/moduletools to 1.9.0
+- **deps**: Update xoops/xmf to 1.5.0
+- **github**: Add a release candidate report form
+- **deps**: Update xoops/smartyextensions to 2.0.0
+- **deps**: Update xoops/moduletools to 1.8.2
+- **deps**: Update xoops/helpers to 1.2.1
+
+### Testing
+- **core**: Verify the child process and site identity before login
+- **core**: Retain logs and clean up the site after database teardown errors
+- **core**: Validate the disposable site root before loading the seed
+- **pm**: Verify the submitted private message body
+- **smarty**: Restore the original extension registry after the format date check
+- **core**: Restore existing module, config and theme globals
+- **core**: Exclude runtime xoops_data from the constructor scan
+- **system**: Resolve source paths from the test suite root
+- **xmlrpc**: Resolve story dates when each access check runs
+- **core**: Remove obsolete reflection access calls from HTTP and kernel tests
+
 ## [v2.7.5-RC1] - 2026-12-14
 
 ### Bug Fixes

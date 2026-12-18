@@ -83,19 +83,26 @@ namespace xoopsxml {
      */
     class XoopsXmlRpcStoryAccessTest extends TestCase
     {
+        private static function setStoryTimes(?int $published, ?int $expired): void
+        {
+            $now = time();
+            \NewsStory::$fixture = [
+                'published' => $published ? $now + $published : $published,
+                'expired'   => $expired ? $now + $expired : $expired,
+            ];
+        }
+
         /**
-         * @return array<string, array{int|null, int|null, bool}> published, expired, readable by a member
+         * @return array<string, array{int|null, int|null, bool}> publication offset, expiry offset, readable by a member
          */
         public static function storyProvider(): array
         {
-            $now = time();
-
             return [
-                'published, no expiry'     => [$now - 3600, 0, true],
-                'published, expires later' => [$now - 3600, $now + 3600, true],
+                'published, no expiry'     => [-3600, 0, true],
+                'published, expires later' => [-3600, 3600, true],
                 'awaiting approval'        => [0, 0, false],
-                'scheduled for later'      => [$now + 3600, 0, false],
-                'expired'                  => [$now - 7200, $now - 3600, false],
+                'scheduled for later'      => [3600, 0, false],
+                'expired'                  => [-7200, -3600, false],
                 'no such story'            => [null, null, false],
             ];
         }
@@ -104,8 +111,8 @@ namespace xoopsxml {
         #[DataProvider('storyProvider')]
         public function aStoryThatIsNotPublicGoesToAnAdministratorOnly(?int $published, ?int $expired, bool $public): void
         {
-            \NewsStory::$fixture = ['published' => $published, 'expired' => $expired];
-            $story               = new \NewsStory();
+            self::setStoryTimes($published, $expired);
+            $story = new \NewsStory();
 
             $this->assertSame($public, $this->api(false)->_mayReadStory($story), 'an account with read access');
             $this->assertTrue($this->api(true)->_mayReadStory($story), 'an administrator of the module');
@@ -115,8 +122,8 @@ namespace xoopsxml {
         #[DataProvider('storyProvider')]
         public function getPostAnswersAMemberWithTheStoryOrWithFault111(?int $published, ?int $expired, bool $public): void
         {
-            \NewsStory::$fixture = ['published' => $published, 'expired' => $expired];
-            $response            = new \XoopsXmlRpcResponse();
+            self::setStoryTimes($published, $expired);
+            $response = new \XoopsXmlRpcResponse();
 
             $returned = $this->getPost($this->api(false, $response));
             $sent     = $response->render();
@@ -136,8 +143,8 @@ namespace xoopsxml {
         #[DataProvider('storyProvider')]
         public function getPostAnswersAnAdministratorWithAnyStory(?int $published, ?int $expired): void
         {
-            \NewsStory::$fixture = ['published' => $published, 'expired' => $expired];
-            $response            = new \XoopsXmlRpcResponse();
+            self::setStoryTimes($published, $expired);
+            $response = new \XoopsXmlRpcResponse();
 
             $returned = $this->getPost($this->api(true, $response));
             $sent     = $response->render();

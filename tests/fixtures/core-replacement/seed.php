@@ -18,8 +18,14 @@ declare(strict_types=1);
 
 // Installation-only process, started by the characterization tests in a disposable copy of htdocs.
 $reportSeedFailure = require dirname(__DIR__) . '/seed-failure-report.php';
-$root = (string) getenv('XOOPS_CR_HTTP_ROOT');
-if (!preg_match('~/core_replacement_[a-f0-9]{16}/htdocs$~', str_replace('\\', '/', $root))) {
+$root = realpath((string) getenv('XOOPS_CR_HTTP_ROOT'));
+$temp = realpath(sys_get_temp_dir());
+if (
+    false === $root || false === $temp || $root !== getcwd()
+    || dirname($root, 2) !== $temp || basename($root) !== 'htdocs'
+    || !preg_match('/^core_replacement_[a-f0-9]{16}$/D', basename(dirname($root)))
+    || str_replace('\\', '/', $root) !== str_replace('\\', '/', (string) getenv('XOOPS_CR_HTTP_ROOT'))
+) {
     throw new RuntimeException('Invalid disposable docroot');
 }
 $xoopsOption['nocommon'] = true;

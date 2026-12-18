@@ -35,6 +35,8 @@ class UpgradeControl
     /** @var PatchStatus[] $upgradeQueue keyed by patch directory name */
     public array $upgradeQueue = [];
 
+    private bool $patchLoadFailed = false;
+
     /** @var string[] $needWriteFiles files that must be writable before upgrade can proceed */
     public array $needWriteFiles = [];
 
@@ -220,6 +222,7 @@ class UpgradeControl
     {
         $upgradeRoot = dirname(__DIR__, 3);
         $dirs = $this->getDirList($upgradeRoot);
+        $this->patchLoadFailed = false;
 
         /** @var PatchStatus[] $results */
         $results           = [];
@@ -230,11 +233,13 @@ class UpgradeControl
             if (str_contains($dir, '-to-')) {
                 $patchFile = $upgradeRoot . DIRECTORY_SEPARATOR . $dir . DIRECTORY_SEPARATOR . 'index.php';
                 if (!file_exists($patchFile)) {
+                    $this->patchLoadFailed = true;
                     continue;
                 }
                 try {
                     $className = include $patchFile;
                 } catch (\Throwable $e) {
+                    $this->patchLoadFailed = true;
                     // Stale directories from a previous version (e.g.
                     // upd_2.5.11-to-2.7.0 from the pre-rename beta cycle) can
                     // fail to load because they reference classes that no longer
@@ -255,6 +260,8 @@ class UpgradeControl
                             $files = array_merge($files, $results[$dir]->files);
                         }
                     }
+                } else {
+                    $this->patchLoadFailed = true;
                 }
             }
         }
@@ -291,6 +298,60 @@ class UpgradeControl
             $count += ($patch->applied) ? 0 : 1;
         }
         return $count;
+    }
+
+    /** Accept wizard actions only from the confirmed session's POST form. */
+    public function requestedAction(string $expectedToken): string
+    {
+        $op = \Xmf\Request::getCmd('action', '', 'POST');
+        if ($op === '' || $expectedToken === '' || \Xmf\Request::getMethod() !== 'POST') {
+            return '';
+        }
+        $sentToken = \Xmf\Request::getString('upgrade_token', '', 'POST');
+        if (!hash_equals($expectedToken, $sentToken)) {
+            return '';
+        }
+        $allowed = $this->needUpgrade ? ['next'] : ['archivethemes', 'finish'];
+
+        return in_array($op, $allowed, true) ? $op : '';
+    }
+
+    public function canFinish(): bool
+    {
+        return !$this->patchLoadFailed && $this->upgradeQueue && 0 === $this->countUpgradeQueue();
+    }
+
+    /**
+     * Leave pending or unreadable upgrades in place. Return only the new folder name.
+     */
+    public function renameCompletedUpgrade(string $root): string|false
+    {
+        if (!$this->canFinish()) {
+            return false;
+        }
+        $root = realpath($root);
+        if (false === $root) {
+            return false;
+        }
+        $source = $root . DIRECTORY_SEPARATOR . 'upgrade';
+        if (!is_dir($source) || is_link($source) || realpath($source) !== $source) {
+            return false;
+        }
+        $name = 'upgrade_remove_' . bin2hex(random_bytes(8));
+        $target = $root . DIRECTORY_SEPARATOR . $name;
+        set_error_handler(static fn (): bool => true, E_WARNING);
+        try {
+            // Windows cannot rename the current working directory.
+            if (getcwd() === $source && !chdir($root)) {
+                return false;
+            }
+            if (file_exists($target) || is_link($target) || !rename($source, $target)) {
+                return false;
+            }
+            return $name;
+        } finally {
+            restore_error_handler();
+        }
     }
 
     /**

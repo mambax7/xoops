@@ -104,6 +104,20 @@ function menus_require_token(bool $isAjax): void
 }
 
 /**
+ * The menu record has already been saved when its group permissions are written.
+ */
+function menus_save_permissions(string $name, int $id, string $url): void
+{
+    $permHelper = new \Xmf\Module\Helper\Permission();
+    $saved = $permHelper->savePermissionForItem($name, $id, Request::getArray($name . '_perms', [], 'POST'));
+    $failure = defined('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS')
+        ? _AM_SYSTEM_MENUS_ERROR_PERMISSIONS
+        : 'Menu changes were saved, but group permissions could not be saved. Check which groups have access.';
+
+    redirect_header($url, $saved ? 2 : 5, $saved ? _AM_SYSTEM_MENUS_SAVED : $failure);
+}
+
+/**
  * Reject javascript: URLs. Return trimmed URL or empty string.
  *
  * @param string $url The URL to sanitize
@@ -375,15 +389,7 @@ switch ($op) {
             break;
         }
 
-        // Save permissions using XMF helper
-        $permHelper = new \Xmf\Module\Helper\Permission();
-        $permHelper->savePermissionForItem(
-            'menus_category_view',
-            (int) $cat->getVar('category_id'),
-            Request::getArray('menus_category_view_perms', [], 'POST')
-        );
-
-        redirect_header(MENUS_ADMIN_URL, 2, _AM_SYSTEM_MENUS_SAVED);
+        menus_save_permissions('menus_category_view', (int) $cat->getVar('category_id'), MENUS_ADMIN_URL);
         break;
 
     // --- DELETE CATEGORY ---
@@ -597,15 +603,7 @@ switch ($op) {
             break;
         }
 
-        // Save permissions using XMF helper
-        $permHelper = new \Xmf\Module\Helper\Permission();
-        $permHelper->savePermissionForItem(
-            'menus_items_view',
-            (int) $item->getVar('items_id'),
-            Request::getArray('menus_items_view_perms', [], 'POST')
-        );
-
-        redirect_header(MENUS_ADMIN_URL . '#cat_' . $catId, 2, _AM_SYSTEM_MENUS_SAVED);
+        menus_save_permissions('menus_items_view', (int) $item->getVar('items_id'), MENUS_ADMIN_URL . '#cat_' . $catId);
         break;
 
     // --- DELETE ITEM ---

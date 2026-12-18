@@ -737,7 +737,7 @@ class XoopsMediaUploader
         } else {
             $ret = '';
             if (count($this->errors) > 0) {
-                $ret = '<h4>' . sprintf(_ER_UP_ERRORSRETURNED, htmlspecialchars($this->mediaName, ENT_QUOTES | ENT_HTML5)) . '</h4>';
+                $ret = '<h4>' . sprintf(_ER_UP_ERRORSRETURNED, htmlspecialchars($this->mediaName ?? '', ENT_QUOTES | ENT_HTML5)) . '</h4>';
                 foreach ($this->errors as $error) {
                     $ret .= $error . '<br>';
                 }
