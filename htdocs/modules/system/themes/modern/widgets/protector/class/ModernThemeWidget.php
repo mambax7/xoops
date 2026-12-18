@@ -79,7 +79,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$logTable`"
             . ' WHERE `timestamp` > NOW() - INTERVAL 3600 SECOND'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($lastHour) = $xoopsDB->fetchRow($result);
         }
 
@@ -87,7 +87,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$logTable`"
             . ' WHERE `timestamp` > NOW() - INTERVAL 86400 SECOND'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($lastDay) = $xoopsDB->fetchRow($result);
         }
 
@@ -95,7 +95,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$logTable`"
             . ' WHERE `timestamp` > NOW() - INTERVAL 604800 SECOND'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($lastWeek) = $xoopsDB->fetchRow($result);
         }
 
@@ -103,7 +103,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$logTable`"
             . ' WHERE `timestamp` > NOW() - INTERVAL 2592000 SECOND'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($lastMonth) = $xoopsDB->fetchRow($result);
         }
 
@@ -114,7 +114,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(DISTINCT ip) FROM `$accessTable`"
             . ' WHERE `expire` > UNIX_TIMESTAMP()'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             list($bannedIPs) = $xoopsDB->fetchRow($result);
         }
 
@@ -124,7 +124,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT `lid`, `type`, `ip`, `timestamp` FROM `$logTable`"
             . ' ORDER BY `timestamp` DESC LIMIT 5'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $recent[] = [
                     'title'        => htmlspecialchars($row['type'], ENT_QUOTES, 'UTF-8'),

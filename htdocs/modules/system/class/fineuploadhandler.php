@@ -222,7 +222,7 @@ abstract class SystemFineUploadHandler
         if (null !== $this->sizeLimit && filesize($targetPath) > $this->sizeLimit) {
             unlink($targetPath);
             //http_response_code(413);
-            header('HTTP/1.0 413 Request Entity Too Large');
+            http_response_code(413);
             return ['success' => false, 'uuid' => $uuid, 'preventRetry' => true];
         }
 

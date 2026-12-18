@@ -92,7 +92,7 @@ function system_adminVersion($version, $value = '')
         return $tblVersion[$version . '.' . $value];
     }
     $path = XOOPS_ROOT_PATH . '/modules/system/admin/' . $version . '/xoops_version.php';
-    if (file_exists($path)) {
+    if (file_exists($path) && is_file($path)) {
         include $path;
 
         $retvalue                            = $modversion[$value];
