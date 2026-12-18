@@ -7,12 +7,12 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 
 ## [Unreleased]
 
-### Features
-- **core**: Accept a cookie options array alongside the positional API
-
 ### Bug Fixes
-- **protector**: Trust IPv6 loopback (`::1`) by default on new installations. Existing reliable IP settings are unchanged.
-- **system**: Check required fields and invalid email addresses before saving users
+- **system**: Synchronize group permission form saves under XMF item locks
+- **system**: Report failed permission saves in menu administration
+- **protector**: Validate Group 1 IPs before saving either list
+- **protector**: Trust IPv6 loopback by default on new installations
+- **system**: Validate required fields and email before saving users
 - **system**: Show field validation errors when adding or editing a user
 - **upgrade**: Rename the completed wizard and prompt for deletion
 - **upgrade**: Remove only unchanged retired vendor files on copy-over
@@ -22,10 +22,19 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - **tree**: Preserve parent IDs at the end of a result set
 
 ### Documentation
+- **upgrade**: Explain the one-time sign-in after 2.7.4.2
+- **upgrade**: Explain recovery from a Protector IP lockout
 - **upgrade**: Explain why earlier steps can still apply
 - **core**: Add the XOOPS notice to the password toggle script
 
+### Features
+- **core**: Accept a cookie options array alongside the positional API
+
 ### Miscellaneous
+- **deps**: Add fakerphp/faker 1.24.1
+- **deps**: Update xoops/moduletools to 1.9.0
+- **deps**: Update xoops/xmf to 1.5.0
+- **github**: Add a release candidate report form
 - **deps**: Update xoops/smartyextensions to 2.0.0
 - **deps**: Update xoops/moduletools to 1.8.2
 - **deps**: Update xoops/helpers to 1.2.1
