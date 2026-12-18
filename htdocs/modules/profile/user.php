@@ -129,7 +129,7 @@ if ($op === 'logout') {
 if ($op === 'actv') {
     $id     = Request::getInt('id', 0, 'GET');
     $actkey = Request::getString('actkey', '', 'GET');
-    redirect_header("activate.php?op=actv&amp;id={$id}&amp;actkey={$actkey}", 1, '');
+    redirect_header("activate.php?op=actv&id={$id}&actkey={$actkey}", 1, '');
 }
 
 if ($op === 'delete') {
