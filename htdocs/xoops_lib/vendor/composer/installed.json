@@ -3117,17 +3117,17 @@
         },
         {
             "name": "xoops/xmf",
-            "version": "v1.4.1",
-            "version_normalized": "1.4.1.0",
+            "version": "v1.5.0",
+            "version_normalized": "1.5.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/xmf.git",
-                "reference": "30d24cc1d5ec12469579cd8ac7fe107513f1b82c"
+                "reference": "ca01cdef970af8883aee087e42abc229e5715217"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/30d24cc1d5ec12469579cd8ac7fe107513f1b82c",
-                "reference": "30d24cc1d5ec12469579cd8ac7fe107513f1b82c",
+                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/ca01cdef970af8883aee087e42abc229e5715217",
+                "reference": "ca01cdef970af8883aee087e42abc229e5715217",
                 "shasum": ""
             },
             "require": {
@@ -3144,8 +3144,8 @@
                 "roave/security-advisories": "dev-latest",
                 "squizlabs/php_codesniffer": "^3.11 || ^4.0"
             },
-            "time": "2026-12-13T06:55:24+00:00",
-            "published-time": "2026-12-13T07:01:39+00:00",
+            "time": "2026-12-17T21:43:07+00:00",
+            "published-time": "2026-12-17T21:44:49+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
