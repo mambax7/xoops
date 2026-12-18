@@ -5,7 +5,7 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
-## [Unreleased]
+## [v2.7.5-RC2] - 2026-12-18
 
 ### Bug Fixes
 - **system**: Continue saving permission items after a failed save
