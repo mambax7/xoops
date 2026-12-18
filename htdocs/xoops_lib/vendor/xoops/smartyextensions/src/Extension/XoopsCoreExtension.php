@@ -58,8 +58,9 @@ final class XoopsCoreExtension extends AbstractExtension
         global $xoopsConfig;
 
         $name = $params['name'] ?? '';
+        $remaining = 4096;
         $result = \is_array($xoopsConfig) && \is_string($name) && !self::isSecretKey($name)
-            ? self::publicConfigValue($xoopsConfig[$name] ?? null)
+            ? self::publicConfigValue($xoopsConfig[$name] ?? null, $remaining)
             : null;
 
         if (!empty($params['assign'])) {
@@ -79,7 +80,7 @@ final class XoopsCoreExtension extends AbstractExtension
         return \preg_match('/pass(?:word|wd)?|pwd|salt|secret|(?:private|api)[_-]?key|token|two[_-]?factor|2fa|otp|\A(?:adminmail|smtpuser|ldap_manager_dn)\z/i', $name) === 1;
     }
 
-    private static function publicConfigValue(mixed $value, int $depth = 0): mixed
+    private static function publicConfigValue(mixed $value, int &$remaining, int $depth = 0): mixed
     {
         if (!\is_array($value)) {
             return \is_scalar($value) ? $value : null;
@@ -90,11 +91,18 @@ final class XoopsCoreExtension extends AbstractExtension
         }
         $result = [];
         foreach ($value as $key => $item) {
+            // Share the budget across siblings. Never return a partially filtered setting.
+            if (--$remaining < 0) {
+                break;
+            }
             if (!self::isSecretKey((string) $key)) {
-                $result[$key] = self::publicConfigValue($item, $depth + 1);
+                $result[$key] = self::publicConfigValue($item, $remaining, $depth + 1);
+                if ($remaining < 0) {
+                    break;
+                }
             }
         }
-        return $result;
+        return $remaining < 0 ? null : $result;
     }
 
     /**
@@ -376,13 +384,12 @@ final class XoopsCoreExtension extends AbstractExtension
             $avatarUrl = 'https://www.gravatar.com/avatar/' . $hash . '?s=' . $size . '&d=mp';
         }
 
-        if ($avatarUrl === '') {
-            return '';
+        $html = '';
+        if ($avatarUrl !== '') {
+            $safeUrl = HtmlBuilder::escape($avatarUrl);
+            $safeClass = HtmlBuilder::escape(\is_string($class) ? $class : 'avatar');
+            $html = '<img src="' . $safeUrl . '" width="' . $size . '" height="' . $size . '" class="' . $safeClass . '" alt="Avatar" loading="lazy">';
         }
-
-        $safeUrl = HtmlBuilder::escape($avatarUrl);
-        $safeClass = HtmlBuilder::escape(\is_string($class) ? $class : 'avatar');
-        $html = '<img src="' . $safeUrl . '" width="' . $size . '" height="' . $size . '" class="' . $safeClass . '" alt="Avatar" loading="lazy">';
 
         if (!empty($params['assign'])) {
             $template->assign($params['assign'], $html);

@@ -25,11 +25,9 @@ use Xoops\Helpers\Utility\Str;
  *
  * Since 1.8.0 the markup has no inline event handler: hover is CSS, and the copy button
  * carries a data-mtools-copy attribute served by one delegated listener. Every bar carries the
- * style rules and the listener's script, which registers the listener only once per page, so a
- * bar works whichever bars of the request are shown. Under a Content-Security-Policy that
- * blocks inline scripts (and styles), the share links still work, but the copy button copies
- * nothing unless the policy allows that inline script. The share links come from
- * xoops/helpers `Url::share()`; a URL that is not http(s) gives empty share links and a copy
+ * style rules and an inline copy of resources/social-bookmarks.js. A theme that disallows
+ * inline scripts can serve that file directly. The anchor also supports manual copying.
+ * Share links use xoops/helpers `Url::share()`; a URL that is not http(s) gives empty share links and a copy
  * link with nothing to copy.
  *
  * @api Stable Common-tier API (Lab\* is experimental, module-local code is private).
@@ -62,17 +60,14 @@ final class SocialBookmarks
         'email'    => ['Email', '#ea4335'],
     ];
 
-    /** The style rules and the copy listener; the script adds the listener once per page. */
+    /** Shared styles for all bars. */
     private const ASSETS = '<style>'
         . '.mtools-social-bookmarks{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}'
         . '.mtools-share{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;'
         . 'border-radius:50%;color:#fff;text-decoration:none;transition:opacity .15s}'
         . '.mtools-share:hover,.mtools-share:focus{opacity:.85}.mtools-share i{color:#fff}'
         . '.mtools-share-copy{background:#0d6efd}'
-        . '</style>'
-        . '<script>if(!window.mtoolsCopy){window.mtoolsCopy=1;document.addEventListener("click",function(e){'
-        . 'var a=e.target.closest&&e.target.closest("[data-mtools-copy]");'
-        . 'if(!a){return;}e.preventDefault();if(navigator.clipboard){navigator.clipboard.writeText(a.getAttribute("data-mtools-copy"));}});}</script>';
+        . '</style>';
 
     /**
      * Build the share-bar HTML.
@@ -92,10 +87,18 @@ final class SocialBookmarks
         $esc      = static fn(string $s): string => HtmlBuilder::escape($s);
         $copy     = Str::isHttpUrl($url) ? ' data-mtools-copy="' . $esc($url) . '"' : '';
 
-        $html = self::ASSETS . '<span class="mtools-social-bookmarks">';
+        $html = self::ASSETS;
+        if ($copy !== '' && in_array('copy', $networks, true)) {
+            $script = file_get_contents(dirname(__DIR__, 2) . '/resources/social-bookmarks.js');
+            if ($script !== false) {
+                $html .= '<script>' . $script . '</script>';
+            }
+        }
+        $html .= '<span class="mtools-social-bookmarks">';
         foreach ($networks as $key) {
             if ('copy' === $key) {
-                $html .= '<a href="#" class="mtools-share mtools-share-copy"' . $copy . ' title="Copy link">'
+                $href = $copy === '' ? '#' : $esc($url);
+                $html .= '<a href="' . $href . '" class="mtools-share mtools-share-copy"' . $copy . ' title="Copy link">'
                     . '<i class="' . $esc($icons['copy']) . '" aria-hidden="true"></i></a>';
                 continue;
             }

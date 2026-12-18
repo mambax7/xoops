@@ -3,19 +3,11 @@
 declare(strict_types=1);
 
 /**
- * You may not change or alter any portion of this comment or credits
- * of supporting developers from this source code or any supporting source code
- * which is considered copyrighted (c) material of the original comment or credit authors.
+ * This file is part of XOOPS Helpers.
  *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- */
-
-/**
- * @copyright    2000-2026 XOOPS Project (https://xoops.org/)
- * @license      GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
- * @author       XOOPS Development Team
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org/)
+ * @license   MIT (https://opensource.org/license/mit)
+ * @author    XOOPS Development Team
  */
 
 namespace Xoops\Helpers\Provider;
@@ -85,7 +77,21 @@ class DefaultPathLocator implements PathLocatorInterface
 
     private static function rootPath(): string
     {
-        return defined('XOOPS_ROOT_PATH') ? XOOPS_ROOT_PATH : '';
+        if (defined('XOOPS_ROOT_PATH')) {
+            return XOOPS_ROOT_PATH;
+        }
+
+        static $warned = false;
+        if (!$warned) {
+            $warned = true;
+            trigger_error(
+                'Using DefaultPathLocator without XOOPS_ROOT_PATH is deprecated and will throw in 2.0. '
+                . 'Configure a locator with Path::use().',
+                E_USER_DEPRECATED,
+            );
+        }
+
+        return '';
     }
 
     /**

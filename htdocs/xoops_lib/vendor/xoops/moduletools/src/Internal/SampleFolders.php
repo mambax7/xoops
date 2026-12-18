@@ -24,12 +24,15 @@ final class SampleFolders
      *
      * @return list<array{string, string}> the pairs that were not copied
      */
-    public static function copy(array $pairs, ?callable $onFile = null): array
+    public static function copy(array $pairs, ?callable $onFile = null, bool $required = false): array
     {
         $failed = [];
         foreach ($pairs as $pair) {
             [$source, $destination] = $pair;
             if (self::isAbsent((string)$source)) {
+                if ($required) {
+                    $failed[] = [(string) $source, (string) $destination];
+                }
                 continue;
             }
             $options = ['links' => 'fail', 'dirMode' => 0755];

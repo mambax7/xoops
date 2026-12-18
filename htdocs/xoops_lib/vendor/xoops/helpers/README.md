@@ -2,7 +2,7 @@
 
 Convention-over-configuration utility and service helpers for XOOPS CMS development.
 
-[![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4.svg)](https://www.php.net/)
 
 **41 source files. 151 tests. Zero configuration. XSS-safe HTML by default. One `composer require`.**
@@ -175,9 +175,14 @@ if (null === $safe) {
 }
 ```
 
-It resolves its definition-cache directory through `Path::storage('caches/htmlpurifier')`, so the
-serializer never attempts to write inside `vendor/`. Without a writable cache directory it falls
-back to rebuilding definitions in memory.
+With `XOOPS_ROOT_PATH` defined or a custom storage locator configured via `Path::use()`,
+the sanitizer uses `Path::storage('caches/htmlpurifier')` for writable cache storage.
+Otherwise it rebuilds definitions in memory. If you change locators after the first
+call, use `HtmlSanitizer::flush()` to discard the memoized purifier instances.
+
+Outside XOOPS, configure a locator with `Path::use()` before requesting root-based paths.
+In 1.2.1, the first use of an undefined `XOOPS_ROOT_PATH` by `DefaultPathLocator` emits
+`E_USER_DEPRECATED`. Legacy paths such as `/modules/news` are still returned.
 
 ### Tier 3 — Providers (Default implementations)
 
@@ -188,6 +193,14 @@ back to rebuilding definitions in memory.
 | [`XoopsCacheAdapter`](src/Provider/XoopsCacheAdapter.php) | Auto-detects: XoopsCache, APCu, or file cache |
 | [`ArrayCache`](src/Provider/ArrayCache.php) | In-memory cache for testing |
 | [`SystemDateTimeProvider`](src/Provider/SystemDateTimeProvider.php) | System clock |
+
+On APCu, `XoopsCacheAdapter::flush()` deletes only keys starting with the adapter's
+prefix (default `xmf_`). An empty prefix makes the operation return `false` without
+deleting anything. Applications sharing APCu should use distinct, non-overlapping
+prefixes, for example `Cache::use(new XoopsCacheAdapter('site1_xmf_'))`.
+The native XOOPS and file backends still clear the whole store or cache directory.
+The file backend returns `false` if scanning or deleting an entry fails. It still
+attempts the remaining deletions, so some entries may already be gone.
 
 ### Tier 4 — Integration (XOOPS-specific)
 
@@ -371,4 +384,6 @@ See [TUTORIAL.md](TUTORIAL.md) for a comprehensive guide with before/after compa
 
 ## License
 
-[GNU GPL v2](LICENSE) or later. See [LICENSE](LICENSE) for details.
+XOOPS Helpers is available under the [MIT License](LICENSE).
+
+Copyright (c) 2000-2026 XOOPS Project (https://xoops.org).

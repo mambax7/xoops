@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ba1d5a81dbee222a06a958960818d1ca",
+    "content-hash": "b234c4731a234997dc3f4595071959e3",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
@@ -483,6 +483,70 @@
             "published-time": "2026-09-15T15:42:56+00:00"
         },
         {
+            "name": "fakerphp/faker",
+            "version": "v1.24.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/FakerPHP/Faker.git",
+                "reference": "e0ee18eb1e6dc3cda3ce9fd97e5a0689a88a64b5"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/FakerPHP/Faker/zipball/e0ee18eb1e6dc3cda3ce9fd97e5a0689a88a64b5",
+                "reference": "e0ee18eb1e6dc3cda3ce9fd97e5a0689a88a64b5",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.4 || ^8.0",
+                "psr/container": "^1.0 || ^2.0",
+                "symfony/deprecation-contracts": "^2.2 || ^3.0"
+            },
+            "conflict": {
+                "fzaninotto/faker": "*"
+            },
+            "require-dev": {
+                "bamarni/composer-bin-plugin": "^1.4.1",
+                "doctrine/persistence": "^1.3 || ^2.0",
+                "ext-intl": "*",
+                "phpunit/phpunit": "^9.5.26",
+                "symfony/phpunit-bridge": "^5.4.16"
+            },
+            "suggest": {
+                "doctrine/orm": "Required to use Faker\\ORM\\Doctrine",
+                "ext-curl": "Required by Faker\\Provider\\Image to download images.",
+                "ext-dom": "Required by Faker\\Provider\\HtmlLorem for generating random HTML.",
+                "ext-iconv": "Required by Faker\\Provider\\ru_RU\\Text::realText() for generating real Russian text.",
+                "ext-mbstring": "Required for multibyte Unicode string functionality."
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Faker\\": "src/Faker/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "François Zaninotto"
+                }
+            ],
+            "description": "Faker is a PHP library that generates fake data for you.",
+            "keywords": [
+                "data",
+                "faker",
+                "fixtures"
+            ],
+            "support": {
+                "issues": "https://github.com/FakerPHP/Faker/issues",
+                "source": "https://github.com/FakerPHP/Faker/tree/v1.24.1"
+            },
+            "time": "2024-11-21T13:46:39+00:00",
+            "published-time": "2024-11-21T13:47:18+00:00"
+        },
+        {
             "name": "firebase/php-jwt",
             "version": "v7.3.0",
             "source": {
@@ -912,6 +976,60 @@
             ],
             "time": "2026-12-07T09:11:57+00:00",
             "published-time": "2026-12-07T09:13:15+00:00"
+        },
+        {
+            "name": "psr/container",
+            "version": "2.0.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/container.git",
+                "reference": "c71ecc56dfe541dbd90c5360474fbc405f8d5963"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/container/zipball/c71ecc56dfe541dbd90c5360474fbc405f8d5963",
+                "reference": "c71ecc56dfe541dbd90c5360474fbc405f8d5963",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.4.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "2.0.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Psr\\Container\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "PHP-FIG",
+                    "homepage": "https://www.php-fig.org/"
+                }
+            ],
+            "description": "Common Container Interface (PHP FIG PSR-11)",
+            "homepage": "https://github.com/php-fig/container",
+            "keywords": [
+                "PSR-11",
+                "container",
+                "container-interface",
+                "container-interop",
+                "psr"
+            ],
+            "support": {
+                "issues": "https://github.com/php-fig/container/issues",
+                "source": "https://github.com/php-fig/container/tree/2.0.2"
+            },
+            "time": "2021-11-05T16:47:00+00:00",
+            "published-time": "2021-11-05T16:53:27+00:00"
         },
         {
             "name": "psr/log",
@@ -2743,16 +2861,16 @@
         },
         {
             "name": "xoops/helpers",
-            "version": "v1.2.0",
+            "version": "v1.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/helpers.git",
-                "reference": "4c1f887de1967b8f0f04910152abe3a46864e507"
+                "reference": "f560e1f23eb5e55b52ee8455b19ee08471db9587"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/helpers/zipball/4c1f887de1967b8f0f04910152abe3a46864e507",
-                "reference": "4c1f887de1967b8f0f04910152abe3a46864e507",
+                "url": "https://api.github.com/repos/XOOPS/helpers/zipball/f560e1f23eb5e55b52ee8455b19ee08471db9587",
+                "reference": "f560e1f23eb5e55b52ee8455b19ee08471db9587",
                 "shasum": ""
             },
             "require": {
@@ -2783,7 +2901,7 @@
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
-                "GPL-2.0-or-later"
+                "MIT"
             ],
             "authors": [
                 {
@@ -2800,23 +2918,23 @@
             ],
             "support": {
                 "issues": "https://github.com/XOOPS/helpers/issues",
-                "source": "https://github.com/XOOPS/helpers/tree/v1.2.0"
+                "source": "https://github.com/XOOPS/helpers/tree/v1.2.1"
             },
-            "time": "2026-12-13T02:58:00+00:00",
-            "published-time": "2026-12-13T03:05:00+00:00"
+            "time": "2026-12-15T13:59:10+00:00",
+            "published-time": "2026-12-15T13:59:39+00:00"
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.8.0",
+            "version": "v1.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "88412117ba9fda0593fc908f13341f2ce9959c72"
+                "reference": "eb13c344823f645731358041bac2422e7f45694b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/88412117ba9fda0593fc908f13341f2ce9959c72",
-                "reference": "88412117ba9fda0593fc908f13341f2ce9959c72",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/eb13c344823f645731358041bac2422e7f45694b",
+                "reference": "eb13c344823f645731358041bac2422e7f45694b",
                 "shasum": ""
             },
             "require": {
@@ -2825,10 +2943,11 @@
                 "ext-tokenizer": "*",
                 "php": "^8.2",
                 "symfony/yaml": "^6.0 || ^7.0",
-                "xoops/helpers": "^1.2",
-                "xoops/xmf": "^1.4"
+                "xoops/helpers": "^1.2 || ^2.0",
+                "xoops/xmf": "^1.4.2"
             },
             "require-dev": {
+                "fakerphp/faker": "^1.24",
                 "nikic/php-parser": "^5.0",
                 "phpstan/phpstan": "^2.0",
                 "phpunit/phpunit": "^11.5",
@@ -2838,6 +2957,7 @@
                 "xoops/rector-xoops": "^1.0.0-alpha2@alpha"
             },
             "suggest": {
+                "fakerphp/faker": "Optional synthetic test-data generator for module field maps (config/testdata-map.yml)",
                 "xoops/smartyextensions": "Template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
             },
             "type": "library",
@@ -2866,8 +2986,8 @@
                 "issues": "https://github.com/XOOPS/moduletools/issues",
                 "source": "https://github.com/XOOPS/moduletools"
             },
-            "time": "2026-12-13T05:33:22+00:00",
-            "published-time": "2026-12-13T05:35:25+00:00"
+            "time": "2026-12-18T00:42:40+00:00",
+            "published-time": "2026-12-18T00:43:24+00:00"
         },
         {
             "name": "xoops/regdom",
@@ -2959,23 +3079,23 @@
         },
         {
             "name": "xoops/smartyextensions",
-            "version": "v2.0.0-RC1",
+            "version": "v2.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/smartyextensions.git",
-                "reference": "e522cc1fc42a197d5c43c1c3e702c2e6f394ed6d"
+                "reference": "6d68ce9e68e8f309d10c98a93d402b48ce176721"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/smartyextensions/zipball/e522cc1fc42a197d5c43c1c3e702c2e6f394ed6d",
-                "reference": "e522cc1fc42a197d5c43c1c3e702c2e6f394ed6d",
+                "url": "https://api.github.com/repos/XOOPS/smartyextensions/zipball/6d68ce9e68e8f309d10c98a93d402b48ce176721",
+                "reference": "6d68ce9e68e8f309d10c98a93d402b48ce176721",
                 "shasum": ""
             },
             "require": {
                 "chillerlan/php-qrcode": "^5.0 || ^6.0",
                 "php": "^8.2",
                 "smarty/smarty": "^4.6.1 || ^5.9.1",
-                "xoops/helpers": "^1.2",
+                "xoops/helpers": "^1.2 || ^2.0",
                 "xoops/xmf": "^1.4"
             },
             "require-dev": {
@@ -3004,23 +3124,23 @@
             "homepage": "https://xoops.org",
             "support": {
                 "issues": "https://github.com/XOOPS/smartyextensions/issues",
-                "source": "https://github.com/XOOPS/smartyextensions/tree/v2.0.0-RC1"
+                "source": "https://github.com/XOOPS/smartyextensions/tree/v2.0.0"
             },
-            "time": "2026-12-13T09:45:20+00:00",
-            "published-time": "2026-12-13T09:48:52+00:00"
+            "time": "2026-12-16T08:28:49+00:00",
+            "published-time": "2026-12-16T08:58:24+00:00"
         },
         {
             "name": "xoops/xmf",
-            "version": "v1.4.1",
+            "version": "v1.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/xmf.git",
-                "reference": "30d24cc1d5ec12469579cd8ac7fe107513f1b82c"
+                "reference": "ca01cdef970af8883aee087e42abc229e5715217"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/30d24cc1d5ec12469579cd8ac7fe107513f1b82c",
-                "reference": "30d24cc1d5ec12469579cd8ac7fe107513f1b82c",
+                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/ca01cdef970af8883aee087e42abc229e5715217",
+                "reference": "ca01cdef970af8883aee087e42abc229e5715217",
                 "shasum": ""
             },
             "require": {
@@ -3082,16 +3202,14 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-13T06:55:24+00:00",
-            "published-time": "2026-12-13T07:01:39+00:00"
+            "time": "2026-12-17T21:43:07+00:00",
+            "published-time": "2026-12-17T21:44:49+00:00"
         }
     ],
     "packages-dev": [],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "xoops/smartyextensions": 5
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
