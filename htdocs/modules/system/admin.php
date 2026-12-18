@@ -218,7 +218,7 @@ if (false !== $error) {
                             break;
                     }
                 }
-                $xoopsTpl->append('menu', $menu);
+                $xoopsTpl->append('menu', $menu ?? null);
                 unset($menu);
             }
             unset($modversion);
