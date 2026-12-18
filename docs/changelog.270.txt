@@ -9,7 +9,7 @@ Changes since RC1
 - Updated XMF to 1.5.0, ModuleTools to 1.9.0, Helpers to 1.2.1 and SmartyExtensions to 2.0.0. Bundled Faker 1.24.1 for modules that generate sample data.
 - The System group permission form now saves each item under the same lock as XMF. Concurrent saves preserve a complete group selection for that item. Menu administration reports a failed permission save.
 - The System group permission form accepts a child item only when its parent items are checked for the same group. Group IDs must exist, and group and item keys must be integers. Modules with their own permission pages must submit the same fields as the standard form, including groups, parents and itemname.
-- Known limitation in RC2, open until the final release. If a permission save fails partway through, the form reports a general failure without naming the item. Earlier changes remain in effect and the form skips the remaining items for that permission.
+- Known limitation in RC2, open until the final release. If one item fails to save, it normally keeps its previous grants and the form saves the other items. The form reports a general failure without naming the failed item.
 - New installations include IPv6 loopback (::1) in Protector's trusted addresses. Upgrades preserve existing settings. Protect Center checks Group 1 addresses and prefixes before saving. A nonempty list must include the current administrator. The upgrade guide explains how to recover from a lockout.
 - Administrators upgrading from 2.7.4.2 sign in again once after copying the new files.
 - The xBootstrap5 Publisher breadcrumb separates the module, category and article.

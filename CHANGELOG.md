@@ -8,6 +8,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 ## [Unreleased]
 
 ### Bug Fixes
+- **system**: Continue saving permission items after a failed save
 - **system**: Synchronize group permission form saves under XMF item locks
 - **system**: Report failed permission saves in menu administration
 - **protector**: Validate Group 1 IPs before saving either list
@@ -31,6 +32,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - **core**: Accept a cookie options array alongside the positional API
 
 ### Miscellaneous
+- **deps**: Bundle XMF 1.5.0, ModuleTools 1.9.0, Helpers 1.2.1, SmartyExtensions 2.0.0 and Faker 1.24.1
 - **coderabbit**: Review draft pull requests
 - **deps**: Add fakerphp/faker 1.24.1
 - **deps**: Update xoops/moduletools to 1.9.0
