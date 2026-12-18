@@ -6,7 +6,10 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 Changes since RC1
 - Add User and Edit User now show which fields failed validation (2c5d6538a). An invalid edit no longer reports a successful save. Both forms check required fields and email addresses before saving.
 - xoops_setcookie() accepts a PHP-style options array as its third argument. Existing positional calls continue to work.
-- Updated Helpers to 1.2.1, ModuleTools to 1.8.2 and SmartyExtensions to 2.0.0. XMF remains at 1.4.1.
+- Updated XMF to 1.5.0, ModuleTools to 1.9.0, Helpers to 1.2.1 and SmartyExtensions to 2.0.0. Bundled Faker 1.24.1 for modules that generate sample data.
+- The System group permission form now saves each item under the same lock as XMF. Concurrent saves preserve a complete group selection for that item. Menu administration reports a failed permission save.
+- New installations include IPv6 loopback (::1) in Protector's trusted addresses. Upgrades preserve existing settings. Protect Center checks Group 1 addresses and prefixes before saving. A nonempty list must include the current administrator. The upgrade guide explains how to recover from a lockout.
+- Administrators upgrading from 2.7.4.2 sign in again once after copying the new files.
 - The xBootstrap5 Publisher breadcrumb separates the module, category and article.
 - The upgrade wizard explains why a previous step can still require work. It removes unchanged retired vendor files from 2.7.4.2 and preserves local additions and edits.
 - Finish the wizard after applying all patches and choosing whether to archive unused theme assets. Delete the renamed upgrade folder and continue to update the System module. If the rename fails, follow the on-screen instructions.
