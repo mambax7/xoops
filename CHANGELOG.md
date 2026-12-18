@@ -31,6 +31,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - **core**: Accept a cookie options array alongside the positional API
 
 ### Miscellaneous
+- **coderabbit**: Review draft pull requests
 - **deps**: Add fakerphp/faker 1.24.1
 - **deps**: Update xoops/moduletools to 1.9.0
 - **deps**: Update xoops/xmf to 1.5.0
