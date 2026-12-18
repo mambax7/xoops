@@ -30,7 +30,7 @@ every request. Nothing to install, nothing to activate — there is no `mtools` 
 composer require xoops/moduletools
 ```
 
-ModuleTools requires PHP 8.2+, `xoops/xmf ^1.4` and `xoops/helpers ^1.2` or `^2.0`.
+ModuleTools requires PHP 8.2+, `xoops/xmf ^1.4.2` and `xoops/helpers ^1.2` or `^2.0`.
 XOOPS Core provides Smarty. ModuleTools ships no templates.
 
 **XOOPS 2.7.0–2.7.4** sites keep using the separately distributed mTools *module*; the class names

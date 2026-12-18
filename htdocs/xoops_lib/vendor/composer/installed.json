@@ -2905,17 +2905,17 @@
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.8.2",
-            "version_normalized": "1.8.2.0",
+            "version": "v1.9.0",
+            "version_normalized": "1.9.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "f9a8674ba4eb70ccbc81107a6663481e64763cea"
+                "reference": "eb13c344823f645731358041bac2422e7f45694b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/f9a8674ba4eb70ccbc81107a6663481e64763cea",
-                "reference": "f9a8674ba4eb70ccbc81107a6663481e64763cea",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/eb13c344823f645731358041bac2422e7f45694b",
+                "reference": "eb13c344823f645731358041bac2422e7f45694b",
                 "shasum": ""
             },
             "require": {
@@ -2925,9 +2925,10 @@
                 "php": "^8.2",
                 "symfony/yaml": "^6.0 || ^7.0",
                 "xoops/helpers": "^1.2 || ^2.0",
-                "xoops/xmf": "^1.4"
+                "xoops/xmf": "^1.4.2"
             },
             "require-dev": {
+                "fakerphp/faker": "^1.24",
                 "nikic/php-parser": "^5.0",
                 "phpstan/phpstan": "^2.0",
                 "phpunit/phpunit": "^11.5",
@@ -2937,10 +2938,11 @@
                 "xoops/rector-xoops": "^1.0.0-alpha2@alpha"
             },
             "suggest": {
+                "fakerphp/faker": "Optional synthetic test-data generator for module field maps (config/testdata-map.yml)",
                 "xoops/smartyextensions": "Template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
             },
-            "time": "2026-12-16T04:53:45+00:00",
-            "published-time": "2026-12-16T04:59:24+00:00",
+            "time": "2026-12-18T00:42:40+00:00",
+            "published-time": "2026-12-18T00:43:24+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {

@@ -17,10 +17,19 @@ namespace Xoops\ModuleTools\Internal;
  */
 
 use Xmf\Yaml;
+use Xoops\ModuleTools\Testdata\FieldMap;
+use Xoops\ModuleTools\Testdata\GenerationMode;
+use Xoops\ModuleTools\Testdata\GenerationRequest;
+use Xoops\ModuleTools\Testdata\GenerationResult;
+use Xoops\ModuleTools\Testdata\Generator;
+use Xoops\ModuleTools\Testdata\XoopsDbRowWriter;
 use Xmf\Permissions\CoreGroupPermissionGateway;
 use Xoops\Helpers\Utility\Filesystem;
 
-/** @internal Sample-data import/export for one installed module. */
+/**
+ * @internal Sample-data import/export for one installed module.
+ * @phpstan-type ImportResult array{tables: list<string>, grants: 'replaced'|'absent'|'empty'|'mixed', skippedGrants: int, untransacted: array<string, null|string>, unverifiedForeignKeys: list<string>}
+ */
 final readonly class SampleDataStore
 {
     // Override completion_type so the caller keeps its session without starting another transaction.
@@ -29,9 +38,16 @@ final readonly class SampleDataStore
     /** @var list<string> */
     private array $tables;
 
+    private XoopsDbRowWriter $writer;
+
     /** @param array<int|string, mixed> $tables the manifest's table names; its keys are ignored */
-    public function __construct(private object $db, private int $moduleId, array $tables)
-    {
+    public function __construct(
+        private object $db,
+        private int $moduleId,
+        array $tables,
+        private ?string $varPath = null,
+    ) {
+        $this->writer = new XoopsDbRowWriter($db);
         if ($moduleId < 1) {
             throw new \RuntimeException('The module has no valid sample-data manifest.');
         }
@@ -48,6 +64,28 @@ final readonly class SampleDataStore
         $this->tables = $names;
     }
 
+    private static function receiptDirectory(?string $varPath): string
+    {
+        $varPath ??= defined('XOOPS_VAR_PATH') ? constant('XOOPS_VAR_PATH') : null;
+        if (!is_string($varPath) || trim($varPath) === '') {
+            throw new \RuntimeException('Sample data requires an injected variable directory or XOOPS_VAR_PATH.');
+        }
+        $directory = rtrim($varPath, '/\\') . '/data';
+        if (
+            !is_dir($varPath) || PathContainment::isLink($directory)
+            || (file_exists($directory) && (!is_dir($directory) || !Filesystem::isWithin($directory, $varPath)))
+        ) {
+            throw new \RuntimeException('The sample export receipt directory is missing or invalid.');
+        }
+
+        return $directory;
+    }
+
+    public static function catalog(string $root, ?string $varPath = null): SampleSets
+    {
+        return new SampleSets($root, self::receiptDirectory($varPath));
+    }
+
     /**
      * The module's fixtures and, when the module ships one, its permission fixture. A permission
      * row that is not a grant group_permission can store (see validGrant()) is left out and
@@ -58,9 +96,10 @@ final readonly class SampleDataStore
      */
     private function readFixtures(string $directory): array
     {
+        $files = SampleSets::fixtureFiles($directory);
         $fixtures = [];
         foreach ($this->tables as $table) {
-            $rows = $this->fixtureRows($directory, $table) ?? throw new \RuntimeException("Missing sample fixture for $table.");
+            $rows = $this->fixtureRows($directory, $table, $files[$table] ?? null) ?? throw new \RuntimeException("Missing sample fixture for $table.");
             foreach ($rows as $row) {
                 if (!self::validRow($row)) {
                     throw new \RuntimeException("Invalid row in $table.");
@@ -69,7 +108,7 @@ final readonly class SampleDataStore
             /** @var list<array<string, mixed>> $rows */
             $fixtures[$table] = $rows;
         }
-        $rows = $this->fixtureRows($directory, 'group_permission');
+        $rows = $this->fixtureRows($directory, 'group_permission', $files['group_permission'] ?? null);
         if ($rows === null) {
             // Without a permission fixture the module's grants stay as they are.
             return ['fixtures' => $fixtures, 'grants' => 'absent', 'skipped' => 0];
@@ -108,13 +147,15 @@ final readonly class SampleDataStore
      *
      * @return null|list<mixed> null when the file does not exist
      */
-    private function fixtureRows(string $directory, string $table): ?array
+    private function fixtureRows(string $directory, string $table, ?string $file): ?array
     {
-        $file = $directory . '/' . $table . '.yml';
-        $real = realpath($file);
-        if ($real === false && !file_exists($file) && !is_link($file)) {
+        if (null === $file) {
             return null;
         }
+        if (PathContainment::isLink($file)) {
+            throw new \RuntimeException("Linked sample fixture for $table.");
+        }
+        $real = realpath($file);
         if ($real === false || !PathContainment::isInside($real, $directory) || !is_file($real)) {
             throw new \RuntimeException("Missing sample fixture for $table.");
         }
@@ -245,13 +286,19 @@ final readonly class SampleDataStore
      * Replaces the module's tables and, when a permission fixture with valid grants of one source
      * module exists, its grants.
      *
-     * @return array{tables: list<string>, grants: 'replaced'|'absent'|'empty'|'mixed', skippedGrants: int, untransacted: array<string, null|string>, unverifiedForeignKeys: list<string>}
+     * @return ImportResult
      *         the replaced tables; what became of the grants (replaced; left as they are because
      *         the module has no permission fixture, because it holds no valid grant, or because it
      *         holds grants of more than one source module); the permission rows left out as
-     *         invalid; and what replace() reports
+     *         invalid; and what replaceLocked() reports
      */
     public function load(string $directory, object $permissionHandler): array
+    {
+        return $this->withModuleLock(fn () => $this->loadLocked($directory, $permissionHandler));
+    }
+
+    /** @return ImportResult */
+    public function loadLocked(string $directory, object $permissionHandler, ?callable $copyUploads = null): array
     {
         ['fixtures' => $fixtures, 'grants' => $grants, 'skipped' => $skipped] = $this->readFixtures($directory);
         $report = static fn (array $outcome): array => [
@@ -261,7 +308,7 @@ final readonly class SampleDataStore
             ...$outcome,
         ];
         if (!isset($fixtures['group_permission'])) {
-            return $report($this->replace($fixtures));
+            return $report($this->replaceLocked($fixtures, [], $copyUploads));
         }
         if (($permissionHandler->db ?? null) !== $this->db) {
             throw new \RuntimeException('Permission locks and sample writes require the same connection.');
@@ -273,8 +320,8 @@ final readonly class SampleDataStore
         }
         ksort($items, SORT_NUMERIC);
         $outcome = [];
-        $operation = function () use ($fixtures, $items, &$outcome): void {
-            $outcome = $this->replace($fixtures, $items);
+        $operation = function () use ($fixtures, $items, $copyUploads, &$outcome): void {
+            $outcome = $this->replaceLocked($fixtures, $items, $copyUploads);
         };
         // Build from the end so locks are acquired in ascending order and released in reverse.
         foreach (array_reverse(array_keys($items)) as $itemId) {
@@ -314,37 +361,64 @@ final readonly class SampleDataStore
 
     /**
      * @return array{untransacted: array<string, null|string>, unverifiedForeignKeys: list<string>}
-     *         what replace() reports
+     *         what replaceLocked() reports
      */
     public function clear(): array
     {
         // Clearing module tables has historically preserved the module's permissions.
-        return $this->replace(array_fill_keys($this->tables, []));
+        return $this->withModuleLock(fn () => $this->replaceLocked(array_fill_keys($this->tables, [])));
+    }
+
+    /** @param array<string, ?string> $confirmedEngines */
+    public function checkReplacement(FieldMap $map, array $confirmedEngines): void
+    {
+        foreach ($map->replaceableTables() as $target) {
+            $table = $target->name();
+            $engine = $this->storageEngine($table);
+            $expected = array_key_exists($table, $confirmedEngines) ? $confirmedEngines[$table] : 'INNODB';
+            if ($expected !== $engine) {
+                throw new \RuntimeException("The storage engine for $table changed. Review the replacement again.");
+            }
+            if ($engine !== 'MYISAM' && !$this->writer->assertNoDeleteCascade($table)) {
+                throw new \RuntimeException("Cannot verify incoming foreign keys for $table. Replace requires access to the full InnoDB catalog (PROCESS). No data was changed.");
+            }
+        }
+    }
+
+    /** @param array<string, ?string> $confirmedEngines */
+    public function generate(FieldMap $map, GenerationRequest $request, array $confirmedEngines = []): GenerationResult
+    {
+        return $this->withModuleLock(function () use ($map, $request, $confirmedEngines): GenerationResult {
+            if ($request->mode === GenerationMode::Replace) {
+                $this->checkReplacement($map, $confirmedEngines);
+            }
+
+            return (new Generator($this->writer))->generate($map, $request, $confirmedEngines);
+        });
     }
 
     /**
-     * Coordinate load and clear even when they touch different sets of tables.
-     * An import with grants can include MyISAM while a clear uses only InnoDB.
-     *
-     * @param array<string, list<array<string, mixed>>> $fixtures
-     * @param array<int, true> $lockedItems
-     * @return array{untransacted: array<string, null|string>, unverifiedForeignKeys: list<string>}
+     * @template T
+     * @param callable(): T $operation
+     * @return T
      */
-    private function replace(array $fixtures, array $lockedItems = []): array
+    public function withModuleLock(callable $operation): mixed
     {
-        if ($fixtures === []) {
-            return ['untransacted' => [], 'unverifiedForeignKeys' => []];
-        }
         $scope = $this->db->prefix('modules') . ':samples:' . $this->moduleId;
         $name = "SHA2(CONCAT(DATABASE(), '/', " . $this->db->quote($scope) . "), 256)";
-        $release = false;
+        // Never release a caller's existing hold if the server's next answer is lost.
+        $owner = $this->firstRow("SELECT IS_USED_LOCK($name) <=> CONNECTION_ID() AS already_held");
+        if ((int) ($owner['already_held'] ?? 1) !== 0) {
+            throw new \RuntimeException('Unable to establish ownership of the sample lock.');
+        }
+        $release = true;
         try {
-            $lock = $this->firstRow("SELECT GET_LOCK($name, 5) AS sample_lock", $release);
-            // A lost answer can mean the lock was granted. A known timeout needs no release.
+            $lock = $this->firstRow("SELECT GET_LOCK($name, 5) AS sample_lock");
+            $release = !isset($lock['sample_lock']) || (int) $lock['sample_lock'] === 1;
             if (!isset($lock['sample_lock']) || (int) $lock['sample_lock'] !== 1) {
                 throw new \RuntimeException('Unable to lock the module for sample replacement. Retry later.');
             }
-            return $this->replaceLocked($fixtures, $lockedItems);
+            return $operation();
         } finally {
             if ($release) {
                 try {
@@ -376,8 +450,14 @@ final readonly class SampleDataStore
      *         engine could not be read), empty when it ran in one; and the tables whose incoming
      *         foreign keys could not be read in full
      */
-    private function replaceLocked(array $fixtures, array $lockedItems): array
+    private function replaceLocked(array $fixtures, array $lockedItems = [], ?callable $copyUploads = null): array
     {
+        if ($fixtures === []) {
+            if (null !== $copyUploads) {
+                $copyUploads();
+            }
+            return ['untransacted' => [], 'unverifiedForeignKeys' => []];
+        }
         $db = $this->db;
         $untransacted = [];
         $unverified = [];
@@ -404,7 +484,7 @@ final readonly class SampleDataStore
                 // Only InnoDB tables have foreign keys; a table of unknown engine is checked too.
                 // Foreign keys that cannot be read keep the transaction: an InnoDB cascade inside it
                 // is rolled back with it, so leaving it would only lose that protection.
-                if (!isset($untransacted[$table]) && !$this->assertNoDeleteCascade($table)) {
+                if (!isset($untransacted[$table]) && !$this->writer->assertNoDeleteCascade($table)) {
                     $unverified[] = $table;
                 }
                 $fields = $this->columns($table);
@@ -432,6 +512,10 @@ final readonly class SampleDataStore
             // one, only the item locks held around this call guard the grants, against writers that take them too.
             if (isset($fixtures['group_permission']) && array_diff_key($this->permissionItems(true), $lockedItems)) {
                 throw new \RuntimeException('Module permissions changed during sample import. Retry the import.');
+            }
+            // Finish uploads after schema checks, before even a nontransactional DELETE.
+            if (null !== $copyUploads) {
+                $copyUploads();
             }
             foreach ($fixtures as $table => $rows) {
                 $name = $this->quotedTable($table);
@@ -502,10 +586,12 @@ final readonly class SampleDataStore
      * $directory. The files are written to a .partial- folder first, which is removed when the
      * export fails, and renamed only when every file is complete.
      *
+     * @param array<string, array<string, string>> $uploads
      * @return string the published folder
      */
-    public function export(string $directory): string
+    public function export(string $directory, string $label = '', string $version = '', array $uploads = []): string
     {
+        $catalog = self::catalog(dirname($directory), $this->varPath);
         $suffix = date('Y-m-d-H-i-s') . '-' . bin2hex(random_bytes(4));
         $staging = $directory . '/.partial-' . $suffix;
         $published = $directory . '/Exports-' . $suffix;
@@ -513,10 +599,12 @@ final readonly class SampleDataStore
             throw new \RuntimeException('Unable to create a sample export directory.');
         }
         try {
-            $this->exportInto($staging);
-            if (!rename($staging, $published)) {
-                throw new \RuntimeException('Unable to publish the sample export.');
-            }
+            $capture = function (array $tables) use ($catalog, $staging, $label, $version, $uploads): string {
+                $this->writeFixtures($staging, $tables);
+                return $catalog->stageManifest($staging, $label, $version, $uploads);
+            };
+            $fingerprint = $this->exportSnapshot($capture);
+            $catalog->publish($staging, $published, $fingerprint);
         } catch (\Throwable $failure) {
             // Only this call's staging folder; a published folder no longer has that name.
             if (!Filesystem::deleteDirectory($staging) && is_dir($staging)) {
@@ -528,7 +616,8 @@ final readonly class SampleDataStore
         return $published;
     }
 
-    private function exportInto(string $staging): void
+    /** @param callable(list<string>): string $capture */
+    private function exportSnapshot(callable $capture): string
     {
         $tables = [...$this->tables, 'group_permission'];
         $this->startExportSnapshot();
@@ -540,21 +629,19 @@ final readonly class SampleDataStore
                 }
             }
             if ($transactional) {
-                $this->writeFixtures($staging, $tables);
+                return $capture($tables);
             }
         } finally {
             $this->execute(self::ROLLBACK, 'close the sample export snapshot');
         }
 
-        if (!$transactional) {
-            // A consistent read does not cover MyISAM. Lock every table together.
-            $locks = array_map(fn (string $table): string => $this->quotedTable($table) . ' READ', $tables);
-            $this->execute('LOCK TABLES ' . implode(', ', $locks), 'lock legacy tables for a consistent export');
-            try {
-                $this->writeFixtures($staging, $tables);
-            } finally {
-                $this->execute('UNLOCK TABLES', 'unlock legacy sample tables');
-            }
+        // A consistent read does not cover MyISAM. Lock every table together.
+        $locks = array_map(fn (string $table): string => $this->quotedTable($table) . ' READ', $tables);
+        $this->execute('LOCK TABLES ' . implode(', ', $locks), 'lock legacy tables for a consistent export');
+        try {
+            return $capture($tables);
+        } finally {
+            $this->execute('UNLOCK TABLES', 'unlock legacy sample tables');
         }
     }
 
@@ -627,87 +714,23 @@ final readonly class SampleDataStore
     }
 
     /**
-     * Refuses when deleting from the table can cascade into another table (ON DELETE CASCADE,
-     * SET NULL or SET DEFAULT). Reads the InnoDB catalog, which also shows child tables in
-     * schemas the account cannot see but needs the global PROCESS privilege; without it, the
-     * referential constraints the account can see. MySQL leaves out of those the child tables the
-     * account has no privilege on, so without PROCESS a cascade from such a table, for instance in
-     * another schema, is not detected.
-     *
-     * @return bool false when only partial or no metadata is available
-     */
-    private function assertNoDeleteCascade(string $table): bool
-    {
-        $child = $this->cascadingChildFromCatalog($table) ?? $this->cascadingChildFromConstraints($table);
-        if ($child === null) {
-            return false;
-        }
-        if ($child !== '') {
-            throw new \RuntimeException("Sample replacement refused: deleting from $table can change rows in "
-                . $child . '. No sample rows were modified.');
-        }
-        return true;
-    }
-
-    /** @return null|string a child table (schema/table), '' for none, null when the catalog cannot be read */
-    private function cascadingChildFromCatalog(string $table): ?string
-    {
-        $catalog = str_contains(strtolower($this->db->getServerVersion()), 'mariadb') ? 'INNODB_SYS_' : 'INNODB_';
-        $name = $this->db->quote($this->db->prefix($table));
-        // Bits 4/8/32 concern UPDATE; bit 16 is DELETE NO ACTION. Refuse any other action.
-        $row = $this->firstRow("SELECT parent.NAME AS parent_name, fk.FOR_NAME AS child_name"
-            . " FROM information_schema.{$catalog}TABLES parent"
-            . " LEFT JOIN information_schema.{$catalog}FOREIGN fk ON BINARY fk.REF_NAME = BINARY parent.NAME"
-            . " AND (fk.TYPE IS NULL OR (fk.TYPE & ~60) <> 0)"
-            . " WHERE BINARY parent.NAME = BINARY CONCAT(DATABASE(), '/', $name) LIMIT 1");
-        // Without PROCESS the query fails; a catalog that does not list the table answers nothing.
-        if ($row === false || !isset($row['parent_name']) || !array_key_exists('child_name', $row)) {
-            return null;
-        }
-        return (string) $row['child_name'];
-    }
-
-    /** @return null|string a visible cascading child, or null when absence cannot be verified */
-    private function cascadingChildFromConstraints(string $table): ?string
-    {
-        $name = $this->db->quote($this->db->prefix($table));
-        // Always one row (child_name NULL when no key cascades), so a missing row is a failed read,
-        // not "none": core's fetchArray() gives false for both.
-        $row = $this->firstRow("SELECT (SELECT CONCAT(CONSTRAINT_SCHEMA, '/', TABLE_NAME) FROM information_schema.REFERENTIAL_CONSTRAINTS"
-            . " WHERE UNIQUE_CONSTRAINT_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = $name"
-            . " AND DELETE_RULE NOT IN ('RESTRICT', 'NO ACTION') LIMIT 1) AS child_name");
-        // An empty result here only rules out the children visible to this account.
-        return isset($row['child_name']) ? (string) $row['child_name'] : null;
-    }
-
-    /**
      * The first row of a metadata query: [] when it returns none, false when it fails (for
      * instance for want of a privilege).
      *
      * @return array<string, mixed>|false
      */
-    private function firstRow(string $sql, ?bool &$release = null): array|false
+    private function firstRow(string $sql): array|false
     {
         try {
             $result = $this->db->query($sql);
         } catch (\Throwable) {
-            if ($release !== null) {
-                // An unconfirmed query must not release another hold on this session.
-                error_log('ModuleTools could not confirm sample lock acquisition. Close this database session.');
-            }
             return false;
         }
         if ($result === false) {
             return false;
         }
         try {
-            if ($release !== null) {
-                $release = true;
-            }
             $row = $this->db->fetchArray($result);
-            if ($release && is_array($row) && array_key_exists('sample_lock', $row)) {
-                $release = (int) $row['sample_lock'] === 1;
-            }
             return is_array($row) ? $row : [];
         } finally {
             $this->db->freeRecordSet($result);

@@ -30,7 +30,7 @@ final class ConsumerBridgeGenerator
         $tables = [];
         $current = null;
 
-        foreach (preg_split('/\R/', $sql) ?: [] as $line) {
+        foreach (preg_split('/\r\n|\n|\r/', $sql) ?: [] as $line) {
             if ($current === null) {
                 if (preg_match('/^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?([A-Za-z0-9_]+)`?\s*\(/i', $line, $match)) {
                     $current = [

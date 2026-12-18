@@ -17,9 +17,10 @@
     "ext-tokenizer": "*",
     "symfony/yaml": "^6.0 || ^7.0",
     "xoops/helpers": "^1.2 || ^2.0",
-    "xoops/xmf": "^1.4"
+    "xoops/xmf": "^1.4.2"
   },
   "suggest": {
+    "fakerphp/faker": "Optional synthetic test-data generator for module field maps (config/testdata-map.yml)",
     "xoops/smartyextensions": "Template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
   },
   "autoload": {
@@ -37,6 +38,7 @@
     }
   },
   "require-dev": {
+    "fakerphp/faker": "^1.24",
     "nikic/php-parser": "^5.0",
     "phpstan/phpstan": "^2.0",
     "phpunit/phpunit": "^11.5",
