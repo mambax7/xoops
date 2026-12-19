@@ -48,6 +48,7 @@
             <div class="col-sm-8 col-md-8">
                 <{if isset($mode) && $mode > 1}>
                 <form class="d-flex flex-wrap gap-2" name="form_posts_admin" action="action.post.php" method="POST" onsubmit="if(window.document.form_posts_admin.op.value &lt; 1){return false;}">
+                    <{securityToken}>
                     <div class="row g-2 align-items-center">
                         <div class="col-auto">
                             <div class="form-check mb-2">

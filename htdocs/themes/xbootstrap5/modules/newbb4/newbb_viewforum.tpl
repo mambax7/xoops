@@ -72,6 +72,7 @@
                     <div class="col-md-8 col-12">
                         <{if $mode >= 1}>
                         <form name="form_topics_admin" action="<{$xoops_url}>/modules/<{$xoops_dirname}>/action.topic.php" method="POST" onsubmit="if(window.document.form_topics_admin.op.value < 1){return false;}">
+                            <{securityToken}>
                             <{/if}>
 
                             <{if $viewer_level >= 1}>
