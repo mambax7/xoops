@@ -1,15 +1,15 @@
 <div>
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$lang_forum_index}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" dir="auto"><{$lang_forum_index}></a></li>
 
         <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$smarty.const._MD_NEWBB_FORUMHOME}></a></li>
 
         <!-- If is subforum-->
         <{if isset($parent_forum)}>
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>"><{$parent_name}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>" dir="auto"><{$parent_name}></a></li>
         <{/if}>
 
-        <li class="breadcrumb-item active"><{$lang_title}></li>
+        <li class="breadcrumb-item active" dir="auto"><{$lang_title}></li>
     </ol>
 </div>
 <div class="clear"></div>

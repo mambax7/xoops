@@ -19,9 +19,9 @@
     <{foreach item=item from=$items|default:null}>
         <div class="article_wf">
             <div class="article_wf_title">
-                <h3><{$item.titlelink}></h3>
+                <h3 dir="auto"><{$item.titlelink}></h3>
                 <span>
-                    <span class="fa-solid fa-tag"></span>&nbsp;<{$item.category}>
+                    <span class="fa-solid fa-tag"></span>&nbsp;<bdi dir="auto"><{$item.category}></bdi>
                 </span>
                 <span>
                     <span class="fa-solid fa-user"></span>&nbsp;<{$item.who}>
@@ -42,7 +42,7 @@
                 </div>
             <{/if}>
             <div class="article_wf_summary">
-                <span style="font-weight: normal;">
+                <span style="font-weight: normal;" dir="auto">
                 <{$item.summary}>
                     </span>
             </div>

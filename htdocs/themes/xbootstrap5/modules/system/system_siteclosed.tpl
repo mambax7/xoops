@@ -1,5 +1,5 @@
 <!doctype html>
-<html class="no-js" lang="<{$xoops_langcode}>" data-theme="light" data-bs-theme="light">
+<html class="no-js" lang="<{$xoops_langcode}>" dir="<{$xoops_text_direction|default:'ltr'}>" data-theme="light" data-bs-theme="light">
 <head>
     <{assign var=theme_name value=$xoTheme->folderName}>
     <meta charset="<{$xoops_charset}>">
@@ -28,6 +28,9 @@
     <link rel="stylesheet" type="text/css" href="<{$xoops_url}>/media/bootstrap5/css/bootstrap.min.css">
     <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>css/reset.css">
     <link rel="stylesheet" type="text/css" media="all" href="<{$xoops_themecss}>">
+    <{if $xoops_is_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>rtl.css">
+    <{/if}>
     <{*<script src="<{$xoops_imageurl}>js/jquery-1.10.2.js"></script>*}>
     <script src="<{$xoops_url}>/browse.php?Frameworks/jquery/jquery.js"></script>
     <script src="<{$xoops_url}>/media/bootstrap5/js/bootstrap.bundle.min.js"></script>

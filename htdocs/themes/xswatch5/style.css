@@ -118,8 +118,8 @@ a.navbar-brand.xlogo {
 /* 2. XOOPS Codes */
 .xoopsQuote blockquote {
     font-size: 0.9em;
-    border-left: 2px solid #EEE;
-    padding-left: 10px;
+    border-inline-start: 2px solid #EEE;
+    padding-inline-start: 10px;
     font-style: italic;
     color: #969696;
 }
@@ -1397,3 +1397,9 @@ img.avatar {
     background-color: #6D6D6D;
     color: #ffffff;
 }
+
+.pub_article_t_top [dir="auto"], .newbb-message-area [dir="auto"],
+.pub_article_t_top [dir="auto"] li, .newbb-message-area [dir="auto"] li {
+    text-align: start;
+}
+.newbb-message-area > div[dir="auto"] { unicode-bidi: plaintext; }

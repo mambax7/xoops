@@ -325,7 +325,7 @@ a.navbar-brand.xlogo {
     padding: var(--spacer-2) var(--spacer-3);
     font-size: 1rem;
     color: var(--bs-gray-600);
-    border-left: 0.25rem solid var(--bs-gray-200);
+    border-inline-start: 0.25rem solid var(--bs-gray-200);
     font-style: italic;
 }
 .xoopsQuote blockquote > *:last-child {
@@ -678,8 +678,8 @@ body {
 /* XOOPS Quote/Code */
 .xoopsQuote blockquote {
     font-size: 0.9em;
-    border-left: 2px solid var(--gray-light);
-    padding-left: 0.625rem;
+    border-inline-start: 2px solid var(--gray-light);
+    padding-inline-start: 0.625rem;
     font-style: italic;
     color: #969696;
 }
@@ -954,3 +954,9 @@ a:focus {
 .nav-item > a.nav-link {
     color: #2fa4e7;
 }
+
+.pub_article_t_top [dir="auto"], .newbb-message-area [dir="auto"],
+.pub_article_t_top [dir="auto"] li, .newbb-message-area [dir="auto"] li {
+    text-align: start;
+}
+.newbb-message-area > div[dir="auto"] { unicode-bidi: plaintext; }

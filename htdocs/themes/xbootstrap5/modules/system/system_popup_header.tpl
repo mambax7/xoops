@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="<{$xoops_langcode}>" data-theme="light" data-bs-theme="light">
+<html lang="<{$xoops_langcode}>" dir="<{$xoops_text_direction|default:'ltr'}>" data-theme="light" data-bs-theme="light">
 <head>
     <meta charset="<{$xoops_charset}>">
     <meta name="robots" content="noindex, nofollow"/>
@@ -20,6 +20,9 @@
     <link rel="stylesheet" type="text/css" href="<{$xoops_url}>/media/bootstrap5/css/bootstrap.min.css">
     <link rel="stylesheet" type="text/css" href="<{$themeUrl}>css/xoops.css">
     <link rel="stylesheet" type="text/css" href="<{$themeUrl}>css/reset.css">
+    <{if $xoops_is_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" href="<{$themeUrl}>rtl.css">
+    <{/if}>
     <link rel="stylesheet" type="text/css" href="<{$themeUrl}>css/dark-mode.css">
     <script src="<{$xoops_url}>/browse.php?Frameworks/jquery/jquery.js"></script>
     <script src="<{$xoops_url}>/media/bootstrap5/js/bootstrap.bundle.min.js"></script>

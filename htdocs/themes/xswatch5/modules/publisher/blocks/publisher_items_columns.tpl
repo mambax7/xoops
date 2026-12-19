@@ -5,18 +5,18 @@
                 <{foreach item=item from=$block.columns[i]|default:null}>
                     <div class="publisher-box">
                         <div class="publisher-section publisher-clearfix">
-                            <a href="<{$item.categoryurl}>" title="<{$item.item_cat_description}>"><span><{$item.item_cat_name}></span></a>
+                            <a href="<{$item.categoryurl}>" title="<{$item.item_cat_description}>"><span dir="auto"><{$item.item_cat_name}></span></a>
                         </div>
                         <div class="publisher-content clearfix">
                             <h4 class="publisher-title">
-                                <a href="<{$item.itemurl}>" title="<{$item.item_cleantitle}>"><{$item.item_title}></a>
+                                <a href="<{$item.itemurl}>" title="<{$item.item_cleantitle}>" dir="auto"><{$item.item_title}></a>
                             </h4>
 
                             <p>
                                 <{if !empty($item.item_image)}>
                                     <img src="<{$item.item_image}>" alt="<{$item.item_cleantitle}>" align="left" width="120">
                                 <{/if}>
-                                <{$item.item_summary}>
+                                <bdi dir="auto"><{$item.item_summary}></bdi>
                             </p>
                         </div>
 
@@ -25,7 +25,7 @@
                             <ul class="publisher-links">
                                 <{foreach item=subitem from=$item.subitem|default:null}>
                                     <li>
-                                        <a title="<{$subitem.title}>" href="<{$subitem.itemurl}>"> <{$subitem.title}></a>
+                                        <a title="<{$subitem.title}>" href="<{$subitem.itemurl}>" dir="auto"> <{$subitem.title}></a>
                                     </li>
                                 <{/foreach}>
                             </ul>
@@ -45,7 +45,7 @@
                 <div class="publisher-box">
 
                     <h3 class="publisher-title">
-                        <a href="<{$item.itemurl}>" title="<{$item.item_title}>"><{$item.item_title}></a>
+                        <a href="<{$item.itemurl}>" title="<{$item.item_title}>" dir="auto"><{$item.item_title}></a>
                     </h3>
 
                     <div style="float:right; width:60%;">
@@ -54,7 +54,7 @@
                             <{if !empty($item.item_image)}>
                                 <img src="<{$item.item_image}>" alt="<{$item.item_cleantitle}>" align="right" width="100">
                             <{/if}>
-                            <p><{$item.item_summary}></p>
+                            <p dir="auto"><{$item.item_summary}></p>
 
                             <p>
                                 <a href="<{$item.itemurl}>" title="<{$item.item_title}>"><{$smarty.const._MB_PUBLISHER_READMORE}></a>
@@ -71,7 +71,7 @@
                             <ul class="publisher-links">
                                 <{foreach item=subitem from=$item.subitem|default:null}>
                                     <li>
-                                        <a title="<{$subitem.summary}>" href="<{$subitem.itemurl}>"> <{$subitem.title}></a>
+                                        <a title="<{$subitem.summary}>" href="<{$subitem.itemurl}>" dir="auto"> <{$subitem.title}></a>
                                     </li>
                                 <{/foreach}>
                             </ul>

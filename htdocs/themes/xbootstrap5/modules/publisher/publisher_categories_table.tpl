@@ -9,22 +9,22 @@
             <{/if}>
             <{if $selected_category|default:0 == $category.categoryid}>
                 <h4 class="info"><span class="fa-solid fa-paperclip"></span>&nbsp;
-                    <{$category.name}>
+                    <bdi dir="auto"><{$category.name}></bdi>
                 </h4>
             <{else}>
                 <h4 class="info"><span class="fa-solid fa-paperclip" style="color:#4087C4;"></span>&nbsp;
-                    <{$category.categorylink}>
+                    <bdi dir="auto"><{$category.categorylink}></bdi>
                 </h4>
             <{/if}>
             <div style="display: block;">
-                <small><{$category.description}></small>
+                <small><bdi dir="auto"><{$category.description}></bdi></small>
             </div>
 
 
             <{if $category.subcats}>
                 <div style="height: 1px; background: #F5F5F5; margin: 5px 0;"></div>
                 <{foreach item=subcat from=$category.subcats|default:null}>
-                    <small><{$subcat.categorylink}> &nbsp;</small>
+                    <small><bdi dir="auto"><{$subcat.categorylink}></bdi> &nbsp;</small>
                 <{/foreach}>
             <{/if}>
 

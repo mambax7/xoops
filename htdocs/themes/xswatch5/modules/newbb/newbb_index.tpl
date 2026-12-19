@@ -2,12 +2,12 @@
 
     <div class="px-4 py-5 mb-4 bg-body-tertiary rounded-3 newbb-header">
         <h3>
-            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" title="<{$index_title}>">
+            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" title="<{$index_title}>" dir="auto">
                 <{$index_title}>
             </a>
         </h3>
 
-        <p><{$index_desc}></p>
+        <p dir="auto"><{$index_desc}></p>
 
         <div class="container">
             <div class="row">
@@ -77,8 +77,8 @@
         <tr class="table-light">
             <th scope="col" colspan="5">
                 <span class="fa-solid fa-list"></span>
-                <span class="fw-bold"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.cat_id}>" title="<{$category.cat_title}>"><{$category.cat_title}></a></span>
-                <br><small><{$category.cat_description}></small>
+                <span class="fw-bold"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.cat_id}>" title="<{$category.cat_title}>" dir="auto"><{$category.cat_title}></a></span>
+                <br><small dir="auto"><{$category.cat_description}></small>
             </th>
         </tr>
         <tr class="table-sm">
@@ -93,16 +93,16 @@
         <{foreach item=forum from=$category.forums|default:null}>
         <tr>
             <td><{$forum.forum_folder|default:''}></td>
-            <td><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>" title="<{$forum.forum_name}>"><{$forum.forum_name}></a>
-                <br><small><{$forum.forum_desc}></small></td>
+            <td><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>" title="<{$forum.forum_name}>" dir="auto"><{$forum.forum_name}></a>
+                <br><small dir="auto"><{$forum.forum_desc}></small></td>
             <td class="d-none d-sm-table-cell"><{$forum.forum_topics}></td>
             <td class="d-none d-sm-table-cell"><{$forum.forum_posts}></td>
             <td>
                 <{if !empty($forum.forum_lastpost_subject)}>
-                <{$forum.forum_lastpost_time}> <{$smarty.const._MD_NEWBB_BY}> <{$forum.forum_lastpost_user}>
+                <{$forum.forum_lastpost_time}> <{$smarty.const._MD_NEWBB_BY}> <bdi dir="auto"><{$forum.forum_lastpost_user}></bdi>
                 <br>
                 <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewtopic.php?post_id=<{$forum.forum_lastpost_id}>">
-                    <{$forum.forum_lastpost_subject}>
+                    <bdi dir="auto"><{$forum.forum_lastpost_subject}></bdi>
                     <span class="fa-solid fa-forward" aria-hidden="true" title="<{$smarty.const._MD_NEWBB_GOTOLASTPOST}>"></span>
                 </a>
                 <{else}>
@@ -111,7 +111,7 @@
                 <{if !empty($forum.subforum)}>
                 <br><{$smarty.const._MD_NEWBB_SUBFORUMS}> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                 <{foreach item=subforum from=$forum.subforum|default:null}><br>
-                [<a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$subforum.forum_id}>"><{$subforum.forum_name}></a>]
+                [<a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$subforum.forum_id}>" dir="auto"><{$subforum.forum_name}></a>]
                 <{/foreach}>
                 <{/if}>
             </td>
