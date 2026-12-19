@@ -1,5 +1,8 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
+Changes since 2.7.5 RC2
+- Group permission forms can now clear every grant for the displayed items. Other items and permissions keep their grants. Custom forms that omit groups when all boxes are unchecked must send perms[permission][complete]=1 after the item fields.
+
 ===================================
 2.7.5 RC2                     2026-12
 ===================================
