@@ -2005,6 +2005,7 @@ return array(
     'Xoops\\ModuleTools\\Internal\\Presentation\\PackageTemplate' => $vendorDir . '/xoops/moduletools/src/Internal/Presentation/PackageTemplate.php',
     'Xoops\\ModuleTools\\Internal\\Presentation\\SortControlBuilder' => $vendorDir . '/xoops/moduletools/src/Internal/Presentation/SortControlBuilder.php',
     'Xoops\\ModuleTools\\Internal\\Presentation\\SortControlResult' => $vendorDir . '/xoops/moduletools/src/Internal/Presentation/SortControlResult.php',
+    'Xoops\\ModuleTools\\Internal\\SampleButtons' => $vendorDir . '/xoops/moduletools/src/Internal/SampleButtons.php',
     'Xoops\\ModuleTools\\Internal\\SampleDataStore' => $vendorDir . '/xoops/moduletools/src/Internal/SampleDataStore.php',
     'Xoops\\ModuleTools\\Internal\\SampleFolders' => $vendorDir . '/xoops/moduletools/src/Internal/SampleFolders.php',
     'Xoops\\ModuleTools\\Internal\\SampleSetForm' => $vendorDir . '/xoops/moduletools/src/Internal/SampleSetForm.php',

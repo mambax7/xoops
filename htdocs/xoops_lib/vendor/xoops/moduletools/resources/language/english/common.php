@@ -110,8 +110,8 @@ $define('_CO_MTOOLS_' . 'EXPORT_SCHEMA_SUCCESS', 'Export DB Schema to YAML was a
 $define('_CO_MTOOLS_' . 'EXPORT_SCHEMA_ERROR', 'ERROR: Export of DB Schema to YAML failed');
 $define('_CO_MTOOLS_' . 'SHOW_SAMPLE_BUTTON', 'Show Sample Button?');
 $define('_CO_MTOOLS_' . 'SHOW_SAMPLE_BUTTON_DESC', 'If yes, the "Add Sample Data" button will be visible to the Admin. It is Yes as a default for first installation.');
-$define('_CO_MTOOLS_' . 'HIDE_SAMPLEDATA_BUTTONS', 'Hide the Import buttons)');
-$define('_CO_MTOOLS_' . 'SHOW_SAMPLEDATA_BUTTONS', 'Show the Import buttons)');
+$define('_CO_MTOOLS_' . 'HIDE_SAMPLEDATA_BUTTONS', 'Hide the Import buttons');
+$define('_CO_MTOOLS_' . 'SHOW_SAMPLEDATA_BUTTONS', 'Show the Import buttons');
 
 $define('_CO_MTOOLS_' . 'LOAD_SAMPLEDATA_FAILURE', 'Sample Date import failed');
 
@@ -276,3 +276,12 @@ $define('_CO_MTOOLS_SAMPLEDATA_FOREIGN_KEYS_UNVERIFIED', 'The foreign keys refer
 $define('_CO_MTOOLS_LOAD_SAMPLEDATA_EMPTY_PERMISSIONS', 'The permission sample file holds no valid grant, so it was skipped; the permissions of the module were left unchanged.');
 $define('_CO_MTOOLS_PERMISSION_SAVE_PARTIAL', 'Some block permissions were saved and others could not be; those blocks kept their previous permissions. Check the block permissions.');
 $define('_CO_MTOOLS_PERMISSION_DELETE_FAILED', 'The block was deleted, but its permissions could not be removed. Check the block permissions.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_WEBMASTER', 'A webmaster must export the referenced file %s.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_INVALID', 'The file name or extension in %s is not allowed. Correct the reference before exporting.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_MISSING', 'File missing at %s. Put the file there or delete the record that refers to it, then export again.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_OUTSIDE', 'The file %s resolves outside the module upload folder. Put it inside that folder.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_LINK', 'The file or upload folder for %s is a link. Use a regular file and folder.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_TARGET', 'The export destination for %s is unsafe. Check the sample directory and its links.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_FOLDER', 'Cannot create the export folder for %s. Check directory permissions and available space.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_COPY', 'Cannot read or copy %s. Check file permissions and available space.');
+$define('_CO_MTOOLS_EXPORT_UPLOAD_CHANGED', 'The checksum for %s changed during export. Wait for file updates to finish and try again.');

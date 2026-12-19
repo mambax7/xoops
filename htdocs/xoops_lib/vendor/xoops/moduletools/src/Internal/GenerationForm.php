@@ -38,7 +38,7 @@ final readonly class GenerationForm
     {
         $token = $this->security->createToken(0, $scope);
 
-        return '<form method="post" action="?op=generate">'
+        return SampleButtons::style() . '<form class="xo-sd-generate" method="post" action="?op=generate">'
             . '<input type="hidden" name="XOOPS_TOKEN_REQUEST" value="' . HtmlBuilder::escape($token) . '">';
     }
 
