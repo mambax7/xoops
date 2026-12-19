@@ -182,6 +182,15 @@ because an older copy skips the two-factor step.
   default editor only on a fresh install. To get SCEditor's MP3 button, set
   'mp3' => 1 in xoops_data/configs/textsanitizer/config.php.
 
+If Finish is disabled
+---------------------
+If the wizard lists patch folders it could not load, compare each one with
+the upgrade folder in the release package. Move leftover folders from older
+releases outside the web root. For a folder in the current package, restore
+the complete folder, including index.php, and check that PHP can read it.
+Reload the wizard, run any remaining patches and choose Finish. Keep the
+upgrade folder in place until the wizard verifies all required patches.
+
 Locked out by Protector
 -----------------------------------
 For a temporary ban, wait for it to expire. If another administrator can

@@ -18,16 +18,16 @@
             <tbody>
                 <tr>
                     <td><{$sforum.forum_folder}></td>
-                    <td><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$sforum.forum_id}>" title="<{$sforum.forum_name}>"><{$sforum.forum_name}></a>
-                        <br><small><{$sforum.forum_desc}></small></td>
+                    <td><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$sforum.forum_id}>" title="<{$sforum.forum_name}>" dir="auto"><{$sforum.forum_name}></a>
+                        <br><small dir="auto"><{$sforum.forum_desc}></small></td>
                     <td class="d-none d-sm-table-cell"><{$sforum.forum_topics}></td>
                     <td class="d-none d-sm-table-cell"><{$sforum.forum_posts}></td>
                     <td>
                         <{if $sforum.forum_lastpost_subject}>
-                        <{$sforum.forum_lastpost_time}> <{$smarty.const._MD_NEWBB_BY}> <{$sforum.forum_lastpost_user}>
+                        <{$sforum.forum_lastpost_time}> <{$smarty.const._MD_NEWBB_BY}> <bdi dir="auto"><{$sforum.forum_lastpost_user}></bdi>
                     <br>
                         <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewtopic.php?post_id=<{$sforum.forum_lastpost_id}>">
-                            <{$sforum.forum_lastpost_subject}>
+                            <bdi dir="auto"><{$sforum.forum_lastpost_subject}></bdi>
                             <span class="fa-solid fa-forward" aria-hidden="true" title="<{$smarty.const._MD_NEWBB_GOTOLASTPOST}>"></span>
                         </a>
                         <{else}>

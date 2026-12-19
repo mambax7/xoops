@@ -158,7 +158,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
         $upgradeControl->loadLanguage('finish');
         if (!$upgradeControl->canFinish() || !isset($upgradeControl->upgradeQueue['upd_2.7.4-to-2.7.5'])) {
             $error = true;
-            echo '<p class="alert alert-danger">' . htmlspecialchars(_XOOPS_UPGRADE_INCOMPLETE, ENT_QUOTES, 'UTF-8') . '</p>';
+            echo '<p class="alert alert-danger">' . htmlspecialchars($upgradeControl->incompleteMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
         } elseif ('finish' === $op && !$error) {
             // Render from core assets only. The wizard URL will no longer exist.
             $form = $upgradeControl->oneButtonContinueForm(

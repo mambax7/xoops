@@ -50,10 +50,10 @@
         <{foreach item=item from=$items|default:null}>
             <tr>
                 <td class="even" align="left">
-                    <strong><{$item.titlelink}></strong>
+                    <strong dir="auto"><{$item.titlelink}></strong>
                     <{if $show_subtitle && $item.subtitle}>
                         <br>
-                        <em><{$item.subtitle}></em>
+                        <em dir="auto"><{$item.subtitle}></em>
                     <{/if}>
                 </td>
                 <{if isset($display_date_col) && $display_date_col == 1}>

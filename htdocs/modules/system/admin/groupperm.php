@@ -18,7 +18,6 @@
  */
 use Xmf\Permissions\CoreGroupPermissionGateway;
 use Xmf\Permissions\GroupPermissionSynchronizer;
-use Xmf\Permissions\PermissionReadException;
 use Xmf\Request;
 
 /** @var  XoopsUser $xoopsUser */
@@ -53,7 +52,9 @@ if (!empty($perms)) {
         $failure = sprintf(_MD_AM_PERMRESETNG, $esc($module->getVar('name') . '(' . (string) $perm_name . ')'));
         if (
             !is_string($perm_name) || trim($perm_name) === ''
-            || !is_array($perm_data['groups'] ?? null)
+            || !is_array($perm_data)
+            || (array_key_exists('groups', $perm_data) && !is_array($perm_data['groups']))
+            || (empty($perm_data['groups']) && ($perm_data['complete'] ?? null) !== '1')
             || !is_array($perm_data['parents'] ?? null)
             || !is_array($perm_data['itemname'] ?? null)
             || !$GLOBALS['xoopsSecurity']->check(true, false, $perm_name)
@@ -62,18 +63,27 @@ if (!empty($perms)) {
             continue;
         }
 
+        // Only the items in this form are being replaced. Validate the entire scope before writing.
         $desired = [];
-        foreach ($perm_data['groups'] as $group_id => $item_ids) {
+        foreach ($perm_data['itemname'] as $item_id => $name) {
+            if (!is_int($item_id) || $item_id < 0 || !is_string($name)
+                || !is_string($perm_data['parents'][$item_id] ?? null)) {
+                $msg[] = $failure;
+                continue 2;
+            }
+            $desired[$item_id] = [];
+        }
+        if (!$desired || count($desired) !== count($perm_data['parents'])) {
+            $msg[] = $failure;
+            continue;
+        }
+        foreach ($perm_data['groups'] ?? [] as $group_id => $item_ids) {
             if (!is_int($group_id) || $group_id <= 0 || !isset($group_list[$group_id]) || !is_array($item_ids)) {
                 $msg[] = $failure;
                 continue 2;
             }
             foreach ($item_ids as $item_id => $selected) {
-                if (
-                    !is_int($item_id) || $item_id < 0
-                    || !is_string($perm_data['parents'][$item_id] ?? null)
-                    || !is_string($perm_data['itemname'][$item_id] ?? null) || !is_scalar($selected)
-                ) {
+                if (!is_int($item_id) || !isset($desired[$item_id]) || !is_scalar($selected)) {
                     $msg[] = $failure;
                     continue 3;
                 }
@@ -90,15 +100,8 @@ if (!empty($perms)) {
             }
         }
 
-        // The form replaces the whole permission. Include old items with no boxes checked.
-        try {
-            $existing = $gateway->rightsByItem($perm_name, $modid);
-        } catch (PermissionReadException) {
-            $msg[] = $failure;
-            continue;
-        }
         $failureReported = false;
-        foreach ($desired + array_fill_keys(array_keys($existing), []) as $item_id => $groups) {
+        foreach ($desired as $item_id => $groups) {
             if (!$synchronizer->synchronize($modid, $perm_name, $item_id, $groups)) {
                 if (!$failureReported) {
                     $msg[] = $failure;

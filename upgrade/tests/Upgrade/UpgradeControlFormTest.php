@@ -84,8 +84,80 @@ final class UpgradeControlFormTest extends TestCase
         self::assertSame('next', $control->requestedAction($token));
     }
 
+    /** Report both failures together and allow Finish only after a successful rebuild. */
+    #[Test]
+    public function finishNamesBothMissingAndThrowingPatchFoldersUntilTheyAreFixed(): void
+    {
+        $control = $this->getMockBuilder(UpgradeControl::class)
+            ->setConstructorArgs([$this->createMock(XoopsMySQLDatabase::class)])
+            ->onlyMethods(['getDirList'])
+            ->getMock();
+        $control->loadLanguage('finish');
+        $relative = 'tests/tmp/upd_old-to-' . bin2hex(random_bytes(6));
+        $folder = dirname(__DIR__, 2) . '/' . $relative;
+        mkdir($folder, 0700, true);
+        $valid = $folder . '-valid';
+        mkdir($valid, 0700);
+        file_put_contents($valid . '/index.php', '<?php return ' . var_export(CompletedPatch::class, true) . ';');
+        $broken = $folder . '-broken';
+        mkdir($broken, 0700);
+        $control->method('getDirList')->willReturn([$relative, $relative . '-broken', $relative . '-valid']);
+        try {
+            foreach ([
+                '<?php throw new RuntimeException("fixture failure");',
+                '<?php return "stdClass";',
+                '<?php return ' . var_export(ThrowingStatusPatch::class, true) . ';',
+            ] as $source) {
+                file_put_contents($broken . '/index.php', $source);
+                set_error_handler(static fn (): bool => true, E_USER_WARNING);
+                try {
+                    $control->buildUpgradeQueue();
+                } finally {
+                    restore_error_handler();
+                }
+                self::assertCount(1, $control->upgradeQueue);
+                self::assertSame(0, $control->countUpgradeQueue());
+                $message = $control->incompleteMessage();
+                self::assertStringContainsString(basename($folder) . ', ' . basename($broken), $message);
+                self::assertStringContainsString('reload', $message);
+                self::assertStringNotContainsString('fixture failure', $message);
+                self::assertStringNotContainsString('tests/tmp', $message);
+                self::assertFalse($control->canFinish());
+            }
+
+            copy($valid . '/index.php', $folder . '/index.php');
+            copy($valid . '/index.php', $broken . '/index.php');
+            $control->buildUpgradeQueue();
+            self::assertTrue($control->canFinish());
+            self::assertSame(_XOOPS_UPGRADE_INCOMPLETE, $control->incompleteMessage());
+        } finally {
+            if (is_file($folder . '/index.php')) {
+                unlink($folder . '/index.php');
+            }
+            rmdir($folder);
+            unlink($broken . '/index.php');
+            rmdir($broken);
+            unlink($valid . '/index.php');
+            rmdir($valid);
+        }
+    }
+
     private function control(): UpgradeControl
     {
         return new UpgradeControl($this->createMock(XoopsMySQLDatabase::class));
+    }
+}
+
+final class CompletedPatch extends \Xoops\Upgrade\XoopsUpgrade
+{
+}
+
+/** A loadable patch whose applied state cannot be determined. */
+final class ThrowingStatusPatch extends \Xoops\Upgrade\XoopsUpgrade
+{
+    /** Simulate a failed status lookup after construction. */
+    public function isApplied(): \Xoops\Upgrade\PatchStatus
+    {
+        throw new \RuntimeException('fixture failure');
     }
 }

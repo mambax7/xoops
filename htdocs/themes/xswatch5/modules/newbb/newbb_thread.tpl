@@ -6,7 +6,7 @@
     <div class="container">
     <div class="row">
 <div class="col-3 text-center newbb-user-data">
-    <{$topic_post.poster.link}>
+    <bdi dir="auto"><{$topic_post.poster.link}></bdi>
 
     <{if isset($topic_post.poster.uid) &&  $topic_post.poster.uid > -1}>
         <{if isset($topic_post.poster.uid) && $topic_post.poster.uid != 0}>
@@ -67,7 +67,7 @@
                     </div>
                 <{/if}>
                 <{else}>
-                <div class="comUserRankText"><{$anonymous_prefix}><{$topic_post.poster.name}></div>
+                <div class="comUserRankText"><{$anonymous_prefix}><bdi dir="auto"><{$topic_post.poster.name}></bdi></div>
             <{/if}>
             <{else}>
             &nbsp;
@@ -88,7 +88,7 @@
 <div class="col-8 newbb-message-area">
     <br>
     <div class="newbb-forum-title">
-        <strong><{$topic_post.post_title|default:''}></strong>
+        <strong dir="auto"><{$topic_post.post_title|default:''}></strong>
 
         <{if isset($topic_post.post_id) && $topic_post.post_id > 0}>
             <a id="<{$forum_post_prefix|default:''}><{$topic_post.post_id}>" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewtopic.php?post_id=<{$topic_post.post_id}>#forumpost<{$topic_post.post_no}>" title="<{$topic_post.post_no}>" class="newbb-post-anchor">
@@ -97,7 +97,7 @@
         <{/if}>
     </div>
 
-    <{$topic_post.post_text}>
+    <div dir="auto"><{$topic_post.post_text|replace:'<blockquote>':'<blockquote dir="auto">'}></div>
 
     <{if !empty($topic_post.post_attachment)}>
     <div class="newbb-thread-attachment">
@@ -112,7 +112,7 @@
     <{/if}>
 
     <{if !empty($topic_post.post_signature)}>
-        <div class="newbb-user-signature">
+        <div class="newbb-user-signature" dir="auto">
             <{$topic_post.post_signature}>
         </div>
     <{/if}>

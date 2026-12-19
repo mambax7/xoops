@@ -7,9 +7,9 @@
         </tr>
         <{foreach item=topic from=$block.topics|default:null}>
         <tr>
-            <td><a href="<{$topic.seo_forum_url}>"><{$topic.forum_name}></a></td>
-            <td><a href="<{$topic.seo_url}>"><{$topic.title}></a></td>
-            <td><{$topic.time}><br><{$topic.topic_poster}></td>
+            <td><a href="<{$topic.seo_forum_url}>" dir="auto"><{$topic.forum_name}></a></td>
+            <td><a href="<{$topic.seo_url}>" dir="auto"><{$topic.title}></a></td>
+            <td><{$topic.time}><br><bdi dir="auto"><{$topic.topic_poster}></bdi></td>
         </tr>
     <{/foreach}>
 
@@ -20,8 +20,8 @@
         </tr>
         <{foreach item=topic from=$block.topics|default:null}>
         <tr>
-            <td><a href="<{$topic.seo_url}>"><{$topic.title}></a></td>
-            <td><{$topic.topic_poster}> <{$topic.time}></td>
+            <td><a href="<{$topic.seo_url}>" dir="auto"><{$topic.title}></a></td>
+            <td><bdi dir="auto"><{$topic.topic_poster}></bdi> <{$topic.time}></td>
         </tr>
     <{/foreach}>
 
@@ -29,7 +29,7 @@
 
         <{foreach item=topic from=$block.topics|default:null}>
         <tr>
-            <td><a href="<{$topic.seo_url}>"><{$topic.title}></a></td>
+            <td><a href="<{$topic.seo_url}>" dir="auto"><{$topic.title}></a></td>
         </tr>
     <{/foreach}>
 
@@ -37,12 +37,12 @@
                 <{foreach item=topic from=$block.topics|default:null}>
         <tr class="d-flex">
             <td class="col-4">
-                <strong><a href="<{$topic.seo_url}>"><{$topic.title}></a></strong>
-                <br><a href="<{$topic.seo_forum_url}>"><{$topic.forum_name}></a>
-                <br><{$topic.topic_poster}> | <{$topic.time}>
+                <strong><a href="<{$topic.seo_url}>" dir="auto"><{$topic.title}></a></strong>
+                <br><a href="<{$topic.seo_forum_url}>" dir="auto"><{$topic.forum_name}></a>
+                <br><bdi dir="auto"><{$topic.topic_poster}></bdi> | <{$topic.time}>
             </td>
             <td class="col-7">
-                <div><{$topic.post_text|truncateHtml:40:'...'}></div>
+                <div dir="auto"><{$topic.post_text|truncateHtml:40:'...'}></div>
             </td>
         </tr>
                 <{/foreach}>

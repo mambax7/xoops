@@ -100,6 +100,35 @@ if ($worker) {
     define('_MD_AM_PERMADDOK', 'ok');
     define('_MD_AM_PERMADDNG', 'failed');
     define('_MD_AM_PERMADDNGP', 'parent');
+    if ($argv[1] === 'selections') {
+        $save = static function (array $data) use ($controller, $xoopsUser): void {
+            $_POST = ['modid' => '7', 'perms' => ['view' => $data]];
+            require $controller;
+        };
+        $scope = ['parents' => [9 => ''], 'itemname' => [9 => 'First']];
+        $complete = $scope + ['complete' => '1'];
+        $save($scope);
+        $save($complete + ['groups' => 'invalid']);
+        $save(['parents' => [], 'complete' => '1'] + $scope);
+        check($gateway->groupIds('view', 9, 7) === [1], 'Incomplete submissions must preserve grants');
+        $save($complete + ['groups' => [1 => [9 => '1'], 3 => [9 => '1']]]);
+        check($gateway->groupIds('view', 9, 7) === [1, 3], 'Add a grant');
+        $save($complete + ['groups' => [3 => [9 => '1']]]);
+        check($gateway->groupIds('view', 9, 7) === [3], 'Remove one grant');
+        $save($complete);
+        check($gateway->groupIds('view', 9, 7) === [], 'Remove the last grant without a groups field');
+        check($gateway->groupIds('view', 10, 7) === [2], 'Omitted item must keep its grants');
+        $save($complete + ['groups' => [1 => [9 => '1']]]);
+        $tree = ['parents' => [9 => '', 10 => '9'], 'itemname' => [9 => 'First', 10 => 'Child']];
+        $save($tree);
+        check($gateway->groupIds('view', 9, 7) === [1], 'Missing marker must preserve parent grants');
+        check($gateway->groupIds('view', 10, 7) === [2], 'Missing marker must preserve child grants');
+        $save($tree + ['complete' => '1']);
+        check($gateway->groupIds('view', 9, 7) === [], 'Unchecked tree must clear parent grants');
+        check($gateway->groupIds('view', 10, 7) === [], 'Unchecked tree must clear child grants');
+        check($gateway->groupIds('edit', 9, 7) === [4], 'Other permission must keep its grants');
+        exit;
+    }
     if ($argv[1] === 'partial') {
         // Refuse additions for group 5 while keeping the real reads, locks and other writes.
         $handler = new class($db) extends XoopsGroupPermHandler {
@@ -182,6 +211,13 @@ try {
     check($gateway->groupIds('view', 10, 7) === [2], 'Failed item must keep its grants');
     check($gateway->groupIds('view', 11, 7) === [], 'Later unchecked item must lose its grant');
     check($result === 'ok<br>reset failed (view)<br>reset failed (edit)', 'Unexpected messages ' . $result);
+    check($handler->addRight('edit', 9, 4, 7), 'Seed another permission');
+    $proc = proc_open([PHP_BINARY, __FILE__, 'selections'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    check(is_resource($proc), 'Start selection saves');
+    $result = stream_get_contents($pipes[1]);
+    $error = stream_get_contents($pipes[2]);
+    check(proc_close($proc) === 0 && $error === '', 'Selection saves failed ' . $error . $result);
+    echo "PASS add, remove some, remove all and partial permission forms\n";
     echo "PASS concurrent group permission saves\n";
 } finally {
     foreach ($jobs as [$proc, $pipes]) {

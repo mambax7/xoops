@@ -27,17 +27,17 @@
             <img class="card-img-top" src="<{$item.image_path}>" alt="<{$item.title}>"></a>
             <{/if}>
             <div class="card-body">
-                <h5 class="card-title"><{$item.titlelink}></h5>
+                <h5 class="card-title" dir="auto"><{$item.titlelink}></h5>
                 <{if $show_subtitle && $item.subtitle}>
-                <p class="text-muted"><{$item.subtitle}></p>
+                <p class="text-muted" dir="auto"><{$item.subtitle}></p>
                 <{/if}>
                 <{if isset($display_whowhen_link)}>
-                <p class="card-text"><small class="text-muted"><{$item.who_when}> (<{$item.counter}> <{$smarty.const._MD_PUBLISHER_READS}>)</small></p>
+                <p class="card-text"><small class="text-muted"><bdi dir="auto"><{$item.who_when}></bdi> (<{$item.counter}> <{$smarty.const._MD_PUBLISHER_READS}>)</small></p>
                 <{/if}>
                 <{if !empty($indexpage)}>
-                <p class="card-text"><{$item.summary}></p>
+                <p class="card-text" dir="auto"><{$item.summary}></p>
                 <{else}>
-                <p class="card-text"><{$item.summary|truncateHtml:80}></p>
+                <p class="card-text" dir="auto"><{$item.summary|truncateHtml:80}></p>
                 <{/if}>
 
                 <div class="float-end">
