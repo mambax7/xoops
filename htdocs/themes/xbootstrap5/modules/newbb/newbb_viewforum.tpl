@@ -1,20 +1,20 @@
 <div class="newbb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item">
-        <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$forum_index_title}></a></li>
+        <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" dir="auto"><{$forum_index_title}></a></li>
 
         <li class="breadcrumb-item "><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$smarty.const._MD_NEWBB_FORUMHOME}></a></li>
 
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.id}>"><{$category.title}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.id}>" dir="auto"><{$category.title}></a></li>
 
     <!-- If is subforum-->
     <{if isset($parentforum)}>
         <{foreach item=forum from=$parentforum|default:null}>
-             <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>"><{$forum.forum_name}></a></li>
+             <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>" dir="auto"><{$forum.forum_name}></a></li>
         <{/foreach}>
     <{/if}>
 
-        <li class="breadcrumb-item active"><{$forum_name}></li>
+        <li class="breadcrumb-item active" dir="auto"><{$forum_name}></li>
     </ol>
     <div class="row">
         <div class="col-12">
@@ -123,7 +123,7 @@
     </div>
 
     </div><!-- .newbb-topic-options -->
-    <div><strong><{$smarty.const._MD_NEWBB_FORUMDESCRIPTION}></strong> <{$forumDescription}></div>
+    <div><strong><{$smarty.const._MD_NEWBB_FORUMDESCRIPTION}></strong> <bdi dir="auto"><{$forumDescription}></bdi></div>
     <div class="newbb-topiclist-loop">
         <div class="newbb-topiclist-header row">
         <div class="col-6 col-md-3"><a href="<{$h_topic_link}>" title="<{$smarty.const._MD_NEWBB_TOPICS}>"><{$smarty.const._MD_NEWBB_TOPICS}></a></div>
@@ -168,18 +168,18 @@
             <{$topic.topic_icon}>
         </span>
 
-        <a class="<{if $topic.topic_read == 1 }>read-topic<{else}>new-topic<{/if}>" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>">
+        <a class="<{if $topic.topic_read == 1 }>read-topic<{else}>new-topic<{/if}>" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>" dir="auto">
             <{$topic.topic_title}>
         </a></div>
 
 <{*         <{$topic.attachment|default:''}> <{$topic.topic_page_jump}>*}>
 
-        <div class="col-md-2 d-none d-md-block"><label class="badge text-bg-info"><span class="fa-solid fa-user"></span> <{$topic.topic_poster}></label></div>
+        <div class="col-md-2 d-none d-md-block"><label class="badge text-bg-info"><span class="fa-solid fa-user"></span> <bdi dir="auto"><{$topic.topic_poster}></bdi></label></div>
         <div class="col-md-2 d-none d-md-block"><{$topic.topic_time}></div>
         <div class="col-md-1 d-none d-md-block text-center"><{$topic.topic_replies}></div>
         <div class="col-md-1 d-none d-md-block text-center"><{$topic.topic_views}></div>
         <{if isset($rating_enable)}><div class="col-md-1 d-none d-lg-block"><{$topic.rating_img}></div><{/if}>
-        <div class="<{if isset($rating_enable)}>col-6 col-md-2<{else}>col-6 col-md-3<{/if}>"><{$topic.topic_last_posttime}> <{$smarty.const._MD_BY}> <{$topic.topic_last_poster}> <{$topic.topic_page_jump_icon}></div>
+        <div class="<{if isset($rating_enable)}>col-6 col-md-2<{else}>col-6 col-md-3<{/if}>"><{$topic.topic_last_posttime}> <{$smarty.const._MD_BY}> <bdi dir="auto"><{$topic.topic_last_poster}></bdi> <{$topic.topic_page_jump_icon}></div>
 
     </div><!-- .newbb-topiclist-itens -->
     <{/foreach}>

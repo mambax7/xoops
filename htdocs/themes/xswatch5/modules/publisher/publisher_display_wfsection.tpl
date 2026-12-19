@@ -19,9 +19,9 @@
     <{foreach item=item from=$items|default:null}>
         <div class="article_wf">
             <div class="article_wf_title">
-                <h3><{$item.titlelink}></h3>
+                <h3 dir="auto"><{$item.titlelink}></h3>
                 <span>
-                    <span class="fa-solid fa-tag"></span>&nbsp;<{$item.category}>
+                    <span class="fa-solid fa-tag"></span>&nbsp;<bdi dir="auto"><{$item.category}></bdi>
                 </span>
                 <span>
                     <span class="fa-solid fa-user"></span>&nbsp;<{$item.who}>
@@ -41,10 +41,8 @@
                     <img class="img-fluid" src="<{$item.image_path}>" alt="<{$item.title}>"/>
                 </div>
             <{/if}>
-            <div class="article_wf_summary">
-                <span style="font-weight: normal;">
+            <div class="article_wf_summary" dir="auto" style="font-weight: normal;">
                 <{$item.summary}>
-                    </span>
             </div>
             <div class="float-end" style="margin-top: 15px;">
                 <a href="<{$item.itemurl}>"

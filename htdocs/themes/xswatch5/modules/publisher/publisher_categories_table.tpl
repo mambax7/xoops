@@ -8,12 +8,12 @@
         <{if !empty($category.categoryurl)}></a><{/if}>
         <{/if}>
         <div class="flex-grow-1">
-            <h5 class="mt-0 mb-1"><{if $selected_category|default:false == $category.categoryid}><{$category.name}><{else}><{$category.categorylink}><{/if}></h5>
-            <{$category.description}>
+            <h5 class="mt-0 mb-1 xoops-text-start" dir="auto"><{if $selected_category|default:false == $category.categoryid}><{$category.name}><{else}><{$category.categorylink}><{/if}></h5>
+            <div class="xoops-text-start" dir="auto"><{$category.description}></div>
         <{if !empty($category.subcats)}>
         <br>
         <{foreach item=subcat from=$category.subcats|default:null}>
-        <small><{$subcat.categorylink}> &nbsp;</small>
+        <small><bdi dir="auto"><{$subcat.categorylink}></bdi> &nbsp;</small>
         <{/foreach}>
         <{/if}>
         </div>

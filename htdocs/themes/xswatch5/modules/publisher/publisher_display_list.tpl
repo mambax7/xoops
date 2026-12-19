@@ -25,9 +25,9 @@
             <{/if}>
             <div class="article_list_summary">
                 <div class="article_list_title">
-                    <h3><{$item.titlelink}></h3>
+                    <h3 dir="auto"><{$item.titlelink}></h3>
                     <span>
-                        <span class="fa-solid fa-tag"></span>&nbsp;<{$item.category}>
+                        <span class="fa-solid fa-tag"></span>&nbsp;<bdi dir="auto"><{$item.category}></bdi>
                     </span>
                     <span>
                         <span class="fa-solid fa-user"></span>&nbsp;<{$item.who}>

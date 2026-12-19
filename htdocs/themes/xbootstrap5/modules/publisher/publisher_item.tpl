@@ -24,10 +24,10 @@
 <{include file='db:publisher_header.tpl'}>
 <div class="pub_article_t_top clearfix">
     <header>
-        <h2>
+        <h2 dir="auto">
             <{$item.titlelink}>
             <span style="font-size: 11px; padding: 0; margin: 0; line-height: 12px; opacity:0.8;-moz-opacity:0.8;">
-                    <span class="fa-solid fa-tag"></span>&nbsp;<{$item.category}>
+                    <span class="fa-solid fa-tag"></span>&nbsp;<bdi dir="auto"><{$item.category}></bdi>
                 </span>
             <span style="font-size: 11px; padding: 0 0 0 16px; margin: 0; line-height: 12px; opacity:0.8;-moz-opacity:0.8;">
                     <span class="fa-solid fa-user"></span>&nbsp;<{$item.who}>
@@ -44,7 +44,7 @@
         </h2>
 
         <{if $show_subtitle && $item.subtitle}>
-            <h5><{$item.subtitle}></h5>
+            <h5 dir="auto"><{$item.subtitle}></h5>
         <{/if}>
     </header>
     <{if $item.image_path || $item.images}>
@@ -66,7 +66,7 @@
         </figure>
     <{/if}>
     <div>
-        <{$item.maintext}>
+        <div dir="auto"><{$item.maintext|replace:'<blockquote>':'<blockquote dir="auto">'}></div>
 
         <div class="shareaholic-canvas" data-app="share_buttons" data-app-id=""></div>
     </div>
@@ -121,10 +121,10 @@
                         <img src="<{$publisher_url}>/assets/images/links/delete.png" title="<{$smarty.const._CO_PUBLISHER_DELETEFILE}>" alt="<{$smarty.const._CO_PUBLISHER_DELETEFILE}>"></a>
                 <{/if}>
                 <a href="<{$publisher_url}>/visit.php?fileid=<{$file.fileid}>" target="_blank">
-                    <img src="<{$publisher_url}>/assets/images/links/file.gif" title="<{$lang_download_file|default:''}>" alt="<{$smarty.const._MD_PUBLISHER_DOWNLOAD_FILE}>">&nbsp;<strong><{$file.name}></strong>
+                    <img src="<{$publisher_url}>/assets/images/links/file.gif" title="<{$lang_download_file|default:''}>" alt="<{$smarty.const._MD_PUBLISHER_DOWNLOAD_FILE}>">&nbsp;<strong dir="auto"><{$file.name}></strong>
                 </a>
 
-                <div style="font-size:12px;"><{$file.description}></div>
+                <div style="font-size:12px;" dir="auto"><{$file.description}></div>
 
             </td>
             <td><{$file.datesub}></td>
@@ -197,7 +197,7 @@
         <tbody>
         <!-- Start item loop -->
         <tr>
-            <td class="even" align="left"><{$item.titlelink}></td>
+            <td class="even xoops-text-start" dir="auto"><{$item.titlelink}></td>
             <td style="text-align: center;"><{$item.datesub}></td>
             <td style="text-align: center;"><{$item.counter}></td>
         </tr><!-- End item loop -->

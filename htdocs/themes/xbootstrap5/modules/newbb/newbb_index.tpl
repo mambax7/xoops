@@ -2,12 +2,12 @@
 
     <div class="p-4 mb-4 bg-body-tertiary rounded newbb-header">
         <h3>
-            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" title="<{$index_title}>">
+            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" title="<{$index_title}>" dir="auto">
                 <{$index_title}>
             </a>
         </h3>
 
-        <p><{$index_desc}></p>
+        <p dir="auto"><{$index_desc}></p>
         <div class="row">
 
             <div class="newbb-header-icons d-none d-sm-block">
@@ -81,7 +81,7 @@
                             <img src="<{$category.cat_image}>" alt="<{$category.cat_title}>">
                         <{/if}>
 
-                        <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.cat_id}>" title="<{$category.cat_title}>">
+                        <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.cat_id}>" title="<{$category.cat_title}>" dir="auto">
                             <{$category.cat_title}>
                         </a>
 
@@ -105,11 +105,11 @@
                             <div class="modal-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header">
-                                        <h4 class="modal-title" id="category-title-<{$category.cat_element_id}>"><{$category.cat_title}></h4>
+                                        <h4 class="modal-title" id="category-title-<{$category.cat_element_id}>" dir="auto"><{$category.cat_title}></h4>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<{$smarty.const._CLOSE|escape:'html'}>"></button>
                                     </div>
                                     <div class="modal-body">
-                                        <p><{$category.cat_description}></p>
+                                        <p dir="auto"><{$category.cat_description}></p>
                                     </div>
                                     <div class="modal-footer">
                                         <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.cat_id}>"
@@ -150,7 +150,7 @@
                                     </div>
                                 <{/if}>
 
-                                <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>" title="<{$forum.forum_name}>">
+                                <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>" title="<{$forum.forum_name}>" dir="auto">
                                     <{$forum.forum_name}>
                                 </a>
 
@@ -170,10 +170,10 @@
                                             <div class="modal-content">
                                                 <div class="modal-header">
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<{$smarty.const._CLOSE|escape:'html'}>"></button>
-                                                    <h4 class="modal-title" id="forum-title-<{$forum.forum_id}>"><{$smarty.const.THEME_FORUM_DESC}>: <{$category.cat_title}>
-                                                        - <{$forum.forum_name}></h4>
+                                                    <h4 class="modal-title" id="forum-title-<{$forum.forum_id}>"><{$smarty.const.THEME_FORUM_DESC}>: <bdi dir="auto"><{$category.cat_title}></bdi>
+                                                        - <bdi dir="auto"><{$forum.forum_name}></bdi></h4>
                                                 </div>
-                                                <div class="modal-body">
+                                                <div class="modal-body" dir="auto">
                                                     <{$forum.forum_desc}>
                                                 </div>
                                                 <div class="modal-footer">
@@ -212,9 +212,9 @@
 
                             <div class="col-sm-4">
                                 <{if !empty($forum.forum_lastpost_subject)}>
-                                    <{$forum.forum_lastpost_time}> <{$smarty.const._MD_NEWBB_BY}> <{$forum.forum_lastpost_user}>
+                                    <{$forum.forum_lastpost_time}> <{$smarty.const._MD_NEWBB_BY}> <bdi dir="auto"><{$forum.forum_lastpost_user}></bdi>
                                     <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewtopic.php?post_id=<{$forum.forum_lastpost_id}>">
-                                        <{$forum.forum_lastpost_subject}>
+                                        <bdi dir="auto"><{$forum.forum_lastpost_subject}></bdi>
                                         <{$forum.forum_lastpost_icon}>
                                     </a>
                                 <{else}>
@@ -225,7 +225,7 @@
                                     <{$smarty.const._MD_NEWBB_SUBFORUMS}><{$img_subforum}>
                                     <{foreach item=subforum from=$forum.subforum|default:null}>
                                     [
-                                    <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$subforum.forum_id}>"><{$subforum.forum_name}></a>
+                                    <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$subforum.forum_id}>" dir="auto"><{$subforum.forum_name}></a>
                                     ]
                                 <{/foreach}>
                                 <{/if}>

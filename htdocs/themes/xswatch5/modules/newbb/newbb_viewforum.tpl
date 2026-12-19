@@ -1,23 +1,23 @@
 <div class="newbb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item">
-            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"> <{$forum_index_title}> </a>
+            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" dir="auto"> <{$forum_index_title}> </a>
         </li>
         <li class="breadcrumb-item">
             <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"> <{$smarty.const._MD_NEWBB_FORUMHOME}> </a>
         </li>
         <li class="breadcrumb-item">
-            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.id}>"> <{$category.title}> </a>
+            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.id}>" dir="auto"> <{$category.title}> </a>
         </li>
         <!-- If is subforum-->
         <{if isset($parentforum)}>
             <{foreach item=forum from=$parentforum|default:null}>
                 <li class="breadcrumb-item">
-                    <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>"> <{$forum.forum_name}> </a>
+                    <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>" dir="auto"> <{$forum.forum_name}> </a>
                 </li>
             <{/foreach}>
         <{/if}>
-        <li class="breadcrumb-item active">
+        <li class="breadcrumb-item active" dir="auto">
             <{$forum_name}>
         </li>
     </ol>
@@ -139,8 +139,8 @@
         <{* assign var='desctext' value=$smarty.const._MD_NEWBB_FORUMDESCRIPTION *}>
         <{* $desctext|regex_replace: "/:$/" : "" *}>
         <div>
-            <h3><{$forum_name}></h3>
-            <{$forumDescription}>
+            <h3 class="xoops-text-start" dir="auto"><{$forum_name}></h3>
+            <div class="xoops-text-start" dir="auto"><{$forumDescription}></div>
         </div>
         <table class="table table-hover">
             <tbody>
@@ -155,9 +155,9 @@
                         <{$topic.topic_folder}>
                     </td>
                     <td>
-                        <a class="<{if isset($topic.topic_read) && $topic.topic_read == 1 }>read-topic<{else}>new-topic<{/if}>" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>"> <{$topic.topic_title}> </a>
+                        <a class="<{if isset($topic.topic_read) && $topic.topic_read == 1 }>read-topic<{else}>new-topic<{/if}>" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>" dir="auto"> <{$topic.topic_title}> </a>
                     </td>
-                    <td class="d-none d-sm-table-cell"><span class="fa-solid fa-user"></span> <{$topic.topic_poster}>
+                    <td class="d-none d-sm-table-cell"><span class="fa-solid fa-user"></span> <bdi dir="auto"><{$topic.topic_poster}></bdi>
                     </td>
                     <td>
                         <{$topic.topic_time}>
@@ -174,7 +174,7 @@
                         </td>
                     <{/if}> <{assign var='golast' value=$smarty.const._MD_NEWBB_GOTOLASTPOST}> <{assign var='golastimg' value="<span class='fa-solid fa-forward' aria-hidden='true' title='<{$golast}>'></span>" }>
                     <td>
-                        <{$topic.topic_last_posttime}> <{$smarty.const._MD_NEWBB_BY}> <{$topic.topic_last_poster}> <{$topic.topic_page_jump_icon|regex_replace: '/<img .*>/' :$golastimg}>
+                        <{$topic.topic_last_posttime}> <{$smarty.const._MD_NEWBB_BY}> <bdi dir="auto"><{$topic.topic_last_poster}></bdi> <{$topic.topic_page_jump_icon|regex_replace: '/<img .*>/' :$golastimg}>
                     </td>
                 </tr>
             <{/foreach}>

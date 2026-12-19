@@ -83,14 +83,17 @@ class XoopsTpl extends Smarty
             }
         }
         $this->setCompileId();
+        $direction = \Xmf\I18n\Direction::dir();
+        $isRtl = $direction === \Xmf\I18n\Direction::RTL;
         $this->assign(
             [
                 'xoops_url'        => XOOPS_URL,
                 'xoops_rootpath'   => XOOPS_ROOT_PATH,
                 'xoops_langcode'       => _LANGCODE,
                 'xoops_charset'        => _CHARSET,
-                'xoops_text_direction' => _TEXT_DIRECTION,
-                'xoops_rtl'            => _RTL,
+                'xoops_text_direction' => $direction,
+                'xoops_is_rtl'         => $isRtl,
+                'xoops_rtl'            => defined('_RTL') && (bool) _RTL === $isRtl ? _RTL : ($isRtl ? '1' : '0'),
                 'xoops_version'    => XOOPS_VERSION,
                 'xoops_upload_url' => XOOPS_UPLOAD_URL,
             ],

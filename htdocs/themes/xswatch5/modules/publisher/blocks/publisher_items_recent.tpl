@@ -10,8 +10,8 @@
     <tbody>
     <{foreach item=item from=$block.items|default:null}>
         <tr>
-            <td><{$item.itemlink}></td>
-            <td align="left"><{$item.categorylink}></td>
+            <td dir="auto"><{$item.itemlink}></td>
+            <td align="left" dir="auto"><{$item.categorylink}></td>
             <td align="center"><{$item.poster}></td>
             <td align="right"><{$item.date}></td>
         </tr>

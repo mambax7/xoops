@@ -7,13 +7,13 @@
         <ul class="subforum-loop list-unstyled clearfix">
         <li class="col-12 col-md-6">
             <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$sforum.forum_id}>" title="<{$sforum.forum_name}>">
-                <{$sforum.forum_folder}> <strong><{$sforum.forum_name}></strong>
+                <{$sforum.forum_folder}> <strong dir="auto"><{$sforum.forum_name}></strong>
             </a>
         </li>
 
         <li class="col-12 col-md-6 text-end">
             <strong><{$smarty.const._MD_NEWBB_LASTPOST}>:</strong>
-            <{$sforum.forum_lastpost_time}> <strong><{$smarty.const._MD_NEWBB_BY}></strong> <{$sforum.forum_lastpost_user}>
+            <{$sforum.forum_lastpost_time}> <strong><{$smarty.const._MD_NEWBB_BY}></strong> <bdi dir="auto"><{$sforum.forum_lastpost_user}></bdi>
         </li>
 
         <li>
@@ -38,7 +38,7 @@
         <{if $sforum.forum_lastpost_subject}>
             <li class="list-inline-item">
                 <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewtopic.php?post_id=<{$sforum.forum_lastpost_id}>">
-                    <{$sforum.forum_lastpost_subject}>
+                    <bdi dir="auto"><{$sforum.forum_lastpost_subject}></bdi>
                     <{$sforum.forum_lastpost_icon}>
                 </a>
             </li>
@@ -55,11 +55,11 @@
           <div class="modal-dialog">
             <div class="modal-content">
               <div class="modal-header">
-                <h4 class="modal-title" id="subforum-title-<{$sforum.forum_id}>"><{$sforum.forum_name}></h4>
+                <h4 class="modal-title" id="subforum-title-<{$sforum.forum_id}>" dir="auto"><{$sforum.forum_name}></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<{$smarty.const._CLOSE|escape:'html'}>"></button>
               </div>
               <div class="modal-body">
-                <p><{$sforum.forum_desc}></p>
+                <p dir="auto"><{$sforum.forum_desc}></p>
               </div>
               <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><{$smarty.const.THEME_CLOSE}></button>

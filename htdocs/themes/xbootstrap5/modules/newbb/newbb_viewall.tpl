@@ -1,18 +1,18 @@
 <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$smarty.const._MD_NEWBB_FORUMHOME}></a></li>
     <{if isset($parent_forum)}>
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>"><{$parent_name}></a></li>
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>"><{$forum_name}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>" dir="auto"><{$parent_name}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>" dir="auto"><{$forum_name}></a></li>
     <{elseif !empty($forum_name)}>
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>"><{$forum_name}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>" dir="auto"><{$forum_name}></a></li>
     <{/if}>
     <{if isset($current)}>
-        <li class="breadcrumb-item"><a href="<{$current.link}>"><{$current.title}></a></li>
+        <li class="breadcrumb-item"><a href="<{$current.link}>" dir="auto"><{$current.title}></a></li>
     <{/if}>
 </ol>
 <div class="row">
     <div class="col-md-6 col-12">
-        <h3><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$forum_index_title}></a></h3>
+        <h3><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" dir="auto"><{$forum_index_title}></a></h3>
     </div>
     <div class="col-md-6 col-12 float-end">
         <{if $mode >= 1}>
@@ -196,7 +196,7 @@
         <!-- irmtfan add sticky, digest, poll -->
         <td width="4%" align="center"><{$topic.topic_icon}><{$topic.sticky}><br><{$topic.digest}><{$topic.poll}></td>
         <!-- irmtfan remove topic_link hardcode and add topic_excerpt -->
-        <td>&nbsp;<a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>">
+        <td>&nbsp;<a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>" dir="auto">
             <{$topic.topic_title}></a><{$topic.attachment}> <{$topic.topic_page_jump}>
             <!-- irmtfan add topic publish time and rating -->
             <br>
@@ -207,13 +207,13 @@
             <{/if}>
         </td>
         <!-- irmtfan hardcode removed align="left" -->
-        <td class="align_left" valign="middle"><{$topic.topic_forum_link}></td>
+        <td class="align_left" valign="middle" dir="auto"><{$topic.topic_forum_link}></td>
         <td align="center" valign="middle"><{$topic.topic_replies}></td>
-        <td align="center" valign="middle"><{$topic.topic_poster}></td>
+        <td align="center" valign="middle" dir="auto"><{$topic.topic_poster}></td>
         <td align="center" valign="middle"><{$topic.topic_views}></td>
         <!-- irmtfan hardcode removed align="right" -->
         <td class="align_right" valign="middle"><{$topic.topic_last_posttime}><br>
-            <{$smarty.const._MD_NEWBB_BY}> <{$topic.topic_last_poster}>&nbsp;&nbsp;<{$topic.topic_page_jump_icon}>
+            <{$smarty.const._MD_NEWBB_BY}> <bdi dir="auto"><{$topic.topic_last_poster}></bdi>&nbsp;&nbsp;<{$topic.topic_page_jump_icon}>
         </td>
     </tr>
     <{/foreach}>
