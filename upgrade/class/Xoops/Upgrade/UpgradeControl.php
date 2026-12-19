@@ -239,6 +239,11 @@ class UpgradeControl
                 }
                 try {
                     $className = include $patchFile;
+                    if (!is_string($className) || !class_exists($className)) {
+                        $this->failedPatchFolders[] = basename($dir);
+                        continue;
+                    }
+                    $status = $this->createPatch($className)->isApplied();
                 } catch (\Throwable $e) {
                     $this->failedPatchFolders[] = basename($dir);
                     // Stale directories from a previous version (e.g.
@@ -252,17 +257,12 @@ class UpgradeControl
                     );
                     continue;
                 }
-                if (is_string($className) && class_exists($className)) {
-                    $upg           = $this->createPatch($className);
-                    $results[$dir] = $upg->isApplied();
-                    if (!($results[$dir]->applied)) {
-                        $this->needUpgrade = true;
-                        if (!empty($results[$dir]->files)) {
-                            $files = array_merge($files, $results[$dir]->files);
-                        }
+                $results[$dir] = $status;
+                if (!$status->applied) {
+                    $this->needUpgrade = true;
+                    if (!empty($status->files)) {
+                        $files = array_merge($files, $status->files);
                     }
-                } else {
-                    $this->failedPatchFolders[] = basename($dir);
                 }
             }
         }
@@ -317,6 +317,11 @@ class UpgradeControl
         return in_array($op, $allowed, true) ? $op : '';
     }
 
+    /**
+     * Explain why Finish is disabled after the latest queue build.
+     *
+     * @return string Plain text for the wizard to escape before display.
+     */
     public function incompleteMessage(): string
     {
         if (!$this->failedPatchFolders) {
