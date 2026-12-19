@@ -118,6 +118,14 @@ if ($worker) {
         $save($complete);
         check($gateway->groupIds('view', 9, 7) === [], 'Remove the last grant without a groups field');
         check($gateway->groupIds('view', 10, 7) === [2], 'Omitted item must keep its grants');
+        $save($complete + ['groups' => [1 => [9 => '1']]]);
+        $tree = ['parents' => [9 => '', 10 => '9'], 'itemname' => [9 => 'First', 10 => 'Child']];
+        $save($tree);
+        check($gateway->groupIds('view', 9, 7) === [1], 'Missing marker must preserve parent grants');
+        check($gateway->groupIds('view', 10, 7) === [2], 'Missing marker must preserve child grants');
+        $save($tree + ['complete' => '1']);
+        check($gateway->groupIds('view', 9, 7) === [], 'Unchecked tree must clear parent grants');
+        check($gateway->groupIds('view', 10, 7) === [], 'Unchecked tree must clear child grants');
         check($gateway->groupIds('edit', 9, 7) === [4], 'Other permission must keep its grants');
         exit;
     }
