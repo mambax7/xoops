@@ -35,7 +35,8 @@ class UpgradeControl
     /** @var PatchStatus[] $upgradeQueue keyed by patch directory name */
     public array $upgradeQueue = [];
 
-    private bool $patchLoadFailed = false;
+    /** @var string[] Patch folders that could not be loaded. */
+    private array $failedPatchFolders = [];
 
     /** @var string[] $needWriteFiles files that must be writable before upgrade can proceed */
     public array $needWriteFiles = [];
@@ -222,7 +223,7 @@ class UpgradeControl
     {
         $upgradeRoot = dirname(__DIR__, 3);
         $dirs = $this->getDirList($upgradeRoot);
-        $this->patchLoadFailed = false;
+        $this->failedPatchFolders = [];
 
         /** @var PatchStatus[] $results */
         $results           = [];
@@ -233,13 +234,13 @@ class UpgradeControl
             if (str_contains($dir, '-to-')) {
                 $patchFile = $upgradeRoot . DIRECTORY_SEPARATOR . $dir . DIRECTORY_SEPARATOR . 'index.php';
                 if (!file_exists($patchFile)) {
-                    $this->patchLoadFailed = true;
+                    $this->failedPatchFolders[] = basename($dir);
                     continue;
                 }
                 try {
                     $className = include $patchFile;
                 } catch (\Throwable $e) {
-                    $this->patchLoadFailed = true;
+                    $this->failedPatchFolders[] = basename($dir);
                     // Stale directories from a previous version (e.g.
                     // upd_2.5.11-to-2.7.0 from the pre-rename beta cycle) can
                     // fail to load because they reference classes that no longer
@@ -261,7 +262,7 @@ class UpgradeControl
                         }
                     }
                 } else {
-                    $this->patchLoadFailed = true;
+                    $this->failedPatchFolders[] = basename($dir);
                 }
             }
         }
@@ -316,9 +317,22 @@ class UpgradeControl
         return in_array($op, $allowed, true) ? $op : '';
     }
 
+    public function incompleteMessage(): string
+    {
+        if (!$this->failedPatchFolders) {
+            return _XOOPS_UPGRADE_INCOMPLETE;
+        }
+
+        $format = defined('_XOOPS_UPGRADE_PATCH_FOLDERS')
+            ? _XOOPS_UPGRADE_PATCH_FOLDERS
+            : 'Finish is disabled because these patches could not load (%s). Compare the folders with the release package. Move obsolete folders outside the web root, restore required folders from the package, then reload the wizard.';
+
+        return sprintf($format, implode(', ', $this->failedPatchFolders));
+    }
+
     public function canFinish(): bool
     {
-        return !$this->patchLoadFailed && $this->upgradeQueue && 0 === $this->countUpgradeQueue();
+        return !$this->failedPatchFolders && $this->upgradeQueue && 0 === $this->countUpgradeQueue();
     }
 
     /**

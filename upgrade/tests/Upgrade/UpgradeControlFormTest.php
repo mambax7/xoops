@@ -84,8 +84,62 @@ final class UpgradeControlFormTest extends TestCase
         self::assertSame('next', $control->requestedAction($token));
     }
 
+    #[Test]
+    public function finishNamesBothMissingAndThrowingPatchFoldersUntilTheyAreFixed(): void
+    {
+        $control = $this->getMockBuilder(UpgradeControl::class)
+            ->setConstructorArgs([$this->createMock(XoopsMySQLDatabase::class)])
+            ->onlyMethods(['getDirList'])
+            ->getMock();
+        $control->loadLanguage('finish');
+        $relative = 'tests/tmp/upd_old-to-' . bin2hex(random_bytes(6));
+        $folder = dirname(__DIR__, 2) . '/' . $relative;
+        mkdir($folder, 0700, true);
+        $valid = $folder . '-valid';
+        mkdir($valid, 0700);
+        file_put_contents($valid . '/index.php', '<?php return ' . var_export(CompletedPatch::class, true) . ';');
+        $control->method('getDirList')->willReturn([$relative, $relative . '-valid']);
+        try {
+            foreach (['missing', 'throwing'] as $case) {
+                if ($case === 'throwing') {
+                    file_put_contents($folder . '/index.php', '<?php throw new RuntimeException("fixture failure");');
+                }
+                set_error_handler(static fn (): bool => true, E_USER_WARNING);
+                try {
+                    $control->buildUpgradeQueue();
+                } finally {
+                    restore_error_handler();
+                }
+                self::assertCount(1, $control->upgradeQueue);
+                self::assertSame(0, $control->countUpgradeQueue());
+                $message = $control->incompleteMessage();
+                self::assertStringContainsString(basename($folder), $message);
+                self::assertStringContainsString('reload', $message);
+                self::assertStringNotContainsString('fixture failure', $message);
+                self::assertStringNotContainsString('tests/tmp', $message);
+                self::assertFalse($control->canFinish());
+            }
+
+            file_put_contents($folder . '/index.php', '<?php return ' . var_export(CompletedPatch::class, true) . ';');
+            $control->buildUpgradeQueue();
+            self::assertTrue($control->canFinish());
+            self::assertSame(_XOOPS_UPGRADE_INCOMPLETE, $control->incompleteMessage());
+        } finally {
+            if (is_file($folder . '/index.php')) {
+                unlink($folder . '/index.php');
+            }
+            rmdir($folder);
+            unlink($valid . '/index.php');
+            rmdir($valid);
+        }
+    }
+
     private function control(): UpgradeControl
     {
         return new UpgradeControl($this->createMock(XoopsMySQLDatabase::class));
     }
+}
+
+final class CompletedPatch extends \Xoops\Upgrade\XoopsUpgrade
+{
 }
