@@ -7,7 +7,7 @@
         <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>" dir="auto"><{$forum_name}></a></li>
     <{/if}>
     <{if isset($current)}>
-        <li class="breadcrumb-item active"><{$current.title}></li>
+        <li class="breadcrumb-item active xoops-text-start" dir="auto"><{$current.title}></li>
     <{/if}>
 </ol>
 <div class="row">

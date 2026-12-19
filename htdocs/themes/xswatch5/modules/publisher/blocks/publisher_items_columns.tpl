@@ -8,15 +8,15 @@
                             <a href="<{$item.categoryurl}>" title="<{$item.item_cat_description}>"><span dir="auto"><{$item.item_cat_name}></span></a>
                         </div>
                         <div class="publisher-content clearfix">
-                            <h4 class="publisher-title">
-                                <a href="<{$item.itemurl}>" title="<{$item.item_cleantitle}>" dir="auto"><{$item.item_title}></a>
+                            <h4 class="publisher-title" dir="auto">
+                                <a href="<{$item.itemurl}>" title="<{$item.item_cleantitle}>"><{$item.item_title}></a>
                             </h4>
 
-                            <p>
+                            <p dir="auto">
                                 <{if !empty($item.item_image)}>
                                     <img src="<{$item.item_image}>" alt="<{$item.item_cleantitle}>" align="left" width="120">
                                 <{/if}>
-                                <bdi dir="auto"><{$item.item_summary}></bdi>
+                                <{$item.item_summary}>
                             </p>
                         </div>
 
@@ -44,8 +44,8 @@
             <{foreach item=item from=$block.columns[i]|default:null}>
                 <div class="publisher-box">
 
-                    <h3 class="publisher-title">
-                        <a href="<{$item.itemurl}>" title="<{$item.item_title}>" dir="auto"><{$item.item_title}></a>
+                    <h3 class="publisher-title" dir="auto">
+                        <a href="<{$item.itemurl}>" title="<{$item.item_title}>"><{$item.item_title}></a>
                     </h3>
 
                     <div style="float:right; width:60%;">

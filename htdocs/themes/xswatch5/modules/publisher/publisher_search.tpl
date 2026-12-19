@@ -5,11 +5,10 @@
     <{if !empty($results)}>
         <{foreach item=result from=$results|default:null}>
         <div class="item" style="font-size: 12px;">
-            <h4 style="margin-bottom: 1px; padding-bottom: 0;"><a href="<{$result.link|default:''}>" dir="auto"><{$result.title|default:''}></a></h4>
+            <h4 class="xoops-text-start" dir="auto" style="margin-bottom: 1px; padding-bottom: 0;"><a href="<{$result.link|default:''}>"><{$result.title|default:''}></a></h4>
             <{$result.author}> <{$result.datesub}>
             <{if $result.text}>
-                <br>
-                <bdi dir="auto"><{$result.text}></bdi>
+                <div class="xoops-text-start" dir="auto"><{$result.text}></div>
             <{/if}>
         </div>
         <hr>

@@ -41,10 +41,8 @@
                     <img class="img-fluid" src="<{$item.image_path}>" alt="<{$item.title}>">
                 </div>
             <{/if}>
-            <div class="article_wf_summary">
-                <span style="font-weight: normal;" dir="auto">
+            <div class="article_wf_summary" dir="auto" style="font-weight: normal;">
                 <{$item.summary}>
-                    </span>
             </div>
             <div class="" style="margin-top: 15px;">
                 <a href="<{$item.itemurl}>" class="btn btn-primary"> <{$smarty.const._MD_PUBLISHER_VIEW_MORE}></a>

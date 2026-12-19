@@ -24,26 +24,37 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
+/** Check that both generations of theme variables describe the same direction. */
 final class TemplateDirectionTest extends TestCase
 {
+    /**
+     * @return array<string, array{?string, string|int|null, string, bool}>
+     */
     public static function directions(): array
     {
         return [
             'trim and normalize' => [" RTL\t", '1', 'rtl', true],
             'left to right' => ['Ltr', '0', 'ltr', false],
             'unrecognized direction' => ['auto', '0', 'ltr', false],
-            'legacy flag independent' => ['rtl', '0', 'rtl', true],
+            'invalid with legacy RTL' => ['auto', '1', 'rtl', true],
+            'English flag fallback' => [' RTL ', '0', 'rtl', true],
+            'LTR overrides RTL flag' => ['ltr', '1', 'ltr', false],
+            'preserve integer flag' => ['rtl', 1, 'rtl', true],
+            'legacy only' => [null, '1', 'rtl', true],
             'missing language constants' => [null, null, 'ltr', false],
         ];
     }
 
+    /** Verify normalized direction, the boolean helper and the legacy flag value. */
     #[DataProvider('directions')]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function testThemeVariables(?string $raw, ?string $flag, string $direction, bool $rtl): void
+    public function testThemeVariables(?string $raw, string|int|null $flag, string $direction, bool $rtl): void
     {
         if ($raw !== null) {
             define('_TEXT_DIRECTION', $raw);
+        }
+        if ($flag !== null) {
             define('_RTL', $flag);
         }
         define('_LANGCODE', 'en');
@@ -51,9 +62,15 @@ final class TemplateDirectionTest extends TestCase
         require_once XOOPS_ROOT_PATH . '/class/logger/xoopslogger.php';
         require_once XOOPS_ROOT_PATH . '/class/template.php';
         $GLOBALS['xoopsConfig'] = ['debug_mode' => 0, 'theme_set' => 'default', 'template_set' => 'default'];
-        $tpl = new XoopsTpl();
+        // XMF reports invalid declarations and deprecated legacy fallbacks.
+        set_error_handler(static fn (int $level, string $message): bool => str_starts_with($message, 'Constant _'), E_USER_WARNING | E_USER_DEPRECATED);
+        try {
+            $tpl = new XoopsTpl();
+        } finally {
+            restore_error_handler();
+        }
         self::assertSame($direction, $tpl->getTemplateVars('xoops_text_direction'));
         self::assertSame($rtl, $tpl->getTemplateVars('xoops_is_rtl'));
-        self::assertSame($flag ?? '0', $tpl->getTemplateVars('xoops_rtl'));
+        self::assertSame(is_int($flag) ? $flag : ($rtl ? '1' : '0'), $tpl->getTemplateVars('xoops_rtl'));
     }
 }

@@ -83,11 +83,8 @@ class XoopsTpl extends Smarty
             }
         }
         $this->setCompileId();
-        $direction = defined('_TEXT_DIRECTION') ? strtolower(trim((string) _TEXT_DIRECTION)) : '';
-        if (!in_array($direction, ['ltr', 'rtl'], true)) {
-            $direction = 'ltr';
-        }
-        $isRtl = $direction === 'rtl';
+        $direction = \Xmf\I18n\Direction::dir();
+        $isRtl = $direction === \Xmf\I18n\Direction::RTL;
         $this->assign(
             [
                 'xoops_url'        => XOOPS_URL,
@@ -96,7 +93,7 @@ class XoopsTpl extends Smarty
                 'xoops_charset'        => _CHARSET,
                 'xoops_text_direction' => $direction,
                 'xoops_is_rtl'         => $isRtl,
-                'xoops_rtl'            => defined('_RTL') ? _RTL : ($isRtl ? '1' : '0'),
+                'xoops_rtl'            => defined('_RTL') && (bool) _RTL === $isRtl ? _RTL : ($isRtl ? '1' : '0'),
                 'xoops_version'    => XOOPS_VERSION,
                 'xoops_upload_url' => XOOPS_UPLOAD_URL,
             ],

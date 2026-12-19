@@ -1398,6 +1398,9 @@ img.avatar {
     color: #ffffff;
 }
 
+.xoops-text-start[dir="auto"],
+.article_wf_title h3[dir="auto"], .article_wf_summary[dir="auto"],
+.publisher-title[dir="auto"], .publisher-content p[dir="auto"],
 .pub_article_t_top [dir="auto"], .newbb-message-area [dir="auto"],
 .pub_article_t_top [dir="auto"] li, .newbb-message-area [dir="auto"] li {
     text-align: start;

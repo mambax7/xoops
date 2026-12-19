@@ -192,7 +192,7 @@
         <!-- Start item loop -->
         <{foreach item=item from=$items|default:null}>
             <tr>
-                <td class="even" align="left" dir="auto"><{$item.titlelink}></td>
+                <td class="even xoops-text-start" dir="auto"><{$item.titlelink}></td>
                 <{if isset($display_date_col) && $display_date_col == 1}>
                     <td style="text-align: center;"><{$item.datesub}></td>
                 <{/if}>

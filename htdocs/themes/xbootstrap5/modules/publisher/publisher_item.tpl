@@ -197,7 +197,7 @@
         <tbody>
         <!-- Start item loop -->
         <tr>
-            <td class="even" align="left" dir="auto"><{$item.titlelink}></td>
+            <td class="even xoops-text-start" dir="auto"><{$item.titlelink}></td>
             <td style="text-align: center;"><{$item.datesub}></td>
             <td style="text-align: center;"><{$item.counter}></td>
         </tr><!-- End item loop -->

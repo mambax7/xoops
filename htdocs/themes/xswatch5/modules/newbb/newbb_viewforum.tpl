@@ -139,8 +139,8 @@
         <{* assign var='desctext' value=$smarty.const._MD_NEWBB_FORUMDESCRIPTION *}>
         <{* $desctext|regex_replace: "/:$/" : "" *}>
         <div>
-            <h3><{$forum_name}></h3>
-            <{$forumDescription}>
+            <h3 class="xoops-text-start" dir="auto"><{$forum_name}></h3>
+            <div class="xoops-text-start" dir="auto"><{$forumDescription}></div>
         </div>
         <table class="table table-hover">
             <tbody>
