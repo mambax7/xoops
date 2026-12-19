@@ -17,6 +17,7 @@ namespace Xoops\ModuleTools\Common;
  */
 
 use Xmf\Yaml;
+use Xoops\ModuleTools\Internal\SampleButtons;
 use Xoops\ModuleTools\Internal\SampleDataStore;
 use Xoops\ModuleTools\Internal\SampleSetForm;
 use Xoops\ModuleTools\Testdata\FakerAvailability;
@@ -59,39 +60,14 @@ class TestdataButtons
         return $module instanceof \XoopsModule && $module->getInfo('testdata_sets');
     }
 
-    private static function selector(\Xmf\Module\Helper $helper): string
-    {
-        if (!self::hasSelector($helper)) {
-            return '';
-        }
-        $sets = SampleDataStore::catalog($helper->path('testdata'));
-        $form = new SampleSetForm($helper->dirname(), self::runtimeSecurity());
-
-        return $form->render($sets, self::runtimeLanguage(), $helper->url('testdata/index.php?op=datasets'));
-    }
-
-    /** Emit the button CSS only once per request. */
-    private static bool $styleEmitted = false;
-
-    /**
-     * Give Xmf's `.xo-buttons a.ui-corner-all` links real button chrome. Some
-     * cpanel admin themes don't ship the jQuery-UI styling these rely on, so the
-     * buttons render as bare links; this makes them look like buttons everywhere.
-     * @legacy-global-accessor
-     */
+    /** @legacy-global-accessor */
     private static function registerButtonStyle(): void
     {
         $theme = $GLOBALS['xoTheme'] ?? null;
         if (!is_object($theme) || !is_callable([$theme, 'addStylesheet'])) {
             return;
         }
-        $css = '.xo-buttons{margin:6px 0 14px}'
-            . '.xo-buttons a{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;margin:0 0 6px;'
-            . 'margin-inline-end:6px;border:1px solid #cdd5df;border-radius:6px;background:#f8f9fa;color:#212529;'
-            . 'text-decoration:none;font-weight:500;line-height:1.2}'
-            . '.xo-buttons a:hover{background:#eef1f4;text-decoration:none}'
-            . '.xo-buttons img{vertical-align:middle;border:0}';
-        $theme->addStylesheet('', [], $css, 'moduletools-buttons');
+        $theme->addStylesheet('', [], SampleButtons::css(), 'moduletools-buttons');
     }
 
     /**
@@ -194,20 +170,28 @@ class TestdataButtons
                 . HtmlBuilder::escape($label) . '</a>';
         };
 
-        $out = self::sampleDataStyle() . '<div class="xo-sampledata">';
+        $out = SampleButtons::style() . '<div class="xo-sampledata">';
         if ($show) {
-            $selector = self::selector($helper);
-            if ('' !== $selector) {
-                $out .= $selector;
+            $actions = '';
+            if (self::canGenerate($helper)) {
+                $actions .= $btn(PackageLanguage::label('', 'GENERATE_DATA', 'Generate test data'), $helper->url('testdata/index.php?op=generate'), 'accent');
+            }
+            $actions .= $btn(PackageLanguage::label('', 'HIDE_SAMPLEDATA_BUTTONS', 'Hide the Import buttons'), '?op=hide_buttons&amp;XOOPS_TOKEN_REQUEST=' . $token, 'muted');
+            $clear = $btn(PackageLanguage::label('', 'CLEAR_SAMPLEDATA', 'Clear Sample Data'), $helper->url('testdata/index.php?op=clear&amp;XOOPS_TOKEN_REQUEST=' . $token), 'danger');
+            if (self::hasSelector($helper)) {
+                $form = new SampleSetForm($helper->dirname(), self::runtimeSecurity());
+                $out .= $form->render(
+                    SampleDataStore::catalog($helper->path('testdata')),
+                    self::runtimeLanguage(),
+                    $helper->url('testdata/index.php?op=datasets'),
+                    $actions,
+                    $clear,
+                );
             } else {
                 $out .= $btn(PackageLanguage::label('', 'LOAD_SAMPLEDATA', 'Import Sample Data (will delete ALL current data)'), $helper->url('testdata/index.php?op=load&amp;XOOPS_TOKEN_REQUEST=' . $token));
                 $out .= $btn(PackageLanguage::label('', 'SAVE_SAMPLEDATA', 'Export Tables to YAML'), $helper->url('testdata/index.php?op=save&amp;XOOPS_TOKEN_REQUEST=' . $token));
+                $out .= $actions . $clear;
             }
-            if (self::canGenerate($helper)) {
-                $out .= $btn(PackageLanguage::label('', 'GENERATE_DATA', 'Generate test data'), $helper->url('testdata/index.php?op=generate'));
-            }
-            $out .= $btn(PackageLanguage::label('', 'CLEAR_SAMPLEDATA', 'Clear Sample Data'), $helper->url('testdata/index.php?op=clear&amp;XOOPS_TOKEN_REQUEST=' . $token), 'danger');
-            $out .= $btn(PackageLanguage::label('', 'HIDE_SAMPLEDATA_BUTTONS', 'Hide the Import buttons'), '?op=hide_buttons&amp;XOOPS_TOKEN_REQUEST=' . $token, 'muted');
         } else {
             $out .= $btn(PackageLanguage::label('', 'SHOW_SAMPLEDATA_BUTTONS', 'Show the Import buttons'), '?op=show_buttons&amp;XOOPS_TOKEN_REQUEST=' . $token);
         }
@@ -216,24 +200,6 @@ class TestdataButtons
     }
 
     /** Self-contained button CSS (no theme / jQuery-UI dependency). */
-    private static function sampleDataStyle(): string
-    {
-        if (self::$styleEmitted) {
-            return '';
-        }
-        self::$styleEmitted = true;
-        return '<style>'
-            . '.xo-sampledata{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px;clear:both}'
-            . '.xo-sd-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid #cdd5df;'
-            . 'border-radius:7px;background:#fff;color:#1f2733 !important;font:600 13px system-ui,-apple-system,sans-serif;'
-            . 'text-decoration:none;line-height:1.2;cursor:pointer}'
-            . '.xo-sd-btn:hover{background:#f3f6fb;text-decoration:none}'
-            . '.xo-sd-btn--danger{border-color:#f1aeb5;color:#b02a37 !important;background:#fff5f6}'
-            . '.xo-sd-btn--danger:hover{background:#fdebec}'
-            . '.xo-sd-btn--muted{color:#6b7280 !important}'
-            . '</style>';
-    }
-
     public static function hideButtons(\Xmf\Module\Helper $modhelper): void
     {
         if (!self::checkToken()) {

@@ -2265,6 +2265,7 @@ class ComposerStaticInitdcd8bb0b135e004111c0e95f5addbb05
         'Xoops\\ModuleTools\\Internal\\Presentation\\PackageTemplate' => __DIR__ . '/..' . '/xoops/moduletools/src/Internal/Presentation/PackageTemplate.php',
         'Xoops\\ModuleTools\\Internal\\Presentation\\SortControlBuilder' => __DIR__ . '/..' . '/xoops/moduletools/src/Internal/Presentation/SortControlBuilder.php',
         'Xoops\\ModuleTools\\Internal\\Presentation\\SortControlResult' => __DIR__ . '/..' . '/xoops/moduletools/src/Internal/Presentation/SortControlResult.php',
+        'Xoops\\ModuleTools\\Internal\\SampleButtons' => __DIR__ . '/..' . '/xoops/moduletools/src/Internal/SampleButtons.php',
         'Xoops\\ModuleTools\\Internal\\SampleDataStore' => __DIR__ . '/..' . '/xoops/moduletools/src/Internal/SampleDataStore.php',
         'Xoops\\ModuleTools\\Internal\\SampleFolders' => __DIR__ . '/..' . '/xoops/moduletools/src/Internal/SampleFolders.php',
         'Xoops\\ModuleTools\\Internal\\SampleSetForm' => __DIR__ . '/..' . '/xoops/moduletools/src/Internal/SampleSetForm.php',
