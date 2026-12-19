@@ -100,13 +100,9 @@ if (!empty($perms)) {
             }
         }
 
-        $failureReported = false;
         foreach ($desired as $item_id => $groups) {
             if (!$synchronizer->synchronize($modid, $perm_name, $item_id, $groups)) {
-                if (!$failureReported) {
-                    $msg[] = $failure;
-                    $failureReported = true;
-                }
+                $msg[] = $failure . ': <strong>' . $esc($perm_data['itemname'][$item_id]) . '</strong>';
                 continue;
             }
             foreach ($groups as $group_id) {

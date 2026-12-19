@@ -140,10 +140,10 @@ if ($worker) {
         $view = [
             'groups' => [1 => [9 => '1'], 5 => [10 => '1']], // Item 11 is unchecked.
             'parents' => [9 => '', 10 => '', 11 => ''],
-            'itemname' => [9 => 'First', 10 => 'Second', 11 => 'Third'],
+            'itemname' => [9 => 'First', 10 => 'Second & "more"', 11 => 'Third'],
         ];
         $edit = $view;
-        $edit['groups'] = [5 => [9 => '1', 10 => '1']]; // Two failures, one message.
+        $edit['groups'] = [5 => [9 => '1', 10 => '1']]; // Two failures for the same permission.
         $_POST = ['modid' => '7', 'perms' => ['view' => $view, 'edit' => $edit]];
     } else {
         $groups = array_fill_keys(explode(',', $argv[1]), [9 => '1']);
@@ -210,7 +210,13 @@ try {
     check($gateway->groupIds('view', 9, 7) === [1], 'First item must change');
     check($gateway->groupIds('view', 10, 7) === [2], 'Failed item must keep its grants');
     check($gateway->groupIds('view', 11, 7) === [], 'Later unchecked item must lose its grant');
-    check($result === 'ok<br>reset failed (view)<br>reset failed (edit)', 'Unexpected messages ' . $result);
+    $second = '<strong>Second &amp; &quot;more&quot;</strong>';
+    check($result === implode('<br>', [
+        'ok',
+        'reset failed (view): ' . $second,
+        'reset failed (edit): <strong>First</strong>',
+        'reset failed (edit): ' . $second,
+    ]), 'Unexpected messages ' . $result);
     check($handler->addRight('edit', 9, 4, 7), 'Seed another permission');
     $proc = proc_open([PHP_BINARY, __FILE__, 'selections'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
     check(is_resource($proc), 'Start selection saves');
