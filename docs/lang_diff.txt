@@ -13,11 +13,29 @@ Below are language differences from one version to the next.
 - added define('_AM_MSG_GROUP1IPSINVALID', 'Neither list was saved. Enter valid Group 1 addresses or prefixes that include your current IP, or leave the field blank to allow all IPs.');
 /htdocs/modules/system/language/english/admin/users.php
 - added define('_AM_SYSTEM_USERS_INVALID_EMAIL', 'The e-mail address is not valid');
-/htdocs/modules/system/language/english/admin/modulereleases.php
-- added the GitHub module release column, refresh action, and release status messages.
-- added a message for resuming a paused GitHub release check.
-/htdocs/modules/system/language/english/composer.php
-- added the Composer Packages column labels and release check messages in the new file.
+/htdocs/modules/system/language/english/admin/modulereleases.php (new file)
+- added define('_AM_SYSTEM_MODULES_LATEST_RELEASE', 'Latest on GitHub');
+- added define('_AM_SYSTEM_MODULES_CHECK_RELEASES', 'Check GitHub releases');
+- added define('_AM_SYSTEM_MODULES_RELEASE_NOT_CHECKED', 'Not checked');
+- added define('_AM_SYSTEM_MODULES_RELEASE_UNAVAILABLE', 'Check unavailable');
+- added define('_AM_SYSTEM_MODULES_RELEASE_NONE', 'No matching release');
+- added define('_AM_SYSTEM_MODULES_RELEASE_PRERELEASE', 'Prerelease');
+- added define('_AM_SYSTEM_MODULES_RELEASE_NEWER', 'Update available');
+- added define('_AM_SYSTEM_MODULES_RELEASE_STALE', 'Refresh failed. Showing the last check.');
+- added define('_AM_SYSTEM_MODULES_RELEASE_INVALID_TOKEN', 'The request expired. Try checking GitHub releases again.');
+- added define('_AM_SYSTEM_MODULES_RELEASE_INCOMPLETE', 'The release check paused. Check GitHub releases again to continue.');
+/htdocs/modules/system/language/english/composer.php (new file)
+- added define('_AM_SYSTEM_COMPOSER_PACKAGE', 'Package');
+- added define('_AM_SYSTEM_COMPOSER_INSTALLED', 'Installed');
+- added define('_AM_SYSTEM_COMPOSER_NEWER', 'Newer version');
+- added define('_AM_SYSTEM_COMPOSER_CHECK', 'Check for newer versions');
+- added define('_AM_SYSTEM_COMPOSER_CHECKING', 'Checking Packagist…');
+- added define('_AM_SYSTEM_COMPOSER_CHECKED', 'Release check complete.');
+- added define('_AM_SYSTEM_COMPOSER_CURRENT', 'No newer stable releases found on the installed release lines.');
+- added define('_AM_SYSTEM_COMPOSER_INCOMPLETE', 'Some release checks could not be completed.');
+- added define('_AM_SYSTEM_COMPOSER_UNAVAILABLE', 'Release check unavailable.');
+/htdocs/themes/xbootstrap5/language/english/index.php (new file)
+- Directory index that returns HTTP 404. It contains no text to translate.
 /upgrade/language/english/upd_2.7.4-to-2.7.5.php
 - added define('_XOOPS_UPGRADE_275_ASSET_NOT_REMOVED', 'Could not remove obsolete asset %s. Remove it manually or correct its directory permissions and retry.');
 - added define('_XOOPS_UPGRADE_275_ASSET_UNREADABLE', 'Could not inspect %s. Check file and directory permissions and retry.');
@@ -28,7 +46,7 @@ Below are language differences from one version to the next.
 - added define('_XOOPS_UPGRADE_275_ARCHIVE_RECOVER', 'Cleanup of %s could not be completed. Review the preserved entry at %s before restoring it manually.');
 - added define('_XOOPS_UPGRADE_275_TOKENS_INDEX_UNREADABLE', 'Could not read the indexes of %1$s from information_schema, so the index for removing expired sign-in tokens could not be checked or added. Check the database error log and that the database user has privileges on that table, then retry; the upgrade cannot finish until it can read the indexes, even if you add the index yourself (%2$s).');
 - added define('_XOOPS_UPGRADE_275_TOKENS_INDEX_NOT_ADDED', 'Could not add the index for removing expired sign-in tokens to %1$s. Add it yourself and retry: %2$s');
-/upgrade/language/english/finish.php
+/upgrade/language/english/finish.php (new file)
 - added define('_XOOPS_UPGRADE_FINISH', 'Finish and rename the upgrade folder');
 - added define('_XOOPS_UPGRADE_DELETE_FOLDER', 'Upgrade patches complete. Delete the folder %s from the server and continue to update the System module.');
 - added define('_XOOPS_UPGRADE_INCOMPLETE', 'The upgrade could not verify every patch. Check the upgrade files before trying again.');
