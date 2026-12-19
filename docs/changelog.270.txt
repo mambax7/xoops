@@ -1,8 +1,17 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
-Changes since 2.7.5 RC2
+===================================
+2.7.5                         2026-12-23
+===================================
+Changes since RC2
+- System administration passes values to templates by copy, handles menu sections hidden from the current administrator and checks widget files and database results before using them. FineUploader uses PHP's HTTP status function to report oversized uploads (413).
 - Group permission forms can now clear every grant for the displayed items. Other items and permissions keep their grants. Custom forms that omit groups when all boxes are unchecked must send perms[permission][complete]=1 after the item fields.
-- Themes receive a normalized text direction and a boolean xoops_is_rtl. NewBB and Publisher content in xbootstrap5 and xswatch5 can follow the text language independently of the site language.
+- Themes receive a normalized text direction and a boolean xoops_is_rtl. NewBB and Publisher content in xbootstrap5 and xswatch5 can follow the text language independently of the site language. The popup and site-closed templates also follow the site direction.
+- Updated ModuleTools to 1.9.1. Sample data buttons share a consistent layout, including on right-to-left pages. Modules can offer image actions, and export errors explain why a file could not be copied.
+- When Finish is disabled, the upgrade wizard names the patch folders it could not load or verify and explains how to restore the required files (issue #401). The upgrade guides explain the recovery steps. The English message is listed in docs/lang_diff.txt.
+- Added regression tests for unchecked permission forms, template direction and upgrade patch failures.
+- The generated CHANGELOG.md now labels the RC2 changes with the v2.7.5-RC2 tag.
+- Known limitation carried over from RC2. A failed permission save reports a general error without naming the item. Other items can still be saved.
 
 ===================================
 2.7.5 RC2                     2026-12
@@ -13,12 +22,12 @@ Changes since RC1
 - Updated XMF to 1.5.0, ModuleTools to 1.9.0, Helpers to 1.2.1 and SmartyExtensions to 2.0.0. Bundled Faker 1.24.1 for modules that generate sample data.
 - The System group permission form now saves each item under the same lock as XMF. Concurrent saves preserve a complete group selection for that item. Menu administration reports a failed permission save.
 - The System group permission form accepts a child item only when its parent items are checked for the same group. Group IDs must exist, and group and item keys must be integers. Modules with their own permission pages must submit the same fields as the standard form, including groups, parents and itemname.
-- Known limitation in RC2, open until the final release. If one item fails to save, it normally keeps its previous grants and the form saves the other items. The form reports a general failure without naming the failed item.
+- Known limitation in RC2. If one item fails to save, it normally keeps its previous grants and the form saves the other items. The form reports a general failure without naming the failed item.
 - New installations include IPv6 loopback (::1) in Protector's trusted addresses. Upgrades preserve existing settings. Protect Center checks Group 1 addresses and prefixes before saving. A nonempty list must include the current administrator. The upgrade guide explains how to recover from a lockout.
 - Administrators upgrading from 2.7.4.2 sign in again once after copying the new files.
 - The xBootstrap5 Publisher breadcrumb separates the module, category and article.
 - The upgrade wizard explains why a previous step can still require work. It removes unchanged retired vendor files from 2.7.4.2 and preserves local additions and edits.
-- Finish the wizard after applying all patches and choosing whether to archive unused theme assets. Delete the renamed upgrade folder and continue to update the System module. If the rename fails, follow the on-screen instructions. From 2.7.5 final, a disabled Finish step lists any patch folders that failed to load and explains how to recover.
+- Finish the wizard after applying all patches and choosing whether to archive unused theme assets. Delete the renamed upgrade folder and continue to update the System module. If the rename fails, follow the on-screen instructions.
 - The uploader handles a missing file name in error headings. The legacy tree and topic classes handle an empty query result without changing their return values.
 - Added the XOOPS copyright notice to the password toggle script.
 - Updated regression tests for XML-RPC dates, PHP reflection, runtime files, source paths, temporary sites, private messages and shared state.

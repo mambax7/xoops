@@ -4,7 +4,7 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
-2026/11: Version 2.7.5 NOT RELEASED
+2026-12-23: Version 2.7.5
 ================================
 /htdocs/modules/system/language/english/admin/menus.php
 - added define('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS', 'Menu changes were saved, but group permissions could not be saved. Check which groups have access.');
@@ -28,6 +28,14 @@ Below are language differences from one version to the next.
 - added define('_XOOPS_UPGRADE_275_ARCHIVE_RECOVER', 'Cleanup of %s could not be completed. Review the preserved entry at %s before restoring it manually.');
 - added define('_XOOPS_UPGRADE_275_TOKENS_INDEX_UNREADABLE', 'Could not read the indexes of %1$s from information_schema, so the index for removing expired sign-in tokens could not be checked or added. Check the database error log and that the database user has privileges on that table, then retry; the upgrade cannot finish until it can read the indexes, even if you add the index yourself (%2$s).');
 - added define('_XOOPS_UPGRADE_275_TOKENS_INDEX_NOT_ADDED', 'Could not add the index for removing expired sign-in tokens to %1$s. Add it yourself and retry: %2$s');
+/upgrade/language/english/finish.php
+- added define('_XOOPS_UPGRADE_FINISH', 'Finish and rename the upgrade folder');
+- added define('_XOOPS_UPGRADE_DELETE_FOLDER', 'Upgrade patches complete. Delete the folder %s from the server and continue to update the System module.');
+- added define('_XOOPS_UPGRADE_INCOMPLETE', 'The upgrade could not verify every patch. Check the upgrade files before trying again.');
+- added define('_XOOPS_UPGRADE_PATCH_FOLDERS', 'Finish is disabled because these patches could not load (%s). Compare the folders with the release package. Move obsolete folders outside the web root, restore required folders from the package, then reload the wizard.');
+- added define('_XOOPS_UPGRADE_RENAME_FAILED', 'Could not rename the upgrade folder. Check the upgrade results before removing the folder manually. Continue to update the System module.');
+/upgrade/language/english/welcome.php
+- added to _XOOPS_UPGRADE_WELCOME: The wizard checks each step against your site’s current state, so an earlier version’s step may still have work to do.
 /htdocs/language/english/user.php
 - added define('_US_PWDBADCHAR', 'The password contains a character that cannot be used.');
 - added define('_US_PWDTOOLONG', 'Password exceeds maximum length.');
@@ -63,14 +71,7 @@ Below are language differences from one version to the next.
 /upgrade/language/english/upd_2.7.4-to-2.7.5.php (new file)
 - added define('_XOOPS_UPGRADE_275_HTACCESS_UPDATED', '%s was updated so that Apache 2.4 denies access to it as Apache 2.2 does');
 - added define('_XOOPS_UPGRADE_275_HTACCESS_NOT_WRITTEN', '%s could not be written. It still uses Apache 2.2 syntax, which Apache 2.4 answers with a server error instead of denying access. Replace it with xoops_data/.htaccess from this release.');
-/upgrade/language/english/finish.php
-- added define('_XOOPS_UPGRADE_FINISH', 'Finish and rename the upgrade folder');
-- added define('_XOOPS_UPGRADE_DELETE_FOLDER', 'Upgrade patches complete. Delete the folder %s from the server and continue to update the System module.');
-- added define('_XOOPS_UPGRADE_INCOMPLETE', 'The upgrade could not verify every patch. Check the upgrade files before trying again.');
-- added define('_XOOPS_UPGRADE_PATCH_FOLDERS', 'Finish is disabled because these patches could not load (%s). Compare the folders with the release package. Move obsolete folders outside the web root, restore required folders from the package, then reload the wizard.');
-- added define('_XOOPS_UPGRADE_RENAME_FAILED', 'Could not rename the upgrade folder. Check the upgrade results before removing the folder manually. Continue to update the System module.');
 /upgrade/language/english/welcome.php
-- added to _XOOPS_UPGRADE_WELCOME: The wizard checks each step against your site’s current state, so an earlier version’s step may still have work to do.
 - added define('_XOOPS_UPGRADE_BACKUP_CONFIRM', 'I have a current backup of the database, mainfile.php and the xoops_data folder, and I know how to restore it.');
 - added define('_XOOPS_UPGRADE_BACKUP_REQUIRED', 'The patches change the database and files in place and cannot be undone from here. Make a backup first, then tick the box below to continue.');
 /htdocs/language/english/comment.php
