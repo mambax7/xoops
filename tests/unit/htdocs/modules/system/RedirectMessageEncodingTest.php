@@ -111,7 +111,7 @@ final class RedirectMessageEncodingTest extends TestCase
     public function thePermissionSaverEscapesPostedNames(): void
     {
         $source = (string) file_get_contents(XOOPS_ROOT_PATH . '/modules/system/admin/groupperm.php');
-        self::assertStringContainsString("\$esc = static fn (\$value): string => htmlspecialchars((string) \$value, ENT_QUOTES, 'UTF-8');", $source);
+        self::assertStringContainsString("\$esc = static fn (\$value): string => htmlspecialchars((string) \$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');", $source);
         self::assertStringNotContainsString("'<strong>' . \$perm_name . '</strong>'", $source);
         self::assertStringNotContainsString("\$perm_data['itemname'][\$item_id] . '</strong>'", $source);
         self::assertStringContainsString("sprintf(_MD_AM_PERMRESETNG, \$esc(\$module->getVar('name') . '(' . (string) \$perm_name . ')'));", $source);
