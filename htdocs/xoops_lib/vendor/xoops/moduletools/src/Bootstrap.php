@@ -15,7 +15,7 @@ final class Bootstrap
     /**
      * @var string
      */
-    public const VERSION = '1.9.0';
+    public const VERSION = '1.9.1';
     /**
      * @var string
      */

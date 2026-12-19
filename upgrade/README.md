@@ -24,6 +24,12 @@ visit the modules administation area and update any modules as indicated.
 Delete the upgrade directory from your root directory. Also, delete the install
 directory if it exists. Turn your system back on and explore
 
+## If Finish is disabled
+
+Check the [upgrade guide](../docs/README.txt) under **If Finish is disabled**.
+Compare the listed folders with the release package, move obsolete folders
+outside the web root, restore any required folders and reload the wizard.
+
 ## Locked out by Protector
 
 See [Locked out by Protector in the 2.7.5 upgrade guide](../docs/README.txt)

@@ -278,17 +278,37 @@ final readonly class SampleSets
         $source = XOOPS_UPLOAD_PATH . '/' . basename(dirname($this->root));
         $file = $source . '/' . $relative;
         $target = $staging . '/uploads/' . $relative;
-        if (
-            !Webmaster::isCurrentUser() || !self::validAsset($relative) || !is_file($file)
-            || !Filesystem::isWithin($file, $source) || PathContainment::isLink($source) || PathContainment::isLink($file)
-            || !$this->safe($target) || (!is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true))
-            || false === ($hash = hash_file('sha256', $file)) || !copy($file, $target)
-            || $hash !== hash_file('sha256', $target) || $hash !== hash_file('sha256', $file)
-        ) {
-            throw new \RuntimeException('Cannot export a referenced upload.');
+        $reason = match (true) {
+            !Webmaster::isCurrentUser() => 'WEBMASTER',
+            !self::validAsset($relative) => 'INVALID',
+            !is_file($file) => 'MISSING',
+            !Filesystem::isWithin($file, $source) => 'OUTSIDE',
+            PathContainment::isLink($source), PathContainment::isLink($file) => 'LINK',
+            !$this->safe($target) => 'TARGET',
+            !is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true) => 'FOLDER',
+            false === ($hash = hash_file('sha256', $file)), !copy($file, $target) => 'COPY',
+            $hash !== hash_file('sha256', $target), $hash !== hash_file('sha256', $file) => 'CHANGED',
+            default => null,
+        };
+        if (null !== $reason) {
+            $folder = 'uploads/' . basename(dirname($this->root)) . '/' . $relative;
+            $message = sprintf(PackageLanguage::label('', 'EXPORT_UPLOAD_' . $reason), $folder);
+            self::logUploadFailure($message, $file, $target);
+            throw new \RuntimeException($message);
         }
 
         return $hash;
+    }
+
+    /** @legacy-global-accessor */
+    private static function logUploadFailure(string $message, string $file, string $target): void
+    {
+        $logger = $GLOBALS['xoopsLogger'] ?? null;
+        if (is_object($logger) && is_callable([$logger, 'addExtra'])) {
+            // A file name comes from stored records. Keep it on one log line.
+            $entry = preg_replace('/[\x00-\x1F\x7F]+/', ' ', "$message Source: $file. Destination: $target.");
+            $logger->addExtra('ModuleTools sample export', (string) $entry);
+        }
     }
 
     /** @return list<array{string, string}> */
