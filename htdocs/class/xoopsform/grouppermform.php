@@ -178,7 +178,9 @@ class XoopsGroupPermForm extends XoopsForm
                 $hidden .= $elements[$i]->render();
             }
         }
-        $ret .= '</table>' . $hidden . '</form>';
+        // Last field distinguishes an unchecked tree from an incomplete POST.
+        $complete = new XoopsFormHidden('perms[' . $this->_permName . '][complete]', '1');
+        $ret .= '</table>' . $hidden . $complete->render() . '</form>';
         $ret .= $this->renderValidationJS(true);
 
         return $ret;
