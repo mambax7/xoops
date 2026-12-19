@@ -38,7 +38,7 @@ if (!is_object($module) || !$module->getVar('isactive')) {
 
 $msg = [];
 // The messages are HTML; every posted name in them is text.
-$esc = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$esc = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 /** @var XoopsMemberHandler $member_handler */
 $member_handler = xoops_getHandler('member');
