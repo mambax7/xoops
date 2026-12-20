@@ -16,6 +16,16 @@ use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
+/**
+ * Detects destructuring that can unpack a false result from fetchRow().
+ *
+ * @category  Xoops\Upgrade\Tests
+ * @package   Xoops
+ * @author    XOOPS Development Team
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
+ */
 final class FetchRowDestructuringTest extends TestCase
 {
     #[Test]
@@ -62,12 +72,18 @@ final class FetchRowDestructuringTest extends TestCase
             [$x] = normalize($db->fetchRow($result));
             [$x] = $db->fetchRow($result)['nested'];
             // list($x) = $db->fetchRow($result);
+            [$x] = $db->fetchRow($result) ?? null;
+            $ok ? [$x] = $db->fetchRow($result) : null;
+            ${$name}[0] = $db->fetchRow($result);
             PHP;
 
-        self::assertSame([2, 3, 6, 7], array_column(self::directFetches($source), 0));
+        self::assertSame([2, 3, 6, 7, 14, 15], array_column(self::directFetches($source), 0));
     }
 
-    /** @return list<array{int, int, int}> Method line and start/end byte offsets of the RHS call. */
+    /**
+     * @param string $source PHP source to scan.
+     * @return list<array{int, int, int}> Method line and start/end byte offsets of the RHS call.
+     */
     public static function directFetches(string $source): array
     {
         if (stripos($source, 'fetchRow') === false) {
@@ -89,7 +105,10 @@ final class FetchRowDestructuringTest extends TestCase
         }
 
         $found = [];
-        $endOfAssignment = [';', ',', ')', ']', '}', T_CLOSE_TAG, T_LOGICAL_AND, T_LOGICAL_OR, T_LOGICAL_XOR];
+        $endOfAssignment = [
+            ';', ',', ':', ')', ']', '}', T_CLOSE_TAG, T_COALESCE,
+            T_LOGICAL_AND, T_LOGICAL_OR, T_LOGICAL_XOR,
+        ];
         foreach ($tokens as $assignment => $token) {
             if (!$token->is('=') || !isset($open[$assignment - 1])) {
                 continue;
@@ -103,7 +122,7 @@ final class FetchRowDestructuringTest extends TestCase
             } elseif (!$tokens[$left]->is('[')
                 || $before?->is([T_VARIABLE, T_STRING, T_CONSTANT_ENCAPSED_STRING, ']'])
                 || ($before?->is('}') && ($tokens[($open[$left - 1] ?? 0) - 1] ?? null)?->is([
-                    T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON,
+                    '$', T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON,
                 ]))
                 || ($before?->is(')') && !($tokens[($open[$left - 1] ?? 0) - 1] ?? null)?->is([
                     T_IF, T_ELSEIF, T_WHILE, T_FOR, T_FOREACH, T_DECLARE,
