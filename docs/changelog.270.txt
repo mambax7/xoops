@@ -2,6 +2,8 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 Changes since 2.7.5 RC2
 - Updated ModuleTools to 1.9.3 to show record counts in the letter index and make it work with the bundled Smarty 4.
+- Added icon metadata for the System and Protector modules.
+- Protector ships its module image in the public module folder, and the Default admin theme styles the pagination lists that ModuleTools and SmartyExtensions render.
 - Notification category lookups now handle missing modules without warnings or errors.
 - Avoid PHP 8.5 and 8.6 warnings when unpacking a database result that returned no row. Reported by @yvescesso in #409.
 - EasyMDE's Insert Table button stays in the toolbar row in Bootstrap themes.
