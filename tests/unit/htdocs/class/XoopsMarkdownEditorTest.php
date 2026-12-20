@@ -218,6 +218,7 @@ final class XoopsMarkdownEditorTest extends TestCase
         );
         // The built-in item must not come back anywhere in the toolbar.
         $this->assertStringNotContainsString('"table"', $html);
+        $this->assertStringNotContainsString("'table'", $html);
     }
 
     #[Test]
