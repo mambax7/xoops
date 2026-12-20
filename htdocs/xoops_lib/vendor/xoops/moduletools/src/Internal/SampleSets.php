@@ -25,6 +25,8 @@ use Xoops\Helpers\Utility\Filesystem;
  */
 final readonly class SampleSets
 {
+    private const INDEX_GUARD = "<?php\nhttp_response_code(404);\nexit;\n";
+
     public function __construct(private string $root, private string $receipts)
     {
         if (
@@ -75,6 +77,31 @@ final readonly class SampleSets
     private function safe(string $path): bool
     {
         return !PathContainment::isLink($path) && Filesystem::isWithin($path, $this->root);
+    }
+
+    public static function writeIndexGuard(string $directory): void
+    {
+        $path = $directory . '/index.php';
+        $file = @fopen($path, 'xb');
+        if (false === $file) {
+            if (!PathContainment::isLink($path) && self::isIndexGuard($path)) {
+                return;
+            }
+            throw new \RuntimeException('Cannot create the sample export index guard.');
+        }
+        try {
+            if (fwrite($file, self::INDEX_GUARD) !== strlen(self::INDEX_GUARD)) {
+                throw new \RuntimeException('Cannot write the sample export index guard.');
+            }
+        } finally {
+            fclose($file);
+        }
+    }
+
+    private static function isIndexGuard(string $path): bool
+    {
+        return basename($path) === 'index.php' && is_file($path)
+            && file_get_contents($path, false, null, 0, strlen(self::INDEX_GUARD) + 1) === self::INDEX_GUARD;
     }
 
     /** @return array<string, string> Actual file names keyed by table, preferring .yml over .yaml. */
@@ -205,7 +232,14 @@ final readonly class SampleSets
     public function stageManifest(string $staging, string $label, string $version, array $uploads = []): string
     {
         $rows = [];
-        $language = basename(dirname($staging));
+        $parent = dirname($staging);
+        $language = basename($parent);
+        // Some consumers create the language folder themselves before staging their first set.
+        $entries = scandir($parent);
+        if (is_array($entries) && [] === array_diff($entries, ['.', '..', basename($staging)])) {
+            self::writeIndexGuard($parent);
+        }
+        self::writeIndexGuard($staging);
         $files = [];
         $checksums = [];
         foreach (scandir($staging) ?: [] as $name) {
@@ -285,7 +319,7 @@ final readonly class SampleSets
             !Filesystem::isWithin($file, $source) => 'OUTSIDE',
             PathContainment::isLink($source), PathContainment::isLink($file) => 'LINK',
             !$this->safe($target) => 'TARGET',
-            !is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true) => 'FOLDER',
+            !$this->createUploadDirectory(dirname($target)) => 'FOLDER',
             false === ($hash = hash_file('sha256', $file)), !copy($file, $target) => 'COPY',
             $hash !== hash_file('sha256', $target), $hash !== hash_file('sha256', $file) => 'CHANGED',
             default => null,
@@ -298,6 +332,19 @@ final readonly class SampleSets
         }
 
         return $hash;
+    }
+
+    private function createUploadDirectory(string $directory): bool
+    {
+        if (is_dir($directory)) {
+            return true;
+        }
+        if (!$this->createUploadDirectory(dirname($directory)) || !mkdir($directory, 0755)) {
+            return false;
+        }
+        self::writeIndexGuard($directory);
+
+        return true;
     }
 
     /** @legacy-global-accessor */
@@ -345,6 +392,9 @@ final readonly class SampleSets
             $path = $source . '/' . $relative;
             if (!$this->safe($path)) {
                 throw new \RuntimeException('Unsafe sample upload path.');
+            }
+            if (self::isIndexGuard($path)) {
+                continue;
             }
             if (is_dir($path)) {
                 $this->validateAssets($source, $relative . '/', $hashes);
@@ -503,7 +553,7 @@ final readonly class SampleSets
                     throw new \RuntimeException('Unexpected export file contents.');
                 }
                 unset($expected[$relative]);
-            } else {
+            } elseif (!self::isIndexGuard($path)) {
                 throw new \RuntimeException('Unexpected entry in the export.');
             }
             if ('manifest.json' !== $relative) {
