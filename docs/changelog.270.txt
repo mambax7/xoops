@@ -1,6 +1,7 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 Changes since 2.7.5 RC2
+- Prevent template warnings when displaying Publisher categories and NewBB forums in the bundled Bootstrap themes.
 - Updated ModuleTools to 1.9.3 to show record counts in the letter index and make it work with the bundled Smarty 4.
 - Added icon metadata for the System and Protector modules.
 - Protector ships its module image in the public module folder, and the Default admin theme styles the pagination lists that ModuleTools and SmartyExtensions render.
