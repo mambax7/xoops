@@ -84,9 +84,13 @@ function &notificationCategoryInfo($category_name = '', ?int $module_id = null)
         $module         = $module_handler->get($module_id);
     }
 
-    if (null !== $module) {
-    $not_config = &$module->getInfo('notification');
+    if (!$module) {
+        $ret = empty($category_name) ? [] : false;
+
+        return $ret;
     }
+
+    $not_config = &$module->getInfo('notification');
     if (empty($category_name)) {
         return $not_config['category'];
     }
