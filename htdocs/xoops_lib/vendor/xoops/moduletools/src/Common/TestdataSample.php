@@ -26,6 +26,7 @@ use Xoops\ModuleTools\Testdata\Generator;
 use Xoops\ModuleTools\Testdata\XoopsDbRowWriter;
 use Xoops\ModuleTools\Internal\SampleFolders;
 use Xoops\ModuleTools\Internal\SampleSetForm;
+use Xoops\ModuleTools\Internal\SampleSets;
 use Xoops\ModuleTools\Internal\SampleDataStore;
 use Xoops\ModuleTools\Internal\PathContainment;
 
@@ -375,7 +376,9 @@ class TestdataSample
         foreach (['testdata', $language] as $part) {
             $path .= DIRECTORY_SEPARATOR . $part;
             if (!is_dir($path) && $create && !PathContainment::isLink($path)) {
-                if (!mkdir($path, 0755) && !is_dir($path)) {
+                if (@mkdir($path, 0755)) {
+                    SampleSets::writeIndexGuard($path);
+                } elseif (!is_dir($path)) {
                     throw new \RuntimeException('Cannot create the sample-data directory.');
                 }
             }

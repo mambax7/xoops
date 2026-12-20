@@ -85,6 +85,7 @@ $define('_CO_MTOOLS_' . 'DATASET_SET', 'Data set');
 $define('_CO_MTOOLS_' . 'DATASET_ROWS', 'rows');
 $define('_CO_MTOOLS_' . 'DATASET_IMPORT', 'Import Sample Data');
 $define('_CO_MTOOLS_' . 'DATASET_EXPORT', 'Export Tables to YAML');
+$define('_CO_MTOOLS_' . 'DATASET_EXPORT_NOTE', 'Exports are stored in a public folder of the module and should contain sample data only.');
 $define('_CO_MTOOLS_' . 'DATASET_LABEL', 'Export label (optional)');
 $define('_CO_MTOOLS_' . 'DATASET_DELETE', 'Delete this data set');
 $define('_CO_MTOOLS_' . 'DATASET_EXPIRED', 'Invalid or expired form. Open the form again.');

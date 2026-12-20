@@ -137,7 +137,7 @@ reopening it.
   X-Content-Type-Options: nosniff. Static files are served by the web server:
   add the header there too (Apache: Header always set X-Content-Type-Options
   "nosniff").
-- XOOPS 2.7.5 bundles xoops/moduletools 1.9.1. ModuleTools provides
+- XOOPS 2.7.5 bundles xoops/moduletools 1.9.3. ModuleTools provides
   reusable services under Xoops\ModuleTools\ without requiring an installed or
   active module.
 - If xoopsconfig.php sets 'xmlrpc_enabled' => true, /xmlrpc.php now answers

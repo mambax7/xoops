@@ -71,12 +71,12 @@ class TdmdownloadsModernThemeWidget implements ModernThemeWidgetInterface
 
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `$table` WHERE `status` = 1");
         if ($xoopsDB->isResultSet($result)) {
-            list($online) = $xoopsDB->fetchRow($result);
+            list($online) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `$table` WHERE `status` = 2");
         if ($xoopsDB->isResultSet($result)) {
-            list($pending) = $xoopsDB->fetchRow($result);
+            list($pending) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query("SELECT SUM(`hits`) FROM `$table` WHERE `status` = 1");
@@ -91,7 +91,7 @@ class TdmdownloadsModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('tdmdownloads_cat')
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($categories) = $xoopsDB->fetchRow($result);
+            list($categories) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent downloads

@@ -3029,17 +3029,17 @@
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.9.1",
-            "version_normalized": "1.9.1.0",
+            "version": "v1.9.3",
+            "version_normalized": "1.9.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "efef88fe9d15efe82ad44555e33c7999b8a621eb"
+                "reference": "01b729ccb4224460e7ab070b4167fbab616460be"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/efef88fe9d15efe82ad44555e33c7999b8a621eb",
-                "reference": "efef88fe9d15efe82ad44555e33c7999b8a621eb",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/01b729ccb4224460e7ab070b4167fbab616460be",
+                "reference": "01b729ccb4224460e7ab070b4167fbab616460be",
                 "shasum": ""
             },
             "require": {
@@ -3065,8 +3065,8 @@
                 "fakerphp/faker": "Optional synthetic test-data generator for module field maps (config/testdata-map.yml)",
                 "xoops/smartyextensions": "Template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
             },
-            "time": "2026-12-18T20:45:52+00:00",
-            "published-time": "2026-12-18T20:47:02+00:00",
+            "time": "2026-12-20T12:30:24+00:00",
+            "published-time": "2026-12-20T12:32:10+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {

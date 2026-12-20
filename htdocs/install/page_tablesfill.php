@@ -74,7 +74,7 @@ if (!$result) {
     exit();
 }
 
-[$count] = $dbm->db->fetchRow($result);
+[$count] = ($dbm->db->fetchRow($result) ?: null);
 $process = (0 == $count);
 $update  = false;
 

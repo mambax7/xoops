@@ -65,3 +65,52 @@
 .xo-pagarrow {
     letter-spacing: 0.2em;
 }
+
+/* ModuleTools and SmartyExtensions pagination in the control panel. */
+ul.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-block: 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+ul.pagination > li {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+ul.pagination > li > .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    padding-inline: 0.3rem;
+    border: 1px solid currentColor;
+    border-radius: 0.25rem;
+    box-sizing: border-box;
+}
+
+ul.pagination > .active > .page-link,
+ul.pagination > [aria-current="page"] > .page-link {
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+ul.pagination > .disabled {
+    opacity: 0.55;
+}
+
+ul.pagination .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

@@ -74,7 +74,7 @@ class PedigreeModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE `is_published` = 1 AND (`is_deleted` = 0 OR `is_deleted` IS NULL)'
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($published) = $xoopsDB->fetchRow($result);
+            list($published) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Total animals (including unpublished, excluding deleted)
@@ -83,7 +83,7 @@ class PedigreeModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE `is_deleted` = 0 OR `is_deleted` IS NULL'
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($total) = $xoopsDB->fetchRow($result);
+            list($total) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Distinct owners
@@ -91,7 +91,7 @@ class PedigreeModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('pedigree_owners')
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($owners) = $xoopsDB->fetchRow($result);
+            list($owners) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent animals

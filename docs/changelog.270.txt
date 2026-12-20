@@ -5,11 +5,16 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 Changes since RC2
 - System administration passes values to templates by copy, handles menu sections hidden from the current administrator and checks widget files and database results before using them. FineUploader uses PHP's HTTP status function to report oversized uploads (413).
+- Added icon metadata for the System and Protector modules.
+- Protector ships its module image in the public module folder, and the Default admin theme styles the pagination lists that ModuleTools and SmartyExtensions render.
+- Notification category lookups now handle missing modules without warnings or errors.
+- Avoid PHP 8.5 and 8.6 warnings when unpacking a database result that returned no row. Reported by @yvescesso in #409.
+- EasyMDE's Insert Table button stays in the toolbar row in Bootstrap themes.
 - Group permission forms can now clear every grant for the displayed items. Other items and permissions keep their grants. Custom forms that omit groups when all boxes are unchecked must send perms[permission][complete]=1 after the item fields.
 - When a group permission save fails, the form names each affected item and its permission and continues saving the remaining items.
 - Themes receive a normalized text direction and a boolean xoops_is_rtl. NewBB and Publisher content in xbootstrap5 and xswatch5 can follow the text language independently of the site language.
   The popup and site-closed templates also follow the site direction.
-- Updated ModuleTools to 1.9.1. Sample data buttons share a consistent layout, including on right-to-left pages. Modules can offer image actions, and export errors explain why a file could not be copied.
+- Updated ModuleTools to 1.9.3. The letter index shows record counts and works with the bundled Smarty 4. Sample data buttons share a consistent layout, including on right-to-left pages. Modules can offer image actions, and export errors explain why a file could not be copied.
 - When Finish is disabled, the upgrade wizard names the patch folders it could not load or verify and explains how to restore the required files (issue #401). The upgrade guides explain the recovery steps. The English message is listed in docs/lang_diff.txt.
 - Added regression tests for unchecked permission forms, template direction and upgrade patch failures.
 - The generated CHANGELOG.md now labels the RC2 changes with the v2.7.5-RC2 tag.

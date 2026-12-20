@@ -293,7 +293,7 @@ class XoUserHandler extends XoopsObjectHandler
                 E_USER_ERROR,
             );
         }
-        [$count] = $this->db->fetchRow($result);
+        [$count] = ($this->db->fetchRow($result) ?: null);
 
         return (int) $count;
     }

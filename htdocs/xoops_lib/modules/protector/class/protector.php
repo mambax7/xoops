@@ -1505,7 +1505,7 @@ class Protector
             $sql = 'SELECT COUNT(*) FROM ' . $xoopsDB->prefix($this->mydirname . '_access');
             $result = $xoopsDB->query($sql);
             if ($xoopsDB->isResultSet($result)) {
-                [$bw_count] = $xoopsDB->fetchRow($result);
+                [$bw_count] = ($xoopsDB->fetchRow($result) ?: null);
                 if ($bw_count > $this->_conf['bwlimit_count']) {
                     $this->write_file_bwlimit(time() + $this->_conf['dos_expire']);
                 }
@@ -1522,7 +1522,7 @@ class Protector
                 E_USER_ERROR,
             );
         }
-        [$f5_count] = $xoopsDB->fetchRow($result);
+        [$f5_count] = ($xoopsDB->fetchRow($result) ?: null);
         if ($f5_count > $this->_conf['dos_f5count']) {
 
             // delayed insert
@@ -1591,7 +1591,7 @@ class Protector
         if (!$xoopsDB->isResultSet($result)) {
             return false;
         }
-        [$crawler_count] = $xoopsDB->fetchRow($result);
+        [$crawler_count] = ($xoopsDB->fetchRow($result) ?: null);
 
         // delayed insert
         $xoopsDB->exec($sql4insertlog);
@@ -1682,7 +1682,7 @@ class Protector
         $sql = 'SELECT COUNT(*) FROM ' . $xoopsDB->prefix($this->mydirname . '_access') . " WHERE ip={$ip4sql} AND malicious_actions like 'BRUTE FORCE:%'";
         $result = $xoopsDB->query($sql);
         if ($xoopsDB->isResultSet($result)) {
-            [$bf_count] = $xoopsDB->fetchRow($result);
+            [$bf_count] = ($xoopsDB->fetchRow($result) ?: null);
         } else {
             throw new \RuntimeException(
                 \sprintf(_DB_QUERY_ERROR, $sql) . $xoopsDB->error(),
