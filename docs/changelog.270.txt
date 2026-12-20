@@ -12,7 +12,7 @@ Changes since 2.7.5 RC2
 - Group permission forms can now clear every grant for the displayed items. Other items and permissions keep their grants. Custom forms that omit groups when all boxes are unchecked must send perms[permission][complete]=1 after the item fields.
 - When a group permission save fails, the form names each affected item and its permission and continues saving the remaining items.
 - Themes receive a normalized text direction and a boolean xoops_is_rtl. NewBB and Publisher content in xbootstrap5 and xswatch5 can follow the text language independently of the site language.
-- Updated TCPDF to 7.0.34 and refreshed its bundled dependencies.
+- Updated TCPDF to 7.0.34 and refreshed its bundled dependencies. The bundle now includes the fonts that PDF output needs: the fourteen standard PDF fonts (Helvetica, Times, Courier, Symbol, ZapfDingbats) and DejaVu Sans. A module that selects another font family has to provide it.
 
 ===================================
 2.7.5 RC2                     2026-12
