@@ -68,7 +68,7 @@ class NewbbModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('newbb_topics')
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($topics) = $xoopsDB->fetchRow($result);
+            list($topics) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Total posts
@@ -77,7 +77,7 @@ class NewbbModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('newbb_posts')
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($posts) = $xoopsDB->fetchRow($result);
+            list($posts) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Today's posts
@@ -88,7 +88,7 @@ class NewbbModernThemeWidget implements ModernThemeWidgetInterface
             . " WHERE `post_time` >= $todayStart"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($today) = $xoopsDB->fetchRow($result);
+            list($today) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent posts

@@ -224,7 +224,7 @@ function checkPendingContent($module, $table, $condition, $adminlink, $lang_link
         }
         $result = $xoopsDB->query($sql);
         if ($xoopsDB->isResultSet($result)) {
-            [$count] = $xoopsDB->fetchRow($result);
+            [$count] = ($xoopsDB->fetchRow($result) ?: null);
             if ((int)$count > 0) {
                 $block['modules'][] = [
                     'adminlink' => XOOPS_URL . $adminlink,

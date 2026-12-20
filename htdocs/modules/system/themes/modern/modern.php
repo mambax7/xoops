@@ -165,7 +165,7 @@ class XoopsGuiModern extends XoopsSystemGui
         // Users statistics
         $result = $xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('users'));
         if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result) {
-            list($stats['total_users']) = $xoopsDB->fetchRow($result);
+            list($stats['total_users']) = ($xoopsDB->fetchRow($result) ?: null);
         } else {
             $stats['total_users'] = 0;
         }
@@ -173,7 +173,7 @@ class XoopsGuiModern extends XoopsSystemGui
         // Users registered in last 30 days
         $result = $xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('users') . ' WHERE user_regdate > ' . (time() - 2592000));
         if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result) {
-            list($stats['new_users_30d']) = $xoopsDB->fetchRow($result);
+            list($stats['new_users_30d']) = ($xoopsDB->fetchRow($result) ?: null);
         } else {
             $stats['new_users_30d'] = 0;
         }
@@ -181,7 +181,7 @@ class XoopsGuiModern extends XoopsSystemGui
         // Active users (logged in last 30 days)
         $result = $xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('users') . ' WHERE last_login > ' . (time() - 2592000));
         if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result) {
-            list($stats['active_users']) = $xoopsDB->fetchRow($result);
+            list($stats['active_users']) = ($xoopsDB->fetchRow($result) ?: null);
         } else {
             $stats['active_users'] = 0;
         }
@@ -206,7 +206,7 @@ class XoopsGuiModern extends XoopsSystemGui
                 'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('users') .
                 " WHERE user_regdate >= $month_start AND user_regdate < $month_end");
             if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result) {
-                list($count) = $xoopsDB->fetchRow($result);
+                list($count) = ($xoopsDB->fetchRow($result) ?: null);
             } else {
                 $count = 0;
             }
@@ -297,7 +297,7 @@ class XoopsGuiModern extends XoopsSystemGui
             if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result && $xoopsDB->getRowsNum($result) > 0) {
                 $count_result = $xoopsDB->query(sprintf('SELECT COUNT(*) FROM `%s`', $escapedTable));
                 if ($xoopsDB->isResultSet($count_result) && $count_result instanceof \mysqli_result) {
-                    list($count) = $xoopsDB->fetchRow($count_result);
+                    list($count) = ($xoopsDB->fetchRow($count_result) ?: null);
                     $contentStats[] = [
                         'module' => $dirname,
                         'label'  => $info['label'],
