@@ -32,37 +32,61 @@ Power users may use Composer to manage or customize dependencies.
 
 ### Build Script
 
-The `build` script rebuilds the vendor directory for distribution:
+From `htdocs/xoops_lib` in a Git checkout, run the distribution build:
 
 ```bash
-COMPOSER='composer.dist.json' composer update --prefer-dist --no-dev -a
-# remove unneeded files from wideimage (no .gitattributes in package)
-rm -r vendor/smottt/wideimage/demo
-rm -r vendor/smottt/wideimage/test
-# freshen public suffix list
-vendor/bin/update-psl.php
+sh build
 ```
 
-The `--prefer-dist` and `-a` flags duplicate `preferred-install` and
-`classmap-authoritative` in the `config` block of `composer.dist.json`. Pass them
-anyway, so the command still produces an authoritative autoloader if that block is
-ever trimmed.
+The script runs `COMPOSER='composer.dist.json' composer update --prefer-dist --no-dev -a`,
+restores the PDF fonts, removes the WideImage demo and tests, and refreshes the public suffix list.
+The Composer flags explicitly select distribution archives and an authoritative class map.
+
+Composer can replace the font package directory and remove the generated fonts.
+`sh build` checks for local font changes before running Composer. It restores the
+fonts from `HEAD` when the locked `tecnickcom/tc-lib-pdf-font` package matches `HEAD`.
+If you ran Composer directly and the font package is unchanged, restore the fonts
+from `htdocs/xoops_lib` after saving any local changes to those files:
+
+```bash
+git restore --source=HEAD --worktree -- vendor/tecnickcom/tc-lib-pdf-font/target/fonts
+```
 
 #### After updating `tc-lib-pdf-font`: regenerate the bundled font data
 
-Composer replaces this package directory during an update. Use the font mirror
-version listed in the installed package's `util/composer.json` (2.5.0 for 4.14.0).
-Extract the mirror's `core` and `dejavu` families with their licence files into a
-temporary input directory. From `htdocs/xoops_lib`, run the installed converter:
+If Composer changes the locked font package, `sh build` stops before restoring
+fonts. Use the font mirror archive listed in the installed package's
+`util/composer.json` (2.5.0 for 4.14.0). Extract its `core` and `dejavu` families
+with their licence files into a temporary input directory. From `htdocs/xoops_lib`,
+run the installed converter and copy the selected assets from its fresh output:
 
 ```bash
-php vendor/tecnickcom/tc-lib-pdf-font/util/bulk_convert.php --indir=/path/to/font-input --outpath=/path/to/generated-fonts
+font_package=vendor/tecnickcom/tc-lib-pdf-font
+generated=/path/to/generated-fonts
+fonts="$font_package/target/fonts"
+php "$font_package/util/bulk_convert.php" --indir=/path/to/font-input --outpath="$generated"
+mkdir -p "$fonts/core" "$fonts/dejavu"
+cp "$generated/core/"*.json "$generated/core/LICENSE" "$generated/core/README" "$fonts/core/"
+for face in dejavusans dejavusansb dejavusansi dejavusansbi; do
+    cp "$generated/dejavu/$face.json" "$generated/dejavu/$face.ctg.z" "$generated/dejavu/$face.z" "$fonts/dejavu/"
+done
+cp "$generated/dejavu/LICENSE" "$generated/dejavu/README" "$fonts/dejavu/"
 ```
 
-Under `vendor/tecnickcom/tc-lib-pdf-font/target/fonts/`, retain all 14 `core`
-JSON metrics and the `dejavusans`, `dejavusansb`, `dejavusansi`, and
-`dejavusansbi` definitions and compressed font data in `dejavu/`. Include both
-families' generated `LICENSE` and `README` files. Stage only these runtime files.
+Retain only the 14 standard PDF font metrics, the four DejaVu Sans styles, and
+the two families' generated `LICENSE` and `README` files in `target/fonts/`.
+The converter copies the DejaVu licence from the font mirror. The mirror's
+licence also contains the American Mathematical Society terms for DejaVu Math
+TeX Gyre, which account for the extra text after the Arev terms. Keep the
+generated licence with the bundled DejaVu Sans files.
+
+If the script stopped after updating the font package, finish the distribution
+build after regenerating the fonts:
+
+```bash
+rm -rf -- vendor/smottt/wideimage/demo vendor/smottt/wideimage/test
+vendor/bin/update-psl.php
+```
 
 #### After every build: stage new vendor files explicitly
 

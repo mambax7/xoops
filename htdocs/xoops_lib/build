@@ -1,6 +1,37 @@
+set -e
+
+source_commit=$(git rev-parse --verify HEAD)
+fonts=vendor/tecnickcom/tc-lib-pdf-font/target/fonts
+font_changes=$(git status --porcelain --untracked-files=all --ignored -- "$fonts")
+if [ -n "$font_changes" ]; then
+    echo 'Save or restore local changes to the bundled PDF fonts before rebuilding.' >&2
+    exit 1
+fi
+
 COMPOSER='composer.dist.json' composer update --prefer-dist --no-dev -a
+
+# Restore generated assets only when Composer kept the package from this checkout.
+if ! git show "$source_commit:./composer.dist.lock" | php -r '
+    function fontPackage(string $lock): array {
+        foreach (json_decode($lock, true, 512, JSON_THROW_ON_ERROR)["packages"] as $package) {
+            if ($package["name"] === "tecnickcom/tc-lib-pdf-font") {
+                return $package;
+            }
+        }
+        throw new RuntimeException("tc-lib-pdf-font is missing from the distribution lock file");
+    }
+    exit(fontPackage(stream_get_contents(STDIN)) === fontPackage(file_get_contents("composer.dist.lock")) ? 0 : 1);
+'; then
+    echo 'Unable to reuse the bundled PDF fonts. Regenerate them as described in xoops_lib/README.md.' >&2
+    exit 1
+fi
+
+if ! git restore --source="$source_commit" --worktree -- "$fonts" || ! git diff --quiet "$source_commit" -- "$fonts"; then
+    echo 'Unable to restore the bundled PDF fonts. See xoops_lib/README.md.' >&2
+    exit 1
+fi
+
 # remove unneeded fluff from wideimage (no .gitattributes in package)
-rm -r vendor/smottt/wideimage/demo
-rm -r vendor/smottt/wideimage/test
+rm -rf -- vendor/smottt/wideimage/demo vendor/smottt/wideimage/test
 # freshen public suffix list
 vendor/bin/update-psl.php
