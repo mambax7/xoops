@@ -395,9 +395,9 @@
             'dev_requirement' => false,
         ),
         'xoops/moduletools' => array(
-            'pretty_version' => 'v1.9.3',
-            'version' => '1.9.3.0',
-            'reference' => '01b729ccb4224460e7ab070b4167fbab616460be',
+            'pretty_version' => 'v1.10.0',
+            'version' => '1.10.0.0',
+            'reference' => '7663296156f03300640c6c0fabec77e24e66651f',
             'type' => 'library',
             'install_path' => __DIR__ . '/../xoops/moduletools',
             'aliases' => array(),

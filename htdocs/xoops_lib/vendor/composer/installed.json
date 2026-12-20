@@ -3029,17 +3029,17 @@
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.9.3",
-            "version_normalized": "1.9.3.0",
+            "version": "v1.10.0",
+            "version_normalized": "1.10.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "01b729ccb4224460e7ab070b4167fbab616460be"
+                "reference": "7663296156f03300640c6c0fabec77e24e66651f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/01b729ccb4224460e7ab070b4167fbab616460be",
-                "reference": "01b729ccb4224460e7ab070b4167fbab616460be",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/7663296156f03300640c6c0fabec77e24e66651f",
+                "reference": "7663296156f03300640c6c0fabec77e24e66651f",
                 "shasum": ""
             },
             "require": {
@@ -3059,14 +3059,15 @@
                 "rector/rector": "^2.5.9",
                 "smarty/smarty": "^5.0",
                 "squizlabs/php_codesniffer": "^3.10 || ^4.0",
-                "xoops/rector-xoops": "^1.0.0-alpha2@alpha"
+                "xoops/rector-xoops": "^1.0.0-alpha2@alpha",
+                "xoops/smartyextensions": "^2.0"
             },
             "suggest": {
                 "fakerphp/faker": "Optional synthetic test-data generator for module field maps (config/testdata-map.yml)",
-                "xoops/smartyextensions": "Template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
+                "xoops/smartyextensions": "Version 2.0+ renders AdminPagination links and provides template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
             },
-            "time": "2026-12-20T12:30:24+00:00",
-            "published-time": "2026-12-20T12:32:10+00:00",
+            "time": "2026-12-20T20:00:45+00:00",
+            "published-time": "2026-12-20T20:01:21+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
