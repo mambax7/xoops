@@ -206,6 +206,18 @@ final class XoopsMarkdownEditorTest extends TestCase
     }
 
     #[Test]
+    public function easyMdeUsesATableActionWithoutBootstrapsTableClass(): void
+    {
+        self::loadEditors();
+        $html = (new FormEasyMDE(['name' => 'message', 'value' => '']))->render();
+
+        $this->assertMatchesRegularExpression(
+            '/"image",\s*\{name: "insert-table", action: EasyMDE\.drawTable, className: "fa fa-table", title: "Insert Table"\},\s*"horizontal-rule"/',
+            $html
+        );
+    }
+
+    #[Test]
     public function xoopsObjectRendersMarkdownCentrally(): void
     {
         if (!is_file(XOOPS_VAR_PATH . '/configs/textsanitizer/config.php')) {
