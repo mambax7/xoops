@@ -48,6 +48,22 @@ The `--prefer-dist` and `-a` flags duplicate `preferred-install` and
 anyway, so the command still produces an authoritative autoloader if that block is
 ever trimmed.
 
+#### After updating `tc-lib-pdf-font`: regenerate the bundled font data
+
+Composer replaces this package directory during an update. Use the font mirror
+version listed in the installed package's `util/composer.json` (2.5.0 for 4.14.0).
+Extract the mirror's `core` and `dejavu` families with their licence files into a
+temporary input directory. From `htdocs/xoops_lib`, run the installed converter:
+
+```bash
+php vendor/tecnickcom/tc-lib-pdf-font/util/bulk_convert.php --indir=/path/to/font-input --outpath=/path/to/generated-fonts
+```
+
+Under `vendor/tecnickcom/tc-lib-pdf-font/target/fonts/`, retain all 14 `core`
+JSON metrics and the `dejavusans`, `dejavusansb`, `dejavusansi`, and
+`dejavusansbi` definitions and compressed font data in `dejavu/`. Include both
+families' generated `LICENSE` and `README` files. Stage only these runtime files.
+
 #### After every build: stage new vendor files explicitly
 
 `vendor/` is committed, so an upgrade that adds a class adds an **untracked** file.
