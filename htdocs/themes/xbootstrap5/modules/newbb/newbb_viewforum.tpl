@@ -218,7 +218,6 @@
 
     <div class="col-sm-2 col-md-2"><a data-bs-toggle="collapse" href="#forum-info" class="btn btn-info" title=""><span class="fa-solid fa-circle-info"></span></a></div>
     <div class="col-sm-10 col-md-10 text-end xoopsform"><{$forum_jumpbox}></div>
-<!--<{$forum_addpoll}>-->
 </div>
 
 <div class="row collapse" id="forum-info">
