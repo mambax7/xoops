@@ -34,6 +34,7 @@ $modversion['image']          = file_exists($mydirpath . '/module_icon.png') ? '
 $modversion['iconbig']        = 'module_icon.php?file=iconbig';
 $modversion['iconsmall']      = 'module_icon.php?file=iconsmall';
 $modversion['dirname']        = $mydirname;
+$modversion['icon']           = 'fa-solid fa-shield-halved';
 $modversion['dirmoduleadmin'] = 'Frameworks/moduleclasses';
 $modversion['icons16']        = 'Frameworks/moduleclasses/icons/16';
 $modversion['icons32']        = 'Frameworks/moduleclasses/icons/32';
