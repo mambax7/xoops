@@ -153,7 +153,10 @@ class FormEasyMDE extends XoopsEditor
         $html .= '      toolbar: [' . "\n";
         $html .= '        "bold", "italic", "heading", "|",' . "\n";
         $html .= '        "quote", "unordered-list", "ordered-list", "|",' . "\n";
-        $html .= '        "link", "image", "table", "horizontal-rule", "|",' . "\n";
+        // EasyMDE uses the button name as a CSS class. Bootstrap's .table sets full width.
+        $html .= '        "link", "image",' . "\n";
+        $html .= '        {name: "insert-table", action: EasyMDE.drawTable, className: "fa fa-table", title: "Insert Table"},' . "\n";
+        $html .= '        "horizontal-rule", "|",' . "\n";
         $html .= '        "preview", "side-by-side", "fullscreen", "|",' . "\n";
         $html .= '        "guide"' . "\n";
         $html .= '      ],' . "\n";
