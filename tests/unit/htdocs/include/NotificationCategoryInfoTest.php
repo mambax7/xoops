@@ -24,6 +24,16 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Covers notification category lookups when the module is unavailable.
+ *
+ * @category  Xoops
+ * @package   XoopsCore27
+ * @author    XOOPS Development Team
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
+ */
 final class NotificationCategoryInfoTest extends TestCase
 {
     #[Test]
