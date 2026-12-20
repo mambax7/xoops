@@ -767,7 +767,7 @@ class SystemBlockHandler extends XoopsPersistableObjectHandler
             // );
             return 0;
         }
-        [$count] = $db->fetchRow($result);
+        [$count] = ($db->fetchRow($result) ?: null);
 
         return (int) $count;
     }

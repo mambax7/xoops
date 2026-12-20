@@ -88,7 +88,7 @@ class XoopsOnlineHandler
             );
         }
 
-        [$count] = $this->db->fetchRow($result);
+        [$count] = ($this->db->fetchRow($result) ?: null);
         if ($count > 0) {
             $sql = 'UPDATE ' . $this->db->prefix('online')
                    . " SET online_updated = {$time}, online_module = {$module} WHERE online_uid = {$uid}";
@@ -199,7 +199,7 @@ class XoopsOnlineHandler
         if (!$this->db->isResultSet($result)) {
             return 0;
         }
-        [$ret] = $this->db->fetchRow($result);
+        [$ret] = ($this->db->fetchRow($result) ?: null);
 
         return (int) $ret;
     }

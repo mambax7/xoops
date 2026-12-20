@@ -80,7 +80,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE `timestamp` > NOW() - INTERVAL 3600 SECOND'
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($lastHour) = $xoopsDB->fetchRow($result);
+            list($lastHour) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
@@ -88,7 +88,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE `timestamp` > NOW() - INTERVAL 86400 SECOND'
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($lastDay) = $xoopsDB->fetchRow($result);
+            list($lastDay) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
@@ -96,7 +96,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE `timestamp` > NOW() - INTERVAL 604800 SECOND'
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($lastWeek) = $xoopsDB->fetchRow($result);
+            list($lastWeek) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
@@ -104,7 +104,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE `timestamp` > NOW() - INTERVAL 2592000 SECOND'
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($lastMonth) = $xoopsDB->fetchRow($result);
+            list($lastMonth) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Banned IPs (access table entries with future expiry)
@@ -115,7 +115,7 @@ class ProtectorModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE `expire` > UNIX_TIMESTAMP()'
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($bannedIPs) = $xoopsDB->fetchRow($result);
+            list($bannedIPs) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent log entries (5 most recent)

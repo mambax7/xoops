@@ -347,7 +347,7 @@ class XoopsAvatarHandler extends XoopsObjectHandler
             return 0;
         }
 
-        [$count] = $this->db->fetchRow($result);
+        [$count] = ($this->db->fetchRow($result) ?: null);
 
         return (int) $count;
     }

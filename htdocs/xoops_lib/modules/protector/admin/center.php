@@ -166,7 +166,7 @@ if (!$db->isResultSet($result)) {
         E_USER_ERROR,
     );
 }
-[$numrows] = $db->fetchRow($result);
+[$numrows] = ($db->fetchRow($result) ?: null);
 
 $sql = "SELECT l.lid, l.uid, l.ip, l.agent, l.type, l.description, UNIX_TIMESTAMP(l.timestamp), u.uname FROM $log_table l LEFT JOIN " . $db->prefix('users') . " u ON l.uid=u.uid ORDER BY timestamp DESC LIMIT $pos,$num";
 $result = $db->query($sql);
