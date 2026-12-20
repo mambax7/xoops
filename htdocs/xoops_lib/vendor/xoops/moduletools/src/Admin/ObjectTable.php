@@ -142,7 +142,9 @@ class ObjectTable
             $criteria->setOrder($this->criteria->getOrder());
             $criteria->setLimit($this->criteria->getLimit());
             $criteria->setStart($this->criteria->getStart());
-            $criteria->setGroupBy($this->criteria->getGroupby());
+            $groupBy = $this->criteria->getGroupby();
+            $prefix = ' GROUP BY ';
+            $criteria->setGroupBy(\str_starts_with($groupBy, $prefix) ? \substr($groupBy, \strlen($prefix)) : $groupBy);
         }
         foreach ($this->filters as $key => $filter) {
             $value = $this->filterValue($key, $filter['default']);

@@ -108,12 +108,7 @@ class LetterChoice
 
         $ret = '';
 
-        if (!$this->caseSensitive) {
-            $this->criteria->setGroupBy('UPPER(LEFT(' . $this->field_name . ',1))');
-        } else {
-            $this->criteria->setGroupBy('LEFT(' . $this->field_name . ',1)');
-        }
-        $countsByLetters = $this->objHandler->getCounts($this->criteria);
+        $countsByLetters = $this->countsByLetter();
         // fill alphabet array
         $alphabetArray = [];
         $letter_array  = [];
@@ -172,6 +167,47 @@ class LetterChoice
         unset($choiceByLetterTpl);
 
         return $ret;
+    }
+
+    /** @return array<int|string, int> */
+    private function countsByLetter(): array
+    {
+        $field = $this->field_name;
+        $table = $this->objHandler->table;
+        if (
+            !\is_string($field) || 1 !== \preg_match('/\A[A-Za-z_][A-Za-z0-9_]*\z/', $field)
+            || !\is_string($table) || 1 !== \preg_match('/\A[A-Za-z0-9_]+\z/', $table)
+            || !\method_exists($this->objHandler, 'create')
+        ) {
+            return [];
+        }
+        $object = $this->objHandler->create(false);
+        if (!$object instanceof \XoopsObject || !\array_key_exists($field, $object->getVars())) {
+            return [];
+        }
+
+        $db = $this->objHandler->db;
+        if (!\method_exists($db, 'fetchArray')) {
+            return [];
+        }
+        $initial = "LEFT(`$field`, 1)";
+        // Binary grouping keeps lowercase and uppercase initials distinct under a case-insensitive table collation.
+        $expression = $this->caseSensitive ? "CAST($initial AS BINARY)" : "UPPER($initial)";
+        $where = $this->criteria->renderWhere($db);
+        $result = $db->query("SELECT $expression AS letter, COUNT(*) AS total FROM `$table` $where GROUP BY $expression");
+        if (false === $result) {
+            return [];
+        }
+
+        $counts = [];
+        while (\is_array($row = $db->fetchArray($result))) {
+            $letter = (string) $row['letter'];
+            if ('' !== $letter) {
+                $counts[$letter] = (int) $row['total'];
+            }
+        }
+
+        return $counts;
     }
 
     /** @legacy-global-accessor */

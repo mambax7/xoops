@@ -103,7 +103,8 @@ final readonly class SampleSetForm
         return $html . '<span class="xo-sd-export"><label>' . $this->label('LABEL') . ' <input name="label" maxlength="100"></label> '
             . '<button type="submit" name="task" value="export">' . $this->label('EXPORT') . '</button></span>'
             . $this->imageAction($url, 'save') . $actions
-            . '<span class="xo-sd-danger">' . $delete . $clear . '</span></form>' . $retry;
+            . '<span class="xo-sd-danger">' . $delete . $clear . '</span>'
+            . '<p>' . $this->label('EXPORT_NOTE') . '</p></form>' . $retry;
     }
 
     /** @param array<string, mixed> $post */
