@@ -212,9 +212,12 @@ final class XoopsMarkdownEditorTest extends TestCase
         $html = (new FormEasyMDE(['name' => 'message', 'value' => '']))->render();
 
         $this->assertMatchesRegularExpression(
-            '/"image",\s*\{name: "insert-table", action: EasyMDE\.drawTable, className: "fa fa-table", title: "Insert Table"\},\s*"horizontal-rule"/',
+            '/"image",\s*\{name: "insert-table", action: EasyMDE\.drawTable, '
+            . 'className: "fa fa-table", title: "Insert Table"\},\s*"horizontal-rule"/',
             $html
         );
+        // The built-in item must not come back anywhere in the toolbar.
+        $this->assertStringNotContainsString('"table"', $html);
     }
 
     #[Test]
