@@ -2,6 +2,9 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 Changes since 2.7.5 RC2
 - Updated ModuleTools to 1.9.2 so the letter index works with the bundled Smarty 4.
+- Notification category lookups now handle missing modules without warnings or errors.
+- Avoid PHP 8.5 and 8.6 warnings when unpacking a database result that returned no row. Reported by @yvescesso in #409.
+- EasyMDE's Insert Table button stays in the toolbar row in Bootstrap themes.
 - Group permission forms can now clear every grant for the displayed items. Other items and permissions keep their grants. Custom forms that omit groups when all boxes are unchecked must send perms[permission][complete]=1 after the item fields.
 - When a group permission save fails, the form names each affected item and its permission and continues saving the remaining items.
 - Themes receive a normalized text direction and a boolean xoops_is_rtl. NewBB and Publisher content in xbootstrap5 and xswatch5 can follow the text language independently of the site language.

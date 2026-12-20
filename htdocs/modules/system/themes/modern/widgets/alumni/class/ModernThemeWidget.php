@@ -72,14 +72,14 @@ class AlumniModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'active'"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($active) = $xoopsDB->fetchRow($result);
+            list($active) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'pending'"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($pending) = $xoopsDB->fetchRow($result);
+            list($pending) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Total connections
@@ -88,7 +88,7 @@ class AlumniModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('alumni_connections')
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($connections) = $xoopsDB->fetchRow($result);
+            list($connections) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent alumni profiles

@@ -397,7 +397,7 @@ class Upgrade_220 extends XoopsUpgrade
             return false;
         }
 
-        [$MaxInstanceId] = $this->db->fetchRow($result);
+        [$MaxInstanceId] = ($this->db->fetchRow($result) ?: null);
         $MaxInstanceId = (int) $MaxInstanceId;
 
         // Change custom block mid from 1 to 0

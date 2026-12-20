@@ -78,7 +78,7 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             . " WHERE `status` = 'published' AND `deleted_at` IS NULL"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($published) = $xoopsDB->fetchRow($result);
+            list($published) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
@@ -86,7 +86,7 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             . " WHERE `status` = 'draft' AND `deleted_at` IS NULL"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($drafts) = $xoopsDB->fetchRow($result);
+            list($drafts) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Categories (excluding soft-deleted)
@@ -96,7 +96,7 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE `deleted_at` IS NULL'
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($categories) = $xoopsDB->fetchRow($result);
+            list($categories) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent posts with titles from translations (English fallback)
