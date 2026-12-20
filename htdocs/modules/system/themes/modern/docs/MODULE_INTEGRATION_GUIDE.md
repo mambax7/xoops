@@ -41,7 +41,7 @@ class YourmoduleModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM " . $xoopsDB->prefix('yourmodule_items')
         );
         if ($result) {
-            list($total) = $xoopsDB->fetchRow($result);
+            list($total) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Count pending items
@@ -50,7 +50,7 @@ class YourmoduleModernThemeWidget implements ModernThemeWidgetInterface
             . " WHERE status = 'pending'"
         );
         if ($result) {
-            list($pending) = $xoopsDB->fetchRow($result);
+            list($pending) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Get recent items (limit to 5)
@@ -195,7 +195,7 @@ Always check `$result` before calling `fetchRow()` or `fetchArray()`. If the mod
 ```php
 $result = $xoopsDB->query("SELECT COUNT(*) FROM " . $xoopsDB->prefix('mymod_items'));
 if ($result) {
-    list($count) = $xoopsDB->fetchRow($result);
+    list($count) = ($xoopsDB->fetchRow($result) ?: null);
 } else {
     $count = 0;
 }
@@ -259,7 +259,7 @@ public function isWidgetEnabled()
     if (!$result) {
         return false;
     }
-    list($count) = $xoopsDB->fetchRow($result);
+    list($count) = ($xoopsDB->fetchRow($result) ?: null);
     if ((int)$count === 0) {
         return false;
     }
@@ -311,12 +311,12 @@ class NewsModernThemeWidget implements ModernThemeWidgetInterface
 
         $result = $xoopsDB->query("SELECT COUNT(*) FROM $prefix WHERE published > 0");
         if ($result) {
-            list($published) = $xoopsDB->fetchRow($result);
+            list($published) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query("SELECT COUNT(*) FROM $prefix WHERE published = 0");
         if ($result) {
-            list($pending) = $xoopsDB->fetchRow($result);
+            list($pending) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
@@ -355,7 +355,7 @@ class NewsModernThemeWidget implements ModernThemeWidgetInterface
             . " WHERE created >= " . (int)$today
         );
         if ($result) {
-            list($count) = $xoopsDB->fetchRow($result);
+            list($count) = ($xoopsDB->fetchRow($result) ?: null);
             return (int)$count;
         }
         return 0;

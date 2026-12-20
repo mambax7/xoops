@@ -56,7 +56,7 @@ class Upgrade_230 extends XoopsUpgrade
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
         }
-        [$count] = $this->db->fetchRow($result);
+        [$count] = ($this->db->fetchRow($result) ?: null);
 
         return ($count == 2);
     }
@@ -169,7 +169,7 @@ class Upgrade_230 extends XoopsUpgrade
         $sql                   = 'SELECT COUNT(*) FROM `' . $this->db->prefix('config') . "` WHERE `conf_name` = 'welcome_type'";
         $result = $this->db->query($sql);
         if ($this->db->isResultSet($result) && ($result instanceof \mysqli_result)) {
-            [$count] = $this->db->fetchRow($result);
+            [$count] = ($this->db->fetchRow($result) ?: null);
             if ($count == 1) {
                 $welcometype_installed = true;
             }

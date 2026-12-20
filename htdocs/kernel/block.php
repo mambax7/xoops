@@ -1223,7 +1223,7 @@ class XoopsBlock extends XoopsObject
         if (!$db->isResultSet($result)) {
             return 0;
         }
-        [$count] = $db->fetchRow($result);
+        [$count] = ($db->fetchRow($result) ?: null);
 
         return (int) $count;
     }

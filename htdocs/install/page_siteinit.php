@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // so querying $dbm->db directly here fails with "[1046] No database selected".
     $result = $dbm->query($sql);
     if ($dbm->db->isResultSet($result)) {
-        [$isadmin] = $dbm->db->fetchRow($result);
+        [$isadmin] = ($dbm->db->fetchRow($result) ?: null);
     }
 }
 

@@ -728,7 +728,7 @@ function xoops_getbanner()
             E_USER_ERROR,
         );
     }
-    [$numrows] = $db->fetchRow($result);
+    [$numrows] = ($db->fetchRow($result) ?: null);
     if ($numrows > 1) {
         --$numrows;
         $bannum = mt_rand(0, $numrows);
@@ -744,7 +744,7 @@ function xoops_getbanner()
                 E_USER_ERROR,
             );
         }
-        [$bid, $cid, $imptotal, $impmade, $clicks, $imageurl, $clickurl, $date, $htmlbanner, $htmlcode] = $db->fetchRow($result);
+        [$bid, $cid, $imptotal, $impmade, $clicks, $imageurl, $clickurl, $date, $htmlbanner, $htmlcode] = ($db->fetchRow($result) ?: null);
         if ($xoopsConfig['my_ip'] == xoops_getenv('REMOTE_ADDR')) {
             // EMPTY
         } else {
