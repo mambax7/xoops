@@ -185,7 +185,7 @@ class XoopsGuiDefault extends XoopsSystemGui
                 $modOptions      = $mod->getAdminMenu();                                        //add for sub menus
                 $rtn['options']  = $modOptions;                                             //add for sub menus
 
-                if (isset($info['icon']) && $info['icon'] !== '') {
+                if (is_string($info['icon'] ?? null) && preg_match('/\.(?:png|gif|jpe?g|svg|webp)\z/i', $info['icon'])) {
                     $rtn['icon'] = XOOPS_URL . '/modules/' . $mod->getVar('dirname', 'n') . '/' . $info['icon'];
                 }
                 $menu[] = $rtn;
