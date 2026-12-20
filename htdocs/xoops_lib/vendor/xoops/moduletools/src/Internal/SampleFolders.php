@@ -36,6 +36,9 @@ final class SampleFolders
                 continue;
             }
             $options = ['links' => 'fail', 'dirMode' => 0755];
+            if ($required) {
+                $options['skip'] = static fn (string $path, bool $directory): bool => !$directory && basename($path) === 'index.php';
+            }
             if ($onFile !== null) {
                 $options['onFile'] = $onFile;
             }

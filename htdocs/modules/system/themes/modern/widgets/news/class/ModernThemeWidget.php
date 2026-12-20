@@ -68,14 +68,14 @@ class NewsModernThemeWidget implements ModernThemeWidgetInterface
         $published = 0;
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `$table` WHERE `published` > 0");
         if ($xoopsDB->isResultSet($result)) {
-            list($published) = $xoopsDB->fetchRow($result);
+            list($published) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Pending approval
         $pending = 0;
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `$table` WHERE `published` = 0");
         if ($xoopsDB->isResultSet($result)) {
-            list($pending) = $xoopsDB->fetchRow($result);
+            list($pending) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Today's stories
@@ -85,7 +85,7 @@ class NewsModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$table` WHERE `created` >= $todayStart"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($today) = $xoopsDB->fetchRow($result);
+            list($today) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent stories

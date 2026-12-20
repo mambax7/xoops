@@ -73,7 +73,7 @@ class JobsModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'active' OR `status` = 1"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($activeJobs) = $xoopsDB->fetchRow($result);
+            list($activeJobs) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Total applications
@@ -81,7 +81,7 @@ class JobsModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('jobs_applications')
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($applications) = $xoopsDB->fetchRow($result);
+            list($applications) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Total companies
@@ -89,7 +89,7 @@ class JobsModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('jobs_companies')
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($companies) = $xoopsDB->fetchRow($result);
+            list($companies) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent job postings

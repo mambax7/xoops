@@ -38,7 +38,7 @@ if (!is_object($module) || !$module->getVar('isactive')) {
 
 $msg = [];
 // The messages are HTML; every posted name in them is text.
-$esc = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$esc = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 /** @var XoopsMemberHandler $member_handler */
 $member_handler = xoops_getHandler('member');
@@ -100,13 +100,9 @@ if (!empty($perms)) {
             }
         }
 
-        $failureReported = false;
         foreach ($desired as $item_id => $groups) {
             if (!$synchronizer->synchronize($modid, $perm_name, $item_id, $groups)) {
-                if (!$failureReported) {
-                    $msg[] = $failure;
-                    $failureReported = true;
-                }
+                $msg[] = $failure . ': <strong>' . $esc($perm_data['itemname'][$item_id]) . '</strong>';
                 continue;
             }
             foreach ($groups as $group_id) {

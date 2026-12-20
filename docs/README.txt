@@ -1,28 +1,21 @@
-XOOPS 2.7.5 Beta 2
+XOOPS 2.7.5
 
-The XOOPS Development Team is pleased to announce XOOPS 2.7.5 Beta 2, the
-second test release of XOOPS 2.7.5. This is a maintenance release: it collects
-the bug fixes and security hardening made since XOOPS 2.7.4 and adds a
-light/dark toggle to the Default and Transition admin themes. XOOPS 2.7.5 runs
-on PHP 8.2 through 8.6.
-
-This is a beta: more fixes may follow before the final release. Beta 2 adds
-the fixes made since Beta 1 (see "Changes since Beta 1" below), a security
-advisory check for the bundled libraries, and updated libraries. Please test
-it on a staging copy of your site, not on a production site, and report
-anything you find.
+XOOPS 2.7.5 runs on PHP 8.2 through 8.6. This maintenance release includes
+updates to the upgrade wizard, group permissions and support for sites that
+display text in more than one language. See docs/changelog.270.txt for all
+changes since the betas and release candidates.
 
 Admin themes: Default and Transition have a light/dark toggle that remembers
 your choice. Default adds dark styling for module panels, permission grids and
 SCEditor. The standalone Dark theme is removed; a site that had selected it
 loads Transition, where the header toggle switches dark mode on.
 
-Download XOOPS 2.7.5 Beta 2 from GitHub: https://github.com/XOOPS/XoopsCore27/releases
+Download XOOPS 2.7.5 from https://github.com/XOOPS/XoopsCore27/releases/tag/v2.7.5
 
 For full documentation on installing or upgrading XOOPS please see:
 https://xoops.github.io/xoops-docs/
 
-Changes since Beta 1
+Changes in Beta 2 (since Beta 1)
 -----------------------------------
 - Control panel: the Composer Packages panel marks every bundled library whose
   installed version is covered by a published security advisory, with a link
@@ -102,7 +95,7 @@ Changes in Beta 1 (since 2.7.4)
   filters applied to an edited image and sends nosniff on every response.
 - Uploads strip every inner executable extension, and the file cache refuses
   keys that contain a path.
-- Bundled libraries: XMF 1.3.4 (RC1 in Beta 1, now RC3), which tightens input
+- Bundled libraries: XMF 1.3.4 (RC1 in Beta 1, RC3 in Beta 2), which tightens input
   filtering, safe serialization, search highlighting and database identifier
   quoting, and symfony/yaml 7.4.23.
 
@@ -114,15 +107,23 @@ and XOOPS API classes in class/xml/rpc. The endpoint is off by default. A site
 that has enabled it keeps a working endpoint throughout 2.7.x and should plan
 for another way to publish before upgrading to 2.8.0.
 
-Upgrading from 2.7.4 or 2.7.5 Beta 1
------------------------------------
-Copy the new files over the web root and run the upgrade wizard. There are no
-database changes since 2.7.4. The wizard's 2.7.5 patch updates
-xoops_data/.htaccess for Apache 2.4: it rewrites the file only when it still
-holds the two lines XOOPS shipped, and reports a file it cannot write.
+Upgrading from 2.7.4.x or a 2.7.5 beta or release candidate
+---------------------------------------------------------
+Back up the files and database and take the site offline. Preserve your
+configuration, uploads, data and local changes. Update the active xoops_lib
+even if it is outside the web root. Replace its vendor directory with a
+clean copy from the release. Do not merge the two vendor directories.
 
-When upgrading from 2.7.4.2, sign in again as an administrator to run
-the wizard because 2.7.5 ends your previous session on the first request.
+Copy the remaining htdocs files and the full upgrade folder to the site root.
+From 2.7.4.2, sign in again as an administrator on the first request.
+Open /upgrade/ even after RC1 or RC2. Apply any pending steps. The wizard
+checks the tokens table index, the stock xoops_data/.htaccess file and
+retired vendor files. Review the theme asset choices and select Finish.
+
+Follow the wizard's instructions to remove the upgrade folder. Remove the
+install directory if present. Update System and any other modules indicated,
+then clear the caches under System > Maintenance. Check the site before
+reopening it.
 
 - Theme and module templates: the xoops/smartyextensions 2.0.0 plugins
   sanitize_url, linkify, pretty_print_json, format_phone_number, format_date,
@@ -136,10 +137,9 @@ the wizard because 2.7.5 ends your previous session on the first request.
   X-Content-Type-Options: nosniff. Static files are served by the web server:
   add the header there too (Apache: Header always set X-Content-Type-Options
   "nosniff").
-- xoops/moduletools 1.7.2 is bundled from Beta 2 on. ModuleTools provides
+- XOOPS 2.7.5 bundles xoops/moduletools 1.9.3. ModuleTools provides
   reusable services under Xoops\ModuleTools\ without requiring an installed or
-  active module, so a module can use it on any site running 2.7.5 Beta 2 or
-  later.
+  active module.
 - If xoopsconfig.php sets 'xmlrpc_enabled' => true, /xmlrpc.php now answers
   calls; until this release it rejected every request. Leave the setting off
   if you do not use XML-RPC.
@@ -168,10 +168,9 @@ Upgrading from 2.7.3 or earlier
 Copy the new files over the web root and run the upgrade wizard. From 2.7.3 it
 creates the user_2fa table and the two-factor preference, registers the
 SCEditor emoticons as smileys, and adds the Editors preferences. No
-mainfile.php changes are needed. The notes under "Upgrading from 2.7.4 or
-2.7.5 Beta 1" apply to this upgrade as well; in particular, replace any copy of
-extras/login.php,
-because an older copy skips the two-factor step.
+mainfile.php changes are needed. Follow the 2.7.4.x instructions above as well.
+Replace any copy of extras/login.php because an older copy skips the
+two-factor step.
 
 - Two-factor authentication needs the PHP sodium extension; the wizard reports
   whether it is available. Operations notes, including key backup and the
@@ -236,10 +235,9 @@ See docs/TRANSLATIONS.md for the full list of languages and the current release
 page for each language pack. Language packs are published independently, so
 check each release page for its declared XOOPS compatibility.
 
-XOOPS 2.7.5 adds ten English language constants: the "Dark mode" label of the
-Default and Transition admin themes and, since Beta 1, four upgrade wizard
-messages, one comment message and four texts of the Composer Packages panel in
-the admin themes. See docs/lang_diff.txt for the exact definitions.
+See docs/lang_diff.txt for the English language changes in 2.7.5.
+Changing the site language leaves existing block titles in the installation
+language. Edit those titles in Blocks administration.
 
 Help wanted: please help us find and fix translation errors, and help us add
 and review more languages. Every correction makes XOOPS better worldwide.
@@ -261,4 +259,4 @@ conversation going on the forums and on GitHub throughout the 2.7.5 cycle.
 
 
 XOOPS Development Team
-November 2026
+2026-12-23
