@@ -163,7 +163,7 @@ class LetterChoice
         }
         require_once $xoops->path('/class/template.php');
         $choiceByLetterTpl          = new \XoopsTpl();
-        $choiceByLetterTpl->setCaching(\Smarty\Smarty::CACHING_OFF);
+        $choiceByLetterTpl->setCaching(0); // Smarty::CACHING_OFF, written as 0 so it works with Smarty 4 (XOOPS 2.7.5) and Smarty 5
         $choiceByLetterTpl->assign('alphabet', $alphabetArray);
         // The module's template when it registers one, else the package default.
         $ret .= $choiceByLetterTpl->fetch(
