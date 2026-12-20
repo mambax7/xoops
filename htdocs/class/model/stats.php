@@ -57,7 +57,7 @@ class XoopsModelStats extends XoopsModelAbstract
             return 0;
         }
         if ($groupby == false) {
-            [$count] = $this->handler->db->fetchRow($result);
+            [$count] = ($this->handler->db->fetchRow($result) ?: null);
 
             return (int) $count;
         } else {

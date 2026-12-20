@@ -74,7 +74,7 @@ class RealestateModernThemeWidget implements ModernThemeWidgetInterface
             . " WHERE `status` = 'for_sale' AND `is_active` = 1"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($forSale) = $xoopsDB->fetchRow($result);
+            list($forSale) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
@@ -82,7 +82,7 @@ class RealestateModernThemeWidget implements ModernThemeWidgetInterface
             . " WHERE `status` = 'for_rent' AND `is_active` = 1"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($forRent) = $xoopsDB->fetchRow($result);
+            list($forRent) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
@@ -90,7 +90,7 @@ class RealestateModernThemeWidget implements ModernThemeWidgetInterface
             . " WHERE `status` IN ('sold', 'rented')"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($closed) = $xoopsDB->fetchRow($result);
+            list($closed) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent listings

@@ -72,14 +72,14 @@ class Vision2026ModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'published'"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($published) = $xoopsDB->fetchRow($result);
+            list($published) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'draft'"
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($drafts) = $xoopsDB->fetchRow($result);
+            list($drafts) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Categories
@@ -88,7 +88,7 @@ class Vision2026ModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('vision2026_categories')
         );
         if ($xoopsDB->isResultSet($result)) {
-            list($categories) = $xoopsDB->fetchRow($result);
+            list($categories) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent articles

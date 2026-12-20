@@ -847,7 +847,7 @@ class XoopsUserUtility
                 E_USER_ERROR,
             );
         }
-        [$count] = $xoopsDB->fetchRow($result);
+        [$count] = ($xoopsDB->fetchRow($result) ?: null);
         if ((int) $count > 0) {
             $stop .= _US_NICKNAMETAKEN . '<br>';
         }
@@ -859,7 +859,7 @@ class XoopsUserUtility
                 E_USER_ERROR,
             );
         }
-        [$count] = $xoopsDB->fetchRow($result);
+        [$count] = ($xoopsDB->fetchRow($result) ?: null);
         if ((int) $count > 0) {
             $stop .= _US_EMAILTAKEN . '<br>';
         }
