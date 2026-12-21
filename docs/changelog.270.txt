@@ -1,7 +1,7 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
-2.7.5                         2026-12-23
+2.7.5                         2026-12-21
 ===================================
 Changes since 2.7.5 RC2
 - NewBB moderation forms in the bundled theme overrides submit a form token.

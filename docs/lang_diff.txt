@@ -4,7 +4,7 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
-2026-12-23: Version 2.7.5
+2026-12-21: Version 2.7.5
 ================================
 /htdocs/modules/system/language/english/admin/menus.php
 - added define('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS', 'Menu changes were saved, but group permissions could not be saved. Check which groups have access.');
