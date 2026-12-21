@@ -4,6 +4,8 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.7.5                         2026-12-23
 ===================================
 Changes since 2.7.5 RC2
+- Restore previews when the selected image is in an uploads subfolder.
+- Removed the template overrides for a module folder named newbb4 from the xbootstrap5 theme. NewBB installs as newbb and keeps its overrides. An upgrade leaves an existing themes/xbootstrap5/modules/newbb4 folder in place; it can be deleted.
 - Smarty 4.6.5 (upstream security fixes).
 - ModuleTools 1.10.0 adds admin pagination, upload folders and sample-data administration helpers for modules and includes the changes from 1.9.2 and 1.9.3. The letter index shows record counts and works with Smarty 4. Sample data buttons share a consistent layout, including on right-to-left pages. Modules can offer image actions, and export errors explain why a file could not be copied.
 - Updated Composer Semver to 3.6.2, PHP-JWT to 7.3.1, Monolog to 3.14.0, the Symfony mbstring polyfill to 1.44.1, and Webmozart Assert to 2.6.0.
