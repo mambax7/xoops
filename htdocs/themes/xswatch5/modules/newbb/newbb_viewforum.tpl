@@ -253,7 +253,6 @@
         <div class="col-sm-10 col-md-10 text-end xoopsform">
             <{$forum_jumpbox|replace:' class="select"':' class="btn btn-light"'|replace:"'button'":'"btn btn-sm btn-light"'}>
         </div>
-        <!--<{$forum_addpoll}>-->
     </div>
     <div class="row collapse" id="forum-info">
         <div class="col-sm-6 col-md-6">

@@ -16,6 +16,7 @@ legacy `mtools_setup` table are intentionally not part of this library.
 - [Getting started](docs/getting-started.md) — using the library from a module
 - [Migrating a module](docs/migrating-a-module.md) — replacing copied `Common` classes / the mTools module
 - [Compatibility policy](docs/compatibility-policy.md) — what stays, for how long
+- [Sample-data administration](docs/sample-data-consumers.md) — standard actions and helpers for custom handlers
 
 ## Sample data sets
 
