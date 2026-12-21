@@ -192,14 +192,11 @@ function showImgSelected(imgId, selectId, imgDir, extra, xoopsUrl) {
     }
     imgDom = xoopsGetElementById(imgId);
     selectDom = xoopsGetElementById(selectId);
-    if (selectDom.options[selectDom.selectedIndex].value != "") {
-        // encodeURIComponent on the selected value: the theme-switch
-        // selector now allows spaces and non-ASCII directory names, and
-        // avatar / rank / smiley selectors can also legitimately contain
-        // characters that need URL-encoding. encodeURIComponent is a
-        // no-op for [A-Za-z0-9_.-~] (RFC 3986 unreserved), so it does
-        // not change the URL for callers using ASCII-only filenames.
-        imgDom.src = xoopsUrl + "/" + imgDir + "/" + encodeURIComponent(selectDom.options[selectDom.selectedIndex].value) + extra;
+    var segments = selectDom.options[selectDom.selectedIndex].value.split("/");
+    // Keep subfolder separators while encoding filenames and theme names.
+    // Empty and dot segments are not valid selections.
+    if (!segments.some(function (segment) { return segment === "" || segment === "." || segment === ".."; })) {
+        imgDom.src = xoopsUrl + "/" + imgDir.replace(/\/+$/, "") + "/" + segments.map(encodeURIComponent).join("/") + extra;
     } else {
         imgDom.src = xoopsUrl + "/images/blank.gif";
     }
