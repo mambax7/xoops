@@ -17,6 +17,7 @@
     <div class="col-md-6 col-12 float-end">
         <{if isset($mode) && $mode > 1}>
         <form name="form_topics_admin" action="<{$xoops_url}>/modules/<{$xoops_dirname}>/action.topic.php" method="POST" onsubmit="if(window.document.form_topics_admin.op.value &lt; 1){return false;}">
+            <{securityToken}>
         <{/if}>
         <{if isset($viewer_level) && $viewer_level > 1}>
             <!-- irmtfan hardcode removed style="padding: 5px;float: right; text-align:right;" -->

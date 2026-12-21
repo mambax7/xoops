@@ -28,7 +28,7 @@ body:
     attributes:
       label: XOOPS version tested
       description: Include the release candidate number and the commit if you tested a development build.
-      placeholder: "2.7.5-RC2"
+      placeholder: "2.7.5"
     validations:
       required: true
 

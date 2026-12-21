@@ -70,6 +70,7 @@
                     <div class="col-md-8 col-12">
                         <{if isset($mode) && $mode> 1}>
                         <form class="d-flex flex-wrap gap-2" name="form_topics_admin" action="<{$xoops_url}>/modules/<{$xoops_dirname}>/action.topic.php" method="POST" onsubmit="if(window.document.form_topics_admin.op.value &lt; 1){return false;}">
+                            <{securityToken}>
                             <{/if}>
                             <{if isset($viewer_level) && $viewer_level> 1}>
                                 <{if isset($mode) && $mode> 1}>
