@@ -5,6 +5,63 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
+## [v2.7.5] - 2026-12-21
+
+### Bug Fixes
+- **core**: Restore image previews for subfolders
+- **build**: Restore bundled PDF fonts after Composer updates
+- **theme**: Avoid warnings in Publisher and NewBB templates
+- **admin**: Use image filenames for module menu icons
+- Keep EasyMDE table insertion in the toolbar row
+- Normalize empty fetchRow results before destructuring
+- Handle missing modules in notification category lookups
+- **system**: Preserve permission labels with invalid UTF-8
+- **system**: Name each item whose group permissions failed to save
+- **upgrade**: Record patch validation and status failures before Finish
+- **upgrade**: Explain how to recover when a patch folder blocks Finish
+- **system**: Allow clearing all group grants for the items on a form
+- **themes**: Align mixed-language blocks and synchronize theme direction flags
+- **themes**: Use the site direction and detect article and forum text direction
+- **system**: Append an empty menu entry when a section is hidden from the current admin
+- **profile**: Pass plain query separators to redirect_header()
+
+### Documentation
+- Set the XOOPS 2.7.5 release date
+- Name the bundled PDF fonts in the changelog
+- Show the normalized fetchRow pattern in the Modern theme integration guide
+- **i18n**: List the 2.7.5 release and Composer panel strings
+
+### Features
+- Ship the Protector module image and style admin pagination lists
+- Add System and Protector module icons
+
+### Miscellaneous
+- **themes**: Remove unused NewBB 4 overrides from xbootstrap5
+- **deps**: Bundle Smarty 4.6.5 (upstream security fixes)
+- **deps**: Update the bundled ModuleTools package files to 1.10.0
+- **deps**: Bundle ModuleTools 1.10.0
+- **deps**: Ship the remaining standard PDF font metrics
+- **deps**: Bundle TCPDF 7.0.34 and its dependencies
+- **deps**: Update five bundled PHP libraries
+- **deps**: Bundle ModuleTools 1.9.3
+- **deps**: Bundle ModuleTools 1.9.2
+- **deps**: Bundle ModuleTools 1.9.1
+
+### Other
+- XOOPS 2.7.5: release date and version
+- Send the form token with the NewBB moderation forms
+- **profile**: Keep the encoded separator in two redirect_header() calls
+
+### Refactor
+- **system**: Assign template values by copy and verify result sets in admin pages and dashboard widgets
+
+### Testing
+- Reject single-quoted EasyMDE table toolbar items
+- Assert the EasyMDE toolbar holds no built-in table item
+- Cover fetchRow destructuring scanner edge cases
+- Document notification category guard coverage
+- **system**: Cover unchecked permission trees with and without a completion marker
+
 ## [v2.7.5-RC2] - 2026-12-18
 
 ### Bug Fixes
