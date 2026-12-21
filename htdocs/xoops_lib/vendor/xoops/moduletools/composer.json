@@ -21,7 +21,7 @@
   },
   "suggest": {
     "fakerphp/faker": "Optional synthetic test-data generator for module field maps (config/testdata-map.yml)",
-    "xoops/smartyextensions": "Template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
+    "xoops/smartyextensions": "Version 2.0+ renders AdminPagination links and provides template plugins such as render_pagination, the successor of Common\\Paginator for pages without translated labels, first/last links or kept query parameters"
   },
   "autoload": {
     "psr-4": {
@@ -45,7 +45,8 @@
     "rector/rector": "^2.5.9",
     "smarty/smarty": "^5.0",
     "squizlabs/php_codesniffer": "^3.10 || ^4.0",
-    "xoops/rector-xoops": "^1.0.0-alpha2@alpha"
+    "xoops/rector-xoops": "^1.0.0-alpha2@alpha",
+    "xoops/smartyextensions": "^2.0"
   },
   "minimum-stability": "alpha",
   "prefer-stable": true,
