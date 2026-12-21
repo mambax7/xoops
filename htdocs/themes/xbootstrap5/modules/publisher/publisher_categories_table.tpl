@@ -21,7 +21,7 @@
             </div>
 
 
-            <{if $category.subcats}>
+            <{if !empty($category.subcats)}>
                 <div style="height: 1px; background: #F5F5F5; margin: 5px 0;"></div>
                 <{foreach item=subcat from=$category.subcats|default:null}>
                     <small><bdi dir="auto"><{$subcat.categorylink}></bdi> &nbsp;</small>

@@ -5,6 +5,11 @@ updates to the upgrade wizard, group permissions and support for sites that
 display text in more than one language. See docs/changelog.270.txt for all
 changes since the betas and release candidates.
 
+The final bundle includes Smarty 4.6.5, ModuleTools 1.10.0, PHPMailer 7.5.0,
+and TCPDF 7.0.34 with the fourteen standard PDF fonts and DejaVu Sans.
+It also includes Composer Semver 3.6.2, PHP-JWT 7.3.1, Monolog 3.14.0,
+Symfony Polyfill Mbstring 1.44.1, and Webmozart Assert 2.6.0.
+
 Admin themes: Default and Transition have a light/dark toggle that remembers
 your choice. Default adds dark styling for module panels, permission grids and
 SCEditor. The standalone Dark theme is removed; a site that had selected it
@@ -137,7 +142,7 @@ reopening it.
   X-Content-Type-Options: nosniff. Static files are served by the web server:
   add the header there too (Apache: Header always set X-Content-Type-Options
   "nosniff").
-- XOOPS 2.7.5 bundles xoops/moduletools 1.9.3. ModuleTools provides
+- XOOPS 2.7.5 bundles xoops/moduletools 1.10.0. ModuleTools provides
   reusable services under Xoops\ModuleTools\ without requiring an installed or
   active module.
 - If xoopsconfig.php sets 'xmlrpc_enabled' => true, /xmlrpc.php now answers

@@ -3,8 +3,11 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.7.5                         2026-12-23
 ===================================
-Changes since RC2
-- System administration passes values to templates by copy, handles menu sections hidden from the current administrator and checks widget files and database results before using them. FineUploader uses PHP's HTTP status function to report oversized uploads (413).
+Changes since 2.7.5 RC2
+- Smarty 4.6.5 (upstream security fixes).
+- ModuleTools 1.10.0 adds admin pagination, upload folders and sample-data administration helpers for modules and includes the changes from 1.9.2 and 1.9.3. The letter index shows record counts and works with Smarty 4. Sample data buttons share a consistent layout, including on right-to-left pages. Modules can offer image actions, and export errors explain why a file could not be copied.
+- Updated Composer Semver to 3.6.2, PHP-JWT to 7.3.1, Monolog to 3.14.0, the Symfony mbstring polyfill to 1.44.1, and Webmozart Assert to 2.6.0.
+- Prevent template warnings when displaying Publisher categories and NewBB forums in the bundled Bootstrap themes.
 - Added icon metadata for the System and Protector modules.
 - Protector ships its module image in the public module folder, and the Default admin theme styles the pagination lists that ModuleTools and SmartyExtensions render.
 - Notification category lookups now handle missing modules without warnings or errors.
@@ -14,7 +17,8 @@ Changes since RC2
 - When a group permission save fails, the form names each affected item and its permission and continues saving the remaining items.
 - Themes receive a normalized text direction and a boolean xoops_is_rtl. NewBB and Publisher content in xbootstrap5 and xswatch5 can follow the text language independently of the site language.
   The popup and site-closed templates also follow the site direction.
-- Updated ModuleTools to 1.9.3. The letter index shows record counts and works with the bundled Smarty 4. Sample data buttons share a consistent layout, including on right-to-left pages. Modules can offer image actions, and export errors explain why a file could not be copied.
+- Updated TCPDF to 7.0.34 and refreshed its bundled dependencies. The bundle now includes the fonts that PDF output needs: the fourteen standard PDF fonts (Helvetica, Times, Courier, Symbol, ZapfDingbats) and DejaVu Sans. A module that selects another font family has to provide it.
+- System administration passes values to templates by copy, handles menu sections hidden from the current administrator and checks widget files and database results before using them. FineUploader uses PHP's HTTP status function to report oversized uploads (413).
 - When Finish is disabled, the upgrade wizard names the patch folders it could not load or verify and explains how to restore the required files (issue #401). The upgrade guides explain the recovery steps. The English message is listed in docs/lang_diff.txt.
 - Added regression tests for unchecked permission forms, template direction and upgrade patch failures.
 - The generated CHANGELOG.md now labels the RC2 changes with the v2.7.5-RC2 tag.
