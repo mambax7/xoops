@@ -179,9 +179,9 @@
             'dev_requirement' => false,
         ),
         'smarty/smarty' => array(
-            'pretty_version' => 'v4.6.1',
-            'version' => '4.6.1.0',
-            'reference' => '3f60fe2058b8b3944907038afc0296a1e55c61b9',
+            'pretty_version' => 'v4.6.5',
+            'version' => '4.6.5.0',
+            'reference' => '90a4fc6fe726eaac244d013b59b7b4d22d950dd6',
             'type' => 'library',
             'install_path' => __DIR__ . '/../smarty/smarty',
             'aliases' => array(),
