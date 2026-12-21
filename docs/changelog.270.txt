@@ -1,6 +1,7 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 Changes since 2.7.5 RC2
+- Smarty 4.6.5 (upstream security fixes).
 - ModuleTools 1.10.0 adds admin pagination, upload folders and sample-data administration helpers for modules and includes the changes from 1.9.2 and 1.9.3.
 - Updated Composer Semver, PHP-JWT, Monolog, the mbstring polyfill, and Webmozart Assert.
 - Prevent template warnings when displaying Publisher categories and NewBB forums in the bundled Bootstrap themes.

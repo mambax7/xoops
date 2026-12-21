@@ -17,3 +17,4 @@ Do not disclose your findings publicly and **PLEASE** do not file an Issue (beca
 
 We will try to confirm the vulnerability and develop a fix if appropriate. When we release the fix, we will publish
 a security release. Please let us know if you want to be credited.
+
