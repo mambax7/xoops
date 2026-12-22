@@ -20,6 +20,11 @@ use Xmf\Request;
 include __DIR__ . '/header.php';
 
 $page = Request::getString('page', '');
+// A help page or System section is a file name: anything else (a path, a NUL
+// byte, which PHP 8.6 file checks throw on) falls back to the index.
+if (!preg_match('/^[A-Za-z0-9_.-]+\z/', $page) || str_contains($page, '..')) {
+    $page = '';
+}
 $mid  = Request::getInt('mid', 0);
 
 // Define main template
@@ -53,7 +58,7 @@ if ($mid > 0) {
                 if ($modversion['help']) {
                     $help['name'] = system_adminVersion($directory, 'name');
                     $help['link'] = 'help.php?mid=' . $mid . '&amp;' . system_adminVersion($directory, 'help');
-                    $xoopsTpl->appendByRef('help', $help);
+                    $xoopsTpl->append('help', $help);
                     unset($help);
                 }
                 unset($modversion);
@@ -82,7 +87,7 @@ if ($mid > 0) {
         if (($module->getInfo('help') !== '') && ($j == 0)) {
             $help['name'] = $module->getInfo('name');
             $help['link'] = 'help.php?mid=' . $mid . '&amp;' . $module->getInfo('help');
-            $xoopsTpl->appendByRef('help', $help);
+            $xoopsTpl->append('help', $help);
         }
         unset($help);
     }

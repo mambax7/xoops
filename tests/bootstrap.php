@@ -62,26 +62,17 @@ if (!defined('_NONE')) {
 if (!defined('_DB_QUERY_ERROR')) {
     define('_DB_QUERY_ERROR', 'DB Query Error: %s');
 }
-// `class/textsanitizer/image/image.php` includes its language file at FILE scope, keyed on
-// $xoopsConfig['language'], and then uses _MSC_ORIGINAL_IMAGE inside load() -- a fatal in PHP 8 if
-// the include failed. Two separate problems follow from that, and both are fixed here:
+// `class/textsanitizer/image/image.php` uses three _MSC_ constants inside load(). Since 2.7.5 it
+// loads them through xoops_loadLanguage('misc') and defines English defaults for any that are
+// missing; before that it included the file keyed on $xoopsConfig['language'] and stopped with an
+// undefined constant when the include failed.
 //
-//  1. Nothing set $xoopsConfig, so the path resolved to `language//misc.php` and the include
-//     always failed. The previous bootstrap papered over it by stubbing _MSC_ORIGINAL_IMAGE --
-//     the one constant the reachable branch happens to use. The other _MSC_* constants in that
-//     file were still undefined, so a config change (allowimage + a theme) turns a passing test
-//     into a fatal.
-//
-//  2. Setting $xoopsConfig['language'] alone does NOT fix it. Roughly thirty tests under
-//     class/auth/ assign `$GLOBALS['xoopsConfig'] = ['debug_mode' => n]` -- replacing the whole
-//     array -- and unset() it in tearDown. Whether the include succeeds then depends on which
-//     test happens to load image.php first, which is not a property a bootstrap may have.
-//
-// So load the real language file HERE, unconditionally. The require_once is the load-bearing
-// part: the constants exist before any test can touch $xoopsConfig. The assignment below is only
-// so image.php's own include_once resolves to the same realpath and is a no-op rather than a
-// warning. misc.php defines its 21 constants unguarded, which is also why stubbing any of them
-// here would collide.
+// The real language file is still loaded HERE, unconditionally: the xoops_loadLanguage() below
+// is a stub that loads nothing, and the constants must exist before any test can touch
+// $xoopsConfig. Roughly thirty tests under class/auth/ assign
+// `$GLOBALS['xoopsConfig'] = ['debug_mode' => n]` -- replacing the whole array -- and unset() it
+// in tearDown, so nothing keyed on $xoopsConfig['language'] at load time is reliable. misc.php
+// defines its 21 constants unguarded, which is also why stubbing any of them here would collide.
 if (!isset($GLOBALS['xoopsConfig']['language'])) {
     $GLOBALS['xoopsConfig']['language'] = 'english';
 }
@@ -183,6 +174,9 @@ if (!defined('_MA_USER_MORE')) {
 // Permission / access constants
 if (!defined('_NOPERM')) {
     define('_NOPERM', "Sorry, you don't have the permission to access this area.");
+}
+if (!defined('_MODULENOEXIST')) {
+    define('_MODULENOEXIST', 'Selected module does not exist!');
 }
 
 // Renderer constants — used by XoopsFormRendererLegacy
@@ -500,7 +494,7 @@ if (!function_exists('formatTimestamp')) {
 }
 
 /**
- * Stub XoopsSecurity for tests — provides createToken() without sessions.
+ * Stub XoopsSecurity for tests — provides createToken()/getTokenHTML() without sessions.
  */
 if (!class_exists('XoopsSecurity')) {
     class XoopsSecurity
@@ -514,6 +508,11 @@ if (!class_exists('XoopsSecurity')) {
         public function createToken($timeout = 0, $name = 'XOOPS_TOKEN')
         {
             return 'test_token_' . $name;
+        }
+
+        public function getTokenHTML($name = 'XOOPS_TOKEN')
+        {
+            return '<input type="hidden" name="' . $name . '_REQUEST" id="' . $name . '_REQUEST" value="' . $this->createToken(0, $name) . '" />';
         }
 
         public function check($clearIfValid = true, $token = false, $name = 'XOOPS_TOKEN')
@@ -938,8 +937,21 @@ class XoopsTestDatabasePreload extends XoopsPreloadItem
     }
 }
 
-// Inject our preload event into the XoopsPreload event registry via reflection
-$preloadInstance = XoopsPreload::getInstance();
+// Inject our preload event into the XoopsPreload event registry via reflection.
+// The seeded list holds System: XoopsPreload reads the database for a cached list without it,
+// and the unit suite must not depend on a database.
+$savedActiveModules = XoopsCache::read('system_modules_active');
+XoopsCache::write('system_modules_active', ['system']);
+try {
+    $preloadInstance = XoopsPreload::getInstance();
+} finally {
+    if ($savedActiveModules === false) {
+        XoopsCache::delete('system_modules_active');
+    } else {
+        XoopsCache::write('system_modules_active', $savedActiveModules);
+    }
+}
+unset($savedActiveModules);
 $ref = new ReflectionClass($preloadInstance);
 $prop = $ref->getProperty('_events');
 // The setAccessible() call that used to be here is gone: it has done nothing since PHP 8.1,

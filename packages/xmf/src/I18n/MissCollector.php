@@ -1,13 +1,13 @@
 <?php
 
-declare(strict_types=1);
-
-namespace Xmf\I18n;
-
 /**
  * @copyright 2000-2026 XOOPS Project (https://xoops.org)
  * @license GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
  */
+
+declare(strict_types=1);
+
+namespace Xmf\I18n;
 
 use Xmf\I18n\Catalog\Resolution;
 use Xmf\I18n\Catalog\ResolutionSource;
@@ -38,8 +38,10 @@ final class MissCollector
         $source = $resolution->source->value;
         $this->counts[$source] = ($this->counts[$source] ?? 0) + 1;
         $fallback = $resolution->found() && '' !== $resolution->locale && $resolution->locale !== $context->tag;
-        if (ResolutionSource::Missing === $resolution->source
-            || ResolutionSource::LegacyConstant === $resolution->source || $fallback) {
+        if (
+            ResolutionSource::Missing === $resolution->source
+            || ResolutionSource::LegacyConstant === $resolution->source || $fallback
+        ) {
             $id = hash('sha256', implode("\0", [$dirname, $domain, $key, $context->tag, $source, $resolution->locale]));
             if (!isset($this->entries[$id])) {
                 if (count($this->entries) < $this->maxEntries) {

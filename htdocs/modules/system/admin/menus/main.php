@@ -23,6 +23,7 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 require_once XOOPS_ROOT_PATH . '/kernel/menuscategory.php';
 require_once XOOPS_ROOT_PATH . '/kernel/menusitems.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/class/SystemMenusTree.php';
+require_once XOOPS_ROOT_PATH . '/class/theme.php'; // xos_opal_Theme::filterMenuAffix()
 
 use Xmf\Request;
 
@@ -103,6 +104,20 @@ function menus_require_token(bool $isAjax): void
 }
 
 /**
+ * The menu record has already been saved when its group permissions are written.
+ */
+function menus_save_permissions(string $name, int $id, string $url): void
+{
+    $permHelper = new \Xmf\Module\Helper\Permission();
+    $saved = $permHelper->savePermissionForItem($name, $id, Request::getArray($name . '_perms', [], 'POST'));
+    $failure = defined('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS')
+        ? _AM_SYSTEM_MENUS_ERROR_PERMISSIONS
+        : 'Menu changes were saved, but group permissions could not be saved. Check which groups have access.';
+
+    redirect_header($url, $saved ? 2 : 5, $saved ? _AM_SYSTEM_MENUS_SAVED : $failure);
+}
+
+/**
  * Reject javascript: URLs. Return trimmed URL or empty string.
  *
  * @param string $url The URL to sanitize
@@ -112,7 +127,10 @@ function menus_require_token(bool $isAjax): void
 function menus_sanitize_url(string $url): string
 {
     // Decode HTML entities so encoded schemes (&#106;avascript:) don't bypass the check
-    $url = trim(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $url = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    // Browsers drop tabs and line breaks anywhere in a URL and trim leading
+    // and trailing controls and spaces: "java<TAB>script:" is javascript:.
+    $url = trim(str_replace(["\t", "\n", "\r"], '', $url), "\x00..\x20\x7F");
     if ($url === '' || $url === '#') {
         return $url;
     }
@@ -285,8 +303,8 @@ switch ($op) {
                     'id'        => (int) $item->getVar('items_id'),
                     'pid'       => (int) $item->getVar('items_pid'),
                     'title'     => $item->getAdminTitle(),
-                    'prefix'    => $item->getVar('items_prefix', 'n'),
-                    'suffix'    => $item->getVar('items_suffix', 'n'),
+                    'prefix'    => \xos_opal_Theme::filterMenuAffix((string) $item->getVar('items_prefix', 'n')),
+                    'suffix'    => \xos_opal_Theme::filterMenuAffix((string) $item->getVar('items_suffix', 'n')),
                     'url'       => (string) $item->getVar('items_url', 'n'),
                     'active'    => (int) $item->getVar('items_active'),
                     'protected' => (int) $item->getVar('items_protected'),
@@ -296,8 +314,8 @@ switch ($op) {
             $catData[] = [
                 'id'          => $cid,
                 'title'       => $cat->getAdminTitle(),
-                'prefix'      => $cat->getVar('category_prefix', 'n'),
-                'suffix'      => $cat->getVar('category_suffix', 'n'),
+                'prefix'      => \xos_opal_Theme::filterMenuAffix((string) $cat->getVar('category_prefix', 'n')),
+                'suffix'      => \xos_opal_Theme::filterMenuAffix((string) $cat->getVar('category_suffix', 'n')),
                 'url'         => (string) $cat->getVar('category_url', 'n'),
                 'target'      => (int) $cat->getVar('category_target') === 1 ? '_blank' : '_self',
                 'active'      => (int) $cat->getVar('category_active'),
@@ -371,15 +389,7 @@ switch ($op) {
             break;
         }
 
-        // Save permissions using XMF helper
-        $permHelper = new \Xmf\Module\Helper\Permission();
-        $permHelper->savePermissionForItem(
-            'menus_category_view',
-            (int) $cat->getVar('category_id'),
-            Request::getArray('menus_category_view_perms', [], 'POST')
-        );
-
-        redirect_header(MENUS_ADMIN_URL, 2, _AM_SYSTEM_MENUS_SAVED);
+        menus_save_permissions('menus_category_view', (int) $cat->getVar('category_id'), MENUS_ADMIN_URL);
         break;
 
     // --- DELETE CATEGORY ---
@@ -457,8 +467,8 @@ switch ($op) {
                 'id'        => (int) $item->getVar('items_id'),
                 'pid'       => (int) $item->getVar('items_pid'),
                 'title'     => $item->getAdminTitle(),
-                'prefix'    => $item->getVar('items_prefix', 'n'),
-                'suffix'    => $item->getVar('items_suffix', 'n'),
+                'prefix'    => \xos_opal_Theme::filterMenuAffix((string) $item->getVar('items_prefix', 'n')),
+                'suffix'    => \xos_opal_Theme::filterMenuAffix((string) $item->getVar('items_suffix', 'n')),
                 'url'       => (string) $item->getVar('items_url', 'n'),
                 'active'    => (int) $item->getVar('items_active'),
                 'protected' => (int) $item->getVar('items_protected'),
@@ -593,15 +603,7 @@ switch ($op) {
             break;
         }
 
-        // Save permissions using XMF helper
-        $permHelper = new \Xmf\Module\Helper\Permission();
-        $permHelper->savePermissionForItem(
-            'menus_items_view',
-            (int) $item->getVar('items_id'),
-            Request::getArray('menus_items_view_perms', [], 'POST')
-        );
-
-        redirect_header(MENUS_ADMIN_URL . '#cat_' . $catId, 2, _AM_SYSTEM_MENUS_SAVED);
+        menus_save_permissions('menus_items_view', (int) $item->getVar('items_id'), MENUS_ADMIN_URL . '#cat_' . $catId);
         break;
 
     // --- DELETE ITEM ---

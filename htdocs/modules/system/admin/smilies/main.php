@@ -97,7 +97,7 @@ switch ($op) {
                                            <img src="./images/icons/edit.png" border="0" alt="' . _AM_SYSTEM_SMILIES_EDIT . '" title="' . _AM_SYSTEM_SMILIES_EDIT . '"></a>
                                            <a href="admin.php?fct=smilies&amp;op=smilies_delete&amp;smilies_id=' . $smilies_id . '">
                                            <img src="./images/icons/delete.png" border="0" alt="' . _AM_SYSTEM_SMILIES_DELETE . '" title="' . _AM_SYSTEM_SMILIES_DELETE . '"></a>';
-                $xoopsTpl->appendByRef('smilies', $smilies);
+                $xoopsTpl->append('smilies', $smilies);
                 unset($smilies);
             }
         }
@@ -189,8 +189,13 @@ switch ($op) {
                 $err[] = $uploader_smilies_img->getErrors();
             }
         } else {
-            $obj->setVar('smile_url', 'smilies/' . basename(Request::getString('smile_url', '', 'POST')));
-            if (!$smilies_Handler->insert($obj)) {
+            $file = system_selectedUploadFile('smilies', Request::getString('smile_url', '', 'POST'));
+            if (null === $file) {
+                $err[] = sprintf(_FAILSAVEIMG, $obj->getVar('code'));
+            } else {
+                $obj->setVar('smile_url', $file);
+            }
+            if (null !== $file && !$smilies_Handler->insert($obj)) {
                 $err[] = sprintf(_FAILSAVEIMG, $obj->getVar('code'));
             }
         }

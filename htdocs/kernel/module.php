@@ -312,6 +312,17 @@ class XoopsModule extends XoopsObject
     public function loadInfo($dirname, $verbose = true)
     {
         static $modVersions;
+        $dirname = (string) $dirname;
+        // No folder has a NUL byte in its name, and PHP 8.6 file checks throw
+        // on one. Checked before basename(), which would drop a NUL in a
+        // leading path segment.
+        if (str_contains($dirname, "\0")) {
+            if (false !== (bool) $verbose) {
+                echo 'Module File Not Found!';
+            }
+
+            return false;
+        }
         $dirname = basename($dirname);
         if (isset($modVersions[$dirname])) {
             $this->modinfo = $modVersions[$dirname];
@@ -319,7 +330,12 @@ class XoopsModule extends XoopsObject
             return true;
         }
         global $xoopsConfig;
-        if (file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/language/' . $xoopsConfig['language'] . '/modinfo.php'))) {
+        // A language that is not a plain folder name reads the English copy.
+        $language = (string) $xoopsConfig['language'];
+        if (!preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', $language)) {
+            $language = 'english';
+        }
+        if (file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/language/' . $language . '/modinfo.php'))) {
             include_once $file;
         } elseif (file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/language/english/modinfo.php'))) {
             include_once $file;
@@ -1146,7 +1162,7 @@ class XoopsModuleHandler extends XoopsObjectHandler
         if (!$this->db->isResultSet($result)) {
             return 0;
         }
-        [$count] = $this->db->fetchRow($result);
+        [$count] = ($this->db->fetchRow($result) ?: null);
 
         return (int) $count;
     }

@@ -31,11 +31,14 @@ final class Challenge2faTemplateTest extends TestCase
                 return XOOPS_URL . '/' . $url;
             }
         };
-        $smarty = new \Smarty();
-        $smarty->left_delimiter = '<{';
-        $smarty->right_delimiter = '}>';
+        $smarty = new \Smarty\Smarty();
+        $smarty->setLeftDelimiter('<{');
+        $smarty->setRightDelimiter('}>');
         $smarty->setCompileDir($directory);
         $smarty->addPluginsDir(XOOPS_ROOT_PATH . '/class/smarty3_plugins');
+        require_once XOOPS_ROOT_PATH . '/class/smarty5/XoopsLegacyCompilerExtension.php';
+        require_once XOOPS_ROOT_PATH . '/class/smarty3_plugins/compiler.xoAppUrl.php';
+        $smarty->addExtension(new \Xoops\Core\Smarty\XoopsLegacyCompilerExtension(['xoappurl' => \smarty_compiler_xoAppUrl(...)]));
         $smarty->assign([
             'xoops_langcode' => 'en', 'xoops_charset' => 'UTF-8', 'xoops_sitename' => 'Site', 'xoops_themecss' => '/theme.css',
             'title' => '<script>title</script>', 'message' => '<img src=x onerror=alert(1)>',

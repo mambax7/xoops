@@ -97,7 +97,7 @@ final class ModulesAdminBlockSqlTest extends TestCase
     {
         $body = self::updateFunctionSource();
         $found = preg_match_all(
-            '/\$sql\s*=\s*\'(SELECT bid, name FROM|UPDATE|INSERT INTO) \'\s*\.\s*\$xoopsDB->prefix\(\'newblocks\'\).*?;/s',
+            '/\$sql\s*=\s*\'(SELECT bid, name, title FROM|UPDATE|INSERT INTO) \'\s*\.\s*\$xoopsDB->prefix\(\'newblocks\'\).*?;/s',
             $body,
             $m,
             PREG_SET_ORDER
@@ -119,7 +119,7 @@ final class ModulesAdminBlockSqlTest extends TestCase
         return [
             'SELECT show_func' => ['SELECT', "\$block['show_func']"],
             'SELECT func_file' => ['SELECT', "\$block['file']"],
-            'UPDATE name'      => ['UPDATE', "\$block['name']"],
+            'UPDATE name'      => ['UPDATE', '$blockLabel'],
             'UPDATE edit_func' => ['UPDATE', '$editfunc'],
             'UPDATE template'  => ['UPDATE', '$template'],
             'INSERT options'   => ['INSERT', '$options'],
@@ -136,7 +136,7 @@ final class ModulesAdminBlockSqlTest extends TestCase
     public function eachStringValueIsQuoted(string $statement, string $value): void
     {
         self::assertStringContainsString(
-            '$xoopsDB->quote((string) ' . $value . ')',
+            ('$blockLabel' === $value ? '$xoopsDB->quote(' : '$xoopsDB->quote((string) ') . $value . ')',
             self::blockStatements()[$statement],
             "$value is not passed through \$xoopsDB->quote() in the $statement."
         );
@@ -149,7 +149,7 @@ final class ModulesAdminBlockSqlTest extends TestCase
 
         self::assertSame(
             1,
-            preg_match('/\$block_name\s*=\s*\$xoopsDB->quote\(\s*\(string\)\s*\$block\[\'name\'\]\s*\);/', $body),
+            preg_match('/\$block_name\s*=\s*\$xoopsDB->quote\(\$blockLabel\);/', $body),
             '$block_name must hold the quoted block name.'
         );
         self::assertSame(
@@ -179,6 +179,8 @@ final class ModulesAdminBlockSqlTest extends TestCase
             [
                 '/\$xoopsDB->prefix\(\'newblocks\'\)/',
                 '/\$xoopsDB->quote\(\(string\) ' . $expr . '\)/',
+                '/\$xoopsDB->quote\(\$blockLabel\)/',
+                '/\$titleSql\b/',
                 '/\(int\) ' . $expr . '/',
                 '/\btime\(\)/',
                 '/\{\$block_type\}/',

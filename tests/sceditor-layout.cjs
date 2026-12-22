@@ -1,6 +1,7 @@
 // Run: node tests/sceditor-layout.cjs (requires playwright-core and Microsoft Edge).
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const { chromium } = require('playwright-core');
 const root = path.join(__dirname, '../htdocs/class/xoopseditor/sceditor');
 
@@ -10,7 +11,8 @@ const root = path.join(__dirname, '../htdocs/class/xoopseditor/sceditor');
         const page = await browser.newPage();
         await page.setContent('<!doctype html><div style="white-space:nowrap;width:360px"><textarea id="message">[b]Heading[/b]\n\nParagraph</textarea></div>');
         for (const file of ['stylev2.css', 'style2.css', 'edit.css']) {
-            await page.addStyleTag({ path: path.join(root, '../../../themes/xoops2020/css', file) });
+            const themeFile = path.join(root, '../../../themes/xoops2020/css', file);
+            if (fs.existsSync(themeFile)) await page.addStyleTag({ path: themeFile });
         }
         for (const file of ['minified/themes/default.min.css', 'css/xoops-icons.css']) {
             await page.addStyleTag({ path: path.join(root, file) });

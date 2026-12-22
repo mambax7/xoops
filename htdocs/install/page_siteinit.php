@@ -55,8 +55,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!filter_var($vars['adminmail'], FILTER_VALIDATE_EMAIL)) {
         $error['email'][] = ERR_INVALID_EMAIL;
     }
-    if ($vars['adminpass'] != $vars['adminpass2']) {
+    if ($vars['adminpass'] !== $vars['adminpass2']) {
         $error['pass'][] = ERR_PASSWORD_MATCH;
+    }
+    if (str_contains((string) $vars['adminpass'], "\0")) {
+        // password_hash() refuses a NUL byte. A translation may predate the constant.
+        $error['pass'][] = defined('ERR_PASSWORD_CHARACTER') ? ERR_PASSWORD_CHARACTER : 'The password contains a character that cannot be used.';
     }
     if ($error) {
         $wizard->redirectToPage('+0');
@@ -83,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // so querying $dbm->db directly here fails with "[1046] No database selected".
     $result = $dbm->query($sql);
     if ($dbm->db->isResultSet($result)) {
-        [$isadmin] = $dbm->db->fetchRow($result);
+        [$isadmin] = ($dbm->db->fetchRow($result) ?: null);
     }
 }
 
@@ -105,9 +109,9 @@ if ($isadmin) {
         </script>';
 
     ?>
-    <div class="panel panel-info">
-        <div class="panel-heading"><?php echo LEGEND_ADMIN_ACCOUNT; ?></div>
-        <div class="panel-body">
+    <div class="card border-info mb-3">
+        <div class="card-header"><?php echo LEGEND_ADMIN_ACCOUNT; ?></div>
+        <div class="card-body">
 
         <?php
         echo '<div class="row"><div class="col-md-9">';
@@ -130,8 +134,7 @@ if ($isadmin) {
         <div id="password">
             <div id="passwordinput">
                 <?php
-                echo xoPassField('adminpass', '', ADMIN_PASS_LABEL);
-                echo xoPassField('adminpass2', '', ADMIN_CONFIRMPASS_LABEL);
+                xoAdminPasswordFields();
                 if (isset($error['pass'])) {
                     foreach ($error['pass'] as $errmsg) {
                         echo '<div class="alert alert-danger"><span class="fa-solid fa-ban text-danger"></span> ' . $errmsg . '</div>';
@@ -142,23 +145,25 @@ if ($isadmin) {
         </div>
     </div>
     <div class="col-md-3">
-            <div id="passwordmeter" class="well">
+            <div id="passwordmeter" class="bg-body-tertiary border rounded p-3 mb-3">
                 <h4><?php echo PASSWORD_LABEL; ?></h4>
 
-                <div id='passwordStrength' class='strength0'>
+                <div id='passwordStrength' class='strength0' aria-live='polite'>
                     <span id='passwordDescription'><?php echo PASSWORD_DESC; ?></span>
                 </div>
 
 
                 <div id="passwordgenerator">
-                    <label for='password_generator'><?php echo PASSWORD_GENERATOR; ?></label>
-                    <label for="generated_pw"></label><input type="text" class="form-control" name="generated_pw" id="generated_pw" value="" onclick="this.setSelectionRange(0, this.value.length); document.execCommand('copy');"><br>
-                    <button type="button" class="btn btn-default" onclick="suggestPassword(16);">
+                    <label class="form-label" for="generated_pw"><?php echo PASSWORD_GENERATOR; ?></label>
+                    <input type="text" class="form-control" name="generated_pw" id="generated_pw" value="" onclick="this.setSelectionRange(0, this.value.length); document.execCommand('copy');"><br>
+                    <button type="button" class="btn btn-outline-secondary" onclick="suggestPassword(16);">
                     <?php echo PASSWORD_GENERATE; ?></button>
-                    <button type="button" class="btn btn-default" onclick="suggestPasswordCopy();">
+                    <button type="button" class="btn btn-outline-secondary" onclick="suggestPasswordCopy();">
                     <?php echo PASSWORD_COPY; ?></button>
                 </div>
             </div>
+        </div>
+    </div>
         </div>
     </div>
     <?php

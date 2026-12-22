@@ -107,10 +107,17 @@ try {
     echo 'Server: ' . $db->getServerVersion() . "\n";
     // Exercise the shipped install DDL, not a test-specific schema facsimile.
     $schema = file_get_contents(XOOPS_ROOT_PATH . '/install/sql/mysql.structure.sql');
-    foreach (['user_2fa', 'tokens', 'config', 'configoption'] as $table) {
+    foreach (['user_2fa', 'tokens', 'config', 'configoption', 'users', 'configcategory', 'smiles', 'xoopscomments'] as $table) {
         check(preg_match('/CREATE TABLE ' . $table . ' \(.*?\) ENGINE=[^;]+;/s', $schema, $match) === 1, 'Missing install DDL');
         $name = $db->prefix($table);
-        check($db->exec(str_replace('CREATE TABLE ' . $table, 'CREATE TABLE `' . $name . '`', $match[0])), 'Create test table');
+        $ddl = str_replace('CREATE TABLE ' . $table, 'CREATE TABLE `' . $name . '`', $match[0]);
+        if ('users' === $table) {
+            // The DDL leaves the collation implicit: pin a case-insensitive one at creation
+            // (no ALTER grant needed), under which a plain = would match a hash differing
+            // only in letter case. The exact-compare rehash check below relies on it.
+            $ddl = rtrim($ddl, ';') . ' DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;';
+        }
+        check($db->exec($ddl), 'Create test table');
         $created[] = $name;
     }
     $secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
@@ -216,7 +223,7 @@ try {
     // Execute the complete cookie/session gate from common.php, keeping its
     // code unchanged. The enclosing site bootstrap is outside this fixture.
     $common = file_get_contents(XOOPS_ROOT_PATH . '/include/common.php');
-    $start = strpos($common, '$rememberClaims = false;');
+    $start = strpos($common, "require_once XOOPS_ROOT_PATH . '/include/loginsession.php';");
     check($start !== false, 'Common auth block start changed');
     $endMarker = 'unset($factorRow, $endSession);';
     $end = strpos($common, $endMarker, $start);
@@ -238,6 +245,23 @@ try {
     check(!array_filter($challenge['cookies'], static fn (array $cookie): bool => $cookie[1] !== null), 'Enrolled login never receives remember cookie');
     echo "PASS: real pending session and separate challenge/completion request\n";
 
+    // A challenge removes the cookie this browser presents, so it retires that cookie's row
+    // first, whichever account it names; a completion reports one it could not retire.
+    $tokens = new XoopsTokenHandler($db);
+    $presented = (string) $tokens->create(99, 'rememberme', 3600, false);
+    $begun = $request(['request' => 'begin', 'uid' => 20, 'cookie' => ['uid' => 99, 'rt' => $presented]]);
+    check(($begun['session']['xoops2faPending']['retired'] ?? null) === true, 'The challenge did not confirm retiring the presented cookie');
+    check($tokens->isLive(99, 'rememberme', $presented) === false, 'The challenge left the presented cookie of another account live');
+    $enrol(22);
+    $begun = $request(['request' => 'begin', 'uid' => 22]);
+    $pending = $begun['session'];
+    $pending['xoops2faPending']['retired'] = false;
+    $completed = $request(['request' => 'challenge', 'uid' => 22, 'seed' => $pending,
+        'method' => 'POST', 'post' => ['xoops_2fa' => '1', 'csrf' => 'valid', 'code' => XoopsTotp::codeAt($secret, XoopsTotp::stepAt(time()))]]);
+    check(($completed['session']['xoopsUserId'] ?? null) === 22, 'The completion did not sign in: ' . json_encode($completed));
+    check(str_contains((string) ($completed['message'] ?? ''), 'could not be cleared'), 'The completion did not report the cookie the challenge could not retire: ' . json_encode($completed['message'] ?? null));
+    echo "PASS: a challenge retires the presented cookie, and its completion reports one it could not\n";
+
     $stale = $account['generation'];
     check($handler->acceptRecovery(20, $account['codes'][0], $stale), 'Consume before reset');
     check(is_string($handler->disable(20)), 'Reset after consume');
@@ -255,6 +279,10 @@ try {
     check(!$result['authenticated'], 'Changed generation ends verified session');
     $result = $request(['request' => 'common', 'uid' => 99, 'seed' => ['xoopsUserId' => 99]]);
     check($result['authenticated'] && $result['session']['xoops2faGeneration'] === '', 'Absent row stamps and preserves session');
+    $result = $request(['request' => 'common', 'uid' => 99, 'seed' => ['xoopsUserId' => 99, 'xoopsUserPfp' => str_repeat('0', 64)]]);
+    check(!$result['authenticated'] && $result['session'] === [], 'Password stamp from an older hash ends the session');
+    $result = $request(['request' => 'common', 'uid' => 99, 'seed' => ['xoopsUserId' => 99, 'xoopsUserPfp' => null]]);
+    check(!$result['authenticated'] && $result['session'] === [], 'Session without a password stamp ends');
     $paused = $request(['request' => 'complete', 'uid' => 21, 'policy' => 'off']);
     check(($paused['session']['xoopsUserId'] ?? null) === 21 && !$paused['session']['xoops2faVerified'], 'Paused policy permits password session');
     check(!array_filter($paused['cookies'], static fn (array $cookie): bool => $cookie[1] !== null), 'Paused enrolled account gets no cookie');
@@ -354,6 +382,9 @@ try {
     require $upgradeRoot . '/class/Xoops/Upgrade/XoopsUpgrade.php';
     require $upgradeRoot . '/class/Xoops/Upgrade/UpgradeControl.php';
     require $upgradeRoot . '/upd_2.7.3-to-2.7.4/index.php';
+    // Set before the first patch object exists: the 2.7.4 emoticon task copies images
+    // into the upload folder, and that must never be the one in the tree.
+    defined('XOOPS_UPLOAD_PATH') || define('XOOPS_UPLOAD_PATH', $directory . '/uploads');
     $upgrade = new Upgrade_274($db, new Xoops\Upgrade\UpgradeControl($db));
     check(!$upgrade->check_user2fatable() && !$upgrade->check_twofactormode(), 'Old schema needs both upgrade tasks');
     check($upgrade->apply_user2fatable() && $upgrade->check_user2fatable(), 'Actual upgrade creates factor table');
@@ -370,6 +401,105 @@ try {
     check((int) $db->fetchArray($result)['n'] === 2 && $upgrade->check_twofactormode(), 'Concurrent repair restores exactly two distinct options');
     $enrol(50);
     echo "PASS: absent-table file-first session, real 2.7.4 upgrade tasks, idempotency and upgraded enrolment\n";
+
+    // Running the 2.7.3 and 2.7.4 patches a second time must change nothing, also on a
+    // site whose administrator changed what the first run installed.
+    require $upgradeRoot . '/class/Xoops/Upgrade/PatchStatus.php';
+    require $upgradeRoot . '/upd_2.7.1-to-2.7.3/index.php';
+    check(str_starts_with(XOOPS_UPLOAD_PATH, $directory) && mkdir(XOOPS_UPLOAD_PATH . '/smilies', 0700, true), 'Disposable upload folder');
+    $comments = '`' . $db->prefix('xoopscomments') . '`';
+    check($db->exec("ALTER TABLE $comments DROP INDEX idx_status_created, ADD INDEX com_status (com_status)"), 'Give the comments table its pre-2.7.3 index');
+    $patches = static fn(): array => [
+        new Upgrade_273($db, new Xoops\Upgrade\UpgradeControl($db)),
+        new Upgrade_274($db, new Xoops\Upgrade\UpgradeControl($db)),
+    ];
+    $snapshot = static function () use ($db, $comments): array {
+        $rows = [];
+        foreach (['config', 'configoption', 'configcategory', 'smiles'] as $table) {
+            $result = $db->query('SELECT * FROM `' . $db->prefix($table) . '` ORDER BY 1');
+            check($db->isResultSet($result), "Read $table for the snapshot");
+            $rows[$table] = [];
+            while ($row = $db->fetchArray($result)) {
+                $rows[$table][] = $row;
+            }
+        }
+        $result = $db->query("SHOW INDEX FROM $comments");
+        check($db->isResultSet($result), 'Read the comments indexes for the snapshot');
+        while ($row = $db->fetchArray($result)) {
+            $rows['indexes'][] = $row['Key_name'] . '.' . $row['Seq_in_index'] . '.' . $row['Column_name'] . '.' . $row['Non_unique'] . '.' . ($row['Sub_part'] ?? '');
+        }
+        sort($rows['indexes']);
+
+        return $rows;
+    };
+    foreach ($patches() as $patch) {
+        check([] !== $patch->isApplied()->tasks, $patch::class . ' has work to do on the old schema');
+        check($patch->apply(), 'First full run of ' . $patch::class . ': ' . strip_tags($patch->message()));
+    }
+    $config = '`' . $db->prefix('config') . '`';
+    check($db->exec("UPDATE $config SET conf_value = 'optional' WHERE conf_name = 'twofactor_mode'"), 'Administrator changes the sign-in mode');
+    check($db->exec("UPDATE $config SET conf_value = '0' WHERE conf_name = 'enable_online_tracking'"), 'Administrator turns online tracking off');
+    check($db->exec("UPDATE $config SET conf_value = '' WHERE conf_catid = " . SCEditorConfig::CATEGORY), 'Administrator empties every editor preference');
+    $before = $snapshot();
+    check(count($before['config']) > 2 && [] !== $before['configoption'] && [] !== $before['configcategory'] && [] !== $before['smiles'], 'First run installed preferences, options, the category and emoticons');
+    check(in_array('idx_status_created.2.com_created.1.', $before['indexes'], true) && !in_array('com_status.1.com_status.1.', $before['indexes'], true), 'First run replaced the comments index');
+    // Content hash and modification time per file: a second run that copies an image again
+    // would keep the name. The files are back-dated so a rewrite in the same second shows.
+    $emoticons = static function (bool $backdate = false): array {
+        $files = glob(XOOPS_UPLOAD_PATH . '/smilies/*');
+        check(is_array($files), 'List the emoticon folder');
+        $state = [];
+        foreach ($files as $file) {
+            check(!$backdate || touch($file, 1000000000), 'Back-date an emoticon image');
+            clearstatcache(true, $file);
+            $state[basename($file)] = [md5_file($file), filemtime($file)];
+        }
+
+        return $state;
+    };
+    $files = $emoticons(true);
+    check([] !== $files, 'First run copied the emoticon images');
+    foreach ($patches() as $patch) {
+        check([] === $patch->isApplied()->tasks, $patch::class . ' has nothing left to do');
+        check($patch->apply() && '' === $patch->message(), 'Second run of ' . $patch::class . ' succeeds silently');
+    }
+    check($snapshot() === $before, 'Second run changed a preference, option, category, emoticon or index');
+    check($emoticons() === $files, 'Second run added, removed or rewrote an emoticon image');
+    echo "PASS: 2.7.3 and 2.7.4 patches run twice leave customised preferences, emoticons and indexes unchanged\n";
+
+    // A sign-in that rehashes the password must never undo a reset that commits
+    // between its read and its write: every interleaving keeps the reset.
+    $users = '`' . $db->prefix('users') . '`';
+    $lost  = 0;
+    for ($round = 0; $round < 25; ++$round) {
+        $old = md5('old-password-' . $round);
+        $new = password_hash('new-password-' . $round, PASSWORD_DEFAULT);
+        check($db->exec("DELETE FROM $users WHERE uid = 70"), 'Clear disposable account');
+        check($db->exec("INSERT INTO $users (uid, uname, email, pass, user_sig, bio, user_occ, user_intrest) VALUES (70, 'racer', 'r@example.test', " . $db->quote($old) . ", '', '', '', '')"), 'Create disposable account');
+        $results = race([
+            ['action' => 'rehash', 'uid' => 70, 'verified' => $old, 'new' => password_hash('old-password-' . $round, PASSWORD_DEFAULT)],
+            ['action' => 'setpass', 'uid' => 70, 'new' => $new],
+        ]);
+        $row = $db->fetchArray($db->query("SELECT pass FROM $users WHERE uid = 70"));
+        check($row['pass'] === $new, "Round $round: the reset survives the concurrent rehash");
+        check(true === $results[1], "Round $round: the reset committed");
+        check(in_array($results[0], [true, false], true), "Round $round: the rehash reports replaced or stale, never an error");
+        $lost += false === $results[0] ? 1 : 0;
+    }
+    // A stale verified hash is never swapped in, whichever order the commits take.
+    check(false === testUserHandler($db)->replacePasswordHash(70, md5('anything'), 'x'), 'A stale verified hash replaces nothing');
+    echo "PASS: concurrent sign-in rehash never undoes a password reset ($lost of 25 rehashes found the reset first)\n";
+
+    // The users table was created under utf8mb4_general_ci (see the setup loop).
+    $stored = 'AbCdEf0123456789AbCdEf0123456789';
+    check($db->exec("UPDATE $users SET pass = " . $db->quote($stored) . ' WHERE uid = 70'), 'Store a mixed-case hash');
+    $passOf = static fn(): string => $db->fetchArray($db->query("SELECT pass FROM $users WHERE uid = 70"))['pass'];
+    check(1 === (int) $db->fetchArray($db->query("SELECT COUNT(*) AS n FROM $users WHERE uid = 70 AND pass = " . $db->quote(strtolower($stored))))['n'], 'The collation is case-insensitive');
+    check(false === testUserHandler($db)->replacePasswordHash(70, strtolower($stored), 'case-swap'), 'A case-only mismatch replaces nothing');
+    check($stored === $passOf(), 'The stored hash is unchanged after a case-only mismatch');
+    check(true === testUserHandler($db)->replacePasswordHash(70, $stored, 'exact-swap'), 'An exact match is replaced');
+    check('exact-swap' === $passOf(), 'The exact match stored the new hash');
+    echo "PASS: the rehash compare-and-swap is byte-exact under a case-insensitive collation\n";
 } catch (Throwable $e) {
     fwrite(STDERR, 'FAIL: ' . $e->getMessage() . "\n" . $e->getTraceAsString() . "\n");
     $exitCode = 1;
@@ -383,6 +513,13 @@ try {
             unlink($file);
         }
         rmdir($directory . '/' . $subdirectory);
+    }
+    if (is_dir($directory . '/uploads/smilies')) {
+        foreach (glob($directory . '/uploads/smilies/*') as $file) {
+            unlink($file);
+        }
+        rmdir($directory . '/uploads/smilies');
+        rmdir($directory . '/uploads');
     }
     if (is_file($directory . '/common-auth.php')) {
         unlink($directory . '/common-auth.php');

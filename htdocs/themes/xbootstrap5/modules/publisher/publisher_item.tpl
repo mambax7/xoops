@@ -24,10 +24,10 @@
 <{include file='db:publisher_header.tpl'}>
 <div class="pub_article_t_top clearfix">
     <header>
-        <h2>
+        <h2 dir="auto">
             <{$item.titlelink}>
             <span style="font-size: 11px; padding: 0; margin: 0; line-height: 12px; opacity:0.8;-moz-opacity:0.8;">
-                    <span class="fa-solid fa-tag"></span>&nbsp;<{$item.category}>
+                    <span class="fa-solid fa-tag"></span>&nbsp;<bdi dir="auto"><{$item.category}></bdi>
                 </span>
             <span style="font-size: 11px; padding: 0 0 0 16px; margin: 0; line-height: 12px; opacity:0.8;-moz-opacity:0.8;">
                     <span class="fa-solid fa-user"></span>&nbsp;<{$item.who}>
@@ -44,7 +44,7 @@
         </h2>
 
         <{if $show_subtitle && $item.subtitle}>
-            <h5><{$item.subtitle}></h5>
+            <h5 dir="auto"><{$item.subtitle}></h5>
         <{/if}>
     </header>
     <{if $item.image_path || $item.images}>
@@ -66,9 +66,9 @@
         </figure>
     <{/if}>
     <div>
-        <{$item.maintext}>
+        <div dir="auto"><{$item.maintext|replace:'<blockquote>':'<blockquote dir="auto">'}></div>
 
-        <div class="shareaholic-canvas" data-bs-app="share_buttons" data-bs-app-id=""></div>
+        <div class="shareaholic-canvas" data-app="share_buttons" data-app-id=""></div>
     </div>
 
 </div>
@@ -80,18 +80,18 @@
 <div class="clearfix"></div>
 <div class="pub_article_extras">
     <{if isset($rating_enabled)}>
-        <div class="pull-left">
+        <div class="float-start">
             <small><{$item.ratingbar}></small>
         </div>
     <{/if}>
-    <div class="pull-right text-end">
+    <div class="float-end text-end">
         <{$item.adminlink}>
     </div>
     <div class="clearfix"></div>
 </div>
 
 <{if isset($itemfooter)}>
-    <div class="panel-footer">
+    <div class="card-footer">
         <small><{$itemfooter}></small>
     </div>
 <{/if}>
@@ -103,7 +103,7 @@
     <{foreach item=file from=$item.files|default:null}>
 
     <{/foreach}>
-    <table class="table table-bordered table-condensed" style="margin: 15px 0;">
+    <table class="table table-bordered table-sm" style="margin: 15px 0;">
         <thead>
         <tr>
             <th width="60%"><{$smarty.const._CO_PUBLISHER_FILENAME}></th>
@@ -121,10 +121,10 @@
                         <img src="<{$publisher_url}>/assets/images/links/delete.png" title="<{$smarty.const._CO_PUBLISHER_DELETEFILE}>" alt="<{$smarty.const._CO_PUBLISHER_DELETEFILE}>"></a>
                 <{/if}>
                 <a href="<{$publisher_url}>/visit.php?fileid=<{$file.fileid}>" target="_blank">
-                    <img src="<{$publisher_url}>/assets/images/links/file.gif" title="<{$lang_download_file|default:''}>" alt="<{$smarty.const._MD_PUBLISHER_DOWNLOAD_FILE}>">&nbsp;<strong><{$file.name}></strong>
+                    <img src="<{$publisher_url}>/assets/images/links/file.gif" title="<{$lang_download_file|default:''}>" alt="<{$smarty.const._MD_PUBLISHER_DOWNLOAD_FILE}>">&nbsp;<strong dir="auto"><{$file.name}></strong>
                 </a>
 
-                <div style="font-size:12px;"><{$file.description}></div>
+                <div style="font-size:12px;" dir="auto"><{$file.description}></div>
 
             </td>
             <td><{$file.datesub}></td>
@@ -151,7 +151,7 @@
 <{if $other_items == "previous_next"}>
     <{if $previous_item_link|default:'' || $next_item_link|default:''}>
         <{if isset($previous_item_link)}>
-            <div class="pull-left">
+            <div class="float-start">
                 <a href="<{$previous_item_url}>">
                     <img style="vertical-align: middle;" src="<{$publisher_images_url}>/links/previous.gif" title="<{$smarty.const._MD_PUBLISHER_PREVIOUS_ITEM}>" alt="<{$smarty.const._MD_PUBLISHER_PREVIOUS_ITEM}>">
                 </a>
@@ -186,7 +186,7 @@
         <{/if}>
 
     <{/foreach}>
-    <table class="table table-bordered table-condensed" style="margin: 15px 0;">
+    <table class="table table-bordered table-sm" style="margin: 15px 0;">
         <thead>
         <tr>
             <th><{$smarty.const._MD_PUBLISHER_OTHER_ITEMS}></th>
@@ -197,7 +197,7 @@
         <tbody>
         <!-- Start item loop -->
         <tr>
-            <td class="even" align="left"><{$item.titlelink}></td>
+            <td class="even xoops-text-start" dir="auto"><{$item.titlelink}></td>
             <td style="text-align: center;"><{$item.datesub}></td>
             <td style="text-align: center;"><{$item.counter}></td>
         </tr><!-- End item loop -->

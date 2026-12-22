@@ -27,9 +27,9 @@ foreach ($modules4menu as $m4menu) {
     // get block info
 
     if (ALTSYS_CORE_TYPE_X22 != $core_type) {
-        [$block_count_all] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('newblocks') . ' WHERE mid=' . $m4menu->getVar('mid')));
+        [$block_count_all] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('newblocks') . ' WHERE mid=' . $m4menu->getVar('mid'))) ?: null;
 
-        [$block_count_visible] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('newblocks') . ' WHERE mid=' . $m4menu->getVar('mid') . ' AND visible>0'));
+        [$block_count_visible] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('newblocks') . ' WHERE mid=' . $m4menu->getVar('mid') . ' AND visible>0')) ?: null;
 
         // $block_desc = " $block_count_all($block_count_visible)" ;
 

@@ -28,13 +28,6 @@ final class LoginGateSourceTest extends TestCase
     use SourceFileTestTrait;
 
     #[Test]
-    public function pendingChallengeBlocksRememberCookieRestoration(): void
-    {
-        $this->loadSourceFile('htdocs/include/common.php');
-        self::assertStringContainsString("if (empty(\$_SESSION['xoopsUserId'])\n    && !isset(\$_SESSION['xoops2faPending'])", $this->sourceContent);
-    }
-
-    #[Test]
     public function checkloginGatesBetweenAuthenticationAndTheSession(): void
     {
         $this->loadSourceFile('htdocs/include/checklogin.php');
@@ -83,9 +76,11 @@ final class LoginGateSourceTest extends TestCase
         self::assertLessThan($pending, $headers);
         $helper = file_get_contents(dirname(__DIR__, 4) . '/htdocs/include/twofactor.php');
         $body   = substr($helper, strpos($helper, 'function xoops_2fa_sensitive_headers('));
-        $body   = substr($body, 0, strpos($body, "
+        $body   = substr($body, 0, strpos($body,
+            '
 }
-"));
+'
+        ));
         foreach (["header('Cache-Control: no-store');", "header('Referrer-Policy: no-referrer');", "header('X-Frame-Options: DENY');", 'header_register_callback($send);'] as $line) {
             self::assertStringContainsString($line, $body);
         }

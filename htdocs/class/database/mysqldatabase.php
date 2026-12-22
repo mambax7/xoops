@@ -235,6 +235,23 @@ abstract class XoopsMySQLDatabase extends XoopsDatabase
     }
 
     /**
+     * Get the number of rows the last UPDATE matched, whether or not it changed them.
+     *
+     * getAffectedRows() counts only the rows an UPDATE changed: a row that already
+     * held every value written matches without changing. The server reports both
+     * as "Rows matched: 1  Changed: 0  Warnings: 0"; the text may be translated
+     * (lc_messages), the numbers keep their order, so the first is the match count.
+     *
+     * @return int|null null when the last statement reported no match count
+     */
+    public function getMatchedRows(): ?int
+    {
+        $info = $this->conn instanceof \mysqli ? mysqli_info($this->conn) : null;
+
+        return is_string($info) && preg_match('/\d+/', $info, $match) ? (int) $match[0] : null;
+    }
+
+    /**
      * Close MySQL connection
      *
      * @return void

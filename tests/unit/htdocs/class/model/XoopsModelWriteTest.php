@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace xoopsmodel;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use XoopsModelWrite;
@@ -83,25 +84,29 @@ class XoopsModelWriteTest extends TestCase
     // ---------------------------------------------------------------
 
     #[Test]
-    public function updateAllWithNumericValueBuildsCorrectSql(): void
+    #[DataProvider('updateValues')]
+    public function updateAllPreservesValueType(mixed $value, string $literal): void
     {
-        $result = $this->model->updateAll('status', 1);
-        // Stub DB exec returns false
-        $this->assertFalse($result);
+        $db = $this->createPartialMock(XoopsTestStubDatabase::class, ['exec']);
+        $db->expects($this->once())
+            ->method('exec')
+            ->with("UPDATE `xoops_test` SET `field` = $literal WHERE `id` = 7")
+            ->willReturn(true);
+        $this->mockHandler->db = $db;
+
+        self::assertTrue($this->model->updateAll('field', $value, new \Criteria('id', 7)));
     }
 
-    #[Test]
-    public function updateAllWithStringValueQuotesIt(): void
+    public static function updateValues(): array
     {
-        $result = $this->model->updateAll('name', 'test');
-        $this->assertFalse($result);
-    }
-
-    #[Test]
-    public function updateAllWithArrayValueJoinsAndQuotes(): void
-    {
-        $result = $this->model->updateAll('tags', ['a', 'b']);
-        $this->assertFalse($result);
+        return [
+            'integer' => [1, '1'],
+            'float' => [1.25, '1.25'],
+            'string' => ['test', "'test'"],
+            'leading zeros' => ['0012', "'0012'"],
+            'exponent notation as text' => ['1e3', "'1e3'"],
+            'array' => [['a', 'b'], "'a,b'"],
+        ];
     }
 
     // ---------------------------------------------------------------

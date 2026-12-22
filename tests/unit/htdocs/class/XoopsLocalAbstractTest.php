@@ -156,6 +156,76 @@ class XoopsLocalAbstractTest extends TestCase
     }
 
     /**
+     * The single-byte path cuts at a byte offset, but never inside a UTF-8
+     * character: edituser.php limits a signature or biography to 255 bytes,
+     * and a character across byte 252 must be dropped whole, not split.
+     */
+    #[DataProvider('substrCharacterAcrossTheCutProvider')]
+    public function testSubstrNeverSplitsAUtf8Character(string $character, int $offset): void
+    {
+        $input = str_repeat('a', $offset) . $character;
+        $input .= str_repeat('b', 270 - strlen($input));
+
+        $result = XoopsLocalAbstract::substr($input, 0, 255);
+
+        $this->assertTrue(mb_check_encoding($result, 'UTF-8'), 'result is valid UTF-8');
+        $this->assertSame(str_repeat('a', $offset) . '...', $result);
+    }
+
+    /**
+     * Each character starts before byte 252 and ends at or after it.
+     *
+     * @return array<string, array{string, int}>
+     */
+    public static function substrCharacterAcrossTheCutProvider(): array
+    {
+        return [
+            '2-byte character at byte 251' => ["\u{00E9}", 251],
+            '3-byte character at byte 250' => ["\u{20AC}", 250],
+            '3-byte character at byte 251' => ["\u{20AC}", 251],
+            '4-byte character at byte 249' => ["\u{1F600}", 249],
+            '4-byte character at byte 250' => ["\u{1F600}", 250],
+            '4-byte character at byte 251' => ["\u{1F600}", 251],
+        ];
+    }
+
+    /**
+     * Without _CHARSET the charset is unknown, so the single-byte path keeps the
+     * release byte cut instead of stopping on an undefined constant. Runs in a
+     * child PHP process, because the test bootstrap defines _CHARSET.
+     */
+    public function testSubstrKeepsTheByteCutWhenCharsetIsUndefined(): void
+    {
+        $script = <<<'PHP'
+<?php
+define('XOOPS_ROOT_PATH', $argv[1]);
+define('XOOPS_USE_MULTIBYTES', 0);
+require XOOPS_ROOT_PATH . '/class/xoopslocal.php';
+if (defined('_CHARSET') || !function_exists('mb_strcut')) {
+    fwrite(STDERR, 'the child needs mb_strcut() and no _CHARSET');
+    exit(3);
+}
+echo bin2hex(XoopsLocalAbstract::substr(str_repeat('a', 251) . "\u{00E9}" . str_repeat('b', 18), 0, 255));
+PHP;
+        $process = proc_open(
+            [PHP_BINARY, '-d', 'display_errors=stderr', '--', XOOPS_ROOT_PATH],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes
+        );
+        $this->assertIsResource($process);
+        fwrite($pipes[0], $script);
+        fclose($pipes[0]);
+        $output = (string) stream_get_contents($pipes[1]);
+        $errors = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        $this->assertSame(0, proc_close($process), $errors . $output);
+        $this->assertSame('', $errors);
+        $this->assertSame(bin2hex(str_repeat('a', 251) . "\xC3" . '...'), $output);
+    }
+
+    /**
      * Various combinations of strings and lengths via data provider.
      */
     #[DataProvider('substrProvider')]

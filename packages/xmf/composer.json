@@ -8,7 +8,7 @@
     "module"
   ],
   "type": "library",
-  "version": "1.5.0",
+  "version": "1.6.x-dev",
   "license": "GPL-2.0-or-later",
   "homepage": "https://github.com/XOOPS/xmf",
   "authors": [
@@ -21,56 +21,20 @@
   ],
   "require": {
     "php": "^8.2",
+    "ext-mbstring": "*",
     "firebase/php-jwt": "^7.0",
     "kint-php/kint": "^6.0",
     "symfony/yaml": "^6.0 || ^7.0",
     "webmozart/assert": "^1.11 || ^2.0"
   },
-  "require-dev": {
-    "phpstan/phpstan": "^2.1",
-    "phpunit/phpunit": "^11.0",
-    "roave/security-advisories": "dev-latest",
-    "squizlabs/php_codesniffer": "^3.11"
+  "suggest": {
+    "ext-intl": "Script detection for the text direction of a locale",
+    "punic/punic": "Full CLDR plural rules; without it XMF uses a built-in table"
   },
   "autoload": {
     "psr-4": {
       "Xmf\\": "src/"
     }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "Xmf\\Test\\": "tests/unit/"
-    }
-  },
-  "scripts": {
-    "test": "@php ../../htdocs/xoops_lib/vendor/bin/phpunit --configuration=phpunit.xml.dist --colors=always",
-    "phpunit": "@test",
-    "lint": "phpcs",
-    "analyse": "phpstan analyse",
-    "fix": "phpcbf",
-    "baseline": [
-      "Composer\\Config::disableProcessTimeout",
-      "@php -r \"$f='phpstan-baseline.neon'; $b=$f.'.bak'; if(file_exists($f)){copy($f,$b);} file_put_contents($f,'parameters:'.chr(10).chr(10)); passthru('vendor'.DIRECTORY_SEPARATOR.'bin'.DIRECTORY_SEPARATOR.'phpstan analyse --generate-baseline',$r); if($r!==0){if(file_exists($b)){copy($b,$f);@unlink($b);} exit($r);} @unlink($b);\""
-    ],
-    "ci": [
-      "@lint",
-      "@analyse",
-      "@test"
-    ]
-  },
-  "scripts-descriptions": {
-    "test": "Run unit tests",
-    "phpunit": "Run PHPUnit tests only",
-    "lint": "Check code style (PSR-12)",
-    "analyse": "Run static analysis (PHPStan)",
-    "fix": "Auto-fix code style issues",
-    "baseline": "Regenerate PHPStan baseline",
-    "ci": "Run all CI checks (lint, analyse, test)"
-  },
-  "config": {
-    "sort-packages": true,
-    "optimize-autoloader": true,
-    "preferred-install": "dist"
   },
   "minimum-stability": "stable",
   "prefer-stable": true,

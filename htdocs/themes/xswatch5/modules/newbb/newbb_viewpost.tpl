@@ -1,15 +1,15 @@
 <div>
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$lang_forum_index}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" dir="auto"><{$lang_forum_index}></a></li>
 
         <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$smarty.const._MD_NEWBB_FORUMHOME}></a></li>
 
         <!-- If is subforum-->
         <{if isset($parent_forum)}>
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>"><{$parent_name}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>" dir="auto"><{$parent_name}></a></li>
         <{/if}>
 
-        <li class="breadcrumb-item active"><{$lang_title}></li>
+        <li class="breadcrumb-item active" dir="auto"><{$lang_title}></li>
     </ol>
 </div>
 <div class="clear"></div>
@@ -17,7 +17,8 @@
     <div class="right" id="admin">
         <{if isset($mode) && $mode > 1}>
         <form class="d-flex flex-wrap gap-2" name="form_posts_admin" action="action.post.php" method="POST" onsubmit="if(window.document.form_posts_admin.op.value &lt; 1){return false;}">
-            <div class="form-row align-items-center">
+            <{securityToken}>
+            <div class="row g-2 align-items-center">
                 <div class="col-auto">
                     <div class="form-check mb-2">
                         <label for="post_check">
@@ -27,7 +28,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <select name="op" class="custom-select mb-2">
+                    <select name="op" class="form-select mb-2">
                         <option value="0"><{$smarty.const._SELECT}></option>
                         <option value="delete"><{$smarty.const._DELETE}></option>
                         <{if isset($status) &&  $status == "pending"}>
@@ -66,7 +67,7 @@
 </a>
 </div>
 <div>
-        <div class="form-row">
+        <div class="row g-2">
             <div class="col">
                 <select
                         name="topicoption" id="topicoption"

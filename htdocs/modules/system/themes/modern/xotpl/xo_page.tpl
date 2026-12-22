@@ -6,6 +6,25 @@
             <div id="xo-modname">
                 <{if $modname}>
                     <span><{$modname|escape:'html'}></span>
+                    <{if !empty($module_github_release)}>
+                        <span class="small">
+                            <{$smarty.const._AM_SYSTEM_MODULES_LATEST_RELEASE}>
+                            <{if $module_github_release.state == 'release'}>
+                                <a <{if $module_github_release.newer}>class="text-warning fw-bold"<{/if}> href="<{$module_github_release.url|escape:'html'}>"><{$module_github_release.tag|escape:'html'}></a>
+                                <{if $module_github_release.prerelease}>(<{$smarty.const._AM_SYSTEM_MODULES_RELEASE_PRERELEASE}>)<{/if}>
+                                <{if $module_github_release.newer}><strong class="text-warning"><{$smarty.const._AM_SYSTEM_MODULES_RELEASE_NEWER}></strong><{/if}>
+                            <{elseif $module_github_release.state == 'no_release'}>
+                                <{$smarty.const._AM_SYSTEM_MODULES_RELEASE_NONE}>
+                            <{elseif $module_github_release.state == 'unavailable'}>
+                                <{$smarty.const._AM_SYSTEM_MODULES_RELEASE_UNAVAILABLE}>
+                            <{else}>
+                                <{$smarty.const._AM_SYSTEM_MODULES_RELEASE_NOT_CHECKED}>
+                            <{/if}>
+                            <{if !empty($module_github_release.stale)}>
+                                <small><{$smarty.const._AM_SYSTEM_MODULES_RELEASE_STALE}></small>
+                            <{/if}>
+                        </span>
+                    <{/if}>
                 <{/if}>
 
                 <{* Horizontal Icon Toolbar - inline with module name *}>

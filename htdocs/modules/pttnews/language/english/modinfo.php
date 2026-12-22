@@ -1,0 +1,40 @@
+<?php
+
+define('_MI_PTTNEWS_NAME', 'PTT News');
+define('_MI_PTTNEWS_DESC', 'Multilingual news using Parallel Translation Tables');
+define('_MI_PTTNEWS_MENU_HOME', 'Dashboard');
+define('_MI_PTTNEWS_MENU_NEWS', 'News');
+define('_MI_PTTNEWS_MENU_CATEGORIES', 'Categories');
+define('_MI_PTTNEWS_MENU_ARTICLES', 'Articles');
+define('_MI_PTTNEWS_MENU_LANGUAGES', 'Content languages');
+define('_MI_PTTNEWS_LANG', 'Fallback language');
+define('_MI_PTTNEWS_LANG_DESC', 'Locale used when an article has no translation in the selected language.');
+define('_MI_PTTNEWS_TPL_ADMIN_INDEX', 'PTT News administration list');
+define('_MI_PTTNEWS_TPL_ADMIN_CATEGORIES', 'PTT News category administration');
+define('_MI_PTTNEWS_TPL_ADMIN_ARTICLES', 'PTT News article administration');
+define('_MI_PTTNEWS_TPL_INDEX', 'PTT News article list');
+define('_MI_PTTNEWS_TPL_ADMIN_LOCALES', 'PTT News content-language administration');
+define('_MI_PTTNEWS_TPL_ARTICLE', 'PTT News article detail');
+define('_MI_PTTNEWS_TPL_CATEGORY', 'PTT News category view');
+define('_MI_PTTNEWS_TPL_BLOCK_RECENT', 'PTT News recent-articles block');
+define('_MI_PTTNEWS_TPL_BLOCK_LANGUAGES', 'PTT News content-language block');
+define('_MI_PTTNEWS_BLOCK_RECENT', 'Recent PTT News articles');
+define('_MI_PTTNEWS_BLOCK_RECENT_DESC', 'Shows recent published PTT News articles in the selected content language.');
+define('_MI_PTTNEWS_BLOCK_RECENT_LIMIT', 'Number of articles');
+define('_MI_PTTNEWS_BLOCK_LANGUAGES', 'PTT News content languages');
+define('_MI_PTTNEWS_BLOCK_LANGUAGES_DESC', 'Links to enabled PTT News content languages without changing the site UI language.');
+define('_MI_PTTNEWS_MENU_PERMISSIONS', 'Permissions');
+define('_MI_PTTNEWS_MENU_ABOUT', 'About');
+define('_MI_PTTNEWS_ACTION_STYLE', 'Admin action links');
+define('_MI_PTTNEWS_ACTION_STYLE_DESC', 'Show Edit / Delete / Clone and Yes / No in admin tables as icons or as text.');
+define('_MI_PTTNEWS_ACTION_STYLE_ICONS', 'Icons');
+define('_MI_PTTNEWS_ACTION_STYLE_TEXT', 'Text');
+define('_MI_PTTNEWS_SAMPLE_BUTTONS', 'Show sample-data buttons');
+define('_MI_PTTNEWS_SAMPLE_BUTTONS_DESC', 'Show the Import / Export / Clear sample-data buttons on the dashboard.');
+define('_MI_PTTNEWS_TPL_ADMIN_ACTIONS', 'PTT News admin action links');
+// 1.4.1
+define('_MI_PTTNEWS_TPL_ADMIN_TOGGLE', 'PTT News admin on/off toggle');
+define('_MI_PTTNEWS_EDITOR_ADMIN', 'Admin editor');
+define('_MI_PTTNEWS_EDITOR_ADMIN_DESC', 'Editor for article bodies and category descriptions in the admin area.');
+define('_MI_PTTNEWS_EDITOR_USER', 'User editor');
+define('_MI_PTTNEWS_EDITOR_USER_DESC', 'Editor for content submitted from the front end.');

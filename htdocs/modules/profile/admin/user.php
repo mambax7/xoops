@@ -21,10 +21,12 @@ use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
 require_once dirname(__DIR__) . '/include/functions.php';
+// for the delete below; XoopsPreload loads it only for an active module
+include_once dirname(__DIR__) . '/preloads/core.php';
 xoops_cp_header();
-$indexAdmin = new ModuleAdmin();
+$indexAdmin = \Xmf\Module\Admin::getInstance();
 $indexAdmin->addItemButton(_PROFILE_AM_ADDUSER, 'user.php?op=new', 'add', '');
-echo $indexAdmin->addNavigation(basename(__FILE__));
+$indexAdmin->displayNavigation(basename(__FILE__));
 echo $indexAdmin->renderButton('right', '');
 
 $op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', 'list', 'GET');
@@ -94,6 +96,10 @@ switch ($op) {
             if (!is_object($user)) {
                 redirect_header('user.php', 3, _US_NOEDITRIGHT);
             }
+            // Same rule as the edit form: only a webmaster may change a webmaster.
+            if (in_array(XOOPS_GROUP_ADMIN, $user->getGroups()) && !in_array(XOOPS_GROUP_ADMIN, $GLOBALS['xoopsUser']->getGroups())) {
+                redirect_header('user.php', 3, _US_NOEDITRIGHT);
+            }
             $profile = $profile_handler->get($uid);
             if (!is_object($profile)) {
                 $profile = $profile_handler->create();
@@ -105,7 +111,8 @@ switch ($op) {
             if (count($fields) > 0) {
                 foreach (array_keys($fields) as $i) {
                     $fieldname = $fields[$i]->getVar('field_name');
-                    if (in_array($fieldname, $userfields)) {
+                    if (in_array($fieldname, $userfields)
+                        && !$profile_handler->_fHandler->isAccountControlVar($fieldname)) {
                         $default = $fields[$i]->getVar('field_default');
                         if ($default === '' || $default === null) {
                             continue;
@@ -125,15 +132,18 @@ switch ($op) {
             $newLevel = Request::getInt('level', 0, 'POST');
             $user->setVar('level', $newLevel);
         }
+        xoops_load('xoopsuserutility');
         $password = $vpass = null;
         if (Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM) !== '') {
             $password = Request::getVar('password', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
             $vpass    = Request::getVar('vpass', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
-            $user->setVar('pass', password_hash($password, PASSWORD_DEFAULT));
+            // validate() below reports a password that cannot be stored; it is not hashed here.
+            if ('' === XoopsUserUtility::passwordProblem($password)) {
+                $user->setVar('pass', password_hash($password, PASSWORD_DEFAULT));
+            }
         } elseif ($user->isNew()) {
             $password = $vpass = '';
         }
-        xoops_load('xoopsuserutility');
         $stop = XoopsUserUtility::validate($user, $password, $vpass);
 
         $errors = [];
@@ -141,8 +151,12 @@ switch ($op) {
             $errors[] = $stop;
         }
 
+        // uname, email, level and pass are set (and validated) above; a field of that name must not override them.
         foreach (array_keys($fields) as $i) {
             $fieldname = $fields[$i]->getVar('field_name');
+            if ($profile_handler->_fHandler->isAccountControlVar($fieldname)) {
+                continue;
+            }
             if (in_array($fields[$i]->getVar('field_id'), $editable_fields) && Request::hasVar($fieldname, 'POST')) {
                 $fieldValue = Request::getVar($fieldname, null, 'POST');
                 if (in_array($fieldname, $userfields)) {
@@ -159,6 +173,7 @@ switch ($op) {
 
         if (count($errors) == 0) {
             if ($handler->insertUser($user)) {
+                XoopsUserUtility::refreshSessionFingerprint($user);
                 $profile->setVar('profile_id', $user->getVar('uid'));
                 $profile_handler->insert($profile);
                 include_once $GLOBALS['xoops']->path('/modules/system/constants.php');
@@ -218,16 +233,32 @@ switch ($op) {
             if (!$GLOBALS['xoopsSecurity']->check()) {
                 redirect_header('user.php', 3, implode(',', $GLOBALS['xoopsSecurity']->getErrors()), false);
             }
-            $profile_handler = xoops_getModuleHandler('profile');
-            $profile         = $profile_handler->get($obj->getVar('uid'));
-            if (!$profile || $profile->isNew() || $profile_handler->delete($profile)) {
-                if ($handler->deleteUser($obj)) {
-                    redirect_header('user.php', 3, sprintf(_PROFILE_AM_DELETEDSUCCESS, $obj->getVar('uname') . ' (' . $obj->getVar('email') . ')'), false);
-                } else {
-                    echo $obj->getHtmlErrors();
-                }
+            // The profile row goes with the account: deleteUser() raises
+            // core.behavior.user.delete, and this module's preload removes
+            // the row once the account is gone. A refused account keeps it.
+            if (!$handler->deleteUser($obj)) {
+                // A refused delete (tokens, memberships or the row) does not
+                // always leave an error on the object; say what failed.
+                $errors = $obj->getErrors();
+                // A translated pack may predate this constant, or carry the
+                // _PROFILE_AM_DELETEFAILED name that 2.7.4-Beta2 shipped.
+                $failed = match (true) {
+                    defined('_PROFILE_AM_DELETE_FAILED') => _PROFILE_AM_DELETE_FAILED,
+                    defined('_PROFILE_AM_DELETEFAILED')  => constant('_PROFILE_AM_DELETEFAILED'),
+                    default                              => 'Deleting %s failed; the account was not removed',
+                };
+                xoops_error([] === $errors ? sprintf($failed, (string) $obj->getVar('uname')) : $errors);
             } else {
-                echo $profile->getHtmlErrors();
+                // This page also opens while the module is inactive, and an
+                // inactive module's preload is not loaded: run the cleanup
+                // here as well. After the listener it finds no row.
+                try {
+                    ProfileCorePreload::eventCoreBehaviorUserDelete($obj);
+                } catch (\Throwable) {
+                    // The account is gone and the listener has reported what
+                    // failed; a row that stays goes on the next module update.
+                }
+                redirect_header('user.php', 3, sprintf(_PROFILE_AM_DELETEDSUCCESS, $obj->getVar('uname') . ' (' . $obj->getVar('email') . ')'), false);
             }
         } else {
             xoops_confirm(

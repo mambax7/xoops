@@ -21,8 +21,13 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 include_once $GLOBALS['xoops']->path('include/notification_constants.php');
 include_once $GLOBALS['xoops']->path('include/notification_functions.php');
 
-$xoops_notification         = [];
-$xoops_notification['show'] = isset($xoopsModule) && is_object($xoopsUser) && notificationEnabled('inline') ? 1 : 0;
+$xoops_notification = [];
+// The inline form is drawn for the member viewing the page, so it stays off a page whose content
+// the theme caches: module cache time above 0 (header.php), or content caching switched on for this
+// request (xos_opal_Theme::checkCache()). Both hold on the request that fills the cache.
+$xoops_notification['show'] = empty($GLOBALS['xoTheme']->contentCacheLifetime)
+    && empty($GLOBALS['xoTheme']->template->caching)
+    && isset($xoopsModule) && is_object($xoopsUser) && notificationEnabled('inline') ? 1 : 0;
 if ($xoops_notification['show']) {
     xoops_loadLanguage('notification');
     $categories  = & notificationSubscribableCategoryInfo();

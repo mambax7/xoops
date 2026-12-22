@@ -149,29 +149,14 @@
             </div>
         </details>
 
-        <{if $composerPackages}>
+        <{if !empty($composerPackages)}>
         <details>
             <summary class="system-info-toggle">
                 <span class="chart-title"><{$smarty.const._MODERN_COMPOSER_PACKAGES}></span>
                 <span class="toggle-indicator">&#9654;</span>
             </summary>
             <div class="system-info-content">
-                <table class="info-table">
-                    <thead>
-                        <tr>
-                            <th><{$smarty.const._MODERN_PACKAGE}></th>
-                            <th><{$smarty.const._MODERN_VERSION}></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <{foreach from=$composerPackages item=package}>
-                        <tr>
-                            <td><{$package.name|escape:'html'}></td>
-                            <td><{$package.version|escape:'html'}></td>
-                        </tr>
-                        <{/foreach}>
-                    </tbody>
-                </table>
+                <{include file=$composerPackagesTemplate tableClass="info-table" advisoriesUnavailable=$smarty.const._MODERN_COMPOSER_ADVISORIES_UNAVAILABLE advisoriesNone=$smarty.const._MODERN_COMPOSER_ADVISORIES_NONE}>
             </div>
         </details>
         <{/if}>

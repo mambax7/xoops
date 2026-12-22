@@ -114,7 +114,12 @@ if [ -n "$added" ]; then
     hits=$(printf '%s\n' "$added" | grep -E '\beval[[:space:]]*\(' | grep -vE '(->|::)[[:space:]]*eval' || true)
     [ -n "$hits" ] && report "eval() is banned — no exceptions" "$hits"
 
-    hits=$(printf '%s\n' "$added" | grep -E '\berror_log[[:space:]]*\(' | grep -vE '(->|::)[[:space:]]*error_log' || true)
+    # A call whose line ends in the comment `pre-commit: allow error_log` is
+    # exempt. The one sanctioned use is XoopsLogger::logHiddenFatal(): the
+    # last resort for a fatal error when no PSR-3 logger may be registered.
+    # The marker is per line, so every other call is still reported.
+    hits=$(printf '%s\n' "$added" | grep -E '\berror_log[[:space:]]*\(' | grep -vE '(->|::)[[:space:]]*error_log' \
+        | grep -vE '//[[:space:]]*pre-commit: allow error_log[[:space:]]*$' || true)
     [ -n "$hits" ] && report "error_log() — use the PSR-3 logger instead in new code" "$hits"
 
     # 7. queryF() — deprecated in 2.7
@@ -230,7 +235,7 @@ fi
 
 # --- New test files -------------------------------------------------
 # 16. A new test must open with the standard XOOPS file header, in the
-#     form tests/unit/htdocs/modules/system/SystemMenuInstallationTest.php
+#     form tests/unit/htdocs/class/cache/XoopsCacheFileGcTest.php
 #     uses: `<?php` on line 1, a `/*` or `/**` comment opening on line 2,
 #     and the header's first sentence inside that comment, within the
 #     first 12 lines. On each line the sentence must come before any `*/`,
@@ -256,7 +261,7 @@ if [ -n "$new_tests" ]; then
     done <<EOF
 $new_tests
 EOF
-    [ -n "$missing" ] && report "new test file without the standard XOOPS file header (copy it from tests/unit/htdocs/modules/system/SystemMenuInstallationTest.php)" "$missing"
+    [ -n "$missing" ] && report "new test file without the standard XOOPS file header (copy the file-level docblock from tests/unit/htdocs/class/cache/XoopsCacheFileGcTest.php)" "$missing"
 fi
 
 # --- New-file pass --------------------------------------------------

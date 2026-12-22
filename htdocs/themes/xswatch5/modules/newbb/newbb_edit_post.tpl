@@ -4,12 +4,12 @@
 
     <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$smarty.const._MD_NEWBB_FORUMHOME}></a></li>
 
-    <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.id}>"><{$category.title}></a></li>
+    <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.id}>" dir="auto"><{$category.title}></a></li>
 
     <!-- If is subforum-->
     <{if !empty($parentforum)}>
     <{foreach item=forum from=$parentforum|default:null}>
-    <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>"><{$forum.forum_name}></a></li>
+    <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>" dir="auto"><{$forum.forum_name}></a></li>
     <{/foreach}>
     <{/if}>
 
@@ -34,11 +34,11 @@
 <{if !empty($post_preview)}>
     <table width='100%' class='outer' cellspacing='1'>
         <tr valign="top">
-            <td class="head"><{$post_preview.subject}></td>
+            <td class="head" dir="auto"><{$post_preview.subject}></td>
         </tr>
         <tr valign="top">
             <td><{$post_preview.meta}><br><br>
-                <{$post_preview.content}>
+                <div dir="auto"><{$post_preview.content|replace:'<blockquote>':'<blockquote dir="auto">'}></div>
             </td>
         </tr>
     </table>
@@ -48,11 +48,11 @@
 
 <form name="<{$form_post.name}>" id="<{$form_post.name}>" action="<{$form_post.action}>"
       method="<{$form_post.method}>" <{$form_post.extra}> >
-	  <div class="form-group row">
+	  <div class="mb-3 row">
         <{foreach item=element from=$form_post.elements|default:null}>
         <{assign var="legend_required" value=false}>
         <{if isset($element.hidden) && $element.hidden != true}>
-			<label class="col-12 col-sm-2 col-form-label text-sm-right">
+			<label class="col-12 col-sm-2 col-form-label text-sm-end">
 				<{$element.caption|default:''}>
                 <{if !empty($element.required)}>
                     <span class="xo-caption-required">*</span>
@@ -85,11 +85,11 @@
     <table width='100%' class='outer' cellspacing='1'>
         <{foreach item=post from=$posts_context|default:null}>
         <tr valign="top">
-            <td class="head"><{$post.subject}></td>
+            <td class="head" dir="auto"><{$post.subject}></td>
         </tr>
         <tr valign="top">
             <td><{$post.meta}><br><br>
-                <{$post.content}>
+                <div dir="auto"><{$post.content|replace:'<blockquote>':'<blockquote dir="auto">'}></div>
             </td>
         </tr>
         <{/foreach}>

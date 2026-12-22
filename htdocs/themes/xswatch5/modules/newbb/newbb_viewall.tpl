@@ -1,22 +1,23 @@
 <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$smarty.const._MD_NEWBB_FORUMHOME}></a></li>
     <{if !empty($parent_forum)}>
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>"><{$parent_name}></a></li>
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>"><{$forum_name}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>" dir="auto"><{$parent_name}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>" dir="auto"><{$forum_name}></a></li>
     <{elseif !empty($forum_name)}>
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>"><{$forum_name}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>" dir="auto"><{$forum_name}></a></li>
     <{/if}>
     <{if isset($current)}>
-        <li class="breadcrumb-item active"><{$current.title}></li>
+        <li class="breadcrumb-item active xoops-text-start" dir="auto"><{$current.title}></li>
     <{/if}>
 </ol>
 <div class="row">
     <div class="col-md-6 col-12">
-        <h3><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$forum_index_title}></a></h3>
+        <h3><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" dir="auto"><{$forum_index_title}></a></h3>
     </div>
     <div class="col-md-6 col-12 float-end">
         <{if isset($mode) && $mode > 1}>
         <form name="form_topics_admin" action="<{$xoops_url}>/modules/<{$xoops_dirname}>/action.topic.php" method="POST" onsubmit="if(window.document.form_topics_admin.op.value &lt; 1){return false;}">
+            <{securityToken}>
         <{/if}>
         <{if isset($viewer_level) && $viewer_level > 1}>
             <!-- irmtfan hardcode removed style="padding: 5px;float: right; text-align:right;" -->
@@ -24,7 +25,7 @@
                 <{if isset($mode) && $mode > 1}>
                     <{$smarty.const._ALL}>:
                     <input type="checkbox" name="topic_check1" id="topic_check1" value="1" onclick="xoopsCheckAll('form_topics_admin', 'topic_check1');">
-                    <select class="form-control" name="op">
+                    <select class="form-select" name="op">
                         <option value="0"><{$smarty.const._SELECT}></option>
                         <option value="delete"><{$smarty.const._DELETE}></option>
                         <{if isset($status) && $status == "pending"}>
@@ -69,7 +70,7 @@
         <div>
             <div>
                 <{if isset($menumode) && $menumode == 0}>
-                    <select class="form-control menu" name="topicoption" id="topicoption" onchange="if(this.options[this.selectedIndex].value.length >0 )    { window.document.location=this.options[this.selectedIndex].value;}">
+                    <select class="form-select menu" name="topicoption" id="topicoption" onchange="if(this.options[this.selectedIndex].value.length >0 )    { window.document.location=this.options[this.selectedIndex].value;}">
                         <option value=""><{$smarty.const._MD_NEWBB_TOPICOPTION}></option>
                         <option value="<{$post_link}>"><{$smarty.const._MD_NEWBB_VIEW}>
                             &nbsp;<{$smarty.const._MD_NEWBB_ALLPOSTS}></option>
@@ -159,7 +160,8 @@
 
         </div> <!-- end column -->
     </div><!-- end row -->
-<table class="table table-responsive" width="100%" align="center">
+<div class="table-responsive">
+<table class="table" width="100%" align="center">
     <!-- irmtfan hardcode removed align="left" -->
     <thead>
     <tr class="head" class="align_left">
@@ -195,7 +197,7 @@
         <!-- irmtfan add sticky, digest, poll -->
         <td width="4%" align="center"><{$topic.topic_icon}><{$topic.sticky}><br><{$topic.digest}><{$topic.poll}></td>
         <!-- irmtfan remove topic_link hardcode and add topic_excerpt -->
-        <td>&nbsp;<a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>">
+        <td>&nbsp;<a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>" dir="auto">
             <{$topic.topic_title}></a><{$topic.attachment|default:''}> <{$topic.topic_page_jump}>
             <!-- irmtfan add topic publish time and rating -->
             <br>
@@ -206,13 +208,13 @@
             <{/if}>
         </td>
         <!-- irmtfan hardcode removed align="left" -->
-        <td class="align_left" valign="middle"><{$topic.topic_forum_link}></td>
+        <td class="align_left" valign="middle" dir="auto"><{$topic.topic_forum_link}></td>
         <td align="center" valign="middle"><{$topic.topic_replies}></td>
-        <td align="center" valign="middle"><{$topic.topic_poster}></td>
+        <td align="center" valign="middle" dir="auto"><{$topic.topic_poster}></td>
         <td align="center" valign="middle"><{$topic.topic_views}></td>
         <!-- irmtfan hardcode removed align="right" -->
         <td class="align_right" valign="middle"><{$topic.topic_last_posttime}><br>
-            <{$smarty.const._MD_NEWBB_BY}> <{$topic.topic_last_poster}>&nbsp;&nbsp;<{$topic.topic_page_jump_icon}>
+            <{$smarty.const._MD_NEWBB_BY}> <bdi dir="auto"><{$topic.topic_last_poster}></bdi>&nbsp;&nbsp;<{$topic.topic_page_jump_icon}>
         </td>
     </tr>
     <{/foreach}>
@@ -222,10 +224,10 @@
         <{strip}>
             <form class="xoopsform" method="get" action="<{$selection.action}>">
                 <ul class="list-inline">
-                    <li><strong><{$smarty.const._MD_NEWBB_SORTEDBY}>:</strong></li>
-                    <li><{$selection.sort|replace:'<select name':'<select class="form-control" name'}></li>
-                    <li><{$selection.order|replace:'<select name':'<select class="form-control" name'}></li>
-                    <li><{$selection.since}></li>
+                    <li class="list-inline-item"><strong><{$smarty.const._MD_NEWBB_SORTEDBY}>:</strong></li>
+                    <li class="list-inline-item"><{$selection.sort|replace:'<select name':'<select class="form-select" name'}></li>
+                    <li class="list-inline-item"><{$selection.order|replace:'<select name':'<select class="form-select" name'}></li>
+                    <li class="list-inline-item"><{$selection.since}></li>
                 </ul>
                 <{foreach item=hidval from=$selection.vars|default:null key=hidvar }>
                     <{if $hidval && $hidvar neq "sort" && $hidvar neq "order" && $hidvar neq "since"}>
@@ -241,6 +243,7 @@
     </tr>
     </tbody>
 </table>
+</div>
 <!-- end forum main table -->
 
 <{if isset($pagenav)}>

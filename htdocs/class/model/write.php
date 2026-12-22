@@ -349,7 +349,7 @@ class XoopsModelWrite extends XoopsModelAbstract
     public function updateAll($fieldname, $fieldvalue, ?CriteriaElement $criteria = null, $force = false)
     {
         $set_clause = "`{$fieldname}` = ";
-        if (is_numeric($fieldvalue)) {
+        if (is_int($fieldvalue) || is_float($fieldvalue)) {
             $set_clause .= $fieldvalue;
         } elseif (is_array($fieldvalue)) {
             $set_clause .= $this->handler->db->quote(implode(',', $fieldvalue));

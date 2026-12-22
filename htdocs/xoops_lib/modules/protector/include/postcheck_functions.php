@@ -10,7 +10,10 @@ function protector_postcommon()
     global $xoopsUser, $xoopsModule;
 
     $uname = Request::getString('uname', '', 'POST');
-    $pass = Request::getString('pass', '', 'POST');
+    // Raw, as the login checks it: a password that filters to '' (markup only,
+    // whitespace only) still reaches authentication and must be counted.
+    $pass = Request::getVar('pass', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
+    $pass = is_string($pass) ? $pass : '';
     $autologin_uname = Request::getString('autologin_uname', '', 'COOKIE');
     $autologin_pass = Request::getString('autologin_pass', '', 'COOKIE');
 
@@ -81,12 +84,8 @@ function protector_postcommon()
     $remoteAddr = Request::getString('REMOTE_ADDR', '', 'SERVER');
     $reliable_ips = isset($conf['reliable_ips']) ? unserialize($conf['reliable_ips'], ['allowed_classes' => false]) : null;
 
-    if (is_array($reliable_ips)) {
-        foreach ($reliable_ips as $reliable_ip) {
-            if (!empty($reliable_ip) && preg_match('/' . $reliable_ip . '/', $remoteAddr)) {
-                return true;
-            }
-        }
+    if (is_array($reliable_ips) && $protector->reliableIpMatches($reliable_ips, $remoteAddr)) {
+        return true;
     }
 
     // user information (uid and can be banned)
@@ -101,7 +100,8 @@ function protector_postcommon()
         $can_ban = (!empty($userGroups) && !empty($bip_except)) ? (count(array_intersect($userGroups, $bip_except)) ? false : true) : true;
     } else {
         // login failed check
-        if ((!empty($uname) && !empty($pass)) || (!empty($autologin_uname) && !empty($autologin_pass))) {
+        // '' checks, not empty(): "0" is a password the login accepts.
+        if (('' !== $uname && '' !== $pass) || ('' !== $autologin_uname && '' !== $autologin_pass)) {
             $protector->check_brute_force();
         }
     }

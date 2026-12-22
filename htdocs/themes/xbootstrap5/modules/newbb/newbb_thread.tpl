@@ -4,14 +4,14 @@
         <div id="<{$forum_post_prefix}>0"></div>
     <{/if}>
 <div class="col-sm-3 col-md-3 text-center newbb-user-data">
-    <{$topic_post.poster.link}>
+    <bdi dir="auto"><{$topic_post.poster.link}></bdi>
 
     <{if isset($topic_post.poster.uid) &&  $topic_post.poster.uid > -1}>
         <{if isset($topic_post.poster.uid) && $topic_post.poster.uid != 0}>
              <{if isset($topic_post.poster.avatar) && $topic_post.poster.avatar != "blank.gif"}>
-                    <img src="<{$xoops_upload_url}>/<{$topic_post.poster.avatar}>" alt="<{$topic_post.poster.name}>" class="img-circle img-fluid img-thumbnail">
+                    <img src="<{$xoops_upload_url}>/<{$topic_post.poster.avatar}>" alt="<{$topic_post.poster.name}>" class="rounded-circle img-fluid img-thumbnail">
                 <{else}>
-                   <img src="<{$xoops_imageurl}>images/newbb-noavatar.png" alt="<{$topic_post.poster.name}>" class="img-circle img-fluid img-thumbnail">
+                   <img src="<{$xoops_imageurl}>images/newbb-noavatar.png" alt="<{$topic_post.poster.name}>" class="rounded-circle img-fluid img-thumbnail">
             <{/if}>
 
             <{if !empty($topic_post.poster.rank.title)}>
@@ -66,7 +66,7 @@
                     </div>
                 <{/if}>
                 <{else}>
-                <div class="comUserRankText"><{$anonymous_prefix}><{$topic_post.poster.name}></div>
+                <div class="comUserRankText"><{$anonymous_prefix}><bdi dir="auto"><{$topic_post.poster.name}></bdi></div>
             <{/if}>
             <{else}>
             &nbsp;
@@ -86,7 +86,7 @@
 
 <div class="col-sm-9 col-md-9 newbb-message-area">
     <div class="newbb-forum-title">
-        <strong><{$topic_post.post_title}></strong>
+        <strong dir="auto"><{$topic_post.post_title}></strong>
 
         <{if $topic_post.post_id > 0}>
             <a id="<{$forum_post_prefix}><{$topic_post.post_id}>" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewtopic.php?post_id=<{$topic_post.post_id}>#forumpost<{$topic_post.post_no}>" title="<{$topic_post.post_no}>" class="newbb-post-anchor">
@@ -95,7 +95,7 @@
         <{/if}>
     </div><!-- .newbb-forum-title -->
 
-    <{$topic_post.post_text}>
+    <div dir="auto"><{$topic_post.post_text|replace:'<blockquote>':'<blockquote dir="auto">'}></div>
 
     <{if $topic_post.post_attachment}>
     <div class="newbb-thread-attachment">
@@ -110,7 +110,7 @@
     <{/if}>
 
     <{if $topic_post.post_signature}>
-        <div class="newbb-user-signature">
+        <div class="newbb-user-signature" dir="auto">
             <{$topic_post.post_signature}>
         </div>
     <{/if}>
@@ -118,7 +118,7 @@
 </div><!-- .newbb-thread -->
 
 <div class="clearfix newbb-links mb10">
-    <div class="col-md-6 nompl hidden-xs">
+    <div class="col-md-6 nompl d-none d-sm-block">
     <{if $topic_post.thread_action}>
         <{foreach item=btn from=$topic_post.thread_action|default:null}>
             <a href="<{$btn.link}>&amp;post_id=<{$topic_post.post_id}>" title="<{$btn.name}>" <{if $btn.target}>target="<{$btn.target}>"<{/if}>>

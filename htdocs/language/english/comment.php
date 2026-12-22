@@ -43,3 +43,6 @@ define('_CM_COMNOCOM', 'Disable comments');
 define('_CM_USER', 'Name');
 define('_CM_EMAIL', 'Email');
 define('_CM_URL', 'Website');
+
+// 2.7.5
+define('_CM_COMPOSTNG', 'Could not save the comment.');

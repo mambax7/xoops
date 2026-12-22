@@ -60,7 +60,7 @@ if (!function_exists('protector_onupdate_base')) {
                 E_USER_ERROR,
             );
         } else {
-            [, $create_string] = $db->fetchRow($result);
+            [, $create_string] = ($db->fetchRow($result) ?: null);
         }
 
 
@@ -83,7 +83,7 @@ if (!function_exists('protector_onupdate_base')) {
                 E_USER_ERROR,
             );
         } else {
-            [, $create_string] = $db->fetchRow($result);
+            [, $create_string] = ($db->fetchRow($result) ?: null);
         }
 
 

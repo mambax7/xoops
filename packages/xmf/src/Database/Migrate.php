@@ -69,7 +69,8 @@ class Migrate
             throw new \RuntimeException('No tables established in module');
         }
 
-        $rawVersion = (string) $module->getInfo('version');
+        $rawVersion = $module->getInfo('version');
+        $rawVersion = is_scalar($rawVersion) ? (string) $rawVersion : '';
         $version = preg_replace_callback(
             '/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/',
             function ($match) {
@@ -182,7 +183,12 @@ class Migrate
     public function getTargetDefinitions()
     {
         if ($this->targetDefinitions === null) {
-            $definitions = Yaml::read($this->tableDefinitionFile);
+            try {
+                $definitions = Yaml::read($this->tableDefinitionFile);
+            } catch (\RuntimeException $e) {
+                // A file that does not parse is no definition either.
+                throw SchemaDefinitionException::forFile($this->tableDefinitionFile, $e);
+            }
             if (!is_array($definitions) || $definitions === []) {
                 throw SchemaDefinitionException::forFile($this->tableDefinitionFile);
             }

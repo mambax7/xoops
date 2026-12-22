@@ -847,7 +847,7 @@ final class SystemLanguageAdminService
 
     private function labelJournalDirectory(): string
     {
-        return PathGuard::resolve($this->varPath, 'language_manager/label-relinks');
+        return PathGuard::resolveTarget($this->varPath, 'language_manager/label-relinks');
     }
 
     /** Explicit admin maintenance after editing translations; also clears rendered Smarty output. */

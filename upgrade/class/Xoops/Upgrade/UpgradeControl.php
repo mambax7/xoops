@@ -35,6 +35,9 @@ class UpgradeControl
     /** @var PatchStatus[] $upgradeQueue keyed by patch directory name */
     public array $upgradeQueue = [];
 
+    /** @var string[] Patch folders that could not be loaded. */
+    private array $failedPatchFolders = [];
+
     /** @var string[] $needWriteFiles files that must be writable before upgrade can proceed */
     public array $needWriteFiles = [];
 
@@ -47,7 +50,7 @@ class UpgradeControl
     /** @var bool $needMainfileRewrite true if mainfile.php must be rewritten */
     public bool $needMainfileRewrite = false;
 
-    /** @var string[] $mainfileKeys configuration keys to rewrite into mainfile.php */
+    /** @var array<string, mixed> $mainfileKeys constant name => current value (null when undefined) to rewrite into mainfile.php */
     public array $mainfileKeys = [];
 
     /** @var string $upgradeLanguage language being used in the upgrade process */
@@ -220,6 +223,7 @@ class UpgradeControl
     {
         $upgradeRoot = dirname(__DIR__, 3);
         $dirs = $this->getDirList($upgradeRoot);
+        $this->failedPatchFolders = [];
 
         /** @var PatchStatus[] $results */
         $results           = [];
@@ -230,11 +234,18 @@ class UpgradeControl
             if (str_contains($dir, '-to-')) {
                 $patchFile = $upgradeRoot . DIRECTORY_SEPARATOR . $dir . DIRECTORY_SEPARATOR . 'index.php';
                 if (!file_exists($patchFile)) {
+                    $this->failedPatchFolders[] = basename($dir);
                     continue;
                 }
                 try {
                     $className = include $patchFile;
+                    if (!is_string($className) || !class_exists($className)) {
+                        $this->failedPatchFolders[] = basename($dir);
+                        continue;
+                    }
+                    $status = $this->createPatch($className)->isApplied();
                 } catch (\Throwable $e) {
+                    $this->failedPatchFolders[] = basename($dir);
                     // Stale directories from a previous version (e.g.
                     // upd_2.5.11-to-2.7.0 from the pre-rename beta cycle) can
                     // fail to load because they reference classes that no longer
@@ -246,14 +257,11 @@ class UpgradeControl
                     );
                     continue;
                 }
-                if (is_string($className) && class_exists($className)) {
-                    $upg           = $this->createPatch($className);
-                    $results[$dir] = $upg->isApplied();
-                    if (!($results[$dir]->applied)) {
-                        $this->needUpgrade = true;
-                        if (!empty($results[$dir]->files)) {
-                            $files = array_merge($files, $results[$dir]->files);
-                        }
+                $results[$dir] = $status;
+                if (!$status->applied) {
+                    $this->needUpgrade = true;
+                    if (!empty($status->files)) {
+                        $files = array_merge($files, $status->files);
                     }
                 }
             }
@@ -293,6 +301,97 @@ class UpgradeControl
         return $count;
     }
 
+    /** Accept wizard actions only from the confirmed session's POST form. */
+    public function requestedAction(string $expectedToken): string
+    {
+        $op = \Xmf\Request::getCmd('action', '', 'POST');
+        if ($op === '' || $expectedToken === '' || \Xmf\Request::getMethod() !== 'POST') {
+            return '';
+        }
+        $sentToken = \Xmf\Request::getString('upgrade_token', '', 'POST');
+        if (!hash_equals($expectedToken, $sentToken)) {
+            return '';
+        }
+        $allowed = $this->needUpgrade ? ['next'] : ['archivethemes', 'finish'];
+
+        return in_array($op, $allowed, true) ? $op : '';
+    }
+
+    /**
+     * Explain why Finish is disabled after the latest queue build.
+     *
+     * @return string Plain text for the wizard to escape before display.
+     */
+    public function incompleteMessage(): string
+    {
+        if (!$this->failedPatchFolders) {
+            return _XOOPS_UPGRADE_INCOMPLETE;
+        }
+
+        $format = defined('_XOOPS_UPGRADE_PATCH_FOLDERS')
+            ? _XOOPS_UPGRADE_PATCH_FOLDERS
+            : 'Finish is disabled because these patches could not load (%s). Compare the folders with the release package. Move obsolete folders outside the web root, restore required folders from the package, then reload the wizard.';
+
+        return sprintf($format, implode(', ', $this->failedPatchFolders));
+    }
+
+    public function canFinish(): bool
+    {
+        return !$this->failedPatchFolders && $this->upgradeQueue && 0 === $this->countUpgradeQueue();
+    }
+
+    /**
+     * Leave pending or unreadable upgrades in place. Return only the new folder name.
+     */
+    public function renameCompletedUpgrade(string $root): string|false
+    {
+        if (!$this->canFinish()) {
+            return false;
+        }
+        $root = realpath($root);
+        if (false === $root) {
+            return false;
+        }
+        $source = $root . DIRECTORY_SEPARATOR . 'upgrade';
+        if (!is_dir($source) || is_link($source) || realpath($source) !== $source) {
+            return false;
+        }
+        $name = 'upgrade_remove_' . bin2hex(random_bytes(8));
+        $target = $root . DIRECTORY_SEPARATOR . $name;
+        set_error_handler(static fn (): bool => true, E_WARNING);
+        try {
+            // Windows cannot rename the current working directory.
+            if (getcwd() === $source && !chdir($root)) {
+                return false;
+            }
+            if (file_exists($target) || is_link($target) || !rename($source, $target)) {
+                return false;
+            }
+            return $name;
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
+     * Record a patch as applied.
+     *
+     * When it was the last one in the queue, clear the caches again: compiled
+     * templates and cache entries written while the patches ran describe the
+     * old schema and must not reach the System module update that follows.
+     *
+     * @param string $patch directory name of the applied patch
+     *
+     * @return void
+     */
+    public function markApplied(string $patch): void
+    {
+        $this->upgradeQueue[$patch]->applied = true;
+        if (0 === $this->countUpgradeQueue()) {
+            $this->cleanCaches();
+        }
+    }
+
     /**
      * Return the directory name of the next unapplied patch.
      *
@@ -319,16 +418,30 @@ class UpgradeControl
     /**
      * Return a form consisting of a single continue button.
      *
-     * @param string               $action     URL for the form action attribute
-     * @param array<string, string> $parameters hidden input name/value pairs
+     * With a confirmation label, the button sits below a required checkbox
+     * named "confirmed" (value 1). The browser enforces it; the page that
+     * receives the form must check it again.
+     *
+     * @param string               $action       URL for the form action attribute
+     * @param array<string, string> $parameters   hidden input name/value pairs
+     * @param string               $confirmLabel plain-text checkbox label, '' for none
+     * @param string|null          $buttonLabel  plain-text submit label, null for Continue
      *
      * @return string HTML form markup
      */
-    public function oneButtonContinueForm(string $action = 'index.php', array $parameters = ['action' => 'next']): string
-    {
+    public function oneButtonContinueForm(
+        string $action = 'index.php',
+        array $parameters = ['action' => 'next'],
+        string $confirmLabel = '',
+        ?string $buttonLabel = null,
+    ): string {
         $actionAttr = htmlspecialchars($action, ENT_QUOTES, 'UTF-8');
         $form  = '<form action="' . $actionAttr . '" method="post">';
-        $form .= '<button class="btn btn-lg btn-success" type="submit">' . _CONTINUE;
+        if ('' !== $confirmLabel) {
+            $form .= '<div class="form-check mb-3"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="confirmed" value="1" required> '
+                . htmlspecialchars($confirmLabel, ENT_QUOTES, 'UTF-8') . '</label></div>';
+        }
+        $form .= '<button class="btn btn-lg btn-success" type="submit">' . htmlspecialchars($buttonLabel ?? _CONTINUE, ENT_QUOTES, 'UTF-8');
         $form .= '  <span class="fa-solid fa-caret-right"></span></button>';
         foreach ($parameters as $name => $value) {
             $nameAttr = htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8');
@@ -344,7 +457,7 @@ class UpgradeControl
      * Store the result of a mainfile check.
      *
      * @param bool     $needMainfileRewrite true if mainfile.php needs to be rewritten
-     * @param string[] $mainfileKeys        configuration keys to update in mainfile.php
+     * @param array<string, mixed> $mainfileKeys constant name => current value (null when undefined)
      *
      * @return void
      */
@@ -360,7 +473,8 @@ class UpgradeControl
      * Cache cleaning is not a patch task. A session flag cannot tell whether a
      * previous upgrade already did it, so every new wizard session used to
      * re-queue the oldest patch that checked that flag (2.5.10 to 2.5.11).
-     * The wizard calls this once per session at start instead.
+     * The wizard calls this once per session at start instead, and
+     * markApplied() calls it again after the last patch.
      *
      * Uses SystemMaintenance::CleanCache() with folder IDs:
      *   1 = Smarty cache, 2 = compiled templates, 3 = xoops_cache

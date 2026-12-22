@@ -6,7 +6,7 @@
 <{if $indexpage|default:false || $category.subcats || ($category && $display_category_summary)}>
 
     <{if $display_category_summary && $category|default:''}>
-        <div class="well-sm card">
+        <div class="p-2 card">
             <{$lang_category_summary}>
         </div>
     <{/if}>
@@ -21,7 +21,7 @@
     <!-- Start item loop -->
     <{foreach item=item from=$items|default:null}>
         <div class="article_full">
-            <div class="article_full_category_b5">
+            <div class="article_full_category_b5" dir="auto">
                 <{$item.category}>
             </div>
 
@@ -33,11 +33,11 @@
                 </div>
             <{/if}>
             <div class="pt-5" style="padding: 10px;">
-                <h4><{$item.titlelink}></h4>
+                <h4 dir="auto"><{$item.titlelink}></h4>
                 <{if isset($display_whowhen_link)}>
                     <small><{$item.who_when}> (<{$item.counter}> <{$lang_reads}>)</small>
                 <{/if}>
-                <div style="margin-top:10px;">
+                <div style="margin-top:10px;" dir="auto">
                     <{$item.summary}>
                 </div>
                 <div class="" style="margin-top: 15px;">

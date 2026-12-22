@@ -1,0 +1,40 @@
+<?php
+
+define('_MI_PTTNEWS_NAME', 'أخبار PTT');
+define('_MI_PTTNEWS_DESC', 'أخبار متعددة اللغات باستخدام جداول الترجمة المتوازية');
+define('_MI_PTTNEWS_MENU_HOME', 'لوحة التحكم');
+define('_MI_PTTNEWS_MENU_NEWS', 'الأخبار');
+define('_MI_PTTNEWS_MENU_CATEGORIES', 'التصنيفات');
+define('_MI_PTTNEWS_MENU_ARTICLES', 'المقالات');
+define('_MI_PTTNEWS_LANG', 'اللغة الاحتياطية');
+define('_MI_PTTNEWS_LANG_DESC', 'اللغة المستخدمة عند عدم توفر ترجمة للمقال.');
+define('_MI_PTTNEWS_TPL_ADMIN_INDEX', 'قائمة إدارة أخبار PTT');
+define('_MI_PTTNEWS_TPL_ADMIN_CATEGORIES', 'إدارة تصنيفات أخبار PTT');
+define('_MI_PTTNEWS_TPL_ADMIN_ARTICLES', 'إدارة مقالات أخبار PTT');
+define('_MI_PTTNEWS_TPL_INDEX', 'قائمة مقالات أخبار PTT');
+define('_MI_PTTNEWS_MENU_LANGUAGES', 'Content languages');
+define('_MI_PTTNEWS_TPL_ADMIN_LOCALES', 'PTT News content-language administration');
+define('_MI_PTTNEWS_TPL_ARTICLE', 'PTT News article detail');
+define('_MI_PTTNEWS_TPL_CATEGORY', 'PTT News category view');
+define('_MI_PTTNEWS_TPL_BLOCK_RECENT', 'PTT News recent-articles block');
+define('_MI_PTTNEWS_TPL_BLOCK_LANGUAGES', 'PTT News content-language block');
+define('_MI_PTTNEWS_BLOCK_RECENT', 'Recent PTT News articles');
+define('_MI_PTTNEWS_BLOCK_RECENT_DESC', 'Shows recent published PTT News articles in the selected content language.');
+define('_MI_PTTNEWS_BLOCK_RECENT_LIMIT', 'Number of articles');
+define('_MI_PTTNEWS_BLOCK_LANGUAGES', 'PTT News content languages');
+define('_MI_PTTNEWS_BLOCK_LANGUAGES_DESC', 'Links to enabled PTT News content languages without changing the site UI language.');
+define('_MI_PTTNEWS_MENU_PERMISSIONS', 'الصلاحيات');
+define('_MI_PTTNEWS_MENU_ABOUT', 'حول');
+define('_MI_PTTNEWS_ACTION_STYLE', 'روابط الإجراءات في الإدارة');
+define('_MI_PTTNEWS_ACTION_STYLE_DESC', 'عرض تحرير / حذف / نسخ ونعم / لا في جداول الإدارة كأيقونات أو كنص.');
+define('_MI_PTTNEWS_ACTION_STYLE_ICONS', 'أيقونات');
+define('_MI_PTTNEWS_ACTION_STYLE_TEXT', 'نص');
+define('_MI_PTTNEWS_SAMPLE_BUTTONS', 'عرض أزرار البيانات التجريبية');
+define('_MI_PTTNEWS_SAMPLE_BUTTONS_DESC', 'عرض أزرار استيراد / تصدير / مسح البيانات التجريبية في لوحة التحكم.');
+define('_MI_PTTNEWS_TPL_ADMIN_ACTIONS', 'روابط إجراءات PTT News في الإدارة');
+// 1.4.1
+define('_MI_PTTNEWS_TPL_ADMIN_TOGGLE', 'مفتاح تشغيل/إيقاف في إدارة PTT News');
+define('_MI_PTTNEWS_EDITOR_ADMIN', 'محرر الإدارة');
+define('_MI_PTTNEWS_EDITOR_ADMIN_DESC', 'المحرر المستخدم لنصوص المقالات ووصف التصنيفات في الإدارة.');
+define('_MI_PTTNEWS_EDITOR_USER', 'محرر المستخدم');
+define('_MI_PTTNEWS_EDITOR_USER_DESC', 'المحرر المستخدم للمحتوى المرسل من واجهة الموقع.');

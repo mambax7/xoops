@@ -25,24 +25,26 @@
     "ext-iconv": "*",
     "ext-mbstring": "*",
     "boenrobot/money_format_polyfill": "^1.0",
+    "composer/semver": "^3.4",
     "dflydev/apache-mime-types": "^1.0",
     "erusev/parsedown": "^1.7.4",
     "ezyang/htmlpurifier": "^4.18",
+    "fakerphp/faker": "^1.24.1",
     "firebase/php-jwt": "^7.0",
-    "php-debugbar/php-debugbar": "^v3.4.0",
-    "symfony/var-dumper": "^7.2",
     "monolog/monolog": "^3.0",
-    "phpmailer/phpmailer": "^6.10",
+    "php-debugbar/php-debugbar": "^v3.4.0",
+    "phpmailer/phpmailer": "^7.4",
     "psr/log": "^3.0",
     "punic/punic": "^3.8",
     "smarty/smarty": "^5",
     "smottt/wideimage": "^1.1",
-    "tecnickcom/tcpdf": "^6.10",
-    "xoops/helpers": "^1.1",
-    "xoops/moduletools": "^1.7.2",
+    "symfony/var-dumper": "^7.2",
+    "tecnickcom/tcpdf": "^7.0",
+    "xoops/helpers": "^1.2.1",
+    "xoops/moduletools": "^1.10.0",
     "xoops/regdom": "^2.1.0",
-    "xoops/smartyextensions": "^2.0@beta",
-    "xoops/xmf": "^1.5"
+    "xoops/smartyextensions": "^2.0.0",
+    "xoops/xmf": "^1.6@dev"
   },
   "suggest": {
     "ext-sodium": "Required for two-factor enrolment and authenticator-code verification"
@@ -55,7 +57,6 @@
     "phpstan/phpstan-strict-rules": "^2.0",
     "phpunit/phpunit": "^13.4",
     "rector/rector": "^2.0",
-    "roave/security-advisories": "dev-latest",
     "xoops/rector-xoops": "^1.0@alpha"
   },
   "config": {
@@ -72,13 +73,22 @@
   "prefer-stable": true,
   "scripts": {
     "remove-phpmailer-oauth-helper": "@php -r \"if (is_file('htdocs/xoops_lib/vendor/phpmailer/phpmailer/get_oauth_token.php') && !unlink('htdocs/xoops_lib/vendor/phpmailer/phpmailer/get_oauth_token.php')) { echo 'Could not remove htdocs/xoops_lib/vendor/phpmailer/phpmailer/get_oauth_token.php', PHP_EOL; exit(1); }\"",
-    "post-install-cmd": "@remove-phpmailer-oauth-helper",
-    "post-update-cmd": "@remove-phpmailer-oauth-helper",
-    "test": "phpunit -c upgrade/tests/phpunit.xml.dist"
+    "post-install-cmd": [
+      "@remove-phpmailer-oauth-helper",
+      "@install-pdf-fonts"
+    ],
+    "post-update-cmd": [
+      "@remove-phpmailer-oauth-helper",
+      "@install-pdf-fonts"
+    ],
+    "test": "phpunit -c tests/phpunit.xml.dist",
+    "install-pdf-fonts": "@php packages/pdf-fonts/install.php",
+    "test:upgrade": "phpunit -c upgrade/tests/phpunit.xml.dist",
+    "audit": "@composer audit --locked"
   },
   "support": {
-    "issues": "https://github.com/XOOPS/XoopsCore28/issues",
-    "source": "https://github.com/XOOPS/XoopsCore28"
+    "issues": "https://github.com/XOOPS/xoops/issues",
+    "source": "https://github.com/XOOPS/xoops"
   },
   "funding": [
     {

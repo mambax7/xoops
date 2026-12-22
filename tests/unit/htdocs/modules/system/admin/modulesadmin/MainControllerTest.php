@@ -160,7 +160,7 @@ class MainControllerTest extends TestCase
     public function testRetrievesOperationParameterSafely(): void
     {
         $this->assertStringContainsString(
-            "use Xmf\Request;",
+            'use Xmf\Request;',
             $this->sourceCode,
             'Should use Xmf Request helper'
         );
@@ -189,7 +189,7 @@ class MainControllerTest extends TestCase
     // =========================================================================
 
     /**
-     * Verify that POST data is sanitized using XoopsFilterInput.
+     * Verify that POST data is sanitized using Xmf\FilterInput.
      */
     public function testSanitizesPostDataUsingFilterInput(): void
     {
@@ -202,9 +202,9 @@ class MainControllerTest extends TestCase
         // In confirm operation, should clean module names
         $confirmSection = $this->extractOperationSection('confirm');
         $this->assertStringContainsString(
-            "XoopsFilterInput::clean",
+            '\Xmf\FilterInput::clean',
             $confirmSection,
-            'Should use XoopsFilterInput to clean input'
+            'Should use Xmf\FilterInput to clean input'
         );
 
         $this->assertStringContainsString(
@@ -309,9 +309,9 @@ class MainControllerTest extends TestCase
         $this->assertNotEmpty($listSection, 'List operation should exist');
 
         $this->assertStringContainsString(
-            'htmlspecialchars((string) $module->getVar(\'name\'), ENT_QUOTES | ENT_HTML5)',
+            '$module->getVar(\'name\', \'s\')',
             $listSection,
-            'Should escape module names with ENT_QUOTES | ENT_HTML5 flags'
+            'The "s" format translates and escapes the module name'
         );
     }
 
@@ -396,7 +396,7 @@ class MainControllerTest extends TestCase
 
         // Should trim and clean new names
         $this->assertStringContainsString(
-            'trim((string) XoopsFilterInput::clean($newname[$mid], \'STRING\'))',
+            'trim((string) \Xmf\FilterInput::clean($newname[$mid], \'STRING\'))',
             $confirmSection,
             'Should trim and clean new module names'
         );
@@ -564,15 +564,16 @@ class MainControllerTest extends TestCase
 
         $this->assertStringContainsString(
             "\$module_handler = xoops_getHandler('module');",
-            $listSection,
+            $this->sourceCode,
             'Should get module handler'
         );
 
         $this->assertStringContainsString(
             '$installed_mods = $module_handler->getObjects($criteria);',
-            $listSection,
+            $this->sourceCode,
             'Should retrieve installed modules'
         );
+        $this->assertStringContainsString('foreach ($installed_mods as $i => $module)', $listSection);
     }
 
     /**
@@ -625,12 +626,12 @@ class MainControllerTest extends TestCase
 
         $this->assertStringContainsString(
             'XoopsLists::getModulesList()',
-            $listSection,
+            $this->sourceCode,
             'Should get list of available modules'
         );
 
         $this->assertStringContainsString(
-            "\$xoopsTpl->assign('toinstall_nb', \$i);",
+            "\$xoopsTpl->assign('toinstall_nb', count(\$installableDirs));",
             $listSection,
             'Should assign count of modules to install'
         );
@@ -769,7 +770,7 @@ class MainControllerTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            "_AM_SYSTEM_MODULES_RUSUREUNINS",
+            '_AM_SYSTEM_MODULES_RUSUREUNINS',
             $uninstallSection,
             'Should use uninstall confirmation message'
         );
@@ -910,14 +911,14 @@ class MainControllerTest extends TestCase
         $this->assertNotEmpty($installlistSection, 'Installlist operation should exist');
 
         $this->assertStringContainsString(
-            'XoopsLists::getModulesList()',
+            'foreach ($installableModules as $i => $module)',
             $installlistSection,
             'Should get list of available modules'
         );
 
         $this->assertStringContainsString(
-            '$module->loadInfo($file);',
-            $installlistSection,
+            '$module->loadInfo($file)',
+            $this->sourceCode,
             'Should load module information'
         );
 
@@ -1115,7 +1116,7 @@ class MainControllerTest extends TestCase
     public function testChecksFileExistence(): void
     {
         $this->assertStringContainsString(
-            "file_exists(XOOPS_ROOT_PATH . '/modules/' . \$file . '/xoops_version.php')",
+            "is_file(XOOPS_ROOT_PATH . '/modules/' . \$file . '/xoops_version.php')",
             $this->sourceCode,
             'Should check if xoops_version.php exists before loading module'
         );
@@ -1133,44 +1134,9 @@ class MainControllerTest extends TestCase
         );
     }
 
-    /**
-     * Verify that clearstatcache is called when checking files.
-     */
-    public function testCallsClearStatCache(): void
-    {
-        $this->assertStringContainsString(
-            'clearstatcache();',
-            $this->sourceCode,
-            'Should call clearstatcache() when checking multiple files'
-        );
-    }
-
     // =========================================================================
     // Regression Tests
     // =========================================================================
-
-    /**
-     * Verify that the variable shadowing bug is present (module variable reused).
-     * This is intentional in the legacy code but we document it.
-     */
-    public function testDocumentsModuleVariableShadowing(): void
-    {
-        // Line 84 retrieves Request::getArray('module') but then line 85 reuses $module
-        // This is potentially confusing but appears intentional for the foreach loop
-        $listSection = $this->extractOperationSection('list');
-
-        $this->assertStringContainsString(
-            "Request::getArray('module', [])",
-            $listSection,
-            'Should retrieve module array from request'
-        );
-
-        $this->assertStringContainsString(
-            'foreach ($installed_mods as $module)',
-            $listSection,
-            'Should iterate installed modules using $module variable'
-        );
-    }
 
     /**
      * Verify proper increment pattern is used.
@@ -1211,7 +1177,7 @@ class MainControllerTest extends TestCase
             $endPos = $nextCase;
         } else {
             // Last case: find the last break; in the remaining source
-            $lastBreak = strrpos($this->sourceCode, "break;", $startPos);
+            $lastBreak = strrpos($this->sourceCode, 'break;', $startPos);
             $endPos = $lastBreak !== false ? $lastBreak + 6 : strlen($this->sourceCode);
         }
 

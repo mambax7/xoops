@@ -8,23 +8,23 @@
         <div class="col-sm-4 col-md-4" style="margin-bottom: 10px;">
             <{/if}>
             <{if $selected_category|default:0 == $category.categoryid}>
-                <h4 class="info"><span class="fa-solid fa-paperclip"></span>&nbsp;
+                <h4 class="info xoops-text-start" dir="auto"><span class="fa-solid fa-paperclip"></span>&nbsp;
                     <{$category.name}>
                 </h4>
             <{else}>
-                <h4 class="info"><span class="fa-solid fa-paperclip" style="color:#4087C4;"></span>&nbsp;
+                <h4 class="info xoops-text-start" dir="auto"><span class="fa-solid fa-paperclip" style="color:#4087C4;"></span>&nbsp;
                     <{$category.categorylink}>
                 </h4>
             <{/if}>
-            <div style="display: block;">
+            <div class="xoops-text-start" dir="auto">
                 <small><{$category.description}></small>
             </div>
 
 
-            <{if $category.subcats}>
+            <{if !empty($category.subcats)}>
                 <div style="height: 1px; background: #F5F5F5; margin: 5px 0;"></div>
                 <{foreach item=subcat from=$category.subcats|default:null}>
-                    <small><{$subcat.categorylink}> &nbsp;</small>
+                    <small><bdi dir="auto"><{$subcat.categorylink}></bdi> &nbsp;</small>
                 <{/foreach}>
             <{/if}>
 

@@ -144,7 +144,8 @@ function profile_getFieldForm(ProfileField $field, $action = false)
                 $remove_options->columns = 3;
                 asort($options);
                 foreach (array_keys($options) as $key) {
-                    $options[$key] .= "[{$key}]";
+                    // Checkbox labels are emitted raw: encode the stored text and its key.
+                    $options[$key] = htmlspecialchars($options[$key] . "[{$key}]", ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 }
                 $remove_options->addOptionArray($options);
                 $form->addElement($remove_options);
@@ -183,7 +184,7 @@ function profile_getFieldForm(ProfileField $field, $action = false)
                     $def_value = unserialize($rawDefault, ['allowed_classes' => false]) ?: [];
                 }
                 $element   = new XoopsFormSelect(_PROFILE_AM_DEFAULT, 'field_default', $def_value, 8, true);
-                $options   = $field->getVar('field_options');
+                $options   = profile_encodeOptionLabels($field->getVar('field_options'));
                 asort($options);
                 // If options do not include an empty element, then add a blank option to prevent any default selection
                 //                if (!in_array('', array_keys($options))) {
@@ -205,7 +206,7 @@ function profile_getFieldForm(ProfileField $field, $action = false)
                 // '>', or '"'.
                 $def_value = $field->getVar('field_default', 'n');
                 $element   = new XoopsFormSelect(_PROFILE_AM_DEFAULT, 'field_default', $def_value);
-                $options   = $field->getVar('field_options');
+                $options   = profile_encodeOptionLabels($field->getVar('field_options'));
                 asort($options);
                 // If options do not include an empty element, then add a blank option to prevent any default selection
                 //                if (!in_array('', array_keys($options))) {
@@ -309,6 +310,18 @@ function profile_getFieldForm(ProfileField $field, $action = false)
     return $form;
 }
 
+/**
+ * HTML-encode profile option labels for form label APIs, which emit them raw
+ *
+ * @param array<int|string, string> $options stored option key => label
+ *
+ * @return array<int|string, string>
+ */
+function profile_encodeOptionLabels(array $options): array
+{
+    return array_map(static fn($label): string => htmlspecialchars((string) $label, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $options);
+}
+
 function profile_getFieldOptionForm(ProfileField $field, $action = false)
 {
     if ($action === false) {
@@ -323,7 +336,8 @@ function profile_getFieldOptionForm(ProfileField $field, $action = false)
 
     $options = $field->getVar('field_options');
     foreach($options as $name => $value) {
-        $form->addElement(new XoopsFormText($name, "field_options[$name]", 80, 255, $value));
+        // The option key is stored data, and renderers print captions as HTML.
+        $form->addElement(new XoopsFormText(htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8'), "field_options[$name]", 80, 255, $value));
     }
 
     $form->addElement(new XoopsFormHidden('op', 'save-option-strings'));
@@ -362,6 +376,9 @@ function profile_getRegisterForm(XoopsUser $user, $profile, $step = null)
     $step_no   = $step['step_no'];
     $use_token = $step['step_no'] > 0;// ? true : false;
     $reg_form  = new XoopsThemeForm(profile_resolveLang((string) $step['step_name']), 'regform', $action, 'post', $use_token);
+    // A step may hold no element at all (only account-control fields, which are skipped below).
+    $elements  = [];
+    $weights   = [];
 
     if ($step['step_desc']) {
         $reg_form->addElement(new XoopsFormLabel('', profile_resolveLang((string) $step['step_desc'])));
@@ -392,16 +409,13 @@ function profile_getRegisterForm(XoopsUser $user, $profile, $step = null)
     }
 
     // Dynamic fields
-    $profile_handler              = xoops_getModuleHandler('profile');
+    $profile_handler             = xoops_getModuleHandler('profile');
     $fields                       = $profile_handler->loadFields();
-    $_SESSION['profile_required'] = [];
     foreach (array_keys($fields) as $i) {
-        if ($fields[$i]->getVar('step_id') == $step['step_id']) {
-            $fieldinfo['element'] = $fields[$i]->getEditElement($user, $profile);
-            //assign and check (=)
-            if ($fieldinfo['required'] = $fields[$i]->getVar('field_required')) {
-                $_SESSION['profile_required'][$fields[$i]->getVar('field_name')] = profile_resolveLang((string) $fields[$i]->getVar('field_title'));
-            }
+        // Account-control columns have their own fixed elements; a legacy field on one is never saved.
+        if ($fields[$i]->getVar('step_id') == $step['step_id'] && !$fields[$i]->isAccountControl()) {
+            $fieldinfo['element']  = $fields[$i]->getEditElement($user, $profile);
+            $fieldinfo['required'] = $fields[$i]->getVar('field_required');
 
             $key              = $fields[$i]->getVar('cat_id');
             $elements[$key][] = $fieldinfo;
@@ -542,7 +556,8 @@ function profile_getUserForm(XoopsUser $user, ?ProfileProfile $profile = null, $
     $count_fields   = count($fields);
 
     foreach (array_keys($fields) as $i) {
-        if (in_array($fields[$i]->getVar('field_id'), $editable_fields)) {
+        // Account-control columns have their own fixed elements; a legacy field on one is never saved.
+        if (in_array($fields[$i]->getVar('field_id'), $editable_fields) && !$fields[$i]->isAccountControl()) {
             // Set default value for user fields if available
             if ($user->isNew()) {
                 $default = $fields[$i]->getVar('field_default');
@@ -597,6 +612,19 @@ function profile_getUserForm(XoopsUser $user, ?ProfileProfile $profile = null, $
     }
 
     $form->addElement(new XoopsFormHidden('uid', $user->getVar('uid')));
+    // Self-service only: the link manages the signed-in account, not the one an administrator is editing.
+    $own = is_object($GLOBALS['xoopsUser']) && (int) $GLOBALS['xoopsUser']->getVar('uid') === (int) $user->getVar('uid');
+    if ($own && defined('XOOPS_2FA_INSTALLED') && XOOPS_2FA_INSTALLED) {
+        xoops_loadLanguage('user2famanage');
+        // An incomplete translation pack must not take the profile form down.
+        defined('_US_2FAM_TITLE') || define('_US_2FAM_TITLE', 'Two-factor authentication');
+        $form->addElement(new XoopsFormLabel(_US_2FAM_TITLE, '<a href="' . htmlspecialchars(XOOPS_URL . '/user.php?op=2fa_manage', ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars(_US_2FAM_TITLE, ENT_QUOTES, 'UTF-8') . '</a>'));
+    }
+    xoops_load('XoopsUserUtility');
+    if ($own && '' !== XoopsUserUtility::rememberCookieName()) {
+        defined('_US_FORGETDEVICES') || define('_US_FORGETDEVICES', 'Forget remembered devices');
+        $form->addElement(new XoopsFormLabel(_US_FORGETDEVICES, '<a href="' . htmlspecialchars(XOOPS_URL . '/user.php?op=forgetall', ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars(_US_FORGETDEVICES, ENT_QUOTES, 'UTF-8') . '</a>'));
+    }
     $form->addElement(new XoopsFormButton('', 'submit', _US_SAVECHANGES, 'submit'));
 
     return $form;

@@ -378,7 +378,7 @@ function checkPendingContent($module, $table, $condition, $adminlink, $lang_link
         }
         $result = $xoopsDB->query($sql);
         if ($xoopsDB->isResultSet($result)) {
-            [$count] = $xoopsDB->fetchRow($result);
+            [$count] = ($xoopsDB->fetchRow($result) ?: null);
             if ((int)$count > 0) {
                 $block['modules'][] = [
                     'adminlink' => XOOPS_URL . $adminlink,
@@ -490,7 +490,7 @@ function b_system_info_show($options)
                         $block['groups'][$i]['users'][] = [
                             'id'      => $userinfo['uid'],
                             'name'    => $myts->htmlSpecialChars($userinfo['uname']),
-                            'msglink' => '<a href="mailto:' . $userinfo['email'] . '"><img src="' . XOOPS_URL . '/images/icons/em_small.gif" border="0" width="16" height="14" alt="" /></a>',
+                            'msglink' => '<a href="mailto:' . \Xoops\Helpers\Utility\HtmlBuilder::escape((string) $userinfo['email']) . '"><img src="' . XOOPS_URL . '/images/icons/em_small.gif" border="0" width="16" height="14" alt="" /></a>',
                             'avatar'  => XOOPS_UPLOAD_URL . '/' . $userinfo['user_avatar'],
                         ];
                     } else {
@@ -641,7 +641,7 @@ function b_system_comments_show($options)
         }
         $com['module'] = '<a href="' . XOOPS_URL . '/modules/' . $modules[$mid]->getVar('dirname') . '/">' . $modules[$mid]->getVar('name') . '</a>';
         $com['id']    = $i;
-        $com['title'] = '<a href="' . XOOPS_URL . '/modules/' . $modules[$mid]->getVar('dirname') . '/' . $comment_config[$mid]['pageName'] . '?' . $comment_config[$mid]['itemName'] . '=' . $comments[$i]->getVar('com_itemid') . '&amp;com_id=' . $i . '&amp;com_rootid=' . $comments[$i]->getVar('com_rootid') . '&amp;' . htmlspecialchars((string) $comments[$i]->getVar('com_exparams'), ENT_QUOTES | ENT_HTML5) . '#comment' . $i . '">' . $comments[$i]->getVar('com_title') . '</a>';
+        $com['title'] = '<a href="' . XOOPS_URL . '/modules/' . $modules[$mid]->getVar('dirname') . '/' . $comment_config[$mid]['pageName'] . '?' . $comment_config[$mid]['itemName'] . '=' . $comments[$i]->getVar('com_itemid') . '&amp;com_id=' . $i . '&amp;com_rootid=' . $comments[$i]->getVar('com_rootid') . '&amp;' . htmlspecialchars(str_replace('&amp;', '&', (string) $comments[$i]->getVar('com_exparams')), ENT_QUOTES | ENT_HTML5) . '#comment' . $i . '">' . $comments[$i]->getVar('com_title') . '</a>';
         $com['icon']  = htmlspecialchars((string) $comments[$i]->getVar('com_icon'), ENT_QUOTES | ENT_HTML5);
         $com['icon']  = ($com['icon'] != '') ? $com['icon'] : 'icon1.gif';
         $com['time']  = formatTimestamp($comments[$i]->getVar('com_created'), 'm');
@@ -861,11 +861,7 @@ function b_system_themes_show($options)
         // including spaces and non-ASCII — so rawurlencode is needed to
         // produce a valid URL component, and htmlspecialchars is needed
         // to make the result safe inside the src="..." attribute.
-        $themeShotUrl = htmlspecialchars(
-            XOOPS_THEME_URL . '/' . rawurlencode($currentTheme) . '/shot.gif',
-            ENT_QUOTES | ENT_SUBSTITUTE,
-            'UTF-8'
-        );
+        $themeShotUrl = \Xoops\Helpers\Utility\HtmlBuilder::escape((string) (XOOPS_THEME_URL . '/' . rawurlencode($currentTheme) . '/shot.gif'));
         $themeSelect = '<img vspace="2" id="xoops_theme_img" src="'
             . $themeShotUrl . '" '
             . ' alt="screenshot" width="' . (int)$options[1] . '" />'

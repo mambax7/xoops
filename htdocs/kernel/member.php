@@ -32,6 +32,12 @@ require_once __DIR__ . '/user2fa.php';
  */
 class XoopsMemberHandler
 {
+    /** Token scope of the remembered-device credentials ("remember me" cookies). */
+    public const REMEMBER_SCOPE = 'rememberme';
+
+    /** Most accounts one update of an activating bulk change of level writes. */
+    private const LEVEL_BATCH = 500;
+
     // Security constants
     private const BIDI_CONTROL_REGEX = '/[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u';
     private const SENSITIVE_PARAMS = [
@@ -118,6 +124,39 @@ class XoopsMemberHandler
     }
 
     /**
+     * The token store of this handler's connection, for account credentials
+     * such as remembered devices.
+     *
+     * @return XoopsTokenHandler|null null when the connection is not the MySQL one
+     */
+    public function getTokenHandler(): ?XoopsTokenHandler
+    {
+        return $this->tokenHandler;
+    }
+
+    /**
+     * Stop every remembered device of an account from signing in automatically.
+     *
+     * Each remember-me cookie is a token row; this marks every live one used.
+     * Sessions those cookies already opened are not ended: they keep their
+     * normal lifetime.
+     *
+     * @param int $uid the account
+     * @return bool true when the store was updated (also when no row was live), false when it could not be
+     */
+    public function forgetRememberedDevices(int $uid): bool
+    {
+        if ($uid < 1 || null === $this->tokenHandler) {
+            return false;
+        }
+        try {
+            return $this->tokenHandler->revokeByScope($uid, self::REMEMBER_SCOPE);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
      * The second-factor handler for a connection.
      *
      * Same rule as the tokens: without the concrete MySQL connection there
@@ -176,6 +215,46 @@ class XoopsMemberHandler
     }
 
     /**
+     * Retrieve a user, telling a missing account from a failed read.
+     *
+     * getUser() returns null for both, since the database reports a failed
+     * query as false rather than an exception. A caller that must not treat an
+     * unreadable account as a missing one (the remember-me restore keeps its
+     * cookie for a later request) uses this instead. A found account joins the
+     * getUser() cache; a failed read is not cached.
+     *
+     * @param int $id ID of the user
+     * @return XoopsUser|false|null the account; false when no account has this ID;
+     *                              null when the account could not be read
+     */
+    public function lookupUser(int $id): XoopsUser|false|null
+    {
+        if ($id < 1) {
+            return false;
+        }
+        if (isset($this->membersWorkingList[$id])) {
+            return $this->membersWorkingList[$id];
+        }
+        /** @var XoopsMySQLDatabase $db */
+        $db     = $this->userHandler->db;
+        $result = $db->query('SELECT * FROM ' . $this->userHandler->table . ' WHERE uid = ' . $id);
+        if (!$db->isResultSet($result) || !($result instanceof \mysqli_result)) {
+            return null;
+        }
+        $row = $db->fetchArray($result);
+        if (!is_array($row)) {
+            return false;
+        }
+        $user = $this->userHandler->create(false);
+        if (!($user instanceof XoopsUser)) {
+            return null;
+        }
+        $user->assignVars($row);
+
+        return $this->membersWorkingList[$id] = $user;
+    }
+
+    /**
      * Delete a group
      * @param XoopsGroup $group Reference to the group to delete
      * @return bool TRUE on success, FALSE on failure
@@ -199,7 +278,9 @@ class XoopsMemberHandler
         // Tokens go first: a user delete that fails afterwards must not leave
         // a dead account with live tokens, and a token delete that fails
         // stops the account delete for the same reason.
-        if (null !== $this->tokenHandler && !$this->tokenHandler->deleteByUid((int) $user->getVar('uid'))) {
+        // Read once: nothing after the account delete may depend on the object.
+        $uid = (int) $user->getVar('uid');
+        if (null !== $this->tokenHandler && !$this->tokenHandler->deleteByUid($uid)) {
             return false;
         }
         $criteria = $this->createSafeInCriteria('uid', $user->getVar('uid'));
@@ -210,19 +291,49 @@ class XoopsMemberHandler
         // account is gone: deleting it first would disable 2FA on a failed
         // account deletion, and a transaction cannot restore a MyISAM user.
         try {
-            if (null !== $this->user2faHandler && !$this->user2faHandler->deleteByUid((int) $user->getVar('uid'))) {
+            if (null !== $this->user2faHandler && !$this->user2faHandler->deleteByUid($uid)) {
                 throw new \RuntimeException('Second-factor cleanup failed');
             }
         } catch (\Throwable $e) {
             // The account is already gone; an orphaned factor grants no login.
-            try {
-                trigger_error(sprintf('User %d deleted; second-factor cleanup unavailable', (int) $user->getVar('uid')), E_USER_WARNING);
-            } catch (\Throwable) {
-                // The account is already gone; a throwing diagnostic handler must not report the deletion as failed.
+            $this->warnAfterDelete(sprintf('User %d deleted; second-factor cleanup unavailable', $uid));
+        }
+        // Modules that keep rows per user (the profile module does) remove
+        // them here. $user still holds the deleted account's values.
+        // Listeners work on this site's tables, so a handler built on another
+        // connection, whose uid is another site's account, tells nobody.
+        try {
+            if (class_exists('XoopsPreload') && isset($GLOBALS['xoopsDB']) && $this->userHandler->db === $GLOBALS['xoopsDB']) {
+                XoopsPreload::getInstance()->triggerEvent('core.behavior.user.delete', $user);
             }
+        } catch (\Throwable $e) {
+            // Where it failed, without the exception's own text: that can hold a server path.
+            $this->warnAfterDelete(sprintf(
+                'User %d deleted; a core.behavior.user.delete listener failed: %s at %s:%d',
+                $uid,
+                $e::class,
+                basename($e->getFile()),
+                $e->getLine(),
+            ));
         }
 
         return true;
+    }
+
+    /**
+     * Report a cleanup that failed once the account was gone. A diagnostic
+     * handler that throws must not report the deletion as failed.
+     *
+     * @param string $message
+     * @return void
+     */
+    private function warnAfterDelete(string $message): void
+    {
+        try {
+            trigger_error($message, E_USER_WARNING);
+        } catch (\Throwable) {
+            // the account is already gone
+        }
     }
 
     /**
@@ -240,11 +351,136 @@ class XoopsMemberHandler
      * Insert a user into the database
      * @param XoopsUser $user Reference to the user to insert
      * @param bool $force Force insertion even if user already exists
-     * @return bool TRUE on success, FALSE on failure
+     * @return int|bool the account's uid (as the user handler answers) on success, FALSE on failure
      */
     public function insertUser(XoopsUser $user, $force = false)
     {
-        return $this->userHandler->insert($user, $force);
+        // A change of level (activation, deactivation, either admin form,
+        // Protector) forgets the account's remembered devices: a cookie issued
+        // before the account was deactivated must not work again once it is
+        // reactivated. They are forgotten before the save, so a reactivated
+        // account does not become eligible while the devices this forget saw
+        // are still live; should the save then fail, they are forgotten all
+        // the same. When they cannot be forgotten, a save that activates an
+        // inactive account is refused; any other change of level goes ahead,
+        // since an inactive account cannot restore and its activation forgets
+        // the devices then. A password sign-in already past its level check
+        // when the forget runs can still store a device after it, for the same
+        // reason harmless.
+        // A change to a level other than 0 is then saved only while the account
+        // is still at the level read before the forget, in one statement
+        // (XoopsUserHandler::insertAtLevel()), so an account deactivated by
+        // someone else after its devices were forgotten (its devices perhaps
+        // still live) is not activated again; the save is refused instead, as
+        // updateUsersByField() does for many accounts. A deactivation is saved
+        // as it is, and protects whatever it reaches. An account already saved
+        // (clean, its level still flagged as changed) goes to the plain save,
+        // which writes nothing, as before.
+        if ($user->isNew() || !$user->isDirty() || empty($user->vars['level']['changed'])) {
+            return $this->userHandler->insert($user, $force);
+        }
+        $uid   = (int) $user->getVar('uid');
+        $level = (int) $user->getVar('level');
+        if (null === $this->tokenHandler || 0 === $level) {
+            $this->forgetDevicesForLevelChange([$uid]);
+            return $this->userHandler->insert($user, $force);
+        }
+        $stored = $this->storedLevel($uid);
+        if (null === $stored) {
+            return self::refuseLevelChange($user, '_XOBJ_ERR_LEVEL_UNREADABLE', 'Account ' . $uid . ' was not saved: its stored level could not be read');
+        }
+        if ([] !== $this->forgetDevicesForLevelChange([$uid]) && 0 === $stored) {
+            return self::refuseLevelChange($user, '_XOBJ_ERR_LEVEL_DEVICES', 'Account ' . $uid . ' was not activated: its remembered devices could not be forgotten');
+        }
+        // Also when the stored level is already the new one: the fields saved with
+        // the level (an activation clears its key) must not overwrite those of a
+        // change that came in between, such as a deactivation's new key.
+        $saved = $this->userHandler->insertAtLevel($user, $stored);
+        if (true === $saved) {
+            return $uid;
+        }
+
+        return false === $saved
+            ? self::refuseLevelChange($user, '_XOBJ_ERR_LEVEL_CHANGED', 'Account ' . $uid . ' was not saved: its level was changed by someone else meanwhile')
+            : self::refuseLevelChange($user, '_XOBJ_ERR_LEVEL_NOT_SAVED', 'Account ' . $uid . ' was not saved: the change of level could not be written');
+    }
+
+    /**
+     * Refuse a change of level: tell the form through the account's errors, and report it.
+     *
+     * @param XoopsUser $user     the account not saved
+     * @param string    $constant the language constant of the error the form shows
+     * @param string    $report   the warning for the log, naming the account
+     * @return false
+     */
+    private static function refuseLevelChange(XoopsUser $user, string $constant, string $report): bool
+    {
+        // global.php is loaded on every page; the fallback serves code that runs without it
+        $user->setErrors(defined($constant) ? constant($constant) : $report);
+        self::reportLevelChange($report);
+
+        return false;
+    }
+
+    /**
+     * Forget the remembered devices of accounts whose level is being changed.
+     *
+     * One statement per batch of accounts; every batch is tried. A failure is
+     * reported once, never thrown at the caller, which decides whether the
+     * change of level may go ahead.
+     *
+     * @param int[] $uids the accounts
+     * @return int[] the accounts whose devices could not be forgotten
+     */
+    private function forgetDevicesForLevelChange(array $uids): array
+    {
+        if (null === $this->tokenHandler) {
+            return [];  // no token store, so nothing is remembered
+        }
+        $failed = $this->tokenHandler->revokeByScopeForUids($uids, self::REMEMBER_SCOPE);
+        if ([] !== $failed) {
+            $named = 1 === count($failed)
+                ? 'account ' . $failed[0]
+                : count($failed) . ' accounts (' . implode(', ', array_slice($failed, 0, 10)) . (count($failed) > 10 ? ', ...' : '') . ')';
+            self::reportLevelChange('Could not forget the remembered devices of ' . $named . ' after a change of level');
+        }
+
+        return $failed;
+    }
+
+    /**
+     * The account's level as the database holds it now.
+     *
+     * Read past the getUser() cache, which may hold the very object being saved.
+     *
+     * @param int $uid the account
+     * @return int|null null when the account cannot be read or is gone
+     */
+    private function storedLevel(int $uid): ?int
+    {
+        try {
+            $rows = $this->userHandler->getAll(new Criteria('uid', $uid), ['level'], false, false);
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        return isset($rows[0]['level']) ? (int) $rows[0]['level'] : null;
+    }
+
+    /**
+     * Report a remembered-device failure during a change of level.
+     *
+     * @param string $message what failed
+     * @return void
+     */
+    private static function reportLevelChange(string $message): void
+    {
+        try {
+            trigger_error($message, E_USER_WARNING);
+        } catch (\Throwable $e) {
+            // A strict error handler may turn the warning into an exception;
+            // the report is best effort and must not stop the caller.
+        }
     }
 
     /**
@@ -420,8 +656,16 @@ class XoopsMemberHandler
      */
     public function loginUser($uname, $pwd)
     {
+        // No stored password holds a NUL byte (password_hash() refuses one), bcrypt
+        // verification stops reading at one, and the rehash below would throw on it.
+        if (str_contains((string) $pwd, "\0")) {
+            return false;
+        }
+
         // Use Criteria for safe querying of username; password is handled separately for verification
-        $criteria = new Criteria('uname', (string)$uname);
+        // An IN list quotes every element, so a digit-only name stays a
+        // string comparison ('1' does not match '001') and the index bounds it.
+        $criteria = new Criteria('uname', [(string) $uname], 'IN');
         $criteria->setLimit(2); // Fetch at most 2 to detect duplicates
 
         $users = $this->userHandler->getObjects($criteria, false) ?: [];
@@ -461,12 +705,21 @@ class XoopsMemberHandler
                     'current_length' => $columnLength
                 ]);
             } else {
-                $newHash = password_hash($pwd, PASSWORD_DEFAULT);
-                $user->setVar('pass', $newHash);
-                if (!$this->userHandler->insert($user)) {
-                    // The row still holds the verified hash; keep the object in step with it so
-                    // a digest taken from the object (the two-factor challenge) matches the row.
-                    $user->setVar('pass', $hash);
+                $newHash  = password_hash($pwd, PASSWORD_DEFAULT);
+                $replaced = $this->userHandler->replacePasswordHash((int) $user->getVar('uid'), (string) $hash, $newHash);
+                if (true === $replaced) {
+                    // Keep the object in step with the row: a digest taken from it
+                    // (the two-factor challenge) must match. assignVar(), not setVar():
+                    // the row already holds it, and a changed var would be written
+                    // again unguarded by the last_login save, over a reset made since.
+                    $user->assignVar('pass', $newHash);
+                } elseif (false === $replaced) {
+                    // The password changed after it was verified (a reset): the old one is no longer valid.
+                    $this->logSecurityEvent('Password changed during sign-in', ['uid' => (int) $user->getVar('uid')]);
+
+                    return false;
+                } else {
+                    // The row still holds the verified hash; sign in without the upgrade.
                     $this->logSecurityEvent('Password rehash not persisted', ['uid' => (int) $user->getVar('uid')]);
                 }
             }
@@ -535,7 +788,7 @@ class XoopsMemberHandler
      * @param XoopsUser $user Reference to the {@link XoopsUser} object
      * @param string $fieldName Name of the field to update
      * @param mixed $fieldValue Updated value for the field
-     * @return bool TRUE if success or unchanged, FALSE on failure
+     * @return int|bool the account's uid (as insertUser() answers) on success, FALSE on failure
      */
     public function updateUserByField(XoopsUser $user, $fieldName, $fieldValue)
     {
@@ -552,7 +805,114 @@ class XoopsMemberHandler
      */
     public function updateUsersByField($fieldName, $fieldValue, $criteria = null)
     {
+        // A bulk change of level forgets the remembered devices of every account
+        // whose level it changes, as insertUser() does, before the update, and
+        // is refused, as there, when it would activate an inactive account
+        // whose devices could not be forgotten, or when the accounts cannot be
+        // listed at all. The listing pages nothing: $changing carries no limit
+        // of its own, and updateAll() reads only the WHERE clause either.
+        // An activating change then writes only the listed accounts still at
+        // their listed level (writeListedLevels()); a deactivation is the
+        // caller's single update, which protects whatever it reaches.
+        // The column name is matched as MySQL matches it, and the level is
+        // taken only as an integer, so the decision, the listing and the write
+        // all use the value the column will hold.
+        $changesLevel = is_string($fieldName) && 'level' === strtolower($fieldName);
+        // updateAll() takes only a CriteriaElement, so other criteria would end in a
+        // TypeError; with a token handler, the listing and the writes below would
+        // drop them and reach every account. Refused either way.
+        if ($changesLevel && null !== $criteria && !($criteria instanceof CriteriaElement)) {
+            self::reportLevelChange('A change of level with criteria that are not a CriteriaElement was refused');
+            return false;
+        }
+        if ($changesLevel && null !== $this->tokenHandler) {
+            $level = filter_var($fieldValue, FILTER_VALIDATE_INT);
+            if (false === $level) {
+                self::reportLevelChange('A change of level to a value that is not an integer was refused');
+                return false;
+            }
+            $fieldName  = 'level';
+            $fieldValue = $level;
+            $activating = 0 !== $level;
+            $changing = new CriteriaCompo(new Criteria('level', $level, '<>'));
+            if ($criteria instanceof CriteriaElement) {
+                $changing->add($criteria);
+            }
+            try {
+                $levels = array_map(
+                    static fn ($row): int => (int) ($row['level'] ?? 0),
+                    $this->userHandler->getAll($changing, ['uid', 'level'], false, true)
+                );
+            } catch (\Throwable $e) {
+                self::reportLevelChange('Could not list the accounts whose remembered devices a change of level should forget');
+                if ($activating) {
+                    return false;
+                }
+                $levels = [];
+            }
+            foreach ($this->forgetDevicesForLevelChange(array_map('intval', array_keys($levels))) as $uid) {
+                if ($activating && 0 === $levels[$uid]) {
+                    self::reportLevelChange('Accounts were not activated: the remembered devices of account ' . $uid . ' could not be forgotten');
+                    return false;
+                }
+            }
+            if ($activating) {
+                return $this->writeListedLevels($levels, $level, $criteria);
+            }
+        }
+
         return $this->userHandler->updateAll($fieldName, $fieldValue, $criteria);
+    }
+
+    /**
+     * Write an activating change of level to the listed accounts that are still as listed.
+     *
+     * Each write is limited to accounts still at the level the listing read, so
+     * an account whose level changed after its devices were forgotten (one
+     * deactivated meanwhile, its devices perhaps still live) no longer matches
+     * and is not activated; nor is one the caller's criteria no longer select.
+     * The check is the level's value, not a version: an account activated and
+     * deactivated again in between is back at its listed level and is activated,
+     * as if this change had run after both. That deactivation, through this
+     * handler, forgot the devices the activation in between allowed, unless
+     * its own forget failed; a deactivation goes ahead then, with a warning.
+     * One update per listed level and batch of accounts; every batch is tried.
+     * The users table is MyISAM, so there is no transaction: a failed batch
+     * leaves the others written, and the change is reported as failed.
+     *
+     * @param array<int, int>      $levels   uid => level as listed
+     * @param int                  $level    the new level, not 0
+     * @param CriteriaElement|null $criteria the caller's criteria
+     * @return bool true when every write ran
+     */
+    private function writeListedLevels(array $levels, int $level, $criteria): bool
+    {
+        $byLevel = [];
+        foreach ($levels as $uid => $listed) {
+            $byLevel[$listed][] = (int) $uid;
+        }
+        $written = true;
+        foreach ($byLevel as $listed => $uids) {
+            foreach (array_chunk($uids, self::LEVEL_BATCH) as $batch) {
+                $still = new CriteriaCompo(new Criteria('uid', $batch, 'IN'));
+                $still->add(new Criteria('level', $listed));
+                if ($criteria instanceof CriteriaElement) {
+                    $still->add($criteria);
+                }
+                try {
+                    $batchWritten = (bool) $this->userHandler->updateAll('level', $level, $still);
+                } catch (\Throwable $e) {
+                    // mysqli strict mode throws; the batches after this one still run
+                    $batchWritten = false;
+                }
+                if (!$batchWritten) {
+                    self::reportLevelChange('A change of level could not be written to ' . count($batch) . ' of the accounts it was to activate');
+                    $written = false;
+                }
+            }
+        }
+
+        return $written;
     }
 
     /**
@@ -565,12 +925,22 @@ class XoopsMemberHandler
         if ($user->getVar('level') != 0) {
             return true;
         }
+        $actkey = $user->getVar('actkey', 'n');
         $user->setVar('level', 1);
 
         // Clear activation key to make the activation link one-time-use
         $user->setVar('actkey', '');
 
-        return $this->userHandler->insert($user, true);
+        // Through insertUser(), which forgets the remembered devices on a change of level.
+        if ($this->insertUser($user, true)) {
+            return true;
+        }
+        // Not saved: the object goes back to the stored, inactive state, so a
+        // retry with it runs the activation again instead of returning early.
+        $user->setVar('level', 0);
+        $user->setVar('actkey', $actkey);
+
+        return false;
     }
 
     /**
@@ -804,7 +1174,7 @@ class XoopsMemberHandler
             return false;
         }
 
-        $level = (int)($GLOBALS['xoopsConfig']['debugLevel'] ?? 0);
+        $level = XoopsLogger::debugLevel();
         $user = $GLOBALS['xoopsUser'] ?? null;
         $isAdmin = (bool)($GLOBALS['xoopsUserIsAdmin'] ?? false);
 

@@ -75,6 +75,7 @@ define('_AM_SYSTEM_MENUS_PERMISSION_VIEW_ITEM', 'Groups that can see this item')
 define('_AM_SYSTEM_MENUS_PERMISSION_VIEW_ITEM_DESC', 'Item permissions are checked after the parent category permission.');
 
 // Errors
+define('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS', 'Menu changes were saved, but group permissions could not be saved. Check which groups have access.');
 define('_AM_SYSTEM_MENUS_ERROR_CATNOTFOUND', 'Category not found');
 define('_AM_SYSTEM_MENUS_ERROR_CATPROTECTED', 'Cannot delete a protected category');
 define('_AM_SYSTEM_MENUS_ERROR_CATINACTIVE', 'Cannot activate: the category is inactive');

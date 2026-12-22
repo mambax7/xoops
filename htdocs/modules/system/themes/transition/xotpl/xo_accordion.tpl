@@ -80,18 +80,13 @@
         </table>
     </div>
 
+    <{if !empty($composerPackages)}>
     <h5><{$smarty.const._OXYGEN_COMPOSER_PACKAGES}></h5>
 
     <div class="pane">
-        <table>
-            <{foreach from=$composerPackages item=package}>
-                <tr>
-                    <td><{$package.name}></td>
-                    <td><{$package.version}></td>
-                </tr>
-            <{/foreach}>
-        </table>
+        <{include file=$composerPackagesTemplate advisoriesUnavailable=$smarty.const._OXYGEN_COMPOSER_ADVISORIES_UNAVAILABLE advisoriesNone=$smarty.const._OXYGEN_COMPOSER_ADVISORIES_NONE}>
     </div>
+    <{/if}>
 
     <h5><{$smarty.const._OXYGEN_XOOPS_LICENSE}></h5>
 

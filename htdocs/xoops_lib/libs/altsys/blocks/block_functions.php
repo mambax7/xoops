@@ -56,7 +56,7 @@ function b_altsys_admin_menu_show($options)
 
     $admin_mids = $grouppermHandler->getItemIds('module_admin', $xoopsUser->getGroups());
 
-    $modules = $moduleHandler->getObjects(new \Criteria('mid', '(' . implode(',', $admin_mids) . ')', 'IN'), true);
+    $modules = $moduleHandler->getObjects(new \Criteria('mid', $admin_mids, 'IN'), true);
 
     $block = [
         'mydirname' => $mydirname,

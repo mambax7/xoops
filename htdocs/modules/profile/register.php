@@ -75,6 +75,11 @@ $uid = !empty($_SESSION['profile_register_uid']) ? (int) $_SESSION['profile_regi
 if ($current_step > 0 && !$GLOBALS['xoopsSecurity']->check()) {
     redirect_header('user.php', 5, _PROFILE_MA_EXPIRED);
 }
+// A POST completes the form this session rendered last (step N posts form N-1):
+// the posted number cannot skip ahead to fields of a step never shown.
+if ($current_step > 0 && $current_step > (int) ($_SESSION['profile_register_shown'] ?? -1) + 1) {
+    redirect_header('register.php', 5, _PROFILE_MA_EXPIRED);
+}
 
 $criteria = new CriteriaCompo();
 $criteria->setSort('step_order');
@@ -110,6 +115,8 @@ $profile_handler = xoops_getModuleHandler('profile');
 
 $fields     = $profile_handler->loadFields();
 $userfields = $profile_handler->getUserVars();
+// Never written through a profile field: neither a default nor a posted value.
+$protected  = $profile_handler->_fHandler->getProtectedUserVars();
 
 if ($uid == 0) {
     // No user yet? Create one and set default values.
@@ -118,7 +125,7 @@ if ($uid == 0) {
     if (count($fields) > 0) {
         foreach (array_keys($fields) as $i) {
             $fieldname = $fields[$i]->getVar('field_name');
-            if (in_array($fieldname, $userfields)) {
+            if (in_array($fieldname, $userfields) && !in_array(strtolower(trim((string) $fieldname)), $protected, true)) {
                 $default = $fields[$i]->getVar('field_default');
                 if ($default === '' || $default === null) {
                     continue;
@@ -146,23 +153,35 @@ $fieldnames[] = '_message_';
 $postfields = [];
 foreach ($fieldnames as $fieldname) {
     if (Request::hasVar($fieldname, 'POST')) {
-        $postfields[$fieldname] = Request::getVar($fieldname, '', 'POST');
+        // The password is hashed and validated exactly as typed at the save
+        // step, so it must not be tag-stripped or trimmed on the way through
+        // the session like the other fields.
+        $postfields[$fieldname] = ('pass' === $fieldname || 'vpass' === $fieldname)
+            ? Request::getVar($fieldname, '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)
+            : Request::getVar($fieldname, '', 'POST');
     }
 }
 
 if ($current_step == 0) {
     // Reset any previous session for first step
-    $_SESSION['profile_post']         = [];
-    $_SESSION['profile_register_uid'] = null;
+    $_SESSION['profile_post']               = [];
+    $_SESSION['profile_register_uid']       = null;
+    $_SESSION['profile_register_validated'] = false;
 } else {
-    // Merge current $_POST  with $_SESSION['profile_post']
-    $_SESSION['profile_post'] = array_merge($_SESSION['profile_post'], $postfields);
+    // Merge current $_POST  with $_SESSION['profile_post']; the session copy is
+    // null once a flow has finished, or absent when a later step arrives first.
+    $_SESSION['profile_post'] = array_merge($_SESSION['profile_post'] ?? [], $postfields);
     $_POST                    = array_merge($_SESSION['profile_post'], $_POST);
 }
 
 // Set vars from $_POST/$_SESSION['profile_post']
+// Only fields of the steps this visitor has been shown (step N posts after steps 0..N-1):
+// a field on no registration step, or on a later one, is never written from the request.
+$reachedStepIds = array_map('intval', array_column(array_slice($steps, 0, max(0, $current_step)), 'step_id'));
 foreach (array_keys($fields) as $field) {
-    if (!Request::hasVar($field, 'POST')) {
+    // Column names are case-insensitive: a field named PASS writes pass.
+    if (!Request::hasVar($field, 'POST') || in_array(strtolower(trim((string) $field)), $protected, true)
+        || !in_array((int) $fields[$field]->getVar('step_id'), $reachedStepIds, true)) {
         continue;
     }
 
@@ -176,11 +195,16 @@ foreach (array_keys($fields) as $field) {
 
 $stop = '';
 
-//Client side validation
-if (Request::hasVar('step', 'POST') && isset($_SESSION['profile_required'])) {
-    foreach ($_SESSION['profile_required'] as $name => $title) {
+// Required fields of the step being posted (step N posts the form of steps[N-1]),
+// never of whichever form this session rendered last.
+if ($current_step > 0 && isset($steps[$current_step - 1])) {
+    $postedStepId = (int) $steps[$current_step - 1]['step_id'];
+    foreach ($fields as $name => $field) {
+        if ((int) $field->getVar('step_id') !== $postedStepId || !$field->getVar('field_required') || $field->isAccountControl()) {
+            continue;
+        }
         if (!Request::hasVar($name, 'POST') || empty(Request::getVar($name, '', 'POST'))) {
-            $stop .= sprintf(_FORM_ENTER, $title) . '<br>';
+            $stop .= sprintf(_FORM_ENTER, $field->getVar('field_title')) . '<br>';
         }
     }
 }
@@ -203,7 +227,8 @@ if ($current_step == 1) {
 
     $newuser->setVar('uname', $uname);
     $newuser->setVar('email', $email);
-    $newuser->setVar('pass', $pass ? password_hash($pass, PASSWORD_DEFAULT) : '');
+    // validate() below reports a password that cannot be stored; it is not hashed here.
+    $newuser->setVar('pass', ($pass && '' === XoopsUserUtility::passwordProblem($pass)) ? password_hash($pass, PASSWORD_DEFAULT) : '');
     $stop .= XoopsUserUtility::validate($newuser, $pass, $vpass);
 
     xoops_load('XoopsCaptcha');
@@ -211,6 +236,9 @@ if ($current_step == 1) {
     if (!$xoopsCaptcha->verify()) {
         $stop .= $xoopsCaptcha->getMessage();
     }
+    // Remembered so the save step can tell a request that passed this step
+    // from one that merely claims a later step number.
+    $_SESSION['profile_register_validated'] = ('' === $stop);
 }
 
 // If the last step required SAVE or if we're on the last step then we will insert/update user on database
@@ -234,7 +262,17 @@ if ($current_step > 0 && empty($stop) && (!empty($steps[$current_step - 1]['step
             $pass  = Request::getVar('pass', '', 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
             $newuser->setVar('uname', $uname);
             $newuser->setVar('email', $email);
-            $newuser->setVar('pass', $pass ? password_hash($pass, PASSWORD_DEFAULT) : '');
+            $storable = $pass && '' === XoopsUserUtility::passwordProblem($pass);
+            $newuser->setVar('pass', $storable ? password_hash($pass, PASSWORD_DEFAULT) : '');
+            // The step number is supplied by the client, so this request may
+            // never have passed step 1, or may carry different identity values
+            // now. Check both at the point of insertion.
+            if (empty($_SESSION['profile_register_validated'])) {
+                $stop .= _US_REGISTERNG . '<br>';
+            } else {
+                $vpass = Request::getVar('vpass', $pass, 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM);
+                $stop .= XoopsUserUtility::validate($newuser, $pass, $vpass);
+            }
             $actkey = bin2hex(random_bytes(4));
             $newuser->setVar('actkey', $actkey, true);
             $newuser->setVar('user_regdate', time(), true);
@@ -250,7 +288,9 @@ if ($current_step > 0 && empty($stop) && (!empty($steps[$current_step - 1]['step
         }
 
         // Insert/update user and check if we have succeded
-        if (!$member_handler->insertUser($newuser)) {
+        if ('' !== $stop) {
+            // Validation above failed: fall through to redisplay the form.
+        } elseif (!$member_handler->insertUser($newuser)) {
             $stop .= _US_REGISTERNG . '<br>';
             $stop .= implode('<br>', $newuser->getErrors());
         } else {
@@ -326,6 +366,8 @@ if ($current_step > 0 && empty($stop) && (!empty($steps[$current_step - 1]['step
                     $GLOBALS['xoopsTpl']->append('confirm', $message);
                 }
                 $_SESSION['profile_register_uid'] = $newuser->getVar('uid');
+                // The step-1 record authorises exactly one insert.
+                $_SESSION['profile_register_validated'] = false;
             }
         }
     }
@@ -334,6 +376,9 @@ if ($current_step > 0 && empty($stop) && (!empty($steps[$current_step - 1]['step
 if (!empty($stop) || isset($steps[$current_step])) {
     include_once __DIR__ . '/include/forms.php';
     $current_step = empty($stop) ? $current_step : $current_step - 1;
+    // Furthest form shown in this flow; step 0 starts a new flow.
+    $_SESSION['profile_register_shown'] = 0 === $current_step
+        ? 0 : max($current_step, (int) ($_SESSION['profile_register_shown'] ?? 0));
     $reg_form     = profile_getRegisterForm($newuser, $profile, $steps[$current_step]);
     $reg_form->assign($GLOBALS['xoopsTpl']);
     $GLOBALS['xoopsTpl']->assign('current_step', $current_step);

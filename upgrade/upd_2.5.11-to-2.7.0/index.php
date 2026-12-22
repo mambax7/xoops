@@ -144,9 +144,9 @@ class Upgrade_270 extends XoopsUpgrade
     public function check_createtokenstable(): bool
     {
         $table  = $this->db->prefix('tokens');
-        $sql    = "SELECT 1 FROM `information_schema`.`TABLES`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " LIMIT 1";
+        $sql    = 'SELECT 1 FROM `information_schema`.`TABLES`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . ' LIMIT 1';
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -191,10 +191,10 @@ class Upgrade_270 extends XoopsUpgrade
     public function check_widenbannerclientpasswd(): bool
     {
         $table  = $this->db->prefix('bannerclient');
-        $sql    = "SELECT CHARACTER_MAXIMUM_LENGTH FROM `information_schema`.`COLUMNS`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE()"
-                . " AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " AND `COLUMN_NAME` = 'passwd' LIMIT 1";
+        $sql    = 'SELECT CHARACTER_MAXIMUM_LENGTH FROM `information_schema`.`COLUMNS`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+                  . ' AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . " AND `COLUMN_NAME` = 'passwd' LIMIT 1";
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -229,7 +229,7 @@ class Upgrade_270 extends XoopsUpgrade
     {
         // Check both core config rows exist (scoped to conf_modid=0, conf_catid=1)
         $sql = 'SELECT COUNT(DISTINCT conf_name) FROM `' . $this->db->prefix('config')
-            . "` WHERE conf_modid = 0 AND conf_catid = 1"
+               . '` WHERE conf_modid = 0 AND conf_catid = 1'
             . " AND `conf_name` IN ('session_cookie_samesite', 'session_cookie_secure')";
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
@@ -241,9 +241,9 @@ class Upgrade_270 extends XoopsUpgrade
         }
 
         // Check SameSite options exist (Lax, Strict, None)
-        $sql = "SELECT COUNT(*) FROM `" . $this->db->prefix('configoption') . "` co"
-            . " INNER JOIN `" . $this->db->prefix('config') . "` c ON co.conf_id = c.conf_id"
-            . " WHERE c.conf_name = 'session_cookie_samesite' AND c.conf_modid = 0";
+        $sql = 'SELECT COUNT(*) FROM `' . $this->db->prefix('configoption') . '` co'
+               . ' INNER JOIN `' . $this->db->prefix('config') . '` c ON co.conf_id = c.conf_id'
+               . " WHERE c.conf_name = 'session_cookie_samesite' AND c.conf_modid = 0";
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -336,10 +336,10 @@ class Upgrade_270 extends XoopsUpgrade
     {
         // Check config.conf_id (parent PK)
         $configTable = $this->db->prefix('config');
-        $sql = "SELECT DATA_TYPE FROM `information_schema`.`COLUMNS`"
-             . " WHERE `TABLE_SCHEMA` = DATABASE()"
-             . " AND `TABLE_NAME` = " . $this->db->quote($configTable)
-             . " AND `COLUMN_NAME` = 'conf_id' LIMIT 1";
+        $sql = 'SELECT DATA_TYPE FROM `information_schema`.`COLUMNS`'
+               . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+               . ' AND `TABLE_NAME` = ' . $this->db->quote($configTable)
+               . " AND `COLUMN_NAME` = 'conf_id' LIMIT 1";
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -351,10 +351,10 @@ class Upgrade_270 extends XoopsUpgrade
 
         // Check configoption.conf_id (FK child) — must ALSO be int
         $optionTable = $this->db->prefix('configoption');
-        $sql = "SELECT DATA_TYPE FROM `information_schema`.`COLUMNS`"
-             . " WHERE `TABLE_SCHEMA` = DATABASE()"
-             . " AND `TABLE_NAME` = " . $this->db->quote($optionTable)
-             . " AND `COLUMN_NAME` = 'conf_id' LIMIT 1";
+        $sql = 'SELECT DATA_TYPE FROM `information_schema`.`COLUMNS`'
+               . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+               . ' AND `TABLE_NAME` = ' . $this->db->quote($optionTable)
+               . " AND `COLUMN_NAME` = 'conf_id' LIMIT 1";
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -400,10 +400,10 @@ class Upgrade_270 extends XoopsUpgrade
     public function check_widenimagename(): bool
     {
         $table  = $this->db->prefix('image');
-        $sql    = "SELECT CHARACTER_MAXIMUM_LENGTH FROM `information_schema`.`COLUMNS`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE()"
-                . " AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " AND `COLUMN_NAME` = 'image_name' LIMIT 1";
+        $sql    = 'SELECT CHARACTER_MAXIMUM_LENGTH FROM `information_schema`.`COLUMNS`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+                  . ' AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . " AND `COLUMN_NAME` = 'image_name' LIMIT 1";
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -472,6 +472,9 @@ class Upgrade_270 extends XoopsUpgrade
     public function check_cleanuplibraries(): bool
     {
         $basePath = XOOPS_ROOT_PATH . '/class/libraries/';
+        if (self::librariesAreLinked($basePath)) {
+            return true; // a site's own symlink setup is left alone
+        }
         foreach ($this->librariesTopLevel as $item) {
             if (file_exists($basePath . $item)) {
                 return false;
@@ -485,7 +488,9 @@ class Upgrade_270 extends XoopsUpgrade
             }
         }
 
-        return true;
+        // A deny-all .htaccess left alone (by a 2.7.x release, or an earlier run
+        // of this task) still needs removing; beside a site's own files it stays.
+        return !self::holdsOnlyHtaccess($basePath);
     }
 
     /**
@@ -502,6 +507,12 @@ class Upgrade_270 extends XoopsUpgrade
         $basePath   = XOOPS_ROOT_PATH . '/class/libraries/';
         $vendorPath = $basePath . 'vendor/';
         $success    = true;
+
+        if (self::librariesAreLinked($basePath)) {
+            $this->logs[] = 'Skipped: class/libraries/ or its vendor/ is a symbolic link';
+
+            return true;
+        }
 
         // Delete top-level obsolete items
         foreach ($this->librariesTopLevel as $item) {
@@ -540,6 +551,16 @@ class Upgrade_270 extends XoopsUpgrade
         // that still holds files (a site's own additions) is reported, not forced.
         if ($success) {
             foreach ([$vendorPath, $basePath] as $emptyDir) {
+                // The shipped deny-all .htaccess goes only once it is the last
+                // entry, so files a site added there keep its protection.
+                // Failing here is a real failure (check_ stays pending), unlike a
+                // directory kept because it still holds a site's own files.
+                if ($emptyDir === $basePath && self::holdsOnlyHtaccess($basePath)
+                    && !$this->removeLeftover($basePath . '.htaccess')
+                ) {
+                    $this->logs[] = sprintf('Failed to delete file: %s', $this->relativePath($basePath . '.htaccess'));
+                    $success = false;
+                }
                 if (!$this->removeLeftover($emptyDir)) {
                     $this->logs[] = sprintf('Could not remove directory (it may still contain files): %s', $this->relativePath($emptyDir));
                 }
@@ -547,6 +568,45 @@ class Upgrade_270 extends XoopsUpgrade
         }
 
         return $success;
+    }
+
+    /**
+     * Whether class/libraries/ is a real directory whose only entry is .htaccess.
+     *
+     * Shared by check_ and apply_ so the task stays idempotent: a lone .htaccess
+     * guards nothing and is pending removal, while one beside a site's own files
+     * is kept and does not re-flag the task. (.htaccess is deliberately not in
+     * $librariesTopLevel, which would delete it unconditionally and report it
+     * pending on every such site.)
+     *
+     * @param string $basePath class/libraries/ path with trailing slash
+     *
+     * @return bool
+     */
+    private static function holdsOnlyHtaccess(string $basePath): bool
+    {
+        $dir = rtrim($basePath, '/\\');
+        if (!is_dir($dir)) {
+            return false;
+        }
+        $entries = scandir($dir);
+
+        return is_array($entries) && array_values(array_diff($entries, ['.', '..'])) === ['.htaccess'];
+    }
+
+    /**
+     * Whether class/libraries/ or its vendor/ is a symbolic link.
+     *
+     * The task never deletes through one: a linked target can lie outside the
+     * web root and hold files of the same names that are not ours to remove.
+     *
+     * @param string $basePath class/libraries/ path with trailing slash
+     *
+     * @return bool
+     */
+    private static function librariesAreLinked(string $basePath): bool
+    {
+        return is_link(rtrim($basePath, '/\\')) || is_link($basePath . 'vendor');
     }
 
     // =========================================================================
@@ -661,11 +721,11 @@ class Upgrade_270 extends XoopsUpgrade
         }
 
         // Column must be varchar(64) NOT NULL DEFAULT ''
-        $sql    = "SELECT `DATA_TYPE`, `CHARACTER_MAXIMUM_LENGTH`, `IS_NULLABLE`, `COLUMN_DEFAULT`"
-                . " FROM `information_schema`.`COLUMNS`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE()"
-                . " AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " AND `COLUMN_NAME` = 'field_name' LIMIT 1";
+        $sql    = 'SELECT `DATA_TYPE`, `CHARACTER_MAXIMUM_LENGTH`, `IS_NULLABLE`, `COLUMN_DEFAULT`'
+                  . ' FROM `information_schema`.`COLUMNS`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+                  . ' AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . " AND `COLUMN_NAME` = 'field_name' LIMIT 1";
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -703,12 +763,12 @@ class Upgrade_270 extends XoopsUpgrade
 
         // Unique index `field_name` must be the sole, single-column entry
         // with SUB_PART = 64 and NON_UNIQUE = 0.
-        $sql    = "SELECT `COLUMN_NAME`, `SEQ_IN_INDEX`, `SUB_PART`, `NON_UNIQUE`"
-                . " FROM `information_schema`.`STATISTICS`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE()"
-                . " AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " AND `INDEX_NAME` = 'field_name'"
-                . " ORDER BY `SEQ_IN_INDEX`";
+        $sql    = 'SELECT `COLUMN_NAME`, `SEQ_IN_INDEX`, `SUB_PART`, `NON_UNIQUE`'
+                  . ' FROM `information_schema`.`STATISTICS`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+                  . ' AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . " AND `INDEX_NAME` = 'field_name'"
+                  . ' ORDER BY `SEQ_IN_INDEX`';
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -771,11 +831,11 @@ class Upgrade_270 extends XoopsUpgrade
         }
 
         // Step 1: Ensure the column is varchar(64) NOT NULL DEFAULT ''.
-        $sql    = "SELECT `DATA_TYPE`, `CHARACTER_MAXIMUM_LENGTH`, `IS_NULLABLE`, `COLUMN_DEFAULT`"
-                . " FROM `information_schema`.`COLUMNS`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE()"
-                . " AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " AND `COLUMN_NAME` = 'field_name' LIMIT 1";
+        $sql    = 'SELECT `DATA_TYPE`, `CHARACTER_MAXIMUM_LENGTH`, `IS_NULLABLE`, `COLUMN_DEFAULT`'
+                  . ' FROM `information_schema`.`COLUMNS`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+                  . ' AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . " AND `COLUMN_NAME` = 'field_name' LIMIT 1";
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             $this->logs[] = \sprintf(_DB_QUERY_ERROR, $sql) . $this->db->error();
@@ -943,12 +1003,12 @@ class Upgrade_270 extends XoopsUpgrade
             return true;
         }
 
-        $sql    = "SELECT `COLUMN_NAME`, `SEQ_IN_INDEX`, `SUB_PART`, `NON_UNIQUE`"
-                . " FROM `information_schema`.`STATISTICS`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE()"
-                . " AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " AND `INDEX_NAME` = 'sort'"
-                . " ORDER BY `SEQ_IN_INDEX`";
+        $sql    = 'SELECT `COLUMN_NAME`, `SEQ_IN_INDEX`, `SUB_PART`, `NON_UNIQUE`'
+                  . ' FROM `information_schema`.`STATISTICS`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+                  . ' AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . " AND `INDEX_NAME` = 'sort'"
+                  . ' ORDER BY `SEQ_IN_INDEX`';
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
@@ -1169,10 +1229,10 @@ class Upgrade_270 extends XoopsUpgrade
      */
     private function tableExists(string $table): ?bool
     {
-        $sql    = "SELECT 1 FROM `information_schema`.`TABLES`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE()"
-                . " AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " LIMIT 1";
+        $sql    = 'SELECT 1 FROM `information_schema`.`TABLES`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+                  . ' AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . ' LIMIT 1';
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return null;
@@ -1196,11 +1256,11 @@ class Upgrade_270 extends XoopsUpgrade
      */
     private function indexExists(string $table, string $indexName): ?bool
     {
-        $sql    = "SELECT 1 FROM `information_schema`.`STATISTICS`"
-                . " WHERE `TABLE_SCHEMA` = DATABASE()"
-                . " AND `TABLE_NAME` = " . $this->db->quote($table)
-                . " AND `INDEX_NAME` = " . $this->db->quote($indexName)
-                . " LIMIT 1";
+        $sql    = 'SELECT 1 FROM `information_schema`.`STATISTICS`'
+                  . ' WHERE `TABLE_SCHEMA` = DATABASE()'
+                  . ' AND `TABLE_NAME` = ' . $this->db->quote($table)
+                  . ' AND `INDEX_NAME` = ' . $this->db->quote($indexName)
+                  . ' LIMIT 1';
         $result = $this->db->query($sql);
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return null;

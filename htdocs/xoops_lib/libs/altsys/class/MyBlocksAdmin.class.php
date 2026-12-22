@@ -298,7 +298,7 @@ class MyBlocksAdmin
 
             $selected_mids = [];
 
-            while ([$selected_mid] = $this->db->fetchRow($result)) {
+            while ([$selected_mid] = $this->db->fetchRow($result) ?: null) {
                 $selected_mids[] = (int) $selected_mid;
             }
 
@@ -366,7 +366,7 @@ class MyBlocksAdmin
 
             $selected_gids = [];
 
-            while ([$selected_gid] = $this->db->fetchRow($result)) {
+            while ([$selected_gid] = $this->db->fetchRow($result) ?: null) {
                 $selected_gids[] = (int) $selected_gid;
             }
 
@@ -781,7 +781,7 @@ class MyBlocksAdmin
 
         $db_gids = [];
 
-        while ([$gid] = $this->db->fetchRow($result)) {
+        while ([$gid] = $this->db->fetchRow($result) ?: null) {
             $db_gids[] = $gid;
         }
 
@@ -1056,7 +1056,7 @@ class MyBlocksAdmin
         do {
             $func_num--;
 
-            [$count] = $this->db->fetchRow($this->db->query('SELECT COUNT(*) FROM ' . $this->db->prefix('newblocks') . ' WHERE mid=' . (int) $mid . ' AND func_num=' . $func_num));
+            [$count] = $this->db->fetchRow($this->db->query('SELECT COUNT(*) FROM ' . $this->db->prefix('newblocks') . ' WHERE mid=' . (int) $mid . ' AND func_num=' . $func_num)) ?: null;
         } while ($count > 0);
 
         return $func_num > 128 ? $func_num : 255;

@@ -54,7 +54,15 @@ final class Translator
      * the translated value. Persisting that value makes the database depend
      * on the administrator's language at install time. This method performs
      * a deliberately narrow reverse lookup within the module's two accepted
-     * modinfo namespaces and returns the raw label on ambiguity.
+     * modinfo namespaces (_MI_MODULE_ and _MODULE_MI_) and returns the raw label on ambiguity.
+     *
+     * @param string $label         a constant's name, or the value a manifest assigned
+     * @param string $moduleDirname the module's directory name, which scopes the lookup
+     *
+     * @return string the modinfo constant of the module that holds $label: the only one, or of
+     *                several the only one whose name ends in _NAME; otherwise $label itself
+     *                (it is already a constant's name, or no constant or no single one holds
+     *                it); never throws
      */
     public static function keyFor(string $label, string $moduleDirname): string
     {
@@ -79,9 +87,7 @@ final class Translator
         }
 
         if (\count($matches) > 1) {
-            // Several constants share this text (Profile: _PROFILE_MI_NAME and
-            // _PROFILE_MI_CATEGORY_TITLE are both "User Profile"). A module or block
-            // label is its *_NAME constant; anything still ambiguous stays literal.
+            // Prefer a unique *_NAME when several constants share this label.
             $matches = \array_values(\array_filter($matches, static fn (string $key): bool => \str_ends_with($key, '_NAME')));
         }
 

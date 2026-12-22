@@ -46,9 +46,10 @@ switch ($op) {
         $sortby_arr      = [];
 
         // Dynamic fields
+        /** @var ProfileProfileHandler $profile_handler */
         $profile_handler = xoops_getModuleHandler('profile');
         // Get fields
-        $fields = $profile_handler->loadFields();
+        $fields = $profile_handler->loadSearchFields(); // never an account-control column
         // Get ids of fields that can be searched
         /** @var  XoopsGroupPermHandler $gperm_handler */
         $gperm_handler     = xoops_getHandler('groupperm');
@@ -103,7 +104,9 @@ switch ($op) {
                     $size    = min(count($options), 10);
                     $element = new XoopsFormSelect($fieldTitle, $fields[$i]->getVar('field_name'), null, $size, true);
                     asort($options);
-                    $element->addOptionArray($options);
+                    include_once __DIR__ . '/include/forms.php';
+                    // stored labels are text, as on the registration and edit forms
+                    $element->addOptionArray(profile_encodeOptionLabels($options));
                     $searchform->addElement($element);
                     unset($element);
                     break;
@@ -176,9 +179,10 @@ switch ($op) {
         /** @var XoopsMemberHandler $member_handler */
         $member_handler = xoops_getHandler('member');
         // Dynamic fields
+        /** @var ProfileProfileHandler $profile_handler */
         $profile_handler = xoops_getModuleHandler('profile');
         // Get fields
-        $fields = $profile_handler->loadFields();
+        $fields = $profile_handler->loadSearchFields(); // never an account-control column: no predicate, sort key or column
         // Get ids of fields that can be searched
         /** @var  XoopsGroupPermHandler $gperm_handler */
         $gperm_handler     = xoops_getHandler('groupperm');
@@ -227,7 +231,7 @@ switch ($op) {
         $email = Request::hasVar('email', 'GET') ? Request::getString('email', '', 'GET') : Request::getString('email', '', 'POST');
         $email_match = Request::hasVar('email_match', 'GET') ? Request::getInt('email_match', 0, 'GET') : Request::getInt('email_match', 0, 'POST');
         if ($email !== '') {
-            $string = $xoopsDB->escape(trim($email));
+            $string = trim($email);
             switch ($email_match) {
                 case XOOPS_MATCH_START:
                     $string .= '%';
@@ -263,13 +267,13 @@ switch ($op) {
 
                 //If field value is sent through request and is not an empty value
                 switch ($fields[$i]->getVar('field_valuetype')) {
-                    case XOBJ_DTYPE_OTHER:
                     case XOBJ_DTYPE_INT:
                         $value        = array_map('intval', $fieldValues);
                         $searchvars[] = $fieldname;
                         $criteria->add(new Criteria($fieldname, $value, 'IN'));
                         break;
 
+                    case XOBJ_DTYPE_OTHER:
                     case XOBJ_DTYPE_URL:
                     case XOBJ_DTYPE_TXTBOX:
                     case XOBJ_DTYPE_TXTAREA:
@@ -284,7 +288,6 @@ switch ($op) {
             } else {
                 //Other fields (not radio, not select)
                 switch ($fields[$i]->getVar('field_valuetype')) {
-                    case XOBJ_DTYPE_OTHER:
                     case XOBJ_DTYPE_INT:
                         $largerVal  = Request::hasVar($fieldname . '_larger', 'GET') ? Request::getString($fieldname . '_larger', '', 'GET') : Request::getString($fieldname . '_larger', '', 'POST');
                         $smallerVal = Request::hasVar($fieldname . '_smaller', 'GET') ? Request::getString($fieldname . '_smaller', '', 'GET') : Request::getString($fieldname . '_smaller', '', 'POST');
@@ -346,13 +349,14 @@ switch ($op) {
                         }
                         break;
 
+                    case XOBJ_DTYPE_OTHER:
                     case XOBJ_DTYPE_URL:
                     case XOBJ_DTYPE_TXTBOX:
                     case XOBJ_DTYPE_TXTAREA:
                         $textFieldVal = Request::hasVar($fieldname, 'GET') ? Request::getString($fieldname, '', 'GET') : Request::getString($fieldname, '', 'POST');
                         $textFieldMatch = Request::hasVar($fieldname . '_match', 'GET') ? Request::getInt($fieldname . '_match', 0, 'GET') : Request::getInt($fieldname . '_match', 0, 'POST');
                         if ($textFieldVal !== '') {
-                            $value = $xoopsDB->escape(trim($textFieldVal));
+                            $value = trim($textFieldVal);
                             switch ($textFieldMatch) {
                                 case XOOPS_MATCH_START:
                                     $value .= '%';

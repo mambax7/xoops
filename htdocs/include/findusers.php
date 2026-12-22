@@ -21,6 +21,38 @@ use Xmf\Request;
 
 include_once dirname(__DIR__) . '/mainfile.php';
 
+/**
+ * Re-post the submitted search as hidden inputs for the paging form.
+ *
+ * An array is written key by key as name[key], so PHP parses it back to the
+ * same array: a multi-select such as the group filter keeps every choice on the
+ * next page. Only a scalar becomes an input. The stale CSRF token is replaced
+ * with a fresh one.
+ *
+ * @param array<int|string, mixed> $fields submitted fields
+ * @param string                   $prefix field name of the enclosing array, '' at the top level
+ *
+ * @return string hidden inputs, HTML-escaped
+ */
+function xoops_findusers_hidden_fields(array $fields, string $prefix = ''): string
+{
+    $html = '';
+    foreach ($fields as $key => $value) {
+        if ('' === $prefix && 'XOOPS_TOKEN_REQUEST' === $key) {
+            $html .= $GLOBALS['xoopsSecurity']->getTokenHTML() . "\n";
+            continue;
+        }
+        $name = '' === $prefix ? (string) $key : $prefix . '[' . $key . ']';
+        if (\is_array($value)) {
+            $html .= xoops_findusers_hidden_fields($value, $name);
+        } elseif (\is_scalar($value)) {
+            $html .= "<input type='hidden' name='" . htmlspecialchars($name, ENT_QUOTES | ENT_HTML5) . "' value='" . htmlspecialchars((string) $value, ENT_QUOTES | ENT_HTML5) . "' />\n";
+        }
+    }
+
+    return $html;
+}
+
 xoops_header(false);
 
 $denied = true;
@@ -261,7 +293,7 @@ class XoUserHandler extends XoopsObjectHandler
                 E_USER_ERROR,
             );
         }
-        [$count] = $this->db->fetchRow($result);
+        [$count] = ($this->db->fetchRow($result) ?: null);
 
         return (int) $count;
     }
@@ -531,7 +563,7 @@ if (!Request::hasVar('user_submit', 'POST')) {
     foreach (array_keys($items_match) as $var) {
         if (Request::hasVar($var, 'POST')) {
             $match = Request::getInt("{$var}_match", XOOPS_MATCH_START, 'POST');
-            $value = $xoopsDB->escape(Request::getString($var, '', 'POST'));
+            $value = Request::getString($var, '', 'POST');
             switch ($match) {
                 case XOOPS_MATCH_START:
                     $criteria->add(new Criteria($var, $value . '%', 'LIKE'));
@@ -548,18 +580,24 @@ if (!Request::hasVar('user_submit', 'POST')) {
             }
         }
     }
+    // Matches and sort order on e-mail must not reveal an address its owner
+    // hides: anyone but an administrator only reaches public addresses.
+    if (!$xoopsUser->isAdmin()
+        && ('' !== trim(Request::getString('email', '', 'POST')) || 'email' === Request::getString('user_sort', '', 'POST'))) {
+        $criteria->add(new Criteria('user_viewemail', 1));
+    }
     if (Request::hasVar('url', 'POST')) {
         $url = formatURL(trim(Request::getUrl('url', '', 'POST')));
         $criteria->add(new Criteria('url', $url . '%', 'LIKE'));
     }
     if (Request::hasVar('user_from', 'POST')) {
-        $criteria->add(new Criteria('user_from', '%' . $xoopsDB->escape(Request::getString('user_from', '', 'POST')) . '%', 'LIKE'));
+        $criteria->add(new Criteria('user_from', '%' . Request::getString('user_from', '', 'POST') . '%', 'LIKE'));
     }
     if (Request::hasVar('user_intrest', 'POST')) {
-        $criteria->add(new Criteria('user_intrest', '%' . $xoopsDB->escape(Request::getString('user_intrest', '', 'POST')) . '%', 'LIKE'));
+        $criteria->add(new Criteria('user_intrest', '%' . Request::getString('user_intrest', '', 'POST') . '%', 'LIKE'));
     }
     if (Request::hasVar('user_occ', 'POST')) {
-        $criteria->add(new Criteria('user_occ', '%' . $xoopsDB->escape(Request::getString('user_occ', '', 'POST')) . '%', 'LIKE'));
+        $criteria->add(new Criteria('user_occ', '%' . Request::getString('user_occ', '', 'POST') . '%', 'LIKE'));
     }
     foreach (['last_login', 'user_regdate'] as $var) {
         if (Request::hasVar("{$var}_more", 'POST') && is_numeric(Request::getString("{$var}_more", '', 'POST'))) {
@@ -708,18 +746,7 @@ if (!Request::hasVar('user_submit', 'POST')) {
     if (empty($start) && empty($foundusers)) {
         echo '<h4>' . _MA_USER_NOFOUND, '</h4>';
         $hiddenform = "<form name='findnext' action='findusers.php' method='post'>";
-        foreach ($_POST as $k => $v) {
-            if ($k === 'XOOPS_TOKEN_REQUEST') {
-                // regenerate token value
-                $hiddenform .= $GLOBALS['xoopsSecurity']->getTokenHTML() . "\n";
-            } elseif (is_array($v)) {
-                foreach ($v as $temp) {
-                    $hiddenform .= "<input type='hidden' name='" . htmlspecialchars($k, ENT_QUOTES | ENT_HTML5) . "' value='" . htmlspecialchars($temp, ENT_QUOTES | ENT_HTML5) . "' />\n";
-                }
-            } else {
-                $hiddenform .= "<input type='hidden' name='" . htmlspecialchars($k, ENT_QUOTES | ENT_HTML5) . "' value='" . htmlspecialchars($v, ENT_QUOTES | ENT_HTML5) . "' />\n";
-            }
-        }
+        $hiddenform .= xoops_findusers_hidden_fields(Request::get('POST'));
         if (!Request::hasVar('limit', 'POST')) {
             $hiddenform .= "<input type='hidden' name='limit' value='{$limit}' />\n";
         }
@@ -793,18 +820,7 @@ if (!Request::hasVar('user_submit', 'POST')) {
         }
 
         $hiddenform = "<form name='findnext' action='findusers.php' method='post'>";
-        foreach ($_POST as $k => $v) {
-            if ($k === 'XOOPS_TOKEN_REQUEST') {
-                // regenerate token value
-                $hiddenform .= $GLOBALS['xoopsSecurity']->getTokenHTML() . "\n";
-            } elseif (is_array($v)) {
-                foreach ($v as $temp) {
-                    $hiddenform .= "<input type='hidden' name='" . htmlspecialchars($k, ENT_QUOTES | ENT_HTML5) . "' value='" . htmlspecialchars($temp, ENT_QUOTES | ENT_HTML5) . "' />\n";
-                }
-            } else {
-                $hiddenform .= "<input type='hidden' name='" . htmlspecialchars($k, ENT_QUOTES | ENT_HTML5) . "' value='" . htmlspecialchars($v, ENT_QUOTES | ENT_HTML5) . "' />\n";
-            }
-        }
+        $hiddenform .= xoops_findusers_hidden_fields(Request::get('POST'));
         if (!Request::hasVar('limit', 'POST')) {
             $hiddenform .= "<input type='hidden' name='limit' value='" . $limit . "' />\n";
         }

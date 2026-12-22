@@ -6,12 +6,12 @@
         <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$smarty.const._MD_NEWBB_FORUMHOME}></a>
         <{if $parent_forum|default:''}>
             <span class="delimiter">&raquo;</span>
-            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>"><{$parent_name}></a>
+            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$parent_forum}>" dir="auto"><{$parent_name}></a>
             <span class="delimiter">&raquo;</span>
-            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>"><{$forum_name}></a>
+            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>" dir="auto"><{$forum_name}></a>
         <{elseif $forum_name|default:''}>
             <span class="delimiter">&raquo;</span>
-            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>"><{$forum_name}></a>
+            <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum_id}>" dir="auto"><{$forum_name}></a>
         <{/if}>
         <span class="delimiter">&raquo;</span>
         <strong><{$lang_title}></strong>
@@ -23,6 +23,7 @@
         <{if $mode >= 1}>
         <!-- irmtfan mistype forum_posts_admin => form_posts_admin  -->
         <form name="form_posts_admin" action="action.post.php" method="POST" onsubmit="if(window.document.form_posts_admin.op.value &lt; 1){return false;}">
+            <{securityToken}>
             <{$smarty.const._ALL}>:
                 <input type="checkbox" name="post_check" id="post_check" value="1" onclick="xoopsCheckAll('form_posts_admin', 'post_check');"/>
             <select name="op">

@@ -18,9 +18,11 @@ final class PostAuthRedirect
     /** @param array<string,mixed> $server Validated request snapshot from the preload. */
     public static function target(array $server, bool $alreadyRefreshed = false, string $sapi = PHP_SAPI): ?string
     {
-        if ($alreadyRefreshed || in_array($sapi, ['cli', 'phpdbg'], true)
+        if (
+            $alreadyRefreshed || in_array($sapi, ['cli', 'phpdbg'], true)
             || !in_array(strtoupper((string) ($server['REQUEST_METHOD'] ?? '')), ['GET', 'HEAD'], true)
-            || 'xmlhttprequest' === strtolower((string) ($server['HTTP_X_REQUESTED_WITH'] ?? ''))) {
+            || 'xmlhttprequest' === strtolower((string) ($server['HTTP_X_REQUESTED_WITH'] ?? ''))
+        ) {
             return null;
         }
 

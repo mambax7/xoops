@@ -42,12 +42,6 @@ class XoopsMediaUploaderTest extends TestCase
             'php', 'phtml', 'phtm', 'pht', 'php3', 'php4', 'php5', 'php7', 'php8',
             'phar', 'shtml', 'cgi', 'pl', 'asp',
         ];
-        $uploader->imageExtensions = [
-            1 => 'gif', 2 => 'jpg', 3 => 'png', 4 => 'swf', 5 => 'psd',
-            6 => 'bmp', 7 => 'tif', 8 => 'tif', 9 => 'jpc', 10 => 'jp2',
-            11 => 'jpx', 12 => 'jb2', 13 => 'swc', 14 => 'iff', 15 => 'wbmp',
-            16 => 'xbm', 17 => 'webp',
-        ];
         $uploader->allowUnknownTypes = false;
         $uploader->mediaRealType = '';
         $uploader->uploadDir = '';
@@ -278,6 +272,16 @@ class XoopsMediaUploaderTest extends TestCase
         $uploader->setErrors('Test');
         $errors = $uploader->getErrors(false);
         $this->assertIsArray($errors);
+    }
+
+    public function testErrorHeadingBeforeSelectionAndWithEscapedName(): void
+    {
+        $uploader = $this->createUploader();
+        $uploader->setErrors('Missing file');
+        $this->assertSame('<h4>' . sprintf(_ER_UP_ERRORSRETURNED, '') . '</h4>Missing file<br>', $uploader->getErrors());
+        $uploader->mediaName = 'a&<b>.jpg';
+        $this->assertStringContainsString('a&amp;&lt;b&gt;.jpg', $uploader->getErrors());
+        $this->assertSame(['Missing file'], $uploader->getErrors(false));
     }
 
     public function testGetErrorsAsHtmlReturnsString(): void
@@ -647,13 +651,51 @@ class XoopsMediaUploaderTest extends TestCase
         $this->assertSame('gif', $uploader->imageExtensions[1]);
         $this->assertSame('jpg', $uploader->imageExtensions[2]);
         $this->assertSame('png', $uploader->imageExtensions[3]);
-        $this->assertSame('webp', $uploader->imageExtensions[17]);
+        $this->assertSame('webp', $uploader->imageExtensions[IMAGETYPE_WEBP]);
+        $this->assertArrayNotHasKey(IMAGETYPE_ICO, $uploader->imageExtensions);
     }
 
     public function testDefaultImageExtensionsCount(): void
     {
         $uploader = $this->createUploader();
         $this->assertCount(17, $uploader->imageExtensions);
+    }
+
+    /**
+     * Regression for #301: a real WebP file must map back to 'webp' through
+     * the same getimagesize() type lookup _copyFile() performs, and PNG bytes
+     * under a .webp name must not.
+     */
+    public function testImageExtensionsMatchGetimagesizeForWebp(): void
+    {
+        if (!function_exists('imagewebp')) {
+            $this->markTestSkipped('GD WebP support is not available');
+        }
+        $uploader = $this->createUploader();
+        $base     = tempnam(sys_get_temp_dir(), 'xo');
+        $file     = $base . '.webp';
+        try {
+            $im = imagecreatetruecolor(4, 4);
+            imagewebp($im, $file);
+            imagedestroy($im);
+            $info = getimagesize($file);
+            $this->assertIsArray($info);
+            $this->assertSame(IMAGETYPE_WEBP, $info[2]);
+            $this->assertSame('webp', $uploader->imageExtensions[$info[2]] ?? null);
+
+            $im = imagecreatetruecolor(4, 4);
+            imagepng($im, $file);
+            imagedestroy($im);
+            $info = getimagesize($file);
+            $this->assertIsArray($info);
+            $this->assertNotSame('webp', $uploader->imageExtensions[$info[2]] ?? null);
+        } finally {
+            foreach ([$file, $base] as $path) {
+                if (is_file($path)) {
+                    unlink($path);
+                }
+            }
+        }
     }
 
     public function testDefaultAllowUnknownTypes(): void
@@ -797,5 +839,31 @@ class XoopsMediaUploaderTest extends TestCase
         $uploader->allowedMimeTypes = ['image/svg+xml'];
         $uploader->deniedMimeTypes = [];
         $this->assertTrue($uploader->checkMimeType());
+    }
+
+    public function testFetchMediaForgetsThePreviousFilesClassification(): void
+    {
+        // A reused uploader classified the last file as an image; the next
+        // file must be judged on its own, even when fetchMedia() stops early.
+        $uploader = $this->createUploader();
+        $uploader->extensionToMime = ['jpg' => 'image/jpeg'];
+        $uploader->mediaRealType   = 'image/jpeg';
+
+        $uploader->fetchMedia('no_such_field');
+
+        $this->assertSame('', $uploader->mediaRealType);
+    }
+
+    public function testFetchMediaReportsOnlyTheCurrentFilesErrors(): void
+    {
+        // A missing field used to add its error to the previous ones, so a
+        // request naming N absent fields produced N*(N+1)/2 error lines.
+        $uploader = $this->createUploader();
+        $uploader->extensionToMime = ['jpg' => 'image/jpeg'];
+
+        $uploader->fetchMedia('missing_one');
+        $uploader->fetchMedia('missing_two');
+
+        $this->assertSame([_ER_UP_FILENOTFOUND], $uploader->getErrors(false));
     }
 }

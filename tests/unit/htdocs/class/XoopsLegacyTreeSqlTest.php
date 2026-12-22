@@ -189,6 +189,24 @@ final class XoopsLegacyTreeSqlTest extends TestCase
         return $tree;
     }
 
+    public function testMissingParentRootAndChain(): void
+    {
+        $tree = $this->tree();
+        self::assertSame([9], $tree->getAllParentId(9, '', [9]));
+        $this->db->rowQueue = [[0], [7], [3], [0]];
+        self::assertSame([], $tree->getAllParentId(3));
+        self::assertSame([7, 3], $tree->getAllParentId(9));
+    }
+
+    public function testMissingCountZeroAndPositiveCount(): void
+    {
+        $topic = $this->topic();
+        self::assertFalse($topic->topicExists(1, 'Title'));
+        $this->db->rowQueue = [['0'], ['1']];
+        self::assertFalse($topic->topicExists(1, 'Title'));
+        self::assertTrue($topic->topicExists(1, 'Title'));
+    }
+
     private function topic(): \XoopsTopic
     {
         $topic        = (new \ReflectionClass(\XoopsTopic::class))->newInstanceWithoutConstructor();
@@ -209,7 +227,7 @@ final class XoopsLegacyTreeSqlTest extends TestCase
             'quote break'           => ["x' OR '1'='1"],
             'comment tail'          => ["x' -- "],
             'backslash then quote'  => ["x\\' OR 1=1 #"],
-            'surrounding whitespace' => ["  plain title  "],
+            'surrounding whitespace' => ['  plain title  '],
         ];
     }
 

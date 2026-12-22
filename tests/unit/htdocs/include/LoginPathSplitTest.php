@@ -41,14 +41,15 @@ final class LoginPathSplitTest extends TestCase
     public function theHelpersFileDeclaresOnlyLoginFunctions(): void
     {
         $this->loadSourceFile('htdocs/include/loginsession.php');
-        self::assertStringContainsString('function xoops_login_authenticate(string $uname, string $pass)', $this->sourceContent);
+        self::assertStringContainsString('function xoops_login_posted_passwords(string $field): array', $this->sourceContent);
+        self::assertStringContainsString('function xoops_login_authenticate(string $uname, string ...$passwords)', $this->sourceContent);
         self::assertStringContainsString('function xoops_login_begin_challenge(XoopsUser $user, string $state, string $generation, bool $remember, string $redirect, ?string $method = null): never', $this->sourceContent);
-        self::assertStringContainsString('function xoops_login_establish_session(XoopsUser $user, bool $remember, string $redirect, ?string $verifiedGeneration = null): never', $this->sourceContent);
+        self::assertStringContainsString('function xoops_login_establish_session(XoopsUser $user, bool $remember, string $redirect, ?string $verifiedGeneration = null, bool $presentedRetired = true): never', $this->sourceContent);
         // Side-effect free: no top-level statements that run on include. Each
         // declaration is removed with the brace walk below; what remains must
         // be the open tag, comments and the access guard only.
         $topLevel = $this->sourceContent;
-        foreach (['xoops_login_authenticate', 'xoops_login_begin_challenge', 'xoops_login_establish_session', 'xoops_login_set_session'] as $name) {
+        foreach (['xoops_login_is_cross_site', 'xoops_login_posted_passwords', 'xoops_login_authenticate', 'xoops_login_remember_not_cleared', 'xoops_login_remember_not_saved', 'xoops_login_begin_challenge', 'xoops_login_establish_session', 'xoops_login_set_session', 'xoops_login_seed_session', 'xoops_login_restore_remembered'] as $name) {
             $start = strpos($topLevel, 'function ' . $name . '(');
             self::assertNotFalse($start);
             $body = $this->functionBody($name);
@@ -84,10 +85,10 @@ final class LoginPathSplitTest extends TestCase
             "\$user->setVar('last_login', time());",
             '->insertUser($user)',
             "triggerEvent('core.behavior.user.login', \$user)",
-            'XoopsUserUtility::rememberKey()',
-            "'pfp' => XoopsUserUtility::rememberFingerprint(\$user, \$rememberKey->getSigning())",
+            'XoopsUserUtility::retirePresentedRemember(',
+            'XoopsUserUtility::issueRememberCookie($user, $factorGeneration, ',
             '->doLoginMaintenance(',
-            'redirect_header($url, 1, sprintf(_US_LOGGINGU',
+            "redirect_header(\$url, '' === \$rememberNotice ? 1 : 5, sprintf(_US_LOGGINGU",
         ];
         $last = -1;
         foreach ($order as $needle) {
@@ -97,11 +98,12 @@ final class LoginPathSplitTest extends TestCase
             $last = $pos;
         }
         // remember-me is issued only on request; the parameter replaces the POST read
-        self::assertStringContainsString('if ($remember && !$factorEnrolled) {', $body);
+        self::assertStringContainsString('$issued = $retired && $remember && !$factorEnrolled', $body);
         self::assertStringNotContainsString("getString('rememberme'", $body);
         $session = $this->functionBody('xoops_login_set_session');
         self::assertStringContainsString('regenerate_id(true)', $session);
-        self::assertStringContainsString("\$_SESSION['xoopsUserId'] = \$user->getVar('uid');", $session);
+        self::assertStringContainsString('xoops_login_seed_session($user, $factorGeneration, $verified);', $session);
+        self::assertStringContainsString("\$_SESSION['xoopsUserId'] = \$user->getVar('uid');", $this->functionBody('xoops_login_seed_session'));
     }
 
     #[Test]
@@ -110,7 +112,7 @@ final class LoginPathSplitTest extends TestCase
         $this->loadSourceFile('htdocs/include/checklogin.php');
         $src = $this->sourceContent;
         self::assertStringContainsString("require_once \$GLOBALS['xoops']->path('include/loginsession.php');", $src);
-        $auth = strpos($src, '$user = xoops_login_authenticate($uname, $pass);');
+        $auth = strpos($src, '$user = xoops_login_authenticate($uname, ...$passwords);');
         // the remember flag keeps master's !empty() reading: a posted "0" is not a request
         $done = strpos($src, 'xoops_login_establish_session($user, !empty($rememberme), $redirect);');
         self::assertNotFalse($auth);

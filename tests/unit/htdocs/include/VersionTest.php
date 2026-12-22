@@ -42,8 +42,8 @@ class VersionTest extends TestCase
     public function testXoopsVersionValue()
     {
         // Verify the version starts with the expected major.minor line
-        // (kept at 2.7. so patch/pre-release bumps within the line don't churn this test)
-        $this->assertStringStartsWith('XOOPS 2.7.', XOOPS_VERSION, 'Version should start with XOOPS 2.7.');
+        // (kept at 2.8. so patch/pre-release bumps within the line don't churn this test)
+        $this->assertStringStartsWith('XOOPS 2.8.', XOOPS_VERSION, 'Version should start with XOOPS 2.8.');
     }
 
     public function testXoopsVersionContainsXoopsPrefix()
@@ -118,11 +118,11 @@ class VersionTest extends TestCase
 
     public function testVersionMinorNumber()
     {
-        // Extract minor version (should be 7 for XOOPS 2.7.x)
+        // Extract minor version (should be 8 for XOOPS 2.8.x)
         preg_match('/XOOPS\s+\d+\.(\d+)\./', XOOPS_VERSION, $matches);
         $this->assertNotEmpty($matches, 'Should extract minor version');
         $minorVersion = (int)$matches[1];
-        $this->assertEquals(7, $minorVersion, 'Minor version should be 7');
+        $this->assertEquals(8, $minorVersion, 'Minor version should be 8');
     }
 
     public function testVersionPatchNumber()

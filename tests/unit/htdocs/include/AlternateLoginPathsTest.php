@@ -92,7 +92,7 @@ final class AlternateLoginPathsTest extends TestCase
     public function popupDoesNotAutomaticallyDowngradeToAnHttpCore(): void
     {
         $this->loadSourceFile('extras/login.php');
-        $start = strpos($this->sourceContent, "            // The SSL bridge");
+        $start = strpos($this->sourceContent, '            // The SSL bridge');
         self::assertNotFalse($start);
         $end = strpos($this->sourceContent, "        if (!\$GLOBALS['sess_handler']->regenerate_id", $start);
         self::assertNotFalse($end);
@@ -130,7 +130,7 @@ final class AlternateLoginPathsTest extends TestCase
     {
         foreach (['htdocs/class/xml/rpc/xmlrpcapi.php', 'extras/login.php'] as $file) {
             $this->loadSourceFile($file);
-            $login = strpos($this->sourceContent, '->loginUser(');
+            $login = strpos($this->sourceContent, 'extras/login.php' === $file ? 'xoops_login_authenticate(' : '->loginUser(');
             $gate  = strpos($this->sourceContent, 'XoopsUser2faHandler::mustChallenge(XoopsUser2faHandler::policy(');
             self::assertNotFalse($login, $file);
             self::assertNotFalse($gate, $file);

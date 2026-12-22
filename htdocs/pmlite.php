@@ -144,7 +144,7 @@ if (is_object($xoopsUser)) {
                 E_USER_ERROR,
             );
         }
-        [$count] = $xoopsDB->fetchRow($result);
+        [$count] = ($xoopsDB->fetchRow($result) ?: null);
         if (1 != $count) {
             echo '<br><br><div><h4>' . _MD_PM_USERNOEXIST . '<br>';
             echo _MD_PM_PLZTRYAGAIN . '</h4><br>';

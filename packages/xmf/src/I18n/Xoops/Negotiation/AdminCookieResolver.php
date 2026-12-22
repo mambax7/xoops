@@ -32,8 +32,7 @@ final class AdminCookieResolver implements LocaleResolverInterface
     public function __construct(
         private readonly string $name = 'xoops_admin_lang',
         private readonly ?EnabledLocales $locales = null,
-    )
-    {
+    ) {
     }
 
     public function name(): string

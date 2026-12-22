@@ -70,17 +70,17 @@ class TdmdownloadsModernThemeWidget implements ModernThemeWidgetInterface
         $totalHits = 0;
 
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `$table` WHERE `status` = 1");
-        if ($result) {
-            list($online) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($online) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `$table` WHERE `status` = 2");
-        if ($result) {
-            list($pending) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($pending) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query("SELECT SUM(`hits`) FROM `$table` WHERE `status` = 1");
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             $row = $xoopsDB->fetchRow($result);
             $totalHits = $row[0] ? (int) $row[0] : 0;
         }
@@ -90,8 +90,8 @@ class TdmdownloadsModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('tdmdownloads_cat')
         );
-        if ($result) {
-            list($categories) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($categories) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent downloads
@@ -100,7 +100,7 @@ class TdmdownloadsModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT `lid`, `title`, `date`, `status`, `hits` FROM `$table`"
             . ' ORDER BY `date` DESC LIMIT 5'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $statusLabel = 'offline';
                 $statusClass = 'warning';

@@ -7,21 +7,21 @@
         </div>
     <{/if}>
     <div style="padding: 10px;">
-        <h4><{$item.titlelink}></h4>
+        <h4 dir="auto"><{$item.titlelink}></h4>
         <{if isset($display_whowhen_link)}>
             <small><{$item.who_when}> (<{$item.counter}> <{$lang_reads}>)</small>
         <{/if}>
-        <div style="margin-top:10px;">
+        <div style="margin-top:10px;" dir="auto">
             <{$item.summary}>
         </div>
-        <div class="pull-left">
+        <div class="float-start">
             <{if $op|default:'' != 'preview'}>
                 <span style="float: right; text-align: right;"><{$item.adminlink}></span>
             <{else}>
                 <span style="float: right;">&nbsp;</span>
             <{/if}>
         </div>
-        <div class="pull-right">
+        <div class="float-end">
             <a href="<{$item.itemurl}>" class="btn btn-primary btn-sm"> <{$smarty.const._MD_PUBLISHER_VIEW_MORE}></a>
         </div>
         <div class="clearfix"></div>

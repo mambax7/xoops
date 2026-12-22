@@ -19,11 +19,11 @@
         </div>
     <{/if}>
     <div style="padding: 10px;">
-        <h4><{$item.titlelink}></h4>
+        <h4 dir="auto"><{$item.titlelink}></h4>
         <{if isset($display_whowhen_link)}>
             <small><{$item.who_when}> (<{$item.counter}> <{$lang_reads}>)</small>
         <{/if}>
-        <div style="margin-top:10px;">
+        <div style="margin-top:10px;" dir="auto">
             <{$item.summary}>
         </div>
         <div class="float-start">

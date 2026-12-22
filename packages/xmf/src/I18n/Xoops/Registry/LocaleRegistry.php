@@ -198,10 +198,12 @@ final class LocaleRegistry
 
         $table = $this->db->prefix(self::TABLE);
         $quotedTag = $this->db->quote($tag);
-        if (false === $this->db->exec(
-            'UPDATE `' . $table . '` SET is_default = CASE WHEN tag = '
-            . $quotedTag . ' THEN 1 ELSE 0 END'
-        )) {
+        if (
+            false === $this->db->exec(
+                'UPDATE `' . $table . '` SET is_default = CASE WHEN tag = '
+                . $quotedTag . ' THEN 1 ELSE 0 END'
+            )
+        ) {
             return false;
         }
 
@@ -217,9 +219,11 @@ final class LocaleRegistry
         }
 
         $table = $this->db->prefix(self::TABLE);
-        if (false === $this->db->exec(
-            'DELETE FROM `' . $table . '` WHERE tag = ' . $this->db->quote($tag)
-        )) {
+        if (
+            false === $this->db->exec(
+                'DELETE FROM `' . $table . '` WHERE tag = ' . $this->db->quote($tag)
+            )
+        ) {
             return false;
         }
 

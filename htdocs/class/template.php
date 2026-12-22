@@ -75,7 +75,20 @@ class XoopsTpl extends \Smarty\Smarty
         // Smarty 4 deprecates unregistered PHP functions used as modifiers.
         $this->registerPlugin('modifier', 'sprintf', 'sprintf');
 
-        if ($xoopsConfig['debug_mode']) {
+        // The Smarty console follows the same audience as the debug logger
+        // (debugLevel: 2 admins only, 1 members, else everyone); a visitor
+        // outside it must not switch it on with ?SMARTY_DEBUG.
+        // Level 2 means system administrators, as for the logger: by now
+        // $xoopsUserIsAdmin holds the current module's admin right instead.
+        $debugLevel = XoopsLogger::debugLevel();
+        $viewer     = $GLOBALS['xoopsUser'] ?? null;
+        // Short-circuit: isAdmin() can query permissions, needless when off.
+        $debugAudience = !empty($xoopsConfig['debug_mode']) && match ($debugLevel) {
+            2       => $viewer instanceof \XoopsUser && $viewer->isAdmin(1),
+            1       => is_object($viewer),
+            default => true,
+        };
+        if ($xoopsConfig['debug_mode'] && $debugAudience) {
             $this->debugging_ctrl = 'URL';
             // $this->debug_tpl = XOOPS_ROOT_PATH . '/class/smarty/xoops_tpl/debug.tpl';
             if ($xoopsConfig['debug_mode'] == 3) {
@@ -104,11 +117,11 @@ class XoopsTpl extends \Smarty\Smarty
         }
         if (!\in_array($direction, ['ltr', 'rtl'], true)) {
             $direction = \class_exists(\Xmf\I18n\Direction::class)
-                ? \Xmf\I18n\Direction::dir($langcode)
+                ? \Xmf\I18n\Direction::dir()
                 : 'ltr';
         }
         $isRtl   = 'rtl' === $direction;
-        $rtlFlag = \defined('_RTL') ? (string) \_RTL : ($isRtl ? '1' : '0');
+        $rtlFlag = \defined('_RTL') && (bool) \_RTL === $isRtl ? \_RTL : ($isRtl ? '1' : '0');
 
         $this->assign(
             [
@@ -910,7 +923,8 @@ function xoops_template_clear_module_cache($mid)
         $xoopsTpl->caching = 2;
         for ($i = 0; $i < $count; ++$i) {
             if ($block_arr[$i]->getVar('template') != '') {
-                $xoopsTpl->clearCache('db:' . $block_arr[$i]->getVar('template'), 'blk_' . $block_arr[$i]->getVar('bid'));
+                // Every cache id of the block: blk_<bid> carries per-member and language/group suffixes.
+                $xoopsTpl->clearCache('db:' . $block_arr[$i]->getVar('template'));
             }
         }
     }

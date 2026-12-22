@@ -156,7 +156,7 @@ final class InstallerLanguagePacks
         if (!is_dir($source)) {
             return;
         }
-        $lockPath = \Xmf\I18n\Security\PathGuard::resolve($sourceRoot, 'language_manager/mutation.lock');
+        $lockPath = \Xmf\I18n\Security\PathGuard::resolveTarget($sourceRoot, 'language_manager/mutation.lock');
         if (is_link($lockPath) || ($lock = fopen($lockPath, 'c')) === false) {
             throw new RuntimeException('Could not lock the installer language receipts.');
         }
@@ -182,7 +182,7 @@ final class InstallerLanguagePacks
         $entries = new AppendIterator();
         // Do not even traverse transient directories: downloads/extraction run outside the mutation lock.
         foreach (['files', 'transactions'] as $kind) {
-            $directory = \Xmf\I18n\Security\PathGuard::resolve($sourceRoot, 'language_manager/' . $kind);
+            $directory = \Xmf\I18n\Security\PathGuard::resolveTarget($sourceRoot, 'language_manager/' . $kind);
             if (is_link($directory)) {
                 throw new RuntimeException('Unsafe language receipt or recovery directory.');
             }
@@ -196,7 +196,7 @@ final class InstallerLanguagePacks
                 throw new RuntimeException('Unsafe language receipt or recovery path.');
             }
             $from = \Xmf\I18n\Security\PathGuard::resolve($sourceRoot, $relative);
-            $to = \Xmf\I18n\Security\PathGuard::resolve($dataRoot, $relative);
+            $to = \Xmf\I18n\Security\PathGuard::resolveTarget($dataRoot, $relative);
             if (file_exists($to)) {
                 if (!is_file($to) || is_link($to) || hash_file('sha256', $from) !== hash_file('sha256', $to)) {
                     throw new RuntimeException('Existing language-manager data conflicts with installer receipts: ' . $relative);

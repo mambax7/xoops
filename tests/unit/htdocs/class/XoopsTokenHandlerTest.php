@@ -713,4 +713,282 @@ class XoopsTokenHandlerTest extends KernelTestCase
         $this->assertFalse($handler->verify(7, '2fa_recovery', 'code-a'), 'the handler compares the token as given');
         $this->assertFalse($handler->verify(7, 'lostpass', 'edge'), 'expires_at must be strictly in the future');
     }
+
+    /* ========================================================
+     * create() with an explicit expiry
+     * ====================================================== */
+
+    #[Test]
+    public function createStoresTheGivenExpiryInPlaceOfTheTtl(): void
+    {
+        $captured = '';
+        $db = $this->createMockDatabase();
+        $db->method('exec')->willReturnCallback(function ($sql) use (&$captured) {
+            $captured = $sql;
+            return true;
+        });
+        $deadline = time() + 30 * 86400;
+
+        $raw = (new XoopsTokenHandler($db))->create(5, 'rememberme', 3600, false, null, $deadline);
+
+        $this->assertIsString($raw);
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/D', $raw);
+        $this->assertMatchesRegularExpression('/, ' . $deadline . ', 0\)$/', $captured, 'expires_at is the given second, not now + ttl');
+    }
+
+    /**
+     * @return iterable<string, array{0:int}>
+     */
+    public static function unusableExpiries(): iterable
+    {
+        yield 'now' => [0];
+        yield 'past' => [-10];
+        yield 'past the column' => [PHP_INT_MAX];
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('unusableExpiries')]
+    public function createRefusesAnExpiryThatIsNotInTheFutureBeforeAnyWrite(int $offset): void
+    {
+        $db = $this->createMockDatabase();
+        $db->expects($this->never())->method('exec');
+        $warnings = [];
+        set_error_handler(function (int $errno, string $errstr) use (&$warnings) {
+            $warnings[] = $errstr;
+            return true;
+        });
+        try {
+            $expiry = PHP_INT_MAX === $offset ? PHP_INT_MAX : time() + $offset;
+            $this->assertFalse((new XoopsTokenHandler($db))->create(5, 'rememberme', null, true, null, $expiry));
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertCount(1, $warnings);
+    }
+
+    /* ========================================================
+     * isLive()
+     * ====================================================== */
+
+    #[Test]
+    public function isLiveIsTrueForAMatchingRowAndDoesNotWrite(): void
+    {
+        $captured = '';
+        $db = $this->createMockDatabase();
+        $db->expects($this->never())->method('exec');
+        $db->method('query')->willReturnCallback(function ($sql) use (&$captured) {
+            $captured = $sql;
+            return $this->createMock(\mysqli_result::class);
+        });
+        $db->method('isResultSet')->willReturn(true);
+        $db->method('fetchArray')->willReturn(['live' => '1']);
+
+        $this->assertTrue((new XoopsTokenHandler($db))->isLive(5, 'rememberme', 'raw'));
+        $this->assertStringContainsString('`uid` = 5', $captured);
+        $this->assertStringContainsString("`scope` = 'rememberme'", $captured);
+        $this->assertStringContainsString("`hash` = '" . hash('sha256', 'raw') . "'", $captured);
+        $this->assertStringContainsString('`used_at` = 0', $captured);
+        $this->assertMatchesRegularExpression('/`expires_at` > \d+ LIMIT 1$/', $captured);
+    }
+
+    #[Test]
+    public function isLiveIsFalseWhenNoRowMatches(): void
+    {
+        $db = $this->createMockDatabase();
+        $db->method('query')->willReturn($this->createMock(\mysqli_result::class));
+        $db->method('isResultSet')->willReturn(true);
+        $db->method('fetchArray')->willReturn(false);
+
+        $this->assertFalse((new XoopsTokenHandler($db))->isLive(5, 'rememberme', 'raw'));
+    }
+
+    #[Test]
+    public function isLiveIsNullWhenTheQueryFails(): void
+    {
+        $db = $this->createMockDatabase();
+        $db->method('query')->willReturn(false);
+        $db->method('isResultSet')->willReturn(false);
+
+        $this->assertNull((new XoopsTokenHandler($db))->isLive(5, 'rememberme', 'raw'));
+    }
+
+    #[Test]
+    public function isLiveIsNullWhenTheDriverThrows(): void
+    {
+        $db = $this->createMockDatabase();
+        $db->method('query')->willThrowException(new \mysqli_sql_exception('gone away'));
+
+        $this->assertNull((new XoopsTokenHandler($db))->isLive(5, 'rememberme', 'raw'));
+    }
+
+    #[Test]
+    public function isLiveMatchesOnlyALiveRowOfTheSameAccountAndScope(): void
+    {
+        if (!extension_loaded('pdo_sqlite')) {
+            $this->markTestSkipped('pdo_sqlite is required to execute the handler SQL');
+        }
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->exec('CREATE TABLE xoops_tokens (token_id INTEGER PRIMARY KEY, uid INTEGER, scope TEXT, hash TEXT, issued_at INTEGER, expires_at INTEGER, used_at INTEGER)');
+        $insert = $pdo->prepare('INSERT INTO xoops_tokens (uid, scope, hash, issued_at, expires_at, used_at) VALUES (?, ?, ?, ?, ?, ?)');
+        $now = time();
+        $insert->execute([5, 'rememberme', hash('sha256', 'live'), $now, $now + 100, 0]);
+        $insert->execute([5, 'rememberme', hash('sha256', 'used'), $now, $now + 100, $now]);
+        $insert->execute([5, 'rememberme', hash('sha256', 'expired'), $now - 200, $now, 0]);
+        $insert->execute([6, 'rememberme', hash('sha256', 'other'), $now, $now + 100, 0]);
+        $insert->execute([5, 'lostpass', hash('sha256', 'scope'), $now, $now + 100, 0]);
+        $statement = null;
+        $db = $this->createMockDatabase();
+        $db->method('query')->willReturnCallback(function ($sql) use ($pdo, &$statement) {
+            $statement = $pdo->query($sql);
+            return $this->createMock(\mysqli_result::class);
+        });
+        $db->method('isResultSet')->willReturn(true);
+        $db->method('fetchArray')->willReturnCallback(function () use (&$statement) {
+            return $statement->fetch(\PDO::FETCH_ASSOC);
+        });
+        $handler = new XoopsTokenHandler($db);
+
+        $this->assertTrue($handler->isLive(5, 'rememberme', 'live'));
+        $this->assertTrue($handler->isLive(5, 'rememberme', 'live'), 'a check does not use the token up');
+        $this->assertFalse($handler->isLive(5, 'rememberme', 'used'));
+        $this->assertFalse($handler->isLive(5, 'rememberme', 'expired'), 'expires_at must be strictly in the future');
+        $this->assertFalse($handler->isLive(5, 'rememberme', 'other'), 'another account\'s row');
+        $this->assertFalse($handler->isLive(5, 'rememberme', 'scope'), 'another scope\'s row');
+        $this->assertFalse($handler->isLive(5, 'rememberme', 'LIVE'), 'the token is compared as given');
+    }
+
+    /* ========================================================
+     * purgeScope()
+     * ====================================================== */
+
+    #[Test]
+    public function purgeScopeDeletesOneScopeByIssueAgeWithALimit(): void
+    {
+        $captured = '';
+        $db = $this->createMockDatabase();
+        $db->method('exec')->willReturnCallback(function ($sql) use (&$captured) {
+            $captured = $sql;
+            return true;
+        });
+        $before = time() - 86400;
+
+        $this->assertTrue((new XoopsTokenHandler($db))->purgeScope('rememberme', 86400, 250));
+        $after = time() - 86400;
+        $this->assertMatchesRegularExpression("/^DELETE FROM `xoops_tokens` WHERE `issued_at` < (\\d+) AND `scope` = 'rememberme' LIMIT 250$/", $captured);
+        preg_match('/`issued_at` < (\d+)/', $captured, $cutoff);
+        $this->assertGreaterThanOrEqual($before, (int) $cutoff[1]);
+        $this->assertLessThanOrEqual($after, (int) $cutoff[1]);
+    }
+
+    #[Test]
+    public function purgeScopeReportsAFailedStatement(): void
+    {
+        $db = $this->createMockDatabase();
+        $db->method('exec')->willReturn(false);
+
+        $this->assertFalse((new XoopsTokenHandler($db))->purgeScope('rememberme', 86400));
+    }
+
+    #[Test]
+    public function purgeScopeReportsAStatementThatThrows(): void
+    {
+        $db = $this->createMockDatabase();
+        $db->method('exec')->willThrowException(new \mysqli_sql_exception("Table 'xoops_tokens' doesn't exist"));
+
+        $this->assertFalse((new XoopsTokenHandler($db))->purgeScope('rememberme', 86400));
+    }
+
+    /**
+     * @return iterable<string, array{0:string, 1:int, 2:int}>
+     */
+    public static function refusedPurges(): iterable
+    {
+        yield 'empty scope' => ['', 86400, 500];
+        yield 'blank scope' => ['  ', 86400, 500];
+        yield 'negative age' => ['rememberme', -1, 500];
+        yield 'no limit' => ['rememberme', 86400, 0];
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('refusedPurges')]
+    public function purgeScopeRefusesAnUnboundedOrScopelessDelete(string $scope, int $age, int $limit): void
+    {
+        $db = $this->createMockDatabase();
+        $db->expects($this->never())->method('exec');
+
+        $this->assertFalse((new XoopsTokenHandler($db))->purgeScope($scope, $age, $limit));
+    }
+
+    /* ========================================================
+     * revokeByScopeForUids()
+     * ====================================================== */
+
+    /**
+     * @param list<string>                     $statements
+     * @param \Closure(string, int): bool|null $answer     what statement N (counted from 0) answers or throws
+     */
+    private function recordingHandler(array &$statements, ?\Closure $answer = null): XoopsTokenHandler
+    {
+        $db = $this->createMockDatabase();
+        $db->method('exec')->willReturnCallback(static function (string $sql) use (&$statements, $answer) {
+            $statements[] = $sql;
+            return null === $answer ? true : $answer($sql, count($statements) - 1);
+        });
+
+        return new XoopsTokenHandler($db);
+    }
+
+    #[Test]
+    public function revokeByScopeForUidsRevokesFiveHundredAccountsPerStatement(): void
+    {
+        $statements = [];
+        $handler    = $this->recordingHandler($statements);
+
+        $this->assertSame([], $handler->revokeByScopeForUids(range(1, 1001), 'rememberme'));
+
+        $this->assertCount(3, $statements);
+        $this->assertMatchesRegularExpression(
+            "/^UPDATE `xoops_tokens` SET `used_at` = \\d+ WHERE `scope` = 'rememberme' AND `used_at` = 0 AND `uid` IN \\(/",
+            $statements[0]
+        );
+        $this->assertStringEndsWith('`uid` IN (' . implode(', ', range(1, 500)) . ')', $statements[0]);
+        $this->assertStringEndsWith('`uid` IN (' . implode(', ', range(501, 1000)) . ')', $statements[1]);
+        $this->assertStringEndsWith('`uid` IN (1001)', $statements[2]);
+    }
+
+    #[Test]
+    public function revokeByScopeForUidsReportsEveryAccountOfAFailedBatchAndTriesTheRest(): void
+    {
+        $statements = [];
+        $handler    = $this->recordingHandler($statements, static function (string $sql, int $n): bool {
+            if (1 === $n) {
+                return false;
+            }
+            if (2 === $n) {
+                throw new \mysqli_sql_exception('Lock wait timeout exceeded');
+            }
+            return true;
+        });
+
+        $failed = $handler->revokeByScopeForUids(range(1, 1600), 'rememberme');
+
+        // which of a failed batch's accounts were revoked is unknown, so all of them count as failed
+        $this->assertSame(range(501, 1500), $failed);
+        $this->assertCount(4, $statements, 'a failed batch does not stop the ones after it');
+    }
+
+    #[Test]
+    public function revokeByScopeForUidsTakesEachPositiveAccountOnce(): void
+    {
+        $statements = [];
+        $handler    = $this->recordingHandler($statements);
+
+        $this->assertSame([], $handler->revokeByScopeForUids([9, '7', 9, 0, -3], 'rememberme'));
+        $this->assertCount(1, $statements);
+        $this->assertStringEndsWith('`uid` IN (9, 7)', $statements[0]);
+
+        $this->assertSame([], $handler->revokeByScopeForUids([0, -1], 'rememberme'));
+        $this->assertSame([], $handler->revokeByScopeForUids([], 'rememberme'));
+        $this->assertCount(1, $statements, 'no account, no statement');
+    }
 }

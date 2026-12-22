@@ -88,16 +88,22 @@ final class LegacyDefineParser
                 continue;
             }
 
-            if (is_array($tok)
+            if (
+                is_array($tok)
                 && in_array($tok[0], [T_STRING, T_NAME_FULLY_QUALIFIED], true)
-                && 'define' === strtolower(ltrim($tok[1], '\\'))) {
+                && 'define' === strtolower(ltrim($tok[1], '\\'))
+            ) {
                 $previous = $i - 1;
-                while ($previous >= 0 && is_array($tokens[$previous])
-                    && in_array($tokens[$previous][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                while (
+                    $previous >= 0 && is_array($tokens[$previous])
+                    && in_array($tokens[$previous][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)
+                ) {
                     --$previous;
                 }
-                if ($previous >= 0 && is_array($tokens[$previous])
-                    && in_array($tokens[$previous][0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION], true)) {
+                if (
+                    $previous >= 0 && is_array($tokens[$previous])
+                    && in_array($tokens[$previous][0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION], true)
+                ) {
                     $pendingNote = null;
                     continue;
                 }

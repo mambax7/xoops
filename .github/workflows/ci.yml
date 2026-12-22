@@ -6,18 +6,112 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  twofactor-mysql:
+    name: Two-factor / MySQL 8 / PHP ${{ matrix.php }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.4", "8.5", "8.6"]
+    env:
+      # ezyang/htmlpurifier 4.19.1, the latest release, allows PHP up to 8.5 only, and it is the
+      # one locked package that refuses 8.6. There Composer lifts the upper PHP bound and nothing
+      # else. Remove this, and the same line in the tests job, once a release allows 8.6.
+      COMPOSER_PHP_BOUND: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
+    services:
+      mysql:
+        image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+        env:
+          MYSQL_ROOT_PASSWORD: integration-only
+          MYSQL_DATABASE: xoops_twofactor_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, intl, mbstring, mysqli, sodium
+          tools: composer
+          coverage: none
+      - name: Install dependencies from the lock
+        run: composer install --no-interaction --prefer-dist --no-progress $COMPOSER_PHP_BOUND
+      - name: Run isolated MySQL concurrency and request integration tests
+        env:
+          XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
+          XOOPS_2FA_TEST_HOST: 127.0.0.1
+          XOOPS_2FA_TEST_USER: root
+          XOOPS_2FA_TEST_PASSWORD: integration-only
+        run: php tests/integration/twofactor/run.php
+      - name: Run installed-site HTTP smoke
+        env:
+          XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
+          XOOPS_2FA_TEST_HOST: 127.0.0.1
+          XOOPS_2FA_TEST_USER: root
+          XOOPS_2FA_TEST_PASSWORD: integration-only
+        run: php tests/integration/twofactor/site-smoke.php
+      - name: Run installed-site sign-in and sign-out flows
+        env:
+          XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
+          XOOPS_2FA_TEST_HOST: 127.0.0.1
+          XOOPS_2FA_TEST_USER: root
+          XOOPS_2FA_TEST_PASSWORD: integration-only
+        run: php tests/integration/auth/run.php
+      - name: Run installed-site remembered-device flows
+        env:
+          XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
+          XOOPS_2FA_TEST_HOST: 127.0.0.1
+          XOOPS_2FA_TEST_USER: root
+          XOOPS_2FA_TEST_PASSWORD: integration-only
+        run: php tests/integration/auth/devices.php
+      - name: Run installed-site banner client flows
+        env:
+          XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
+          XOOPS_2FA_TEST_HOST: 127.0.0.1
+          XOOPS_2FA_TEST_USER: root
+          XOOPS_2FA_TEST_PASSWORD: integration-only
+        run: php tests/integration/banners/run.php
+      - name: Run installed-site image category permission checks
+        env:
+          XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
+          XOOPS_2FA_TEST_HOST: 127.0.0.1
+          XOOPS_2FA_TEST_USER: root
+          XOOPS_2FA_TEST_PASSWORD: integration-only
+        run: php tests/integration/images/run.php
+      - name: Run installed-site module preload checks with a cold cache
+        env:
+          XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
+          XOOPS_2FA_TEST_HOST: 127.0.0.1
+          XOOPS_2FA_TEST_USER: root
+          XOOPS_2FA_TEST_PASSWORD: integration-only
+        run: php tests/integration/preload/run.php
+      - name: Run module release check integration tests
+        run: php tests/integration/module-releases/run.php
+
   tests:
     name: PHP ${{ matrix.php }}
     permissions:
       contents: read
     runs-on: ubuntu-22.04
     timeout-minutes: 15
+    env:
+      # See the note in the twofactor-mysql job.
+      COMPOSER_PHP_BOUND: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
 
     strategy:
       fail-fast: false
       matrix:
-        # 8.6 joins when the locked ezyang/htmlpurifier admits it (its constraint ends at 8.5).
-        php: ["8.4", "8.5"]
+        php: ["8.4", "8.5", "8.6"]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,9 +157,11 @@ jobs:
             composer-${{ runner.os }}-${{ matrix.php }}-
 
       - name: Install dependencies from the lock
-        run: composer install --no-interaction --prefer-dist --no-progress
+        run: composer install --no-interaction --prefer-dist --no-progress $COMPOSER_PHP_BOUND
 
       - name: Check platform requirements
+        # Not on 8.6: the check would report the htmlpurifier bound lifted above.
+        if: ${{ matrix.php != '8.6' }}
         run: composer check-platform-reqs
 
       - name: Security advisories

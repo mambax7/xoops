@@ -142,8 +142,6 @@ class Archive_Zip
 
         if (!extension_loaded('zlib')) {
             die("The extension 'zlib' couldn't be found.\n" . 'Please make sure your version of PHP was built ' . "with 'zlib' support.\n");
-
-            return false;
         }
 
         // ----- Set the attributes

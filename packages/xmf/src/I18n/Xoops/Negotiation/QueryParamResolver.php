@@ -196,8 +196,10 @@ final class QueryParamResolver implements LocaleResolverInterface
         $base = '';
         if (defined('XOOPS_URL')) {
             $site = parse_url((string) XOOPS_URL);
-            if (!is_array($site) || !isset($site['scheme'], $site['host'])
-                || !in_array(strtolower($site['scheme']), ['http', 'https'], true)) {
+            if (
+                !is_array($site) || !isset($site['scheme'], $site['host'])
+                || !in_array(strtolower($site['scheme']), ['http', 'https'], true)
+            ) {
                 return null;
             }
             // REQUEST_URI already includes the installation directory. Only

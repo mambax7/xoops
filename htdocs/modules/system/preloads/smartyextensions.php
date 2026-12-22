@@ -63,7 +63,9 @@ class SystemSmartyextensionsPreload extends XoopsPreloadItem
 
                 $registry = new ExtensionRegistry();
                 $registry->add(new TextExtension());
-                $registry->add(new FormatExtension());
+                $registry->add(new FormatExtension(
+                    static fn (int $timestamp, string $format): string => (string) formatTimestamp($timestamp, $format),
+                ));
                 $registry->add(new NavigationExtension());
                 $registry->add(new SecurityExtension($security, $permHandler));
                 $registry->add(new FormExtension($security));

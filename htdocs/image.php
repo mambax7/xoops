@@ -67,13 +67,33 @@ define('DEFAULT_IMAGE_QUALITY', 90);
 define('DEFAULT_BACKGROUND_COLOR', '000000');
 define('ONLY_LOCAL_IMAGES', true);
 define('ENABLE_IMAGEFILTER', true); // Set to false to avoid excessive server load
+define('MAX_IMAGE_FILTERS', 8); // Each filter walks the whole destination canvas once
 define('ENABLE_ROUNDCORNER', true); // Set to false to avoid excessive server load
 define('ENABLE_IMAGEROTATE', true); // Set to false to avoid excessive server load
 if (function_exists('mb_http_output')) {
     mb_http_output('pass');
 }
 
-$xoopsOption['nocommon'] = true;
+// A XOOPS image (?id=) is served only to visitors whose groups may see its
+// category, so that request loads the session and the signed-in user; a plain
+// file (?url= or ?src=) keeps the light bootstrap. The id is read once, the way
+// Request::getInt() reads it (the first integer run), and only a positive one
+// selects a XOOPS image, so the bootstrap, the source and the cache key agree.
+// Xmf\Request is not loaded before mainfile.php; filter_input() gives false for an array.
+$requestedImageId = 0;
+$rawImageId       = filter_input(INPUT_GET, 'id');
+if (is_string($rawImageId) && preg_match('/-?\d+/', $rawImageId, $idMatch) === 1) {
+    $requestedImageId = max(0, (int) $idMatch[0]);
+}
+$loadVisitor = $requestedImageId > 0;
+if (!$loadVisitor) {
+    $xoopsOption['nocommon'] = true;
+} else {
+    // Every image of a page is a request of its own: keep them out of
+    // Protector's flood and crawler counts, as before image.php loaded the
+    // session. Protector's other checks still run.
+    define('PROTECTOR_SKIP_DOS_CHECK', 1);
+}
 require_once __DIR__ . '/mainfile.php';
 
 include_once __DIR__ . '/include/defines.php';
@@ -89,6 +109,18 @@ XoopsLoad::load('xoopslogger');
 $xoopsLogger = XoopsLogger::getInstance();
 $xoopsLogger->startTime();
 error_reporting(0);
+if ($loadVisitor) {
+    // The response is image bytes: no debug output appended by the logger,
+    // and no output buffer (logger, gzip, Protector) wrapped around them.
+    $xoopsLogger->activated = false;
+    while (ob_get_level() > 0 && ob_end_clean()) {
+        // discard
+    }
+    // Until the visitor may see the image, nothing keeps the response (not
+    // whatever session.cache_limiter sent, which may be "public").
+    header('Cache-Control: private, no-store');
+}
+$cacheControl = 'max-age=31536000';
 
 /**
  * @param $etag
@@ -220,6 +252,52 @@ function exitInvalidRequest()
 }
 
 /**
+ * Send the blank placeholder image and terminate the request.
+ */
+function exitBlankImage()
+{
+    header('Content-type: image/gif');
+    header('X-Content-Type-Options: nosniff');
+    readfile(XOOPS_UPLOAD_PATH . '/blank.gif');
+    exit();
+}
+
+/**
+ * Cache key of an edited image: the recognised request parameters only, in a
+ * fixed order, so a query string with extra or reordered parameters shares the
+ * entry instead of writing a new one.
+ *
+ * @param array<string, mixed> $query         GET parameters
+ * @param string               $imageFilename name of the source image
+ *
+ * @return string cache key
+ */
+function imageCacheKey(array $query, string $imageFilename): string
+{
+    $known  = ['id', 'url', 'src', 'width', 'height', 'color', 'filter', 'radius', 'angle', 'cropratio', 'quality'];
+    $params = \Xoops\Helpers\Utility\Arr::only($query, $known);
+    // Only the source selector in use counts: id wins over url, url over src.
+    // The id is read the way Request::getInt() reads it: the first integer run.
+    preg_match('/-?\d+/', is_scalar($params['id'] ?? null) ? (string) $params['id'] : '', $idDigits);
+    if (($idDigits[0] ?? 0) > 0) {
+        $params['id'] = (int) $idDigits[0];
+        unset($params['url'], $params['src']);
+    } else {
+        // An id that selects nothing ("0", non-numeric) does not vary the key.
+        unset($params['id']);
+        if (!empty($params['url'])) {
+            unset($params['src']);
+        }
+    }
+    if (isset($params['filter'])) {
+        $params['filter'] = array_slice((array) $params['filter'], 0, MAX_IMAGE_FILTERS);
+    }
+    ksort($params);
+
+    return 'editedimage_' . md5(serialize($params)) . '_' . $imageFilename;
+}
+
+/**
  * check local image url for possible issues
  *
  * @param string $imageUrl url to local image starting at site root with a '/'
@@ -255,7 +333,7 @@ function imageFilenameCheck($imageUrl)
  * Get image
  */
 // Get id (Xoops image) or url or src (standard image)
-$imageId = Request::getInt('id', 0, 'GET');
+$imageId = $requestedImageId;
 $imageUrl = Request::getUrl('url', Request::getString('src', '', 'GET'), 'GET');
 
 // Source-image guards: reject oversized inputs BEFORE decoding so a crafted
@@ -273,9 +351,7 @@ if (!empty($imageId)) {
     $images = $imageHandler->getObjects($criteria, false, true);
     if (count($images) != 1) {
         // No Xoops images or to many Xoops images
-        header('Content-type: image/gif');
-        readfile(XOOPS_UPLOAD_PATH . '/blank.gif');
-        exit();
+        exitBlankImage();
     }
     $image = $images[0];
     // Get image category
@@ -283,9 +359,33 @@ if (!empty($imageId)) {
     $imgcatHandler = xoops_getHandler('imagecategory');
     if (!$imgcat = $imgcatHandler->get($imgcatId)) {
         // No Image category
-        header('Content-type: image/gif');
-        readfile(XOOPS_UPLOAD_PATH . '/blank.gif');
-        exit();
+        exitBlankImage();
+    }
+    // Serve the image only if the visitor's groups may read its category, or
+    // manage images. Without a loaded session the visitor is anonymous.
+    include_once __DIR__ . '/modules/system/constants.php';
+    $visitorGroups = [XOOPS_GROUP_ANONYMOUS];
+    if ($loadVisitor && isset($GLOBALS['xoopsUser']) && $GLOBALS['xoopsUser'] instanceof XoopsUser) {
+        $visitorGroups = $GLOBALS['xoopsUser']->getGroups();
+    }
+    /** @var XoopsGroupPermHandler $gpermHandler */
+    $gpermHandler = xoops_getHandler('groupperm');
+    if (!$gpermHandler->checkRight('imgcat_read', (int) $imgcatId, $visitorGroups)
+        && !$gpermHandler->checkRight('system_admin', XOOPS_SYSTEM_IMAGE, $visitorGroups)) {
+        exitBlankImage();
+    }
+    // The session sent no-cache headers. Only the visitor's browser may keep
+    // the image, since the response can carry the session cookie. An image
+    // Anonymous may not read is checked again on each use (a 304 when it is
+    // unchanged), so a sign-out or a removed right takes effect.
+    $cacheControl = $gpermHandler->checkRight('imgcat_read', (int) $imgcatId, [XOOPS_GROUP_ANONYMOUS])
+        ? 'private, max-age=31536000' : 'private, no-cache';
+    if (!Request::hasVar('nocache', 'GET') && !Request::hasVar('nobrowsercache', 'GET')) {
+        header('Cache-Control: ' . $cacheControl);
+        header_remove('Pragma');
+    } else {
+        // Not whatever session.cache_limiter would send, which may be "public".
+        header('Cache-Control: private, no-store');
     }
     // Get image data
     $imageFilename = $image->getVar('image_name'); // image filename
@@ -312,6 +412,9 @@ if (!empty($imageId)) {
     if (false === $srcInfo || ($srcInfo[0] * $srcInfo[1]) > $imgSrcMaxPixels) {
         exitInvalidRequest();
     }
+    // Serve the type the bytes decode as, not the one the uploading client
+    // declared and the image manager stored.
+    $imageMimetype = $srcInfo['mime'];
     $sourceImage = imagecreatefromstring($imageData);
     // imagesx()/imagesy() require a GdImage; reject a decode failure rather than
     // passing false into them (a TypeError under PHP 8).
@@ -384,9 +487,7 @@ if (!empty($imageId)) {
     }
 } else {
     // No id, no url, no src parameters
-    header('Content-type: image/gif');
-    readfile(XOOPS_ROOT_PATH . '/uploads/blank.gif');
-    exit();
+    exitBlankImage();
 }
 
 /*
@@ -395,11 +496,42 @@ if (!empty($imageId)) {
 // Get image_data from the Xoops cache only if the edited image has been cached after the latest modification
 // of the original image
 xoops_load('XoopsCache');
-$edited_image_filename = 'editedimage_' . md5($_SERVER['REQUEST_URI']) . '_' . $imageFilename;
+// The key sees each parameter as this script reads it below, not the raw
+// value, so "width=100abc" shares the entry of "width=100".
+$cacheQuery = Request::get('GET');
+$cacheReaders = [
+    'url'       => 'getUrl',
+    'src'       => 'getString',
+    'width'     => 'getInt',
+    'height'    => 'getInt',
+    'quality'   => 'getInt',
+    'angle'     => 'getFloat',
+    'color'     => 'getString',
+    'radius'    => 'getString',
+    'cropratio' => 'getString',
+    'filter'    => 'getArray',
+];
+foreach ($cacheReaders as $parameter => $reader) {
+    if (array_key_exists($parameter, $cacheQuery)) {
+        $cacheQuery[$parameter] = Request::$reader($parameter, null, 'GET');
+    }
+}
+if (Request::hasVar('id', 'GET')) {
+    $cacheQuery['id'] = $imageId;
+}
+$edited_image_filename = imageCacheKey($cacheQuery, (string) $imageFilename);
 $cached_image = XoopsCache::read($edited_image_filename);
 if (!Request::hasVar('nocache', 'GET') && !Request::hasVar('noservercache', 'GET') && !empty($cached_image)
     && ($cached_image['cached_time'] >= $imageCreatedTime)) {
-    header("Content-type: {$imageMimetype}");
+    // The cached bytes carry the type they were encoded as (a GIF is cached as
+    // PNG); an entry written before that was stored is decoded.
+    $cachedMimetype = $cached_image['image_mimetype'] ?? null;
+    if (!is_string($cachedMimetype) || '' === $cachedMimetype) {
+        $cachedInfo     = getimagesizefromstring((string) ($cached_image['image_data'] ?? ''));
+        $cachedMimetype = false !== $cachedInfo ? $cachedInfo['mime'] : $imageMimetype;
+    }
+    header("Content-type: {$cachedMimetype}");
+    header('X-Content-Type-Options: nosniff');
     header('Content-Length: ' . strlen($cached_image['image_data']));
     echo $cached_image['image_data'];
     exit();
@@ -460,6 +592,7 @@ if (empty($width)
     $etag = md5($imageData);
     doConditionalGet($etag, $last_modified_string);
     header("Content-type: {$imageMimetype}");
+    header('X-Content-Type-Options: nosniff');
     header('Content-Length: ' . strlen($imageData));
     echo $imageData;
     exit();
@@ -641,7 +774,8 @@ if (ENABLE_IMAGEFILTER && !empty($filter)) {
         'IMG_FILTER_SMOOTH'         => [IMG_FILTER_SMOOTH, [1]],
         'IMG_FILTER_PIXELATE'       => [IMG_FILTER_PIXELATE, [1, 2]], // block size required, advanced-mode flag optional
     ];
-    $filterSet = (array) $filter;
+    // Bound the work: each accepted filter traverses the full destination canvas.
+    $filterSet = array_slice((array) $filter, 0, MAX_IMAGE_FILTERS);
     foreach ($filterSet as $currentFilter) {
         $rawFilterArgs = explode(',', (string) $currentFilter);
         $filterName    = trim((string) array_shift($rawFilterArgs));
@@ -723,6 +857,7 @@ unset($sourceImage, $destination_image);
  */
 $cached_image['edited_image_filename'] = $edited_image_filename;
 $cached_image['image_data'] = $imageData;
+$cached_image['image_mimetype'] = $imageMimetype;
 $cached_image['cached_time'] = $imageCreatedTime;
 XoopsCache::write($edited_image_filename, $cached_image);
 
@@ -741,17 +876,17 @@ header('HTTP/1.1 200 OK');
 // if image is cacheable
 if (!Request::hasVar('nocache', 'GET') && !Request::hasVar('nobrowsercache', 'GET')) {
     header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $imageCreatedTime) . 'GMT');
-    header('Cache-control: max-age=31536000');
+    header('Cache-Control: ' . $cacheControl);
     header('Expires: ' . gmdate('D, d M Y H:i:s', time() + 31536000) . 'GMT');
 } else {
     // "Kill" the browser cache
     header('Expires: Mon, 26 Jul 1997 05:00:00 GMT'); // past date
     header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT'); // always modified
-    header('Cache-Control: no-store, no-cache, must-revalidate'); // HTTP/1.1
-    header('Cache-Control: post-check=0, pre-check=0', false);
+    header('Cache-Control: private, no-store'); // HTTP/1.1
     header('Pragma: no-cache'); // HTTP/1.0
 }
 header("Content-type: {$imageMimetype}");
+header('X-Content-Type-Options: nosniff');
 header("Content-disposition: filename={$imageFilename}");
 header('Content-Length: ' . strlen($imageData));
 echo $imageData;

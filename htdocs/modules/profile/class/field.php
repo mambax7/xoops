@@ -27,6 +27,24 @@
  */
 class ProfileField extends XoopsObject
 {
+    /**
+     * A field title or option label is translated only when it is a language key
+     * (_UPPER_CASE, or a constant of the module's own modinfo file); any other text,
+     * including another constant's name, is returned as typed.
+     *
+     * @param mixed $label title or option label from the field definition
+     *
+     * @return mixed
+     */
+    private static function resolveLabel($label)
+    {
+        if (!is_string($label) || '' === $label || (defined($label) && !is_string(constant($label)))) {
+            return $label;
+        }
+
+        return profile_resolveLang($label);
+    }
+
     public $field_id;
     public $cat_id;
     public $field_type;
@@ -105,6 +123,16 @@ class ProfileField extends XoopsObject
     }
 
     /**
+     * Whether this field is defined on an account-control column (identity, credentials, level)
+     *
+     * @return bool
+     */
+    public function isAccountControl(): bool
+    {
+        return in_array(strtolower(trim((string) $this->getVar('field_name', 'n'))), ProfileFieldHandler::ACCOUNT_CONTROL_VARS, true);
+    }
+
+    /**
      * Returns a {@link XoopsFormElement} for editing the value of this field
      *
      * @param XoopsUser      $user    {@link XoopsUser} object to edit the value of
@@ -116,17 +144,20 @@ class ProfileField extends XoopsObject
     {
         require_once dirname(__DIR__) . '/include/functions.php';
 
-        $value = in_array($this->getVar('field_name'), $this->getUserVars()) ? $user->getVar($this->getVar('field_name'), 'e') : $profile->getVar($this->getVar('field_name'), 'e');
+        // Never put an account-control value (identity, hash, activation key, level) into a form.
+        $value = $this->isAccountControl() ? ''
+            : (in_array($this->getVar('field_name'), $this->getUserVars()) ? $user->getVar($this->getVar('field_name'), 'e') : $profile->getVar($this->getVar('field_name'), 'e'));
 
-        $caption = profile_resolveLang((string) $this->getVar('field_title'));
+        $caption = self::resolveLabel($this->getVar('field_title'));
         $name    = $this->getVar('field_name', 'e');
         $options = $this->getVar('field_options');
         if (is_array($options)) {
             //asort($options);
 
             foreach (array_keys($options) as $key) {
-                $optval = profile_resolveLang((string) $options[$key]);
-                $optkey = profile_resolveLang((string) $key);
+                // Option labels are text; checkbox, radio and select labels are emitted raw.
+                $optval = htmlspecialchars((string) self::resolveLabel($options[$key]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $optkey = self::resolveLabel($key);
                 unset($options[$key]);
                 $options[$optkey] = $optval;
             }
@@ -152,7 +183,7 @@ class ProfileField extends XoopsObject
                 break;
 
             case 'select':
-                $element = new XoopsFormSelect($caption, $name, $value);
+                $element = new XoopsFormSelect($caption, $name, $this->resolveOptionKey($value, $options) ?? $value);
                 // If options do not include an empty element, then add a blank option to prevent any default selection
                 //                if (!in_array('', array_keys($options))) {
                 if (!array_key_exists('', $options)) {
@@ -171,6 +202,7 @@ class ProfileField extends XoopsObject
                 break;
 
             case 'radio':
+                $value = $this->resolveOptionKey($value, $options) ?? $value;
                 $element = new XoopsFormRadio($caption, $name, (string) $value);
                 $element->addOptionArray($options);
                 break;
@@ -234,6 +266,43 @@ class ProfileField extends XoopsObject
     }
 
     /**
+     * Match a stored choice to its configured option key.
+     */
+    private function resolveOptionKey(mixed $value, array $options): ?string
+    {
+        if (!is_scalar($value)) {
+            return null;
+        }
+
+        $value = (string) $value;
+        if (array_key_exists($value, $options)) {
+            return $value;
+        }
+
+        $type = $this->getVar('field_valuetype');
+        if (!is_numeric($value) || !in_array($type, [XOBJ_DTYPE_INT, XOBJ_DTYPE_DECIMAL, XOBJ_DTYPE_FLOAT], true)) {
+            return null;
+        }
+
+        // MySQL FLOAT is single precision even though PHP uses doubles.
+        $storedFloat = $type === XOBJ_DTYPE_FLOAT ? pack('f', (float) $value) : null;
+        $match = null;
+        foreach (array_keys($options) as $key) {
+            if (!is_numeric($key)) {
+                continue;
+            }
+            if ($key == $value || ($storedFloat !== null && pack('f', (float) $key) === $storedFloat)) {
+                if ($match !== null) {
+                    return null;
+                }
+                $match = (string) $key;
+            }
+        }
+
+        return $match;
+    }
+
+    /**
      * Returns a value for output of this field
      *
      * @param XoopsUser      $user    {@link XoopsUser} object to get the value of
@@ -246,6 +315,15 @@ class ProfileField extends XoopsObject
         require_once dirname(__DIR__) . '/include/functions.php';
         xoops_loadLanguage('modinfo', 'profile');
 
+        // A field on email (an older install could create one) shows it only as the member allows;
+        // a field on any other account-control column shows nothing.
+        if ('email' === strtolower(trim((string) $this->getVar('field_name', 'n')))) {
+            if (!$user->getVar('user_viewemail')) {
+                return '';
+            }
+        } elseif ($this->isAccountControl()) {
+            return '';
+        }
         $value = in_array($this->getVar('field_name'), $this->getUserVars()) ? $user->getVar($this->getVar('field_name')) : $profile->getVar($this->getVar('field_name'));
 
         switch ($this->getVar('field_type')) {
@@ -267,25 +345,24 @@ class ProfileField extends XoopsObject
 
             case 'select':
             case 'radio':
-                $value = is_array($value) ? $value[0] : $value;
+                $value = is_array($value) ? ($value[0] ?? null) : $value;
                 $options = $this->getVar('field_options');
-                if (isset($options[$value])) {
-                    $value = htmlspecialchars(profile_resolveLang((string) $options[$value]), ENT_QUOTES | ENT_HTML5);
-                } else {
-                    $value = '';
+                $key = $this->resolveOptionKey($value, $options);
+                if ($key === null) {
+                    return '';
                 }
 
-                return $value;
-                break;
+                return htmlspecialchars(self::resolveLabel($options[$key]), ENT_QUOTES | ENT_HTML5);
 
             case 'select_multi':
             case 'checkbox':
                 $options = $this->getVar('field_options');
+                $values  = array_map('strval', (array) $value);
                 $ret     = [];
                 if (count($options) > 0) {
                     foreach (array_keys($options) as $key) {
-                        if (in_array($key, $value)) {
-                            $ret[$key] = htmlspecialchars(profile_resolveLang((string) $options[$key]), ENT_QUOTES | ENT_HTML5);
+                        if (in_array((string) $key, $values, true)) {
+                            $ret[$key] = htmlspecialchars(self::resolveLabel($options[$key]), ENT_QUOTES | ENT_HTML5);
                         }
                     }
                 }
@@ -433,6 +510,9 @@ class ProfileField extends XoopsObject
  */
 class ProfileFieldHandler extends XoopsPersistableObjectHandler
 {
+    /** @see getAccountControlVars() */
+    public const ACCOUNT_CONTROL_VARS = ['uid', 'uname', 'email', 'pass', 'level', 'actkey'];
+
     public $table_link;
 
     /**
@@ -626,7 +706,7 @@ class ProfileFieldHandler extends XoopsPersistableObjectHandler
         $profile_handler = xoops_getModuleHandler('profile', 'profile');
         // remove column from table
         $sql = 'ALTER TABLE ' . $profile_handler->table . ' DROP `' . $obj->getVar('field_name', 'n') . '`';
-        if ($this->db->query($sql)) {
+        if ($this->db->exec($sql)) {
             //change this to update the cached field information storage
             if (!parent::delete($obj, $force)) {
                 return false;
@@ -692,5 +772,41 @@ class ProfileFieldHandler extends XoopsPersistableObjectHandler
             'user_mailok',
             'user_language',
         ];
+    }
+
+    /**
+     * Account columns a member never sets through a profile field: identity,
+     * credentials, standing and counters. Registration and the member's own
+     * edit form skip a field with one of these names, whatever its edit
+     * permission, and set the columns that need a value themselves.
+     *
+     * @return string[]
+     */
+    public function getProtectedUserVars(): array
+    {
+        return ['uid', 'uname', 'email', 'pass', 'level', 'rank', 'posts', 'actkey', 'user_regdate', 'last_login'];
+    }
+
+    /**
+     * Account columns that only their own code paths may read or write: never a
+     * configurable field, never set by a field save, never a search column.
+     *
+     * @return string[]
+     */
+    public function getAccountControlVars(): array
+    {
+        return self::ACCOUNT_CONTROL_VARS;
+    }
+
+    /**
+     * Whether a field name is one of getAccountControlVars(), in any letter case:
+     * MySQL column names are case-insensitive, so a field named PASS reads pass.
+     *
+     * @param string $name field name
+     * @return bool
+     */
+    public function isAccountControlVar($name): bool
+    {
+        return in_array(strtolower(trim((string) $name)), $this->getAccountControlVars(), true);
     }
 }

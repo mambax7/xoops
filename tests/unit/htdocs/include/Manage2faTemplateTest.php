@@ -45,9 +45,9 @@ final class Manage2faTemplateTest extends TestCase
                 return XOOPS_URL . '/' . $url;
             }
         };
-        $smarty = new \Smarty();
-        $smarty->left_delimiter = '<{';
-        $smarty->right_delimiter = '}>';
+        $smarty = new \Smarty\Smarty();
+        $smarty->setLeftDelimiter('<{');
+        $smarty->setRightDelimiter('}>');
         $smarty->setCompileDir($directory);
         $smarty->addPluginsDir(XOOPS_ROOT_PATH . '/class/smarty3_plugins');
         $smarty->caching = 0;

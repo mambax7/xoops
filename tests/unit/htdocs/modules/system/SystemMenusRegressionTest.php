@@ -76,6 +76,24 @@ class SystemMenusRegressionTest extends TestCase
         );
     }
 
+    #[Test]
+    public function categoryAndItemSavesReportThePermissionResult(): void
+    {
+        $source = $this->readSourceFile('modules/system/admin/menus/main.php');
+
+        self::assertStringContainsString('$saved = $permHelper->savePermissionForItem(', $source);
+        self::assertStringContainsString('$saved ? _AM_SYSTEM_MENUS_SAVED : $failure', $source);
+        self::assertStringContainsString('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS', $source);
+
+        foreach (['savecat' => 'menus_category_view', 'saveitem' => 'menus_items_view'] as $op => $permission) {
+            $start = strpos($source, "case '{$op}':");
+            self::assertNotFalse($start);
+            $action = substr($source, $start, strpos($source, "\n    case '", $start) - $start);
+            self::assertStringContainsString("menus_save_permissions('{$permission}',", $action);
+            self::assertStringNotContainsString('_AM_SYSTEM_MENUS_SAVED', $action);
+        }
+    }
+
     // ── Security: javascript: URL rejection ──
 
     #[Test]
@@ -126,11 +144,10 @@ class SystemMenusRegressionTest extends TestCase
     {
         $source = $this->readSourceFile('class/theme.php');
 
-        $this->assertMatchesRegularExpression(
-            '/on\\\\w\+/i',
-            $source,
-            'Affix renderer must strip on* event handler attributes'
-        );
+        // A parser-based allowlist (no attribute but class), not attribute
+        // regexes; MenuAffixAndUrlFilterTest covers the behaviour.
+        $this->assertStringContainsString("'HTML.Allowed'         => 'span[class],i[class],b,em,strong,small',", $source);
+        $this->assertStringContainsString('return self::filterMenuAffix($value);', $source);
     }
 
     // ── Toolbar safety ──

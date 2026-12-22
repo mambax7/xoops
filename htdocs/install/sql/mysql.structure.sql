@@ -635,6 +635,7 @@ CREATE TABLE tokens (
   PRIMARY KEY (token_id),
   UNIQUE KEY uq_uid_scope_hash (uid, scope, hash),
   KEY idx_uid_scope_issued (uid, scope, issued_at),
+  KEY idx_scope_issued (scope, issued_at),
   KEY idx_issued_at (issued_at)
 ) ENGINE=InnoDB;
 # --------------------------------------------------------

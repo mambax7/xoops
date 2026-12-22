@@ -249,8 +249,11 @@ class XoopsTree
                 E_USER_ERROR,
             );
         }
-        [$r_id] = $this->db->fetchRow($result);
-        $r_id = (int) $r_id;
+        $row = $this->db->fetchRow($result);
+        if (false === $row) {
+            return $idarray;
+        }
+        $r_id = (int) $row[0];
         if ($r_id === 0) {
             return $idarray;
         }
@@ -286,7 +289,7 @@ class XoopsTree
         if ($this->db->getRowsNum($result) == 0) {
             return $path;
         }
-        [$parentid, $name] = $this->db->fetchRow($result);
+        [$parentid, $name] = ($this->db->fetchRow($result) ?: null);
         $myts = \MyTextSanitizer::getInstance();
         $parentid = (int) $parentid;
         $name = $myts->htmlSpecialChars($name);
@@ -386,7 +389,7 @@ class XoopsTree
         if ($this->db->getRowsNum($result) == 0) {
             return $path;
         }
-        [$parentid, $name] = $this->db->fetchRow($result);
+        [$parentid, $name] = ($this->db->fetchRow($result) ?: null);
         $myts = \MyTextSanitizer::getInstance();
         $name = $myts->htmlSpecialChars($name);
         $parentid = (int) $parentid;
@@ -421,7 +424,7 @@ class XoopsTree
         if ($this->db->getRowsNum($result) == 0) {
             return $path;
         }
-        [$parentid] = $this->db->fetchRow($result);
+        [$parentid] = ($this->db->fetchRow($result) ?: null);
         $path = '/' . $sel_id . $path . '';
         $parentid = (int) $parentid;
         if ($parentid === 0) {

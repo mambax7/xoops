@@ -49,14 +49,15 @@ if ('system' === $xoopsModule->getVar('dirname')) {
     $com_modid      = $xoopsModule->getVar('mid');
     $redirect_page  = $comment_config['pageName'] . '?';
     if (isset($comment_config['extraParams']) && \is_array($comment_config['extraParams'])) {
-        $extra_params = '';
+        // A raw query, encoded per value: it is stored as com_exparams and
+        // used in redirects, and every HTML output escapes it itself. An array
+        // (name[]=1) is no filter value: it stays empty, not "Array".
+        $extraArgs = [];
+        $posted    = Request::get('POST');
         foreach ($comment_config['extraParams'] as $extra_param) {
-            $extraVar = Request::getString($extra_param, '', 'POST');
-            $extra_params .=
-                ($extraVar !== '')
-                    ? $extra_param . '=' . htmlspecialchars($extraVar, ENT_QUOTES | ENT_HTML5) . '&amp;'
-                    : $extra_param . '=&amp;';
+            $extraArgs[$extra_param] = \is_scalar($posted[$extra_param] ?? '') ? Request::getString($extra_param, '', 'POST') : '';
         }
+        $extra_params   = [] === $extraArgs ? '' : http_build_query($extraArgs, '', '&') . '&';
         $redirect_page .= $extra_params;
     }
     $redirect_page .= $comment_config['itemName'];
@@ -171,7 +172,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // End added by voltan
     }
 
-    $com_mode   = htmlspecialchars(Request::getString('com_mode', 'flat', 'POST'), ENT_QUOTES | ENT_HTML5);
+    $com_mode   = Request::getString('com_mode', 'flat', 'POST');
+    if (!in_array($com_mode, ['flat', 'thread', 'nest'], true)) {
+        $com_mode = 'flat';
+    }
     $com_order  = Request::getInt('com_order', XOOPS_COMMENT_OLD1ST, 'POST') ;
     $com_itemid = Request::getInt('com_itemid', 0, 'POST');
     $com_pid    = Request::getInt('com_pid', 0, 'POST');
@@ -255,8 +259,13 @@ switch ($op) {
             // request: the id alone selects any module's comment, and the
             // rights below are checked against this module.
             if (!is_object($comment) || (int) $comment->getVar('com_modid') !== (int) $com_modid) {
-                redirect_header($redirect_page . '=' . $com_itemid . '&amp;com_id=' . $com_id . '&amp;com_mode=' . $com_mode . '&amp;com_order=' . $com_order, 1, _NOPERM);
+                redirect_header($redirect_page . '=' . $com_itemid . '&com_id=' . $com_id . '&com_mode=' . $com_mode . '&com_order=' . $com_order, 1, _NOPERM);
             }
+            // An edit keeps the comment's place in its thread and item; the
+            // posted root and item ids would otherwise drive the counts,
+            // notifications and redirects below.
+            $com_rootid = (int) $comment->getVar('com_rootid');
+            $com_itemid = (int) $comment->getVar('com_itemid');
 
             if (is_object($xoopsUser)) {
                 include_once $GLOBALS['xoops']->path('modules/system/constants.php');
@@ -294,9 +303,40 @@ switch ($op) {
                 $accesserror = true;
             }
             if (false !== $accesserror) {
-                redirect_header($redirect_page . '=' . $com_itemid . '&amp;com_id=' . $com_id . '&amp;com_mode=' . $com_mode . '&amp;com_order=' . $com_order, 1, _NOPERM);
+                redirect_header($redirect_page . '=' . $com_itemid . '&com_id=' . $com_id . '&com_mode=' . $com_mode . '&com_order=' . $com_order, 1, _NOPERM);
             }
         } else {
+            // A reply joins its parent's thread: the parent must be a comment of
+            // this module and item, and the root is taken from the parent, never
+            // from the form. A top comment gets its own id as root after insert.
+            $com_rootid = 0;
+            if ($com_pid > 0) {
+                $parent       = $comment_handler->get($com_pid);
+                $parent_valid = is_object($parent)
+                    && (int) $parent->getVar('com_modid') === (int) $com_modid
+                    && (int) $parent->getVar('com_itemid') === (int) $com_itemid;
+                // Only moderators reply below a pending or hidden comment, as on the reply page.
+                if ($parent_valid && XOOPS_COMMENT_ACTIVE != $parent->getVar('com_status')) {
+                    $parent_valid = false;
+                    if (is_object($xoopsUser)) {
+                        include_once $GLOBALS['xoops']->path('modules/system/constants.php');
+                        /** @var XoopsGroupPermHandler $sysperm_handler */
+                        $sysperm_handler = xoops_getHandler('groupperm');
+                        $parent_valid    = $xoopsUser->isAdmin($com_modid)
+                            || $sysperm_handler->checkRight('system_admin', XOOPS_SYSTEM_COMMENT, $xoopsUser->getGroups());
+                    }
+                }
+                if (!$parent_valid) {
+                    redirect_header($redirect_page . '=' . $com_itemid . '&com_mode=' . $com_mode . '&com_order=' . $com_order, 1, _NOPERM);
+                }
+                $com_rootid = (int) $parent->getVar('com_rootid');
+                if ($com_rootid === 0) {
+                    $com_rootid = (int) $parent->getVar('com_id');
+                }
+                unset($parent, $parent_valid);
+            } else {
+                $com_pid = 0;
+            }
             $comment = $comment_handler->create();
             $comment->setVar('com_created', time());
             $comment->setVar('com_pid', $com_pid);
@@ -342,7 +382,7 @@ switch ($op) {
                 $dohtml = 0;
                 $uid    = 0;
                 if ($xoopsModuleConfig['com_anonpost'] != 1) {
-                    redirect_header($redirect_page . '=' . $com_itemid . '&amp;com_id=' . $com_id . '&amp;com_mode=' . $com_mode . '&amp;com_order=' . $com_order, 1, _NOPERM);
+                    redirect_header($redirect_page . '=' . $com_itemid . '&com_id=' . $com_id . '&com_mode=' . $com_mode . '&com_order=' . $com_order, 1, _NOPERM);
                 }
             }
             if ($uid == 0) {
@@ -381,8 +421,13 @@ switch ($op) {
         $comment->setVar('com_email', $com_email);
         $comment->setVar('com_url', $com_url);
         // End added by voltan
+        // com_exparams is VARCHAR(255) and the object does not enforce it:
+        // strict MySQL would reject the comment, non-strict would cut the
+        // query mid-value. A query that does not fit is stored empty, so an
+        // edited comment does not keep its old one; it only feeds the links of
+        // the comments admin and the recent comments block.
         if (isset($extra_params)) {
-            $comment->setVar('com_exparams', $extra_params);
+            $comment->setVar('com_exparams', \strlen($extra_params) <= 255 ? $extra_params : '');
         }
         if (false !== $comment_handler->insert($comment)) {
             $newcid = $comment->getVar('com_id');
@@ -390,10 +435,17 @@ switch ($op) {
             if ($com_rootid == 0) {
                 $com_rootid = $newcid;
                 if (!$comment_handler->updateByField($comment, 'com_rootid', $com_rootid)) {
+                    // The comment is gone: stop before approval, notification and the "thanks" redirect.
                     $comment_handler->delete($comment);
-                    include $GLOBALS['xoops']->path('header.php');
-                    xoops_error();
-                    include $GLOBALS['xoops']->path('footer.php');
+                    $error_message = defined('_CM_COMPOSTNG') ? _CM_COMPOSTNG : 'Could not save the comment.';
+                    if (!isset($purge_comment_post_results)) {
+                        include_once $GLOBALS['xoops']->path('header.php');
+                        xoops_error($error_message);
+                        include_once $GLOBALS['xoops']->path('footer.php');
+                    } else {
+                        $comment_post_results = [$error_message];
+                    }
+                    break;
                 }
             }
             // call custom approve function if any
@@ -485,15 +537,18 @@ switch ($op) {
                     $com_config  = & $not_module->getInfo('comments');
                     $comment_url = $com_config['pageName'] . '?';
                     if (isset($com_config['extraParams']) && \is_array($com_config['extraParams'])) {
-                        $extra_params = '';
+                        $extraArgs = [];
+                        $posted    = Request::get('POST');
                         foreach ($com_config['extraParams'] as $extra_param) {
-                            $extra_params .= Request::hasVar($extra_param, 'POST') ? $extra_param . '=' . htmlspecialchars(Request::getString($extra_param, '', 'POST'), ENT_QUOTES | ENT_HTML5) . '&amp;' : $extra_param . '=&amp;';
+                            $extraArgs[$extra_param] = \is_scalar($posted[$extra_param] ?? '') ? Request::getString($extra_param, '', 'POST') : '';
                         }
-                        $comment_url .= $extra_params;
+                        if ([] !== $extraArgs) {
+                            $comment_url .= http_build_query($extraArgs, '', '&') . '&';
+                        }
                     }
                     $comment_url .= $com_config['itemName'];
                 }
-                $comment_tags['X_COMMENT_URL'] = XOOPS_URL . '/modules/' . $not_module->getVar('dirname') . '/' . $comment_url . '=' . $com_itemid . '&amp;com_id=' . $newcid . '&amp;com_rootid=' . $com_rootid . '&amp;com_mode=' . $com_mode . '&amp;com_order=' . $com_order . '#comment' . $newcid;
+                $comment_tags['X_COMMENT_URL'] = XOOPS_URL . '/modules/' . $not_module->getVar('dirname') . '/' . $comment_url . '=' . $com_itemid . '&com_id=' . $newcid . '&com_rootid=' . $com_rootid . '&com_mode=' . $com_mode . '&com_order=' . $com_order . '#comment' . $newcid;
                 /** @var  XoopsNotificationHandler $notification_handler */
                 $notification_handler          = xoops_getHandler('notification');
                 $notification_handler->triggerEvent($not_category, $not_itemid, $not_event, $comment_tags, false, $not_modid);
@@ -501,10 +556,10 @@ switch ($op) {
             if (!isset($comment_post_results)) {
                 // if the comment is active, redirect to posted comment
                 if ($comment->getVar('com_status') == XOOPS_COMMENT_ACTIVE) {
-                    redirect_header($redirect_page . '=' . $com_itemid . '&amp;com_id=' . $newcid . '&amp;com_rootid=' . $com_rootid . '&amp;com_mode=' . $com_mode . '&amp;com_order=' . $com_order . '#comment' . $newcid, 1, _CM_THANKSPOST);
+                    redirect_header($redirect_page . '=' . $com_itemid . '&com_id=' . $newcid . '&com_rootid=' . $com_rootid . '&com_mode=' . $com_mode . '&com_order=' . $com_order . '#comment' . $newcid, 1, _CM_THANKSPOST);
                 } else {
                     // not active, so redirect to top comment page
-                    redirect_header($redirect_page . '=' . $com_itemid . '&amp;com_mode=' . $com_mode . '&amp;com_order=' . $com_order . '#comment' . $newcid, 1, _CM_THANKSPOST);
+                    redirect_header($redirect_page . '=' . $com_itemid . '&com_mode=' . $com_mode . '&com_order=' . $com_order . '#comment' . $newcid, 1, _CM_THANKSPOST);
                 }
             }
         } else {

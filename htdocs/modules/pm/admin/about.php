@@ -21,10 +21,11 @@ include_once dirname(__DIR__, 3) . '/class/xoopsformloader.php';
 include_once __DIR__ . '/admin_header.php';
 xoops_cp_header();
 
-$aboutAdmin = new ModuleAdmin();
+$aboutAdmin = \Xmf\Module\Admin::getInstance();
 
-echo $aboutAdmin->addNavigation(basename(__FILE__));
-echo $aboutAdmin->renderAbout('xoopsfoundation@gmail.com', false);
+$aboutAdmin->displayNavigation(basename(__FILE__));
+\Xmf\Module\Admin::setPaypal('xoopsfoundation@gmail.com');
+$aboutAdmin->displayAbout(false);
 
 include_once __DIR__ . '/admin_footer.php';
 //xoops_cp_footer();

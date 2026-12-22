@@ -73,7 +73,7 @@ class XoopsFormRendererLegacy implements XoopsFormRendererInterface
         $ele_name      = $element->getName();
         $ele_title     = $element->getTitle();
         $ele_id        = $ele_name;
-        $ele_value     = $element->getValue();
+        $ele_value     = $this->optionValueStrings($element->getValue());
         $ele_options   = $element->getOptions();
         $ele_extra     = $element->getExtra();
         $ele_delimiter = empty($element->columns) ? $element->getDelimeter() : '';
@@ -103,7 +103,7 @@ class XoopsFormRendererLegacy implements XoopsFormRendererInterface
             $ret .= '<input type="checkbox" name="' . $ele_name . '" id="' . $ele_id . $id_ele . '" '
                 . ' title="' . $ele_title . '" value="' . htmlspecialchars($value, ENT_QUOTES | ENT_HTML5) . '"';
 
-            if (count($ele_value) > 0 && in_array($value, $ele_value)) {
+            if (in_array((string) $value, $ele_value, true)) {
                 $ret .= ' checked';
             }
             $ret .= $ele_extra . ' />' . '<label name="xolb_' . $ele_name . '" for="'
@@ -165,7 +165,8 @@ class XoopsFormRendererLegacy implements XoopsFormRendererInterface
         $toolbar = new \XoopsDhtmlToolbar();
         $ret .= $toolbar->render($element, $this->renderFormDhtmlTAXoopsCode(...), $this->renderFormDhtmlTATypography(...)) . "<br>\n";
         // the textarea box
-        $ret .= "<textarea id='" . $element->getName() . "' name='" . $element->getName() . "' title='" . $element->getTitle() . "' onselect=\"xoopsSavePosition('" . $element->getName() . "');\" onclick=\"xoopsSavePosition('" . $element->getName() . "');\" onkeyup=\"xoopsSavePosition('" . $element->getName() . "');\" cols='" . $element->getCols() . "' rows='" . $element->getRows() . "'" . $element->getExtra() . '>' . $this->escapeElementValue($element->getValue()) . "</textarea><br>\n";
+        $savePosition = $this->jsHandler('xoopsSavePosition', [$element->getName(false)]);
+        $ret .= "<textarea id='" . $element->getName() . "' name='" . $element->getName() . "' title='" . $element->getTitle() . "' onselect=\"" . $savePosition . "\" onclick=\"" . $savePosition . "\" onkeyup=\"" . $savePosition . "\" cols='" . $element->getCols() . "' rows='" . $element->getRows() . "'" . $element->getExtra() . '>' . $this->escapeElementValue($element->getValue()) . "</textarea><br>\n";
 
         if (empty($element->skipPreview)) {
             if (empty($GLOBALS['xoTheme'])) {
@@ -173,7 +174,7 @@ class XoopsFormRendererLegacy implements XoopsFormRendererInterface
             } else {
                 $GLOBALS['xoTheme']->addScript('/class/textsanitizer/image/image.js', ['type' => 'text/javascript']);
             }
-            $button = "<button type='button' class='btn btn-primary' onclick=\"form_instantPreview('" . XOOPS_URL . "', '" . $element->getName() . "','" . XOOPS_URL . "/images', " . (int) $element->doHtml . ", '" . $GLOBALS['xoopsSecurity']->createToken() . "')\" title='" . _PREVIEW . "'>" . _PREVIEW . '</button>';
+            $button = "<button type='button' class='btn btn-primary' onclick=\"" . $this->jsHandler('form_instantPreview', [XOOPS_URL, $element->getName(false), XOOPS_URL . '/images', (int) $element->doHtml, (string) $GLOBALS['xoopsSecurity']->createToken()]) . "\" title='" . _PREVIEW . "'>" . _PREVIEW . '</button>';
 
             $ret .= '<br>' . "<div id='" . $element->getName() . "_hidden' style='display: block;'> " . '   <fieldset>' . '       <legend>' . $button . '</legend>' . "       <div id='" . $element->getName() . "_hidden_data'>" . _XOOPS_FORM_PREVIEW_CONTENT . '</div>' . '   </fieldset>' . '</div>';
         }
@@ -304,7 +305,8 @@ EOJS;
     {
         return '<input type="password" name="' . $element->getName() . '" id="' . $element->getName() . '" size="'
             . $element->getSize() . '" maxlength="' . $element->getMaxlength() . '" value="' . $this->escapeElementValue($element->getValue())
-            . '"' . $element->getExtra() . ' ' . ($element->autoComplete ? '' : 'autocomplete="off" ') . '/>';
+            . '"' . $element->getExtra() . ' ' . ($element->autoComplete ? '' : 'autocomplete="off" ') . '/>'
+            . ($element->getVisibilityToggle() ? XoopsFormPassword::visibilityButton() : '');
     }
 
     /**
@@ -319,7 +321,7 @@ EOJS;
         $ret           = '';
         $ele_name      = $element->getName();
         $ele_title     = $element->getTitle();
-        $ele_value     = $element->getValue();
+        $ele_value     = $this->optionValueStrings($element->getValue());
         $ele_options   = $element->getOptions();
         $ele_extra     = $element->getExtra();
         $ele_delimiter = empty($element->columns) ? $element->getDelimeter() : '';
@@ -340,7 +342,7 @@ EOJS;
             $ret .= '<input type="radio" name="' . $ele_name . '" id="' . $ele_name . $id_ele
                 . '" title = "' . htmlspecialchars($ele_title, ENT_QUOTES | ENT_HTML5) . '" value="'
                 . htmlspecialchars($value, ENT_QUOTES | ENT_HTML5) . '"';
-            if (isset($ele_value) && $value == $ele_value) {
+            if (in_array((string) $value, $ele_value, true)) {
                 $ret .= ' checked';
             }
             $ret .= $ele_extra . ' />' . "<label name='xolb_{$ele_name}' for='" . $ele_name . $id_ele
@@ -373,7 +375,7 @@ EOJS;
     {
         $ele_name    = $element->getName();
         $ele_title   = $element->getTitle();
-        $ele_value   = $element->getValue();
+        $ele_value   = $this->optionValueStrings($element->getValue());
         $ele_options = $element->getOptions();
         $ret = '<select size="' . $element->getSize() . '"' . $element->getExtra();
         if ($element->isMultiple() != false) {
@@ -384,7 +386,7 @@ EOJS;
         }
         foreach ($ele_options as $value => $name) {
             $ret .= '<option value="' . htmlspecialchars($value, ENT_QUOTES | ENT_HTML5) . '"';
-            if (count($ele_value) > 0 && in_array($value, $ele_value)) {
+            if (in_array((string) $value, $ele_value, true)) {
                 $ret .= ' selected';
             }
             $ret .= '>' . $name . '</option>';
@@ -548,9 +550,9 @@ EOJS;
         }
         return '<input type="text" name="' . $ele_name . '" id="' . $ele_name . '" size="'
             . $element->getSize() . '" maxlength="' . $element->getMaxlength() . '" value="'
-            . $display_value . '"' . $element->getExtra()
-            . ' /><input type="reset" value=" ... " onclick="return showCalendar(\'' . $ele_name
-            . '\');">';
+            . htmlspecialchars((string) $display_value, ENT_QUOTES, 'UTF-8') . '"' . $element->getExtra()
+            . ' /><input type="reset" value=" ... " onclick="'
+            . $this->jsHandler('showCalendar', [$element->getName(false)], 'return ') . '">';
         /*
         return "<input type='text' name='" . $ele_name . "' id='" . $ele_name . "' size='"
             . $element->getSize() . "' maxlength='" . $element->getMaxlength() . "' value='"

@@ -11,6 +11,30 @@ use XoopsPreload;
 use XoopsPreloadItem;
 
 /**
+ * XoopsPreload whose database read returns a fixture result and counts the reads.
+ */
+final class ActiveModulesReadProbe extends XoopsPreload
+{
+    public int $reads = 0;
+
+    /**
+     * @param array|null $databaseList what the database read returns
+     * @throws void
+     */
+    public function __construct(private readonly ?array $databaseList)
+    {
+        parent::__construct();
+    }
+
+    protected function readActiveModules(): ?array
+    {
+        ++$this->reads;
+
+        return $this->databaseList;
+    }
+}
+
+/**
  * Test preload class used to verify event triggering.
  *
  * Defines static event methods that record whether they were called and
@@ -111,11 +135,9 @@ class XoopsPreloadTest extends TestCase
 
         // Save original events and preloads
         $eventsProp = $ref->getProperty('_events');
-        $eventsProp->setAccessible(true);
         $this->originalEvents = $eventsProp->getValue($instance);
 
         $preloadsProp = $ref->getProperty('_preloads');
-        $preloadsProp->setAccessible(true);
         $this->originalPreloads = $preloadsProp->getValue($instance);
 
         // Reset test preload state
@@ -130,11 +152,9 @@ class XoopsPreloadTest extends TestCase
         $ref  = new ReflectionClass($instance);
 
         $eventsProp = $ref->getProperty('_events');
-        $eventsProp->setAccessible(true);
         $eventsProp->setValue($instance, $this->originalEvents);
 
         $preloadsProp = $ref->getProperty('_preloads');
-        $preloadsProp->setAccessible(true);
         $preloadsProp->setValue($instance, $this->originalPreloads);
     }
 
@@ -294,7 +314,6 @@ class XoopsPreloadTest extends TestCase
         // Inject both handlers for the same event
         $ref  = new ReflectionClass($instance);
         $prop = $ref->getProperty('_events');
-        $prop->setAccessible(true);
         $events = $prop->getValue($instance);
 
         $events['testaction'] = [
@@ -405,7 +424,6 @@ class XoopsPreloadTest extends TestCase
         if (empty($instance->_preloads)) {
             $ref  = new ReflectionClass($instance);
             $prop = $ref->getProperty('_preloads');
-            $prop->setAccessible(true);
             $prop->setValue($instance, [
                 ['module' => 'system', 'file' => 'test_preload'],
             ]);
@@ -468,6 +486,174 @@ class XoopsPreloadTest extends TestCase
     }
 
     // ---------------------------------------------------------------
+    //  Active-module list when the cache entry is missing (#363)
+    // ---------------------------------------------------------------
+
+    /**
+     * A missing entry is read from the database for this request only: the entry itself is
+     * left to xoops_getActiveModules(), so an older read never replaces a newer list.
+     */
+    public function testMissingCacheEntryIsReadFromTheDatabaseForThisRequestOnly(): void
+    {
+        $this->withoutActiveModulesEntry(function (): void {
+            $probe = new ActiveModulesReadProbe([]);
+            $this->assertSame(1, $probe->reads);
+            $this->assertTrue($probe->hasActiveModuleList());
+            $this->assertFalse(\XoopsCache::read('system_modules_active'));
+        });
+    }
+
+    public function testFailedDiscoveryLeavesNoPreloads(): void
+    {
+        $this->withoutActiveModulesEntry(function (): void {
+            $probe = new ActiveModulesReadProbe(null);
+            $this->assertSame(1, $probe->reads);
+            $this->assertFalse($probe->hasActiveModuleList());
+            $this->assertSame([], $probe->_preloads);
+        });
+    }
+
+    /**
+     * An existing entry is used as it is, without reading the database.
+     */
+    public function testCacheHitDoesNotReadTheDatabase(): void
+    {
+        $this->withoutActiveModulesEntry(function (): void {
+            \XoopsCache::write('system_modules_active', ['system', 'profile']);
+            $probe = new ActiveModulesReadProbe(['unused']);
+            $this->assertSame(0, $probe->reads);
+            $this->assertSame('ProfileCorePreload', $probe->_events['coreuserstart'][0]['class_name']);
+        });
+    }
+
+    /**
+     * A cached list without the System module is damaged: every installed site has System
+     * active. It is treated as a missing entry, so the database list is used for this
+     * request and the entry is left as it is.
+     *
+     * @return array<string, array{0: array<mixed>}>
+     */
+    public static function cachedListWithoutSystemProvider(): array
+    {
+        return [
+            'other modules only'         => [['pm', 'profile']],
+            'damaged system name'        => [['system/', 'pm']],
+            'system in another case'     => [['System', 'pm']],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('cachedListWithoutSystemProvider')]
+    public function testCachedListWithoutSystemIsReadFromTheDatabase(array $cached): void
+    {
+        $this->withoutActiveModulesEntry(function () use ($cached): void {
+            \XoopsCache::write('system_modules_active', $cached);
+            $probe   = new ActiveModulesReadProbe(['system', 'pm']);
+            $modules = array_values(array_unique(array_column($probe->_preloads, 'module')));
+            $this->assertSame(1, $probe->reads);
+            $this->assertTrue($probe->hasActiveModuleList());
+            $this->assertSame(['system', 'pm'], $modules);
+            $this->assertSame($cached, \XoopsCache::read('system_modules_active'));
+        });
+    }
+
+    /**
+     * Each preload directory of the database's list is registered, in the list's order.
+     */
+    public function testDatabaseListRegistersPreloadsInItsOrder(): void
+    {
+        $this->withoutActiveModulesEntry(function (): void {
+            $probe   = new ActiveModulesReadProbe(['profile', '.', 'not a module', 123, 'pm']);
+            $modules = array_values(array_unique(array_column($probe->_preloads, 'module')));
+            $this->assertSame(['profile', 'pm'], $modules);
+        });
+    }
+
+    /**
+     * Damaged names in a cached list. The first two lead back into modules/, so the
+     * folder containment check alone would accept them: only the name rule stops them.
+     * A backslash is a path separator on Windows only.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function damagedCachedNameProvider(): array
+    {
+        return [
+            'traversal'        => ['../modules/system'],
+            'backslashes'      => ['..\\modules\\system'],
+            'absolute path'    => [XOOPS_ROOT_PATH . '/modules/system'],
+            'trailing newline' => ["system\n"],
+        ];
+    }
+
+    /**
+     * A damaged name in a cached list is skipped and the other names still register
+     * their preloads, without a database read.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('damagedCachedNameProvider')]
+    public function testDamagedCachedNameIsSkipped(string $name): void
+    {
+        $this->withoutActiveModulesEntry(function () use ($name): void {
+            \XoopsCache::write('system_modules_active', ['system', 'pm', $name]);
+            $probe   = new ActiveModulesReadProbe(['unused']);
+            $modules = array_values(array_unique(array_column($probe->_preloads, 'module')));
+            $this->assertSame(0, $probe->reads);
+            $this->assertSame(['system', 'pm'], $modules);
+        });
+    }
+
+    /**
+     * An unavailable database yields a distinct failure without printing anything,
+     * and hands back the caller's error handler and mysqli report mode. Each case runs in its own process with display_errors on.
+     *
+     * @return array<string, array{0: array<string, int|string>}>
+     */
+    public static function unreachableDatabaseProvider(): array
+    {
+        return [
+            'closed port'                         => [['host' => '127.0.0.1:1', 'pconnect' => 0]],
+            'persistent host prefix, persistence disabled' => [['host' => 'p:127.0.0.1:1', 'pconnect' => 1]],
+        ];
+    }
+
+    /**
+     * @param array<string, int|string> $spec
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('unreachableDatabaseProvider')]
+    public function testUnreachableDatabaseReturnsFailureQuietly(array $spec): void
+    {
+        if (!extension_loaded('mysqli')) {
+            $this->markTestSkipped('mysqli is not loaded');
+        }
+        $command = escapeshellarg(PHP_BINARY)
+            . ' -d display_errors=1 -d error_reporting=-1 -d mysqli.allow_persistent=0 '
+            . escapeshellarg(__DIR__ . '/fixtures/preload-read-runner.php') . ' '
+            . escapeshellarg(base64_encode((string) json_encode($spec)));
+        $output = (string) shell_exec($command . ' 2>&1');
+
+        $this->assertSame(
+            json_encode(['modules' => null, 'reportMode' => MYSQLI_REPORT_OFF, 'handlerRestored' => true]) . "\n",
+            $output
+        );
+    }
+
+    /**
+     * Runs $test with the active-module entry removed, then puts the entry back as it was.
+     */
+    private function withoutActiveModulesEntry(callable $test): void
+    {
+        $saved = \XoopsCache::read('system_modules_active');
+        \XoopsCache::delete('system_modules_active');
+        try {
+            $test();
+        } finally {
+            \XoopsCache::delete('system_modules_active');
+            if (false !== $saved) {
+                \XoopsCache::write('system_modules_active', $saved);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------
     //  Helpers
     // ---------------------------------------------------------------
 
@@ -483,7 +669,6 @@ class XoopsPreloadTest extends TestCase
         $instance = XoopsPreload::getInstance();
         $ref  = new ReflectionClass($instance);
         $prop = $ref->getProperty('_events');
-        $prop->setAccessible(true);
         $events = $prop->getValue($instance);
 
         $events[$normalizedEventName][] = [

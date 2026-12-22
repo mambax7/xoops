@@ -8,11 +8,6 @@ xoops_cp_header();
 include __DIR__ . '/mymenu.php';
 require_once XOOPS_ROOT_PATH . '/class/pagenav.php';
 
-// Define custom exception classes
-class FileOpenException extends RuntimeException {}
-class FileLockException extends RuntimeException {}
-class FileWriteException extends RuntimeException {}
-
 //dirty trick to get navigation working with system menus
 if (Request::hasVar('num', 'GET')) {
     $_SERVER['REQUEST_URI'] = 'admin/center.php?page=center';
@@ -49,6 +44,16 @@ if ($action !== '') {
     if ($action === 'update_ips') {
         $error_msg = '';
 
+        $group1_ips = $protector->group1IpsForUpdate(
+            Request::getVar('group1_ips', null, 'POST', 'string', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)
+        );
+        if (null === $group1_ips) {
+            $message = defined('_AM_MSG_GROUP1IPSINVALID') ? _AM_MSG_GROUP1IPSINVALID
+                : 'Group 1 requires valid addresses or prefixes including your current IP. Neither list was saved.';
+            redirect_header('center.php?page=center', 3, $message);
+            exit;
+        }
+
         $badIpsText = Request::getText('bad_ips', '', 'POST');
         $lines   = empty($badIpsText) ? [] : explode("\n", trim($badIpsText));
         $bad_ips = [];
@@ -58,48 +63,16 @@ if ($action !== '') {
         }
         if (!$protector->write_file_badips($bad_ips)) {
             $error_msg .= _AM_MSG_BADIPSCANTOPEN;
-            error_log('[File Write Error] Failed to write bad IPs to file.');
+            // trigger_error() reaches both the XOOPS debug logger and PHP's error log
+            // (XoopsErrorHandler_HandleError returns null); XoopsLogger::log() alone
+            // reaches only registered sub-loggers and is lost when none is active.
+            trigger_error('[File Write Error] Failed to write bad IPs to file.', E_USER_WARNING);
         }
 
-        $g1IpsText = Request::getText('group1_ips', '', 'POST');
-        $group1_ips = empty($g1IpsText) ? [] : explode("\n", trim($g1IpsText));
-        $group1_ips = array_map('trim', $group1_ips); // Use array_map for trimming
-
-        $filePath = $protector->get_filepath4group1ips();
-        try {
-        $fp = fopen($filePath, 'w');
-
-        if ($fp === false) {
-                throw new FileOpenException("Failed to open file for writing: $filePath (mode: 'w')");
-        }
-
-            if (!flock($fp, LOCK_EX)) {
-                throw new FileLockException("Failed to acquire lock on file: $filePath");
-            }
-
-                $data = serialize(array_unique($group1_ips)) . "\n";
-                $bytesWritten = fwrite($fp, $data);
-
-                if ($bytesWritten === false || $bytesWritten != strlen($data)) {
-                throw new FileWriteException(
-                    "Failed to write data to file: $filePath " .
-                    "(bytes written: $bytesWritten, expected: " . strlen($data) . ')'
-                );
-                }
-        } catch (FileOpenException $e) {
+        // Replaced atomically with the file's mode kept: readers take no lock,
+        // so an in-place truncate let a request see an empty allowlist.
+        if (!$protector->write_file_group1ips($group1_ips)) {
             $error_msg .= _AM_MSG_GROUP1IPSCANTOPEN;
-            error_log('[File Open Error] ' . $e->getMessage());
-        } catch (FileLockException $e) {
-            $error_msg .= 'Failed to acquire lock on file.';
-            error_log('[File Lock Error] ' . $e->getMessage());
-        } catch (FileWriteException $e) {
-            $error_msg .= 'Failed to write data to file.';
-            error_log('[File Write Error] ' . $e->getMessage());
-        } finally {
-            if (isset($fp) && is_resource($fp)) {
-                flock($fp, LOCK_UN);
-            fclose($fp);
-        }
         }
 
         $redirect_msg = $error_msg ?: _AM_MSG_IPFILESUPDATED;
@@ -193,7 +166,7 @@ if (!$db->isResultSet($result)) {
         E_USER_ERROR,
     );
 }
-[$numrows] = $db->fetchRow($result);
+[$numrows] = ($db->fetchRow($result) ?: null);
 
 $sql = "SELECT l.lid, l.uid, l.ip, l.agent, l.type, l.description, UNIX_TIMESTAMP(l.timestamp), u.uname FROM $log_table l LEFT JOIN " . $db->prefix('users') . " u ON l.uid=u.uid ORDER BY timestamp DESC LIMIT $pos,$num";
 $result = $db->query($sql);

@@ -105,13 +105,13 @@ if (!empty($_POST['clone_tplset_do']) && !empty($_POST['clone_tplset_from']) && 
         tplsadmin_die(_MYTPLSADMIN_ERR_INVALIDSETNAME, $target_dirname);
     }
 
-    [$is_exist] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($tplset_to) . "'"));
+    [$is_exist] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($tplset_to) . "'")) ?: null;
 
     if ($is_exist) {
         tplsadmin_die(_MYTPLSADMIN_ERR_DUPLICATEDSETNAME, $target_dirname);
     }
 
-    [$is_exist] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('tplset') . " WHERE tplset_name='" . addslashes($tplset_to) . "'"));
+    [$is_exist] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('tplset') . " WHERE tplset_name='" . addslashes($tplset_to) . "'")) ?: null;
 
     if ($is_exist) {
         tplsadmin_die(_MYTPLSADMIN_ERR_DUPLICATEDSETNAME, $target_dirname);
@@ -235,7 +235,7 @@ if (is_array(@$_POST['del_do'])) {
 
                 $result = $db->query('SELECT tpl_id FROM ' . $db->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($tplset_from) . "' AND tpl_file='" . addslashes($tplfile) . "'");
 
-                while ([$tpl_id] = $db->fetchRow($result)) {
+                while ([$tpl_id] = $db->fetchRow($result) ?: null) {
                     $tpl_id = (int) $tpl_id;
 
                     $db->query('DELETE FROM ' . $db->prefix('tplfile') . " WHERE tpl_id=$tpl_id");
@@ -295,7 +295,7 @@ $tplsetHandler = xoops_getHandler('tplset');
 $tplsets = array_keys($tplsetHandler->getList());
 $sql = 'SELECT DISTINCT tpl_tplset FROM ' . $db->prefix('tplfile') . " ORDER BY tpl_tplset='default' DESC,tpl_tplset";
 $srs = $db->query($sql);
-while ([$tplset] = $db->fetchRow($srs)) {
+while ([$tplset] = $db->fetchRow($srs) ?: null) {
     if (!in_array($tplset, $tplsets, true)) {
         $tplsets[] = $tplset;
     }
@@ -380,7 +380,7 @@ if (!$frs instanceof \mysqli_result) {
     \trigger_error($db->errno() . ' ' . $db->error(), \E_USER_ERROR);
 }
 // template ROWS
-while (false !== ([$tpl_file, $tpl_desc, $type, $count] = $db->fetchRow($frs))) {
+while (false !== ([$tpl_file, $tpl_desc, $type, $count] = $db->fetchRow($frs) ?: null)) {
     $evenodd = 'even' == @$evenodd ? 'odd' : 'even';
 
     $fingerprints = [];

@@ -1,7 +1,7 @@
 <{foreach item=item from=$block.items|default:null}>
 
 <{/foreach}>
-<table class="table table-striped table-condensed">
+<table class="table table-striped table-sm">
     <thead>
     <tr>
         <th class="head"><{$block.lang_title}></th>
@@ -12,8 +12,8 @@
     </thead>
     <tbody>
     <tr>
-        <td><{$item.itemlink}></td>
-        <td align="left"><{$item.categorylink}></td>
+        <td dir="auto"><{$item.itemlink}></td>
+        <td align="left" dir="auto"><{$item.categorylink}></td>
         <td align="center"><{$item.poster}></td>
         <td align="right"><{$item.date}></td>
     </tr>

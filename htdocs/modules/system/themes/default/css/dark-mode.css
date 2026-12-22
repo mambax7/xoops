@@ -40,6 +40,18 @@
 body.dark-mode #darkModeToggle .icon-moon { display: none; }
 body.dark-mode #darkModeToggle .icon-sun { display: inline; }
 
+html[dir="rtl"] #xo-headnav {
+    float: left;
+    left: 50px;
+    right: auto;
+}
+
+html[dir="rtl"] #main-logo a {
+    float: right;
+    left: auto;
+    right: 0;
+}
+
 body {
     --admin-accent: #9bbde1;
     --admin-action: #3e6186;

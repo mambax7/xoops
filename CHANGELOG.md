@@ -5,7 +5,353 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
-## [v2.7.4] - 2026-10-16
+## [v2.7.5-RC2] - 2026-12-18
+
+### Bug Fixes
+- **system**: Continue saving permission items after a failed save
+- **system**: Synchronize group permission form saves under XMF item locks
+- **system**: Report failed permission saves in menu administration
+- **protector**: Validate Group 1 IPs before saving either list
+- **protector**: Trust IPv6 loopback by default on new installations
+- **system**: Validate required fields and email before saving users
+- **system**: Show field validation errors when adding or editing a user
+- **upgrade**: Rename the completed wizard and prompt for deletion
+- **upgrade**: Remove only unchanged retired vendor files on copy-over
+- **xbootstrap5**: Separate Publisher category and article breadcrumbs
+- **uploader**: Format an empty error heading before file selection
+- **topic**: Handle a missing topic count row
+- **tree**: Preserve parent IDs at the end of a result set
+
+### Documentation
+- **upgrade**: Explain the one-time sign-in after 2.7.4.2
+- **upgrade**: Explain recovery from a Protector IP lockout
+- **upgrade**: Explain why earlier steps can still apply
+- **core**: Add the XOOPS notice to the password toggle script
+
+### Features
+- **core**: Accept a cookie options array alongside the positional API
+
+### Miscellaneous
+- **deps**: Bundle XMF 1.5.0, ModuleTools 1.9.0, Helpers 1.2.1, SmartyExtensions 2.0.0 and Faker 1.24.1
+- **coderabbit**: Review draft pull requests
+- **deps**: Add fakerphp/faker 1.24.1
+- **deps**: Update xoops/moduletools to 1.9.0
+- **deps**: Update xoops/xmf to 1.5.0
+- **github**: Add a release candidate report form
+- **deps**: Update xoops/smartyextensions to 2.0.0
+- **deps**: Update xoops/moduletools to 1.8.2
+- **deps**: Update xoops/helpers to 1.2.1
+
+### Testing
+- **core**: Verify the child process and site identity before login
+- **core**: Retain logs and clean up the site after database teardown errors
+- **core**: Validate the disposable site root before loading the seed
+- **pm**: Verify the submitted private message body
+- **smarty**: Restore the original extension registry after the format date check
+- **core**: Restore existing module, config and theme globals
+- **core**: Exclude runtime xoops_data from the constructor scan
+- **system**: Resolve source paths from the test suite root
+- **xmlrpc**: Resolve story dates when each access check runs
+- **core**: Remove obsolete reflection access calls from HTTP and kernel tests
+
+## [v2.7.5-RC1] - 2026-12-14
+
+### Bug Fixes
+- **dist**: Ship the docs folder and keep release notes out of the source package
+- **core**: Treat a cached module list without System as a cold cache
+- **core**: Check module names and filter files before object filters load
+- **core**: Load language files and labels only by checked names
+- **core**: Leave the inline notification form off cached pages
+- **core**: Keep a member behind a trusted proxy logged in
+- **core**: Never cut a UTF-8 character in xoops_substr()
+- **system**: Remove a link in an upload folder instead of emptying its target
+- **system**: Template dates follow the site and member time zone
+- **system**: Validate module release continuation order
+- **system**: Bound GitHub module release refreshes
+- **system**: Retain release results after failed refreshes
+- **system**: Validate module release metadata types
+- **system**: Keep module release checks consistent
+- **system**: Clarify Composer release result types
+- **system**: Preserve partial Composer release checks
+- **core**: Restore Profile choices and repair the admin smoke test
+- **core**: Preserve text values in forms and database operations
+- **preload**: Handle sent headers and skip directory indexes
+- **preload**: Preserve filename casing on case-sensitive filesystems
+- **preload**: Contain module paths and stop on failed discovery
+- **preload**: Run module preloads when the active-module cache entry is missing
+- **criteria**: Preserve digit strings in scalar comparisons
+- **auth**: Show why a change of level was refused
+- **auth**: Save a single account's change of level only while its stored level holds
+- **upgrade**: Keep failed schema reads distinct from a missing tokens index
+- **auth**: Leave a refused activation inactive on the account object
+- **auth**: Refuse an activation whose remembered devices cannot be forgotten
+- **auth**: Retire the presented remember-me cookie on every sign-in
+- **auth**: Let a pending two-step sign-in be abandoned on a closed site
+- **auth**: Keep the sign-in target PHP reads within max_input_vars
+- **auth**: Read the sign-in op only within max_input_vars, as PHP does
+- **auth**: Read a wrapped sign-in target as PHP reads its query
+- **auth**: Stop the sign-in form from nesting its own address
+- **auth**: Confirm account logout on both routes
+- **auth**: Keep the remember-me cookie when the account cannot be read
+- **auth**: Repair a damaged remember-me key through XMF replaceIfDamaged()
+- **auth**: Tighten remember-me restore
+- **mail**: Keep English text for keys a site translation lacks
+- **image**: Keep refused and no-cache image responses private
+- **banners**: Add banner client logout and confirm the statistics mail
+- **include**: Check the cacheid secret is a string before returning it
+- **include**: Initialize the cacheid secret before the key read
+- **themes**: Show the current module icon in xswatch5 and drop unused xbootstrap5 files
+- **install**: Name the wizard menu buttons as navigation toggles
+- **themes**: Restore the main menu highlight and the mobile thread-top anchor
+- **upgrade**: Tidy the recovery folder after a restore and name stuck probe files
+- **upgrade**: Discard empty theme archives after failed captures
+- **upgrade**: Clarify archive tuple types and directory checks
+- **upgrade**: Allow theme archiving to retry after permissions are fixed
+- **themes**: Keep primary badge links readable across Bootswatch palettes
+- **upgrade**: Preserve theme assets until the webmaster opts to archive them
+- **themes**: Restore mobile forum controls and accessible Bootstrap markup
+- **install**: Handle missing translations for wizard help
+- **media**: Guard Bootstrap asset directories against listings
+- **profile**: Delete the profile row when an account is deleted
+- **logger**: Remove the notrace marker only after a real exception class
+- **logger**: Bound the error log entry and exempt it in the pre-commit sniff
+- **logger**: Write a hidden fatal error to the PHP error log
+- **dist**: Ship docs and extras in the source package, drop development files
+- **textsanitizer**: Use the shipped defaults when the config copy fails
+- **user**: Refuse a new password holding a NUL byte
+- **browse**: Serve an empty script or stylesheet, test ".php" on the file name
+- **browse**: Refuse .phtml and serve HTML and XML sandboxed
+
+### Documentation
+- Report vulnerabilities through GitHub security advisories and list supported versions
+- **system**: Simplify release refresh callable annotations
+- **phpdoc**: Use plain array types where Scrutinizer does not read list<>
+- Give the PHP range as 8.2 through 8.6 in the remaining places
+- XOOPS 2.7.5 supports PHP 8.2 through 8.6
+
+### Features
+- **form**: Show or hide passwords in core renderers and login templates
+- **install**: Show/hide control for the administrator password on the "Initial settings" step
+- **editor**: Enable SCEditor auto-expand, YouTube embeds and undo by default
+- **system**: Extend GitHub checks to installable modules
+- **system**: Show published GitHub module releases
+- **system**: Show Composer updates and refresh bundled packages
+- **auth**: Forget remembered devices
+
+### Miscellaneous
+- **deps**: Update firebase/php-jwt and php-debugbar within their ranges
+- **deps**: Update tecnickcom/tcpdf to 7.0
+- **deps**: Update xoops/smartyextensions to 2.0.0-RC1
+- **deps**: Update xoops/moduletools to 1.8.0
+- **deps**: Update xoops/xmf to 1.4.1
+- **deps**: Update xoops/helpers to 1.2.0
+- **xoops_lib**: Update XMF to 1.3.4 RC6
+- **xoops_lib**: Update helpers to 1.1.4, XMF to 1.3.4 RC4 and moduletools to 1.7.3
+- **xoops_lib**: Update smartyextensions to 2.0.0 Beta3
+
+### Other
+- XOOPS 2.7.5 RC1: release date and version
+- - remove Bootstrap5 examples
+- Bootstrap 5.3.9
+
+### Performance
+- **auth**: Index the remember-me cleanup and batch bulk device forgetting
+
+### Refactor
+- **system**: Use the template plugins for the form token and the year
+- **core**: Use xoops/helpers for extensions, escaping, query strings and checks
+- **core**: Use xoops/xmf for module admin pages and request input
+- **auth**: Read the sign-in query into a map instead of match side effects
+- **auth**: Make remember-me key and account reads clear to static analysis
+- **user**: Read the new password constants through the usual guard
+
+### Security
+- **xoops_lib**: Update PHPMailer to 7.4.1
+- **image**: Serve image.php?id= by the category's read right
+
+### Testing
+- **system**: Read the installed packages ComposerInfo reads now
+- **core**: Characterization tests for the pages and classes about to change
+- **system**: Cover normalized release versions
+- **auth**: Require a POST confirmation form and a redirect home after a closed-site sign-out
+- **auth**: Move header tags into the file header of LogoutConfirmationTest
+- **integration**: Tighten site fixture cleanup and cookie checks
+- **integration**: Sign-in, remember-me restore and sign-out over HTTP
+- **upgrade**: Mark and document the menu button test
+- **profile**: Prove the delete listener through XoopsPreload
+
+## [v2.7.5-Beta2] - 2026-11-21
+
+### Bug Fixes
+- **xmlrpc**: Return a story that is not public to a News administrator only
+- **xmlrpc**: Read a value without a type element as a string
+- **xmlrpc**: Keep a struct member name whole
+- **xmlrpc**: Parse the request body as sent
+- **login**: Give no password candidate when the posted password holds a NUL byte
+- **login**: Check the password as it was set, and handle NUL bytes in input on PHP 8.6
+- **xml**: Accept XML-RPC credentials as sent, drop deprecated parser calls
+- **comments**: Clear overlong extra parameters, skip array values, read the re-posted search through Xmf\Request
+- **comments**: Encode extra parameters and keep paged user search filters
+- **upgrade**: Name templates by their site path under a symlinked root
+- **upgrade**: Skip the apply step when no patch is pending
+- **upgrade**: Correct result handling in the older patches and the Smarty 4 scan
+- **upgrade**: Resolve the Smarty 4 template once and report a failed read by its site name
+- **upgrade**: Keep the template until the Smarty 4 repair has a complete replacement
+- **upgrade**: Add the XOOPS_ROOT_PATH guard to the template-scanner classes
+- **core**: Document string|false for XoopsHttpGet::fetch() and plain array types for advisories
+- **system**: Keep a failed advisory check from hiding a good answer
+- **editor**: Keep image manager deletes inside uploads and cover roles and upgrade re-runs
+- **core**: Send nosniff from browse.php and isolate the search form test
+- **core**: Send nosniff on every page and keep tokens out of search URLs
+- **cache**: Read the whole expiry line in gc
+- **cache**: Leave half-written entries to gc and stop read() creating files
+- **cache**: Collect expired file-cache entries and allow the lock setting
+- **system**: Switch the admin content template on a repeated header call
+- **install**: Reject dangling symlinks and wrong-type write targets on the path page
+- **comments**: Report and stop when a new comment's root id cannot be saved
+- **install**: Check the root and data write targets on the path page
+- **textsanitizer**: Keep whitespace and skip linking inside <pre>
+- **textsanitizer**: Skip an extension that cannot be loaded instead of a TypeError
+- **uploader**: Refuse an invalid request token with HTTP 403
+- **uploader**: Answer every failed delete with an error status
+- **images**: Keep a category whose image cannot be deleted
+- **editor**: Use defined language constants in the TinyMCE image manager
+- **uploader**: Send error statuses and keep the part file name short
+- **uploader**: Report I/O failures instead of success in the FineUploader endpoint
+- Add index files so Apache does not list shipped directories
+- **upgrade**: Make xoops_data/.htaccess work on Apache 2.4
+- **profile**: Show the step form again when saving a registration step fails
+- **logger**: Keep fatal detail out of the debug panel and read debugLevel in one place
+- **logger**: Show fatal-error detail only to developers; gate the debug panel by recipient
+- **upgrade**: Fail cleanuplibraries when the lone .htaccess cannot be deleted
+- Raise a warning when protector cannot write bad IPs; update source-text test needles
+- **upgrade**: Re-queue a lone class/libraries/.htaccess and never traverse a symlinked tree; fix build docs and ignore rules
+- **upgrade**: Remove leftover class/libraries/.htaccess so the empty directory is deleted
+
+### Documentation
+- **release**: Describe ModuleTools without the mTools module
+- **release**: Say when the mTools module is still needed
+- **release**: Name the updated libraries in the Beta 2 README
+- **xml**: Document the SAX parser argument as XMLParser
+- **tests**: List ALTER among the database privileges of the integration run
+- Point copilot instructions at xoops_lib instead of class/libraries
+
+### Features
+- **upgrade**: Confirm a backup before patching and clear caches after the last patch
+- **system**: Mark bundled libraries that have a published advisory
+
+### Miscellaneous
+- **xmlrpc**: Deprecate XML-RPC for removal in 2.8.0
+- **xoops_lib**: Update Smarty to 4.6.0, Monolog to 3.13.0 and six more libraries
+- **xoops_lib**: Update helpers to 1.1.3 and XMF to 1.3.4 RC3
+- Run both test jobs on PHP 8.6
+- **language**: Move 2.7.5 constants to the end of their files
+- **hooks**: Point the test header check at a file-level docblock example
+- **xoops_lib**: Update helpers to 1.1.2
+- **xoops_lib**: Update moduletools to 1.7.1 and re-enable the Composer platform check
+- **xoops_lib**: Update XMF to 1.3.4 RC2, helpers to 1.1.0, smartyextensions to 2.0.0 Beta1; bundle moduletools 1.6.0
+- Remove leftover class/libraries vendor stub (moved to xoops_lib)
+
+### Other
+- Update htdocs/modules/system/admin/preferences/main.php
+- Suggestion AI
+- Show description for preferences
+- Unnecessary double quotes
+
+### Refactor
+- **upgrade**: Share one template read helper in the Smarty 4 scanner and repair
+- **textsanitizer**: Drop redundant is_object() guard in executeExtension()
+
+### Testing
+- **xmlrpc**: Pass other diagnostics on to PHPUnit in the story access test
+- **xmlrpc**: Cover getPost() itself, not only its access rule
+- **comments**: Start every repost encoding test from an empty request
+- **fineuploader**: Give the fake stream wrapper a stream_flush() for PHP 8.6
+- **upgrade**: Cover a failed cpanel insert followed by successful welcome_type inserts
+- **system**: Cover a damaged advisory cache entry
+- **editor**: Restore absent globals after the role tests and set the upload folder earlier
+- **cache**: Use a file-level header block in the gc test
+- **system**: Exercise the repeated control panel header call
+- **comments**: Load the language file to check _CM_COMPOSTNG
+
+## [v2.7.5-Beta1] - 2026-11-12
+
+### Bug Fixes
+- Fixes suggestion mamba
+- Fixes suggested mamba
+- Fixes for dark mode
+- **uploader**: Map WebP to IMAGETYPE_WEBP so valid .webp uploads are accepted
+- **upgrade**: Restore empty-argument tags and never quote a lone space
+- **upgrade**: Recover digit-led variables and keep double-quoted interpolation
+- **upgrade**: Restore only real variables and trailing-space quotes
+- **upgrade**: Restore every quote form the old Smarty 4 repair produced
+- **upgrade**: Keep Smarty 4 quote repair inside its own tag
+- **editor**: Contain layouts and repair SCEditor behavior (#291)
+- **auth**: Keep the stored hash on directory sign-in; keep template defaults for undefined keys
+- **installer**: Rewrite only executable define() calls when writing mainfile.php
+- **cp_header**: Redirect when the admin URL names a module that is not installed
+- **kernel**: Run deletes through exec() and render the CP header once
+- **theme/modern**: Load labels in the selected theme header
+- **theme/modern**: Defer language loading until theme initialization
+- **system**: Address admin dark-mode review findings
+- **admin**: Match system menu items by the parsed fct value
+- **upgrade**: Stop the 2.4.0 patch re-queuing after 2.7.3
+- **theme**: Drop xoops_theme_select from the selector redirect and name the redirect_header theme
+- **theme**: Keep one session store for the selected theme
+
+### Documentation
+- **release**: State the Serializer and Session changes separately
+- **release**: Prepare 2.7.5 Beta 1
+- **release**: Repeat the copied login file note for upgrades from 2.7.3 or earlier
+- **release**: Update README and library pack description for 2.7.5 Beta 1
+- Record admin theme dark modes and dark theme removal
+
+### Features
+- **system**: Add admin dark modes and retire the dark theme
+
+### Miscellaneous
+- **xoops_lib**: Update symfony/yaml to 7.4.23
+- **lib**: Update the bundled XMF library to 1.3.4 RC1
+- **profile**: Drop the commented-out field install SQL
+
+### Other
+- Update version to 2.7.5-Beta1
+- Fix CSS for dark mode menu icon styles
+- Suggestions AI
+- Suggestion AI
+- Show/hide section SYSTEM
+- Dark mode support of custom settings (#279)
+
+### Refactor
+- **edituser**: Save the uploaded avatar through the member handler
+
+### Security
+- Key the image cache on the parameters the script reads
+- Key the image cache on the resolved id and measure list nesting depth
+- Cap Markdown nesting in the parser instead of rewriting markers
+- Apply the Markdown depth cap to the lines Parsedown splits
+- Bound reliable-IP prefixes, key the image cache on the selector in use, keep the Markdown cap under PCRE limits
+- Match reliable IPs as addresses and keep the breadcrumb to a section name
+- Cap image filters, key the image cache on recognised parameters, report upload errors once
+- Bound Markdown parser work on untrusted text
+- Tighten comment context, image category rights, upload limits and block clone callbacks (#298)
+- Tighten form handler names, profile fields, BBCode attributes, sign-in intent and password rehash (#297)
+- Tighten directory sign-in, sessions, BBCode attributes, template lookup and admin output (#296)
+- Tighten redirects, login counting, user search, section toggles and profile fields (#293)
+- Link only text between tags and decode the textarea preview once
+- Harden comment, installer, admin and library input paths (#290)
+- Close review gaps in session stamps, define rewrite and pickers
+- Harden config writer, password-change sessions and image pickers
+- **protector**: Keep chained rewrites, skip vanished values
+- Restore Protector sanitising, strict password and avatar checks
+
+### Testing
+- Guard the textarea preview against every later decoder
+- **cp_header**: Execute the missing-module guard against a stub handler
+- **theme/transition**: Wait for computed colors before assertions
+- **upgrade**: Cover the 2.4.0 patch's leading-column key check (#281)
+
+## [v2.7.4] - 2026-10-17
 
 ### Bug Fixes
 - **smarty**: Keep the UTF-8 round-trip for non-UTF-8 charsets in smarty_mb_str_replace()
@@ -24,6 +370,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - **lib**: Update bundled vendor libraries
 
 ### Other
+- Version update
 - Document the integer id XoopsUser::__construct() accepts
 - Address review on the Qodana fixes
 - Fix the correctness findings from the Qodana scan

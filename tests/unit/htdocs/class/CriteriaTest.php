@@ -254,6 +254,67 @@ class CriteriaTest extends TestCase
         $this->assertSame(' GROUP BY category, status', $el->getGroupby());
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function columnListsAccepted(): array
+    {
+        return [
+            'single'            => ['uid'],
+            'dotted backticked' => ['`u`.`uid`'],
+            'tight comma'       => ['a,b'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('columnListsAccepted')]
+    public function testColumnListsPassTheGroupAndSortGrammar(string $clause): void
+    {
+        $el = new CriteriaElement();
+        $el->setGroupBy($clause);
+        $el->setSort($clause);
+
+        $this->assertSame(' GROUP BY ' . $clause, $el->getGroupby());
+        $this->assertSame($clause, $el->getSort());
+    }
+
+    public function testSortDirectionsPassOnlyTheSortGrammar(): void
+    {
+        $el = new CriteriaElement();
+        $el->setSort('t.weight ASC, t.title desc');
+        $el->setGroupBy('uid DESC');
+
+        $this->assertSame('t.weight ASC, t.title desc', $el->getSort());
+        // MySQL 8.0.13 rejects a direction inside GROUP BY; the clause is dropped.
+        $this->assertSame('', $el->getGroupby());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function clausesRejected(): array
+    {
+        return [
+            'union select'       => ['uid UNION SELECT pass, 1 FROM xoops_users'],
+            'trailing keyword'   => ['uid HAVING 1'],
+            'two words'          => ['uid uname'],
+            'empty item'         => ['uid,,uname'],
+            'three part name'    => ['a.b.c'],
+            'function call'      => ['RAND()'],
+            'inner newline'      => ["uid\nUNION"],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('clausesRejected')]
+    public function testAnythingButAColumnListIsDropped(string $clause): void
+    {
+        $el = new CriteriaElement();
+        $el->setGroupBy($clause);
+        $el->setSort($clause);
+
+        $this->assertSame('', $el->getGroupby());
+        $this->assertSame('', $el->getSort());
+    }
+
     // =========================================================================
     // CriteriaElement — render() base class
     // =========================================================================
@@ -355,18 +416,18 @@ class CriteriaTest extends TestCase
         $this->assertSame("`name` = 'John'", $c->render($this->db));
     }
 
-    public function testRenderNumericStringTreatedAsInt(): void
+    public function testRenderNumericStringStaysQuoted(): void
     {
         $c = new Criteria('uid', '42');
 
-        $this->assertSame('`uid` = 42', $c->render($this->db));
+        $this->assertSame("`uid` = '42'", $c->render($this->db));
     }
 
     public function testRenderNegativeNumericString(): void
     {
         $c = new Criteria('offset', '-10');
 
-        $this->assertSame('`offset` = -10', $c->render($this->db));
+        $this->assertSame("`offset` = '-10'", $c->render($this->db));
     }
 
     // =========================================================================
@@ -752,7 +813,7 @@ class CriteriaTest extends TestCase
 
     public function testRenderInWithUnsafeSqlInjection(): void
     {
-        $c = new Criteria('uid', "1; DROP TABLE users--", 'IN');
+        $c = new Criteria('uid', '1; DROP TABLE users--', 'IN');
 
         // Not safe, so it should be wrapped in quote()
         $result = $c->render($this->db);
@@ -1447,10 +1508,20 @@ class CriteriaTest extends TestCase
             'string equal'         => ['name', 'Alice', '=', "`name` = 'Alice'"],
             'string not equal'     => ['status', 'deleted', '!=', "`status` != 'deleted'"],
             'string diamond ne'    => ['role', 'guest', '<>', "`role` <> 'guest'"],
-            'numeric string'       => ['uid', '42', '=', '`uid` = 42'],
-            'negative numeric str' => ['balance', '-5', '=', '`balance` = -5'],
+            'numeric string'       => ['uid', '42', '=', "`uid` = '42'"],
+            'negative numeric str' => ['balance', '-5', '=', "`balance` = '-5'"],
             'zero int'             => ['count', 0, '=', '`count` = 0'],
-            'zero string'          => ['count', '0', '=', '`count` = 0'],
+            'zero string'          => ['count', '0', '=', "`count` = '0'"],
+            'digit-only username'  => ['uname', '666', '=', "`uname` = '666'"],
+            'leading zeros ne'     => ['uname', '0123', '!=', "`uname` != '0123'"],
+            'zeros diamond ne'     => ['uname', '000', '<>', "`uname` <> '000'"],
+            'long digit string'    => ['code', '99999999999999999999', '=', "`code` = '99999999999999999999'"],
+            'digit string less'    => ['code', '0123', '<', "`code` < '0123'"],
+            'digit string greater' => ['code', '0123', '>', "`code` > '0123'"],
+            'digit string lte'     => ['code', '0123', '<=', "`code` <= '0123'"],
+            'digit string gte'     => ['code', '0123', '>=', "`code` >= '0123'"],
+            'positive int'         => ['uid', 666, '=', '`uid` = 666'],
+            'negative int'         => ['offset', -10, '=', '`offset` = -10'],
         ];
     }
 
@@ -1671,8 +1742,7 @@ class CriteriaTest extends TestCase
     {
         $c = new Criteria('zipcode', '01234');
 
-        // '01234' matches /^-?\d+$/ so it gets cast to int
-        $this->assertSame('`zipcode` = 1234', $c->render($this->db));
+        $this->assertSame("`zipcode` = '01234'", $c->render($this->db));
     }
 
     // =========================================================================

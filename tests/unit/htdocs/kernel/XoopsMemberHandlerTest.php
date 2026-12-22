@@ -27,6 +27,12 @@ use ReflectionProperty;
  */
 class XoopsMemberHandlerTest extends TestCase
 {
+    /** core.behavior.user.delete, as XoopsPreload keys it */
+    private const USER_DELETE_EVENT = 'corebehavioruserdelete';
+
+    /** the warning for a listener that threw RuntimeException('listener broke') in this file */
+    private const LISTENER_FAILED = '/^User 10 deleted; a core\.behavior\.user\.delete listener failed: RuntimeException at XoopsMemberHandlerTest\.php:\d+$/';
+
     /** @var XoopsMemberHandler */
     private $handler;
     /** @var XoopsGroupHandler|\PHPUnit\Framework\MockObject\MockObject */
@@ -179,6 +185,61 @@ class XoopsMemberHandlerTest extends TestCase
         $this->assertInstanceOf(XoopsUser::class, $result);
     }
 
+    // =========================================================================
+    // lookupUser(): a missing account (false) apart from a failed read (null)
+    // =========================================================================
+
+    private function lookupResult(): \mysqli_result
+    {
+        $this->userHandler->table = 'xoops_users';
+
+        return (new \ReflectionClass(\mysqli_result::class))->newInstanceWithoutConstructor();
+    }
+
+    public function testLookupUserReturnsNullWhenTheQueryFails(): void
+    {
+        $this->userHandler->table = 'xoops_users';
+        $this->db->expects($this->once())->method('query')->with('SELECT * FROM xoops_users WHERE uid = 5')->willReturn(false);
+        $this->db->method('isResultSet')->willReturn(false);
+        $this->userHandler->expects($this->never())->method('create');
+
+        $this->assertNull($this->handler->lookupUser(5));
+        $cache = new ReflectionProperty(XoopsMemberHandler::class, 'membersWorkingList');
+        $this->assertSame([], $cache->getValue($this->handler), 'a failed read is not cached');
+    }
+
+    public function testLookupUserReturnsFalseWhenNoAccountHasTheId(): void
+    {
+        $this->db->method('query')->willReturn($this->lookupResult());
+        $this->db->method('isResultSet')->willReturn(true);
+        $this->db->method('fetchArray')->willReturn(false);
+
+        $this->assertFalse($this->handler->lookupUser(5));
+    }
+
+    public function testLookupUserLoadsAndCachesTheAccount(): void
+    {
+        $this->db->expects($this->once())->method('query')->willReturn($this->lookupResult());
+        $this->db->method('isResultSet')->willReturn(true);
+        $this->db->method('fetchArray')->willReturn(['uid' => 5, 'uname' => 'tester']);
+        $user = $this->createMock(XoopsUser::class);
+        $user->expects($this->once())->method('assignVars')->with(['uid' => 5, 'uname' => 'tester']);
+        $this->userHandler->expects($this->once())->method('create')->with(false)->willReturn($user);
+        $this->userHandler->expects($this->never())->method('get');
+
+        $this->assertSame($user, $this->handler->lookupUser(5));
+        $this->assertSame($user, $this->handler->lookupUser(5), 'served from the cache');
+        $this->assertSame($user, $this->handler->getUser(5), 'shared with getUser()');
+    }
+
+    public function testLookupUserRefusesAnIdBelowOneWithoutAQuery(): void
+    {
+        $this->db->expects($this->never())->method('query');
+
+        $this->assertFalse($this->handler->lookupUser(0));
+        $this->assertFalse($this->handler->lookupUser(-3));
+    }
+
     public function testGetUserReturnsfalseForNonexistent(): void
     {
         $this->userHandler->expects($this->once())
@@ -257,6 +318,699 @@ class XoopsMemberHandlerTest extends TestCase
                           ->willReturn(false);
 
         $this->assertFalse($this->handler->insertUser($user));
+    }
+
+    // =========================================================================
+    // Remembered devices: insertUser() on a change of level, forgetRememberedDevices()
+    // =========================================================================
+
+    /** A stored account as getUser() loads it: not new, nothing changed. */
+    private static function storedAccount(int $uid = 5, int $level = 1): XoopsUser
+    {
+        $user = new XoopsUser();
+        $user->assignVar('uid', $uid);
+        $user->assignVar('level', $level);
+        $user->unsetNew();
+
+        return $user;
+    }
+
+    /**
+     * Wire a token store over a database mock; its statements land in $sql.
+     *
+     * @param list<string>                            $sql
+     * @param bool|\Throwable|\Closure(string): bool $exec what each statement answers or throws
+     */
+    private function wireTokenStore(array &$sql, bool|\Throwable|\Closure $exec = true): void
+    {
+        require_once XOOPS_ROOT_PATH . '/class/XoopsTokenHandler.php';
+        $tokenDb = $this->createMock(XoopsMySQLDatabase::class);
+        $tokenDb->method('prefix')->willReturnCallback(static fn ($t) => 'xoops_' . $t);
+        $tokenDb->method('quote')->willReturnCallback(static fn ($v) => "'" . $v . "'");
+        $tokenDb->method('exec')->willReturnCallback(static function (string $statement) use (&$sql, $exec) {
+            $sql[] = $statement;
+            if ($exec instanceof \Throwable) {
+                throw $exec;
+            }
+            return $exec instanceof \Closure ? $exec($statement) : $exec;
+        });
+        $this->setProtectedProperty($this->handler, 'tokenHandler', new \XoopsTokenHandler($tokenDb));
+    }
+
+    /** @return array{mixed, list<array{int, string}>} the call's result and the warnings it raised */
+    private static function recordingWarnings(\Closure $call): array
+    {
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = [$level, $message];
+            return true;
+        });
+        try {
+            return [$call(), $warnings];
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /** A refused change of level leaves the form's message on the account. */
+    private static function assertRefusedWith(XoopsUser $user, string $constant, string $report): void
+    {
+        self::assertSame([defined($constant) ? constant($constant) : $report], $user->getErrors());
+    }
+
+    public function testInsertUserForgetsTheRememberedDevicesBeforeTheLevelChangeIsSaved(): void
+    {
+        $sql   = [];
+        $order = [];
+        $this->wireTokenStore($sql);
+        $user = self::storedAccount(42);
+        $user->setVar('level', 0);
+        $this->userHandler->expects($this->once())->method('insert')->with($user, true)
+            ->willReturnCallback(static function () use (&$order, &$sql): int {
+                $order[] = 'saved with ' . count($sql) . ' token statements';
+                return 42;
+            });
+
+        // what the user handler answers (the saved uid) reaches the caller unchanged
+        $this->assertSame(42, $this->handler->insertUser($user, true));
+        // a reactivated account never becomes eligible while its old devices are still live
+        $this->assertSame(['saved with 1 token statements'], $order);
+        $this->assertCount(1, $sql);
+        $this->assertMatchesRegularExpression("/^UPDATE `xoops_tokens` SET `used_at` = \\d+ WHERE `scope` = 'rememberme' AND `used_at` = 0 AND `uid` IN \\(42\\)$/", $sql[0]);
+    }
+
+    /** @return array<string, array{\Closure(): XoopsUser}> */
+    public static function savesWithoutALevelChange(): array
+    {
+        return [
+            'another field changed' => [static function (): XoopsUser {
+                $user = self::storedAccount();
+                $user->setVar('email', 'new@example.org');
+                return $user;
+            }],
+            'level only loaded'     => [static fn (): XoopsUser => self::storedAccount()],
+            // a registration: there is nothing remembered yet
+            'new account'           => [static function (): XoopsUser {
+                $user = new XoopsUser();
+                $user->setNew();
+                $user->setVar('level', 1);
+                return $user;
+            }],
+        ];
+    }
+
+    /** @param \Closure(): XoopsUser $account */
+    #[\PHPUnit\Framework\Attributes\DataProvider('savesWithoutALevelChange')]
+    public function testInsertUserLeavesTheRememberedDevicesAloneWithoutALevelChange(\Closure $account): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('insert')->willReturn(9);
+
+        $this->assertSame(9, $this->handler->insertUser($account()));
+        $this->assertSame([], $sql);
+    }
+
+    public function testInsertUserReportsAFailedSaveAfterForgettingTheDevices(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $user = self::storedAccount();
+        $user->setVar('level', 0);
+        $this->userHandler->method('insert')->willReturn(false);
+
+        $this->assertFalse($this->handler->insertUser($user));
+        // forgotten first: a failed save leaves the owner signing in again, never an old cookie live
+        $this->assertCount(1, $sql);
+    }
+
+    public function testUpdateUsersByFieldForgetsTheDevicesOfEveryAccountWhoseLevelItChanges(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $order = [];
+        $listed = null;
+        // asserted after the call: the handler turns a throw from here into a warning
+        $this->userHandler->expects($this->once())->method('getAll')
+            ->willReturnCallback(static function (...$arguments) use (&$listed): array {
+                $listed = $arguments;
+                return [7 => ['uid' => 7, 'level' => 1], 9 => ['uid' => 9, 'level' => 1]];
+            });
+        $criteria = new \Criteria('uid', 5, '>');
+        // the caller's criterion reaches the update unchanged: the forget must not widen it
+        $this->userHandler->expects($this->once())->method('updateAll')->with('level', 0, $this->identicalTo($criteria))
+            ->willReturnCallback(static function () use (&$order, &$sql): bool {
+                $order[] = 'updated with ' . count($sql) . ' token statements';
+                return true;
+            });
+
+        $this->assertTrue($this->handler->updateUsersByField('level', 0, $criteria));
+        $this->assertInstanceOf(\CriteriaCompo::class, $listed[0]);
+        $this->assertSame('WHERE (`level` <> 0 AND `uid` > 5)', $listed[0]->renderWhere());
+        $this->assertSame([['uid', 'level'], false, true], array_slice($listed, 1));
+        // one statement per batch of accounts, and a deactivation is still the caller's one update
+        $this->assertSame(['updated with 1 token statements'], $order);
+        $this->assertStringEndsWith('`uid` IN (7, 9)', $sql[0]);
+    }
+
+    public function testUpdateUsersByFieldOfAnotherFieldForgetsNothing(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->expects($this->never())->method('getAll');
+        $this->userHandler->method('updateAll')->willReturn(true);
+
+        $this->assertTrue($this->handler->updateUsersByField('theme', 'xswatch5'));
+        $this->assertSame([], $sql);
+    }
+
+    public function testUpdateUsersByFieldStillDeactivatesWhenTheAccountsCannotBeListed(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willThrowException(new \RuntimeException('Database query failed'));
+        $this->userHandler->expects($this->once())->method('updateAll')->willReturn(true);
+
+        [$updated, $warnings] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 0));
+
+        // deactivating protects: it goes ahead, and a later activation forgets the devices
+        $this->assertTrue($updated);
+        $this->assertSame([], $sql);
+        $this->assertSame([E_USER_WARNING], array_column($warnings, 0));
+    }
+
+    public function testUpdateUsersByFieldRefusesToActivateWhenTheAccountsCannotBeListed(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willThrowException(new \RuntimeException('Database query failed'));
+        $this->userHandler->expects($this->never())->method('updateAll');
+
+        [$updated, $warnings] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 1));
+
+        // without the list, an inactive account could become active with its old devices live
+        $this->assertFalse($updated);
+        $this->assertSame([], $sql);
+        $this->assertNotSame([], $warnings);
+    }
+
+    /**
+     * A listing as getAll() returns it, keyed by uid.
+     *
+     * @param array<int, int> $levels uid => stored level
+     * @return array<int, array{uid: int, level: int}>
+     */
+    private static function listing(array $levels): array
+    {
+        $rows = [];
+        foreach ($levels as $uid => $level) {
+            $rows[$uid] = ['uid' => $uid, 'level' => $level];
+        }
+
+        return $rows;
+    }
+
+    public function testUpdateUsersByFieldRefusesToActivateAnInactiveAccountWhoseDevicesCannotBeForgotten(): void
+    {
+        $sql = [];
+        // the second batch (accounts 501 and up) fails; account 501 is the inactive one
+        $this->wireTokenStore($sql, static fn (string $statement): bool => !str_contains($statement, 'IN (501'));
+        $levels = array_fill(1, 501, 1);
+        $levels[501] = 0;
+        $this->userHandler->method('getAll')->willReturn(self::listing($levels));
+        $this->userHandler->expects($this->never())->method('updateAll');
+
+        [$updated, $warnings] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 2));
+
+        $this->assertFalse($updated);
+        $this->assertCount(2, $sql, 'every batch is still tried');
+        $this->assertStringContainsString('account 501', implode("\n", array_column($warnings, 1)));
+    }
+
+    public function testUpdateUsersByFieldActivatesWhenOnlyActiveAccountsFailedToForget(): void
+    {
+        $sql = [];
+        // the first batch, all active, fails; the inactive account 501 is forgotten in the second
+        $this->wireTokenStore($sql, static fn (string $statement): bool => str_contains($statement, 'IN (501'));
+        $levels = array_fill(1, 501, 1);
+        $levels[501] = 0;
+        $this->userHandler->method('getAll')->willReturn(self::listing($levels));
+        $this->userHandler->expects($this->exactly(2))->method('updateAll')->willReturn(true);
+
+        [$updated, $warnings] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 2));
+
+        $this->assertTrue($updated);
+        // one report for the failed batch, not one per account
+        $this->assertSame([E_USER_WARNING], array_column($warnings, 0));
+        $this->assertStringContainsString('500 accounts', $warnings[0][1]);
+    }
+
+    public function testUpdateUsersByFieldStillChangesActiveAccountsWhoseDevicesCannotBeForgotten(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql, false);
+        $this->userHandler->method('getAll')->willReturn([7 => ['uid' => 7, 'level' => 1]]);
+        $this->userHandler->expects($this->once())->method('updateAll')->willReturn(true);
+
+        [$updated, $warnings] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 2));
+
+        // an account that is already active gains nothing it did not have: reported, not refused
+        $this->assertTrue($updated);
+        $this->assertSame([E_USER_WARNING], array_column($warnings, 0));
+    }
+
+    public function testUpdateUsersByFieldTakesTheLevelAsTheColumnDoes(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $listed = null;
+        $this->userHandler->method('getAll')->willReturnCallback(static function (...$arguments) use (&$listed): array {
+            $listed = $arguments[0];
+            return self::listing([3 => 0]);
+        });
+        $written = null;
+        // MySQL matches the column name whatever its case; the write uses the value the decision used
+        $this->userHandler->expects($this->once())->method('updateAll')
+            ->willReturnCallback(static function (...$arguments) use (&$written): bool {
+                $written = $arguments;
+                return true;
+            });
+
+        $this->assertTrue($this->handler->updateUsersByField('LEVEL', '1'));
+        $this->assertSame('WHERE (`level` <> 1)', $listed->renderWhere());
+        $this->assertSame(['level', 1], array_slice($written, 0, 2));
+        $this->assertSame('WHERE (`uid` IN (3) AND `level` = 0)', $written[2]->renderWhere());
+    }
+
+    public function testUpdateUsersByFieldActivatesOnlyAccountsStillAtTheLevelTheForgetSaw(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willReturn(self::listing([7 => 1, 9 => 0, 11 => 1]));
+        $written = [];
+        $this->userHandler->expects($this->exactly(2))->method('updateAll')
+            ->willReturnCallback(static function (string $field, $value, $criteria) use (&$written, &$sql): bool {
+                $written[] = [$field, $value, $criteria->renderWhere(), count($sql)];
+                return true;
+            });
+        $criteria = new \Criteria('uid', 5, '>');
+
+        $this->assertTrue($this->handler->updateUsersByField('level', 2, $criteria));
+        // an account whose level changed after the listing (say, deactivated with its devices
+        // still live) no longer matches, so the activation cannot reach it; nor can one the
+        // caller's criterion no longer selects
+        $this->assertSame([
+            ['level', 2, 'WHERE (`uid` IN (7,11) AND `level` = 1 AND `uid` > 5)', 1],
+            ['level', 2, 'WHERE (`uid` IN (9) AND `level` = 0 AND `uid` > 5)', 1],
+        ], $written);
+    }
+
+    public function testUpdateUsersByFieldActivatesFiveHundredAccountsPerUpdateAndReportsAFailedOne(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willReturn(self::listing(array_fill(1, 1001, 0)));
+        $written = [];
+        $this->userHandler->expects($this->exactly(3))->method('updateAll')
+            ->willReturnCallback(static function (string $field, $value, $criteria) use (&$written): bool {
+                $written[] = $criteria->renderWhere();
+                if (2 === count($written)) {
+                    throw new \mysqli_sql_exception('Lock wait timeout exceeded');
+                }
+                return true;
+            });
+
+        // the batches after a failed one still run; the bulk change is reported as failed
+        [$updated, $warnings] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 1));
+
+        $this->assertFalse($updated);
+        $this->assertSame([
+            'WHERE (`uid` IN (' . implode(',', range(1, 500)) . ') AND `level` = 0)',
+            'WHERE (`uid` IN (' . implode(',', range(501, 1000)) . ') AND `level` = 0)',
+            'WHERE (`uid` IN (1001) AND `level` = 0)',
+        ], $written);
+        $this->assertSame([E_USER_WARNING], array_column($warnings, 0));
+        $this->assertStringContainsString('500 of the accounts', $warnings[0][1]);
+    }
+
+    public function testUpdateUsersByFieldRefusesALevelChangeWithCriteriaThatAreNotACriteriaElement(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->expects($this->never())->method('getAll');
+        $this->userHandler->expects($this->never())->method('updateAll');
+
+        // ignored, the string would leave the change unbounded: every account would be reached
+        [$updated, $warnings] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 1, 'uid = 7'));
+
+        $this->assertFalse($updated);
+        $this->assertSame([], $sql);
+        $this->assertSame([E_USER_WARNING], array_column($warnings, 0));
+    }
+
+    public function testUpdateUsersByFieldRefusesThoseCriteriaWithoutATokenHandlerToo(): void
+    {
+        $this->setProtectedProperty($this->handler, 'tokenHandler', null);
+        $this->userHandler->expects($this->never())->method('updateAll');
+
+        // refused with a warning, not passed on to updateAll() and its TypeError
+        [$updated, $warnings] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 1, 'uid = 7'));
+
+        $this->assertFalse($updated);
+        $this->assertSame([E_USER_WARNING], array_column($warnings, 0));
+    }
+
+    public function testUpdateUsersByFieldActivatingNobodyWritesNothing(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willReturn([]);
+        $this->userHandler->expects($this->never())->method('updateAll');
+
+        $this->assertTrue($this->handler->updateUsersByField('level', 1));
+        $this->assertSame([], $sql);
+    }
+
+    public function testUpdateUsersByFieldRefusesALevelThatIsNotAnInteger(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->expects($this->never())->method('getAll');
+        $this->userHandler->expects($this->never())->method('updateAll');
+
+        // PHP would read 0.6 as 0 (a deactivation) while MySQL stores 1 (an activation)
+        [$updated] = self::recordingWarnings(fn () => $this->handler->updateUsersByField('level', 0.6));
+
+        $this->assertFalse($updated);
+    }
+
+    public function testUpdateUsersByFieldListsEveryAccountTheUpdateChangesWhateverTheCallersLimit(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $listed = null;
+        $this->userHandler->method('getAll')->willReturnCallback(static function (...$arguments) use (&$listed): array {
+            $listed = $arguments[0];
+            return [];
+        });
+        $this->userHandler->method('updateAll')->willReturn(true);
+        $criteria = new \Criteria('uid', 5, '>');
+        $criteria->setLimit(10);
+        $criteria->setStart(20);
+
+        $this->assertTrue($this->handler->updateUsersByField('level', 0, $criteria));
+        // updateAll() renders only the WHERE clause, so the listing must not page either
+        $this->assertSame(0, $listed->getLimit());
+        $this->assertSame(0, $listed->getStart());
+    }
+
+    public function testUpdateUsersByFieldActivatingListsAndWritesWhateverTheCallersLimit(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $listed = null;
+        $written = null;
+        $this->userHandler->method('getAll')->willReturnCallback(static function (...$arguments) use (&$listed): array {
+            $listed = $arguments[0];
+            return [7 => ['uid' => 7, 'level' => 0]];
+        });
+        $this->userHandler->method('updateAll')->willReturnCallback(static function ($field, $value, $criteria) use (&$written): bool {
+            $written = $criteria;
+            return true;
+        });
+        $criteria = new \Criteria('uid', 5, '>');
+        $criteria->setLimit(10);
+        $criteria->setStart(20);
+
+        $this->assertTrue($this->handler->updateUsersByField('level', 1, $criteria));
+        // neither the listing nor the guarded write pages: the caller's limit cannot leave accounts out
+        $this->assertSame([0, 0], [$listed->getLimit(), $listed->getStart()]);
+        $this->assertSame([0, 0], [$written->getLimit(), $written->getStart()]);
+        $this->assertSame('(`uid` IN (7) AND `level` = 0 AND `uid` > 5)', $written->render());
+    }
+
+    public function testInsertUserRefusesToActivateAnAccountWhoseDevicesCannotBeForgotten(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql, false);
+        $read = null;
+        $this->userHandler->method('getAll')->willReturnCallback(static function (...$arguments) use (&$read): array {
+            $read = $arguments;
+            return [['level' => 0]];
+        });
+        $this->userHandler->expects($this->never())->method('insert');
+        $user = self::storedAccount(5, 0);
+        $user->setVar('level', 1);
+
+        [$saved, $warnings] = self::recordingWarnings(fn () => $this->handler->insertUser($user, true));
+
+        $this->assertFalse($saved);
+        $this->assertCount(1, $sql);
+        // the stored level, not the one being saved, says whether the account becomes active
+        $this->assertSame('WHERE `uid` = 5', $read[0]->renderWhere());
+        $this->assertSame([['level'], false, false], array_slice($read, 1));
+        $this->assertStringContainsString('account 5', implode("\n", array_column($warnings, 1)));
+        self::assertRefusedWith($user, '_XOBJ_ERR_LEVEL_DEVICES', 'Account 5 was not activated: its remembered devices could not be forgotten');
+    }
+
+    /** @return array<string, array{\Closure(): void}> what the read of the stored level answers */
+    public static function unreadableStoredLevels(): array
+    {
+        return [
+            'read fails'      => [static fn () => throw new \RuntimeException('Database query failed')],
+            'account is gone' => [static fn (): array => []],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('unreadableStoredLevels')]
+    public function testInsertUserRefusesToActivateWhenTheStoredLevelCannotBeRead(\Closure $read): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willReturnCallback($read);
+        $this->userHandler->expects($this->never())->method('insert');
+        $this->userHandler->expects($this->never())->method('insertAtLevel');
+        $user = self::storedAccount(5, 0);
+        $user->setVar('level', 1);
+
+        [$saved, $warnings] = self::recordingWarnings(fn () => $this->handler->insertUser($user));
+
+        // even with a working token store: without the stored level, the save cannot be checked
+        $this->assertFalse($saved);
+        $this->assertSame([], $sql, 'a refused save forgets nothing');
+        $this->assertStringContainsString('Account 5 was not saved', implode("\n", array_column($warnings, 1)));
+        self::assertRefusedWith($user, '_XOBJ_ERR_LEVEL_UNREADABLE', 'Account 5 was not saved: its stored level could not be read');
+    }
+
+    public function testInsertUserStillSavesAnActiveAccountWhoseDevicesCannotBeForgotten(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql, false);
+        $this->userHandler->method('getAll')->willReturn([['level' => 1]]);
+        $this->userHandler->expects($this->never())->method('insert');
+        $this->userHandler->expects($this->once())->method('insertAtLevel')->willReturn(true);
+        $user = self::storedAccount(5, 1);
+        $user->setVar('level', 2);
+
+        [$saved, $warnings] = self::recordingWarnings(fn () => $this->handler->insertUser($user));
+
+        $this->assertSame(5, $saved);
+        $this->assertSame([E_USER_WARNING], array_column($warnings, 0));
+    }
+
+    public function testInsertUserReadsTheStoredLevelThenForgetsThenSavesWhileThatLevelHolds(): void
+    {
+        $order = [];
+        $sql   = [];
+        $this->wireTokenStore($sql, static function () use (&$order): bool {
+            $order[] = 'forget';
+            return true;
+        });
+        $this->userHandler->method('getAll')->willReturnCallback(static function () use (&$order): array {
+            $order[] = 'read';
+            return [['level' => 0]];
+        });
+        $this->userHandler->expects($this->never())->method('insert');
+        $user = self::storedAccount(5, 0);
+        $user->setVar('level', 1);
+        $this->userHandler->expects($this->once())->method('insertAtLevel')->with($user, 0)
+            ->willReturnCallback(static function () use (&$order): bool {
+                $order[] = 'save at level 0';
+                return true;
+            });
+
+        $this->assertSame(5, $this->handler->insertUser($user, true));
+        // a level read after the forget could hide a deactivation that came in between
+        $this->assertSame(['read', 'forget', 'save at level 0'], $order);
+    }
+
+    public function testInsertUserRefusesALevelChangeWhenTheStoredLevelChangedMeanwhile(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willReturn([['level' => 1]]);
+        $this->userHandler->method('insertAtLevel')->willReturn(false);
+        $user = self::storedAccount(5, 1);
+        $user->setVar('level', 2);
+
+        [$saved, $warnings] = self::recordingWarnings(fn () => $this->handler->insertUser($user));
+
+        $this->assertFalse($saved);
+        $this->assertStringContainsString('Account 5 was not saved: its level was changed by someone else', implode("\n", array_column($warnings, 1)));
+        self::assertRefusedWith($user, '_XOBJ_ERR_LEVEL_CHANGED', 'Account 5 was not saved: its level was changed by someone else meanwhile');
+    }
+
+    public function testInsertUserReportsAFailedCheckedSaveAsAFailure(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willReturn([['level' => 0]]);
+        $this->userHandler->method('insertAtLevel')->willReturn(null);
+        $user = self::storedAccount(5, 0);
+        $user->setVar('level', 1);
+
+        [$saved, $warnings] = self::recordingWarnings(fn () => $this->handler->insertUser($user));
+
+        $this->assertFalse($saved);
+        // a failed write is not a level changed by someone else
+        $this->assertSame(['Account 5 was not saved: the change of level could not be written'], array_column($warnings, 1));
+        self::assertRefusedWith($user, '_XOBJ_ERR_LEVEL_NOT_SAVED', 'Account 5 was not saved: the change of level could not be written');
+    }
+
+    public function testInsertUserSavesAnAlreadySavedAccountAgainAsAPlainSave(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $user = self::storedAccount(5, 0);
+        $user->setVar('level', 1);
+        $user->setVar('actkey', '');
+        // saved once: the write marked it clean, while its level stays flagged as changed
+        $user->unsetDirty();
+        $this->userHandler->expects($this->never())->method('getAll');
+        $this->userHandler->expects($this->never())->method('insertAtLevel');
+        // the plain save writes nothing for a clean account, so a deactivation since is kept
+        $this->userHandler->expects($this->once())->method('insert')->with($user, false)->willReturn(5);
+
+        $this->assertSame(5, $this->handler->insertUser($user));
+        $this->assertSame([], $sql, 'no change of level is being saved, so nothing is forgotten');
+    }
+
+    public function testInsertUserChecksTheSaveWhenTheStoredLevelIsAlreadyTheNewOne(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        // a stale activation: loaded inactive, while the account was activated since
+        $this->userHandler->method('getAll')->willReturn([['level' => 1]]);
+        $this->userHandler->expects($this->never())->method('insert');
+        $user = self::storedAccount(5, 0);
+        $user->setVar('level', 1);
+        $user->setVar('actkey', '');
+        // its cleared key is written only while the account is still active, never over a
+        // deactivation's new key that came in between
+        $this->userHandler->expects($this->once())->method('insertAtLevel')->with($user, 1)->willReturn(true);
+
+        $this->assertSame(5, $this->handler->insertUser($user));
+    }
+
+    public function testInsertUserReportsButDoesNotFailWhenTheDevicesCannotBeForgotten(): void
+    {
+        foreach ([false, new \mysqli_sql_exception("Table 'xoops_tokens' doesn't exist")] as $exec) {
+            $sql = [];
+            $this->wireTokenStore($sql, $exec);
+            $user = self::storedAccount();
+            $user->setVar('level', 0);
+            $this->userHandler->method('insert')->willReturn(true);
+
+            [$saved, $warnings] = self::recordingWarnings(fn () => $this->handler->insertUser($user));
+
+            $this->assertTrue($saved, 'the account is saved');
+            $this->assertCount(1, $sql);
+            $this->assertSame([E_USER_WARNING], array_column($warnings, 0));
+            $this->assertStringContainsString('account 5', $warnings[0][1]);
+        }
+    }
+
+    public function testInsertUserWithoutATokenStoreSavesQuietly(): void
+    {
+        $user = self::storedAccount();
+        $user->setVar('level', 0);
+        $this->userHandler->method('insert')->willReturn(true);
+
+        [$saved, $warnings] = self::recordingWarnings(fn () => $this->handler->insertUser($user));
+
+        $this->assertTrue($saved);
+        $this->assertSame([], $warnings, 'a site without the tokens table has nothing remembered to forget');
+    }
+
+    public function testActivateUserForgetsTheRememberedDevices(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->userHandler->method('getAll')->willReturn([['level' => 0]]);
+        $user = self::storedAccount(5, 0);
+        $this->userHandler->expects($this->never())->method('insert');
+        $this->userHandler->expects($this->once())->method('insertAtLevel')->with($user, 0)->willReturn(true);
+
+        $this->assertTrue($this->handler->activateUser($user));
+        $this->assertSame(1, $user->getVar('level'));
+        $this->assertCount(1, $sql);
+        $this->assertStringEndsWith("`scope` = 'rememberme' AND `used_at` = 0 AND `uid` IN (5)", $sql[0]);
+    }
+
+    public function testActivateUserLeavesARefusedAccountInactiveSoARetryTriesAgain(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql, false);
+        $this->userHandler->method('getAll')->willReturn([['level' => 0]]);
+        $this->userHandler->expects($this->never())->method('insert');
+        $user = self::storedAccount(5, 0);
+        $user->assignVar('actkey', 'a1b2c3d4');
+
+        [$first] = self::recordingWarnings(fn () => $this->handler->activateUser($user));
+
+        $this->assertFalse($first);
+        // the object still matches the stored account, which the refusal left inactive
+        $this->assertSame(0, $user->getVar('level'));
+        $this->assertSame('a1b2c3d4', $user->getVar('actkey', 'n'));
+
+        [$second] = self::recordingWarnings(fn () => $this->handler->activateUser($user));
+
+        $this->assertFalse($second, 'a retry must not report an activation that was never saved');
+        $this->assertCount(2, $sql, 'the retry tries to forget the devices again');
+    }
+
+    public function testForgetRememberedDevicesRevokesEveryLiveRememberRowOfTheAccount(): void
+    {
+        $sql = [];
+        $this->wireTokenStore($sql);
+
+        $this->assertTrue($this->handler->forgetRememberedDevices(7));
+        $this->assertCount(1, $sql);
+        $this->assertMatchesRegularExpression("/^UPDATE `xoops_tokens` SET `used_at` = \\d+ WHERE `uid` = 7 AND `scope` = 'rememberme' AND `used_at` = 0$/", $sql[0]);
+    }
+
+    public function testForgetRememberedDevicesFailsWithoutAnAccountOrAWorkingStore(): void
+    {
+        $this->assertFalse($this->handler->forgetRememberedDevices(7), 'no token store');
+
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->assertFalse($this->handler->forgetRememberedDevices(0), 'no account');
+        $this->assertFalse($this->handler->forgetRememberedDevices(-1), 'no account');
+        $this->assertSame([], $sql);
+
+        $this->wireTokenStore($sql, false);
+        $this->assertFalse($this->handler->forgetRememberedDevices(7), 'the write failed');
+        $this->wireTokenStore($sql, new \mysqli_sql_exception('gone'));
+        $this->assertFalse($this->handler->forgetRememberedDevices(7), 'the write threw');
+    }
+
+    public function testGetTokenHandlerExposesTheWiredStore(): void
+    {
+        $this->assertNull($this->handler->getTokenHandler());
+        $sql = [];
+        $this->wireTokenStore($sql);
+        $this->assertInstanceOf(\XoopsTokenHandler::class, $this->handler->getTokenHandler());
     }
 
     // =========================================================================
@@ -504,6 +1258,14 @@ class XoopsMemberHandlerTest extends TestCase
             rmdir($dir);
         }
         $this->factorDirs = [];
+        if ($this->listening) {
+            $events = &\XoopsPreload::getInstance()->_events;
+            unset($events[self::USER_DELETE_EVENT]);
+            if (null !== $this->listenersBefore) {
+                $events[self::USER_DELETE_EVENT] = $this->listenersBefore;
+            }
+            $this->listening = false;
+        }
         parent::tearDown();
     }
 
@@ -626,6 +1388,123 @@ class XoopsMemberHandlerTest extends TestCase
         $this->userHandler->expects($this->never())->method('delete');
 
         $this->assertFalse($this->handler->deleteUser($user));
+    }
+
+    public function testDeleteUserTellsListenersOnceTheAccountIsGone(): void
+    {
+        $this->listenForUserDelete();
+        $user = $this->createStubUser(10, 'olduser');
+        $this->membershipHandler->method('deleteAll')->willReturn(true);
+        $this->userHandler->method('delete')->willReturnCallback(static function () {
+            // the account row goes before any listener runs
+            self::assertSame([], UserDeleteEventSpy::$deleted);
+            return true;
+        });
+
+        $this->assertTrue($this->handler->deleteUser($user));
+        $this->assertSame([$user], UserDeleteEventSpy::$deleted);
+    }
+
+    public function testDeleteUserTellsNoListenerWhenTheDeleteIsRefused(): void
+    {
+        $this->listenForUserDelete();
+        $this->membershipHandler->method('deleteAll')->willReturn(true);
+        $this->userHandler->method('delete')->willReturn(false);
+
+        $this->assertFalse($this->handler->deleteUser($this->createStubUser(10, 'olduser')));
+        $this->assertSame([], UserDeleteEventSpy::$deleted);
+    }
+
+    public function testDeleteUserStaysDeletedWhenAListenerThrows(): void
+    {
+        $this->listenForUserDelete();
+        UserDeleteEventSpy::$failure = new \RuntimeException('listener broke');
+        $this->membershipHandler->method('deleteAll')->willReturn(true);
+        $this->userHandler->method('delete')->willReturn(true);
+
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = [$level, $message];
+            return true;
+        });
+        try {
+            $this->assertTrue($this->handler->deleteUser($this->createStubUser(10, 'olduser')));
+        } finally {
+            restore_error_handler();
+        }
+        self::assertCount(1, $warnings);
+        self::assertSame(E_USER_WARNING, $warnings[0][0]);
+        // class and place of the failure, never the exception's own text
+        self::assertMatchesRegularExpression(self::LISTENER_FAILED, $warnings[0][1]);
+    }
+
+    public function testDeleteUserOnAnotherConnectionTellsNoListener(): void
+    {
+        // uid 10 of another database is not this site's uid 10: a listener
+        // would remove this site's rows for an account that still exists.
+        $this->listenForUserDelete();
+        $this->userHandler->db = $this->db;
+        $this->membershipHandler->method('deleteAll')->willReturn(true);
+        $this->userHandler->method('delete')->willReturn(true);
+
+        $this->assertTrue($this->handler->deleteUser($this->createStubUser(10, 'olduser')));
+        $this->assertSame([], UserDeleteEventSpy::$deleted);
+    }
+
+    public function testDeleteUserStaysDeletedWhenTheUserObjectFailsAfterwards(): void
+    {
+        $this->listenForUserDelete();
+        UserDeleteEventSpy::$failure = new \RuntimeException('listener broke');
+        $gone = false;
+        $user = $this->createMock(XoopsUser::class);
+        $user->method('getVar')->willReturnCallback(static function () use (&$gone) {
+            if ($gone) {
+                throw new \LogicException('the account is gone');
+            }
+            return 10;
+        });
+        $this->membershipHandler->method('deleteAll')->willReturn(true);
+        $this->userHandler->method('delete')->willReturnCallback(static function () use (&$gone) {
+            $gone = true;
+            return true;
+        });
+
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+            return true;
+        });
+        try {
+            $this->assertTrue($this->handler->deleteUser($user));
+        } finally {
+            restore_error_handler();
+        }
+        self::assertCount(1, $warnings);
+        self::assertMatchesRegularExpression(self::LISTENER_FAILED, $warnings[0]);
+    }
+
+    /** @var array<int, array{class_name: string, method: string}>|null listeners registered before the spy */
+    private ?array $listenersBefore = null;
+
+    private bool $listening = false;
+
+    /**
+     * Register the spy, on a handler that works on this site's connection.
+     */
+    private function listenForUserDelete(): void
+    {
+        UserDeleteEventSpy::$deleted = [];
+        UserDeleteEventSpy::$failure = null;
+        $this->userHandler->db       = $GLOBALS['xoopsDB'];
+        $events                      = &\XoopsPreload::getInstance()->_events;
+        $this->listenersBefore       = $events[self::USER_DELETE_EVENT] ?? null;
+        $this->listening             = true;
+        // The spy alone: a listener registered earlier would add its own
+        // warnings. tearDown() puts the earlier list back.
+        $events[self::USER_DELETE_EVENT] = [[
+            'class_name' => UserDeleteEventSpy::class,
+            'method'     => 'eventCoreBehaviorUserDelete',
+        ]];
     }
 
     // =========================================================================
@@ -982,6 +1861,44 @@ class XoopsMemberHandlerTest extends TestCase
         $this->assertSame($user, $result);
     }
 
+    /**
+     * bcrypt verification stops reading at a NUL byte, so "password\0x" would
+     * verify against the hash of "password", and the rehash would then throw.
+     * Such a password is refused before the account is even looked up.
+     */
+    public function testLoginUserRefusesAPasswordHoldingANulByte(): void
+    {
+        $this->userHandler->expects($this->never())->method('getObjects');
+
+        $this->assertFalse($this->handler->loginUser('admin', "correct_password\0x"));
+    }
+
+    /**
+     * A bare number would make MySQL compare the varchar column numerically
+     * ('1' = '001', '0' = every non-numeric name) and skip its index: a
+     * digit-only name is sent as a quoted string, and the duplicate-detecting
+     * limit of 2 still applies.
+     */
+    public function testLoginUserLooksUpADigitOnlyNameAsABoundedString(): void
+    {
+        $seen = [];
+        $this->userHandler->method('getObjects')->willReturnCallback(
+            static function ($criteria) use (&$seen) {
+                $seen[] = $criteria;
+
+                return [];
+            }
+        );
+        $names = ['1', '0', '001', 'alice'];
+        foreach ($names as $uname) {
+            $this->assertFalse($this->handler->loginUser($uname, 'pw'));
+        }
+        foreach ($names as $i => $uname) {
+            $this->assertSame(2, $seen[$i]->getLimit(), $uname);
+            $this->assertMatchesRegularExpression('/IN \(\'' . $uname . '\'\)$/', $seen[$i]->render(), $uname);
+        }
+    }
+
     public function testLoginUserWithLegacyMd5HashReturnsUser(): void
     {
         $password = 'legacy_password';
@@ -1009,17 +1926,66 @@ class XoopsMemberHandlerTest extends TestCase
 
         $this->userHandler->method('getObjects')
                           ->willReturn([$user]);
-        // With column length 255, it should upgrade the hash
+        // With column length 255, it should upgrade the hash, swapping only the verified one
+        // assignVar(): the row already holds the new hash, so a later save (last_login) must not write it again
+        // the object takes the very hash the row was swapped to (the 2FA challenge digests it)
+        $stored = null;
+        $user->expects($this->never())->method('setVar');
         $user->expects($this->once())
-             ->method('setVar')
-             ->with('pass', $this->callback(function ($v) { return is_string($v); }));
+             ->method('assignVar')
+             ->with('pass', $this->callback(static function ($v) use (&$stored): bool {
+                 return null !== $stored && $v === $stored;
+             }));
+        $this->userHandler->expects($this->never())->method('insert');
         $this->userHandler->expects($this->once())
-                          ->method('insert')
-                          ->with($user)
+                          ->method('replacePasswordHash')
+                          ->with(1, $hash, $this->callback(static function ($v) use ($password, &$stored): bool {
+                              $stored = $v;
+
+                              return password_verify($password, $v);
+                          }))
                           ->willReturn(true);
 
         $result = $partialHandler->loginUser('legacyuser', $password);
         $this->assertSame($user, $result);
+    }
+
+    public function testLoginUserFailsWhenPasswordChangedBeforeRehash(): void
+    {
+        $password = 'legacy_password';
+        $hash     = md5($password);
+
+        $user = $this->createMock(XoopsUser::class);
+        $user->method('pass')
+             ->willReturn($hash);
+        $user->method('getVar')
+             ->willReturn(1);
+
+        $partialHandler = $this->getMockBuilder(XoopsMemberHandler::class)
+                               ->disableOriginalConstructor()
+                               ->onlyMethods(['getColumnCharacterLength'])
+                               ->getMock();
+        $partialHandler->method('getColumnCharacterLength')
+                       ->willReturn(255);
+
+        $this->setProtectedProperty($partialHandler, 'userHandler', $this->userHandler);
+        $this->setProtectedProperty($partialHandler, 'membershipHandler', $this->membershipHandler);
+        $this->setProtectedProperty($partialHandler, 'membersWorkingList', []);
+
+        $this->userHandler->method('getObjects')
+                          ->willReturn([$user]);
+        // a password reset committed between the read and the swap: no row still holds $hash
+        $this->userHandler->method('replacePasswordHash')->willReturn(false);
+        $user->expects($this->never())->method('setVar');
+        $user->expects($this->never())->method('assignVar');
+
+        $previous            = $GLOBALS['xoopsUser'] ?? null;
+        $GLOBALS['xoopsUser'] = '';
+        try {
+            $this->assertFalse($partialHandler->loginUser('legacyuser', $password));
+        } finally {
+            $GLOBALS['xoopsUser'] = $previous;
+        }
     }
 
     public function testLoginUserRestoresStoredHashWhenRehashWriteFails(): void
@@ -1047,17 +2013,12 @@ class XoopsMemberHandlerTest extends TestCase
         $this->userHandler->method('getObjects')
                           ->willReturn([$user]);
         $this->userHandler->expects($this->once())
-                          ->method('insert')
-                          ->with($user)
-                          ->willReturn(false);
+                          ->method('replacePasswordHash')
+                          ->willReturn(null);
 
-        // the new hash is set, then the stored one is put back so the object matches the row
-        $setVarCalls = [];
-        $user->expects($this->exactly(2))
-             ->method('setVar')
-             ->willReturnCallback(function ($key, $value) use (&$setVarCalls) {
-                 $setVarCalls[] = [$key, $value];
-             });
+        // the write failed: the object keeps the stored hash, which still matches the row
+        $user->expects($this->never())->method('setVar');
+        $user->expects($this->never())->method('assignVar');
 
         // the security log runs while the visitor is still a guest: common.php seeds '' here
         $previous             = $GLOBALS['xoopsUser'] ?? null;
@@ -1067,9 +2028,6 @@ class XoopsMemberHandlerTest extends TestCase
         } finally {
             $GLOBALS['xoopsUser'] = $previous;
         }
-        $this->assertSame('pass', $setVarCalls[0][0]);
-        $this->assertStringStartsWith('$', $setVarCalls[0][1]);
-        $this->assertSame(['pass', $hash], $setVarCalls[1]);
     }
 
     public function testLoginUserWithWrongPasswordReturnsFalse(): void
@@ -1222,8 +2180,7 @@ class XoopsMemberHandlerTest extends TestCase
     {
         $user = $this->createMock(XoopsUser::class);
         $user->method('getVar')
-             ->with('level')
-             ->willReturn(0);
+             ->willReturnCallback(static fn (string $key) => 'level' === $key ? 0 : 'a1b2c3d4');
 
         $setVarCalls = [];
         $user->expects($this->exactly(2))
@@ -1263,13 +2220,19 @@ class XoopsMemberHandlerTest extends TestCase
     {
         $user = $this->createMock(XoopsUser::class);
         $user->method('getVar')
-             ->with('level')
-             ->willReturn(0);
+             ->willReturnCallback(static fn (string $key) => 'level' === $key ? 0 : 'a1b2c3d4');
+        $setVarCalls = [];
+        $user->method('setVar')
+             ->willReturnCallback(function ($key, $value) use (&$setVarCalls) {
+                 $setVarCalls[] = [$key, $value];
+             });
 
         $this->userHandler->method('insert')
                           ->willReturn(false);
 
         $this->assertFalse($this->handler->activateUser($user));
+        // the unsaved activation is undone on the object
+        $this->assertSame([['level', 0], ['actkey', 'a1b2c3d4']], array_slice($setVarCalls, 2));
     }
 
     // =========================================================================
@@ -1652,5 +2615,25 @@ class XoopsMemberHandlerTest extends TestCase
                  ->willReturnOnConsecutiveCalls(...$fetchReturns);
 
         return $result;
+    }
+}
+
+/**
+ * Listener for core.behavior.user.delete: records the user it is given, or
+ * throws the failure it was told to throw.
+ */
+final class UserDeleteEventSpy
+{
+    /** @var list<mixed> */
+    public static array $deleted = [];
+
+    public static ?\Throwable $failure = null;
+
+    public static function eventCoreBehaviorUserDelete(mixed $args): void
+    {
+        if (null !== self::$failure) {
+            throw self::$failure;
+        }
+        self::$deleted[] = $args;
     }
 }

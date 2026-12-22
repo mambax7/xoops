@@ -107,6 +107,8 @@ $assert = [
 $claims = TokenReader::fromRequest('fineuploader', 'Authorization', $assert);
 
 if ($claims === false) {
+    // An error status, or FineUploader would take a combine or delete as done.
+    http_response_code(403);
     echo json_encode(['error' => 'Invalid request token']);
     exit;
 }
@@ -155,6 +157,9 @@ if ($method === 'POST') {
     } catch (\Throwable $e) {
         // Return JSON only — never emit the exception (it can carry absolute
         // paths, and on a display_errors host it would corrupt the response).
+        // FineUploader judges a combine response by its HTTP status only, and
+        // still reads this body (preventRetry) from an upload response.
+        http_response_code(400);
         $result = ['success' => false, 'error' => 'Upload rejected.', 'preventRetry' => true];
     }
 
@@ -167,7 +172,13 @@ if ($method === 'POST') {
     try {
         $result = $uploader->handleDelete('files');
     } catch (\Throwable $e) {
+        http_response_code(400);
         $result = ['success' => false, 'error' => 'Delete rejected.'];
+    }
+    // FineUploader reads the outcome of a delete from the HTTP status alone, so
+    // every refused or failed delete must leave the 2xx range.
+    if (true !== ($result['success'] ?? false) && http_response_code() < 400) {
+        http_response_code(500);
     }
     echo json_encode($result);
 } else {

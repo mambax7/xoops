@@ -8,7 +8,7 @@
             </td>
         <{/if}>
         <td>
-            <strong><{$newitems.link}></strong>
+            <strong dir="auto"><{$newitems.link}></strong>
             <br>
             <span style="padding: 3px 16px 0 0; font-size: 11px;"><span class="fa-solid fa-user"></span>&nbsp;<{$newitems.poster}></span>
             <{if $block.show_order == '1'}>

@@ -36,6 +36,14 @@ include_once XOOPS_ROOT_PATH . '/include/license.php';
 require_once XOOPS_ROOT_PATH . '/class/xoopsload.php';
 
 /**
+ * Tell browsers to use the declared Content-Type instead of guessing one from the content.
+ * Sent before the first preload event, so a page a preload ends early (a Protector ban) has it too.
+ */
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+}
+
+/**
  * YOU SHOULD BE CAREFUL WITH THE PRELOAD METHODS IN 2.4*, THEY WILL BE DEPRECATED AND IMPLEMENTED IN A DIFFERENT WAY
  */
 /**
@@ -43,6 +51,14 @@ require_once XOOPS_ROOT_PATH . '/class/xoopsload.php';
  */
 XoopsLoad::load('preload');
 $xoopsPreload = XoopsPreload::getInstance();
+if (!defined('XOOPS_INSTALL') && PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && !$xoopsPreload->hasActiveModuleList()) {
+    if (!headers_sent()) {
+        http_response_code(503);
+        header('Cache-Control: no-store');
+        header('Content-Type: text/plain; charset=UTF-8');
+    }
+    exit('Service temporarily unavailable.');
+}
 $xoopsPreload->triggerEvent('core.include.common.start');
 
 /**
@@ -312,6 +328,13 @@ $xoopsSecurity->checkBadips();
  * Load Language settings and defines
  */
 $xoopsPreload->triggerEvent('core.include.common.language');
+// A language-switching preload may have set the language from request text, and many
+// paths are built from it: keep it only if it names a folder under language/.
+if (!preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', (string) ($xoopsConfig['language'] ?? ''))
+    || !is_dir(XOOPS_ROOT_PATH . '/language/' . $xoopsConfig['language'])
+) {
+    $xoopsConfig['language'] = 'english';
+}
 xoops_loadLanguage('global');
 xoops_loadLanguage('errors');
 xoops_loadLanguage('pagetype');
@@ -332,11 +355,9 @@ $xoopsUserIsAdmin = false;
 $member_handler   = xoops_getHandler('member');
 /** @var \XoopsSessionHandler $sess_handler */
 $sess_handler     = xoops_getHandler('session');
-// SSL session bridge: transfers session ID from HTTP to HTTPS via POST
-$sslSessionId = \Xmf\Request::getString($xoopsConfig['sslpost_name'], '', 'POST');
-if ($xoopsConfig['use_ssl'] && $sslSessionId !== '' && preg_match('/^[a-zA-Z0-9,-]{26,128}$/', $sslSessionId)) {
-    session_id($sslSessionId); // NOSONAR - required for SSL bridging, input is regex-validated above
-} elseif ($xoopsConfig['use_mysession'] && $xoopsConfig['session_name'] != '' && $xoopsConfig['session_expire'] > 0) {
+// Custom session settings apply to every start, the SSL bridge's too: the
+// session handler expires a session by session.gc_maxlifetime.
+if ($xoopsConfig['use_mysession'] && $xoopsConfig['session_name'] != '' && $xoopsConfig['session_expire'] > 0) {
     session_name($xoopsConfig['session_name']);
     session_cache_expire($xoopsConfig['session_expire']);
     // gc_maxlifetime can only be changed before the session starts.
@@ -346,6 +367,11 @@ if ($xoopsConfig['use_ssl'] && $sslSessionId !== '' && preg_match('/^[a-zA-Z0-9,
     ) {
         trigger_error('The session lifetime setting could not be applied.', E_USER_WARNING);
     }
+}
+// SSL session bridge: transfers session ID from HTTP to HTTPS via POST
+$sslSessionId = \Xmf\Request::getString($xoopsConfig['sslpost_name'], '', 'POST');
+if ($xoopsConfig['use_ssl'] && $sslSessionId !== '' && preg_match('/^[a-zA-Z0-9,-]{26,128}$/', $sslSessionId)) {
+    session_id($sslSessionId); // NOSONAR - required for SSL bridging, input is regex-validated above
 }
 
 session_set_save_handler($sess_handler, true);
@@ -377,74 +403,11 @@ if ($xoopsConfig['use_mysession']
 }
 
 /**
- * Load xoopsUserId from cookie if "Remember me" is enabled.
- *
- * The token carries a fingerprint of the stored password hash
- * (XoopsUserUtility::rememberFingerprint), keyed with the token's signing key.
- * One guarded snapshot of that key, taken only when a cookie is present, serves
- * the token's validation, the fingerprint check and the renewal's signature;
- * without a snapshot the cookie is rejected and nothing else reads the key.
- *
- * The account is loaded and checked here, before the session is seeded: a
- * token for a missing or inactive account, one issued before a password
- * change, or one issued before the fingerprint claim existed never becomes a
- * session. A signed token can still carry a malformed claim, so the value is
- * type-checked rather than cast.
+ * Load xoopsUserId from cookie if "Remember me" is enabled
+ * (xoops_login_restore_remembered() in include/loginsession.php).
  */
-$rememberClaims = false;
-$rememberKey = null;
-$rememberSigningKey = '';
-if (empty($_SESSION['xoopsUserId'])
-    && !isset($_SESSION['xoops2faPending'])
-    && !empty($GLOBALS['xoopsConfig']['usercookie'])
-    && '' !== \Xmf\Request::getString($GLOBALS['xoopsConfig']['usercookie'], '', 'COOKIE')
-) {
-    xoops_load('XoopsUserUtility');
-    $rememberKey = XoopsUserUtility::rememberKey();
-    $rememberUser = null;
-    if (null !== $rememberKey) {
-        $rememberSigningKey = $rememberKey->getSigning();
-        $rememberClaims = \Xmf\Jwt\TokenReader::fromCookie($rememberKey, $GLOBALS['xoopsConfig']['usercookie']);
-        if (is_object($rememberClaims) && !empty($rememberClaims->uid)) {
-            $rememberCandidate = $member_handler->getUser((int) $rememberClaims->uid);
-            $rememberUser = (is_object($rememberCandidate) && $rememberCandidate->isActive()
-                && is_string($rememberClaims->pfp ?? null)
-                && hash_equals(XoopsUserUtility::rememberFingerprint($rememberCandidate, $rememberSigningKey), $rememberClaims->pfp))
-                ? $rememberCandidate : null;
-            // The factor: only an absent or disabled row restores from a
-            // cookie in this phase (an enrolled row, or one this code cannot
-            // check, refuses), and a cookie issued before the last factor
-            // change (its fgen differs from the row's generation) is refused.
-            // An absent fgen reads as '' so cookies issued before this claim
-            // existed keep working for accounts with no row; a lookup failure
-            // refuses, because this is a login.
-            if (null !== $rememberUser) {
-                $rememberFgen = $rememberClaims->fgen ?? '';
-                try {
-                    $rememberRow = xoops_getHandler('user2fa')->getRow((int) $rememberUser->getVar('uid'));
-                } catch (\Throwable $e) {
-                    $rememberRow = false;
-                }
-                if (false === $rememberRow || !is_string($rememberFgen)
-                    || (is_array($rememberRow) && XoopsUser2faHandler::ROW_DISABLED !== $rememberRow['state'])
-                    || !hash_equals(is_array($rememberRow) ? (string) $rememberRow['generation'] : '', $rememberFgen)
-                ) {
-                    $rememberUser = null;
-                }
-                unset($rememberRow, $rememberFgen);
-            }
-        }
-    }
-    if (null !== $rememberUser) {
-        $_SESSION['xoopsUserId'] = $rememberUser->getVar('uid');
-    } else {
-        // Not a cookie login: the restore block must not renew a refused token.
-        $rememberClaims = false;
-        xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/', XOOPS_COOKIE_DOMAIN, 0, true);
-        xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600);
-    }
-    unset($rememberCandidate, $rememberUser);
-}
+require_once XOOPS_ROOT_PATH . '/include/loginsession.php';
+xoops_login_restore_remembered($member_handler);
 
 /**
  * Log user in and deal with Sessions and Cookies
@@ -455,6 +418,18 @@ if (!empty($_SESSION['xoopsUserId'])) {
     // restored from the session store or from the remember-me cookie (whose
     // own checks ran above, before the session was seeded).
     $endSession = !is_object($xoopsUser) || !$xoopsUser->isActive();
+    if (!$endSession) {
+        // A password change ends every session established with the old
+        // password. Every sign-in path stamps the session, so a session
+        // without a stamp predates this check and could have been opened with
+        // a password changed since: it ends too (a one-time sign-out of
+        // sessions opened before this check existed).
+        xoops_load('XoopsUserUtility');
+        $sessionPfp = $_SESSION['xoopsUserPfp'] ?? null;
+        $endSession = !is_string($sessionPfp)
+            || !hash_equals(XoopsUserUtility::sessionFingerprint($xoopsUser), $sessionPfp);
+        unset($sessionPfp);
+    }
     $factorRow  = null;
     if (!$endSession) {
         // The factor row, read on every request so an enrolment in another
@@ -497,12 +472,8 @@ if (!empty($_SESSION['xoopsUserId'])) {
         $xoopsUser = '';
         $_SESSION  = [];
         session_destroy();
-        // The remember-me cookie name is a site setting and may be empty when
-        // the feature is disabled; setcookie() rejects an empty name.
-        if (!empty($GLOBALS['xoopsConfig']['usercookie'])) {
-            xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/', XOOPS_COOKIE_DOMAIN, 0, true);
-            xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600);
-        }
+        xoops_load('XoopsUserUtility');
+        XoopsUserUtility::clearRememberCookie();
     } else {
         if (((int) $xoopsUser->getVar('last_login') + 60 * 5) < time()) {
             $sql = 'UPDATE ' . $xoopsDB->prefix('users') . " SET last_login = '" . time()
@@ -522,43 +493,9 @@ if (!empty($_SESSION['xoopsUserId'])) {
         // change made by an administrator applies on the next request; the
         // session copy stays populated for code that reads it directly.
         $_SESSION['xoopsUserGroups'] = $xoopsUser->getGroups();
-        // Only during a 'remember me' login, and never after a failed row
-        // lookup: an empty fgen would refuse this cookie for good on an
-        // account that has a row.
-        if (is_object($rememberClaims) && false !== $factorRow) {
-            // Read raw via 'n' format — getVar()'s default 's' escapes '&'
-            // to '&amp;', which the validator's HTML guard would reject.
-            $user_theme = xoops_validateThemeName((string) $xoopsUser->getVar('theme', 'n'));
-            if ($user_theme !== '' && $user_theme !== $xoopsConfig['theme_set']
-                && in_array($user_theme, $xoopsConfig['theme_set_allowed'], true)
-            ) {
-                $_SESSION['xoopsUserTheme'] = $user_theme;
-            }
-            // update our remember me cookie, recomputing the fingerprint from
-            // the loaded account rather than copying the old claim
-            $claims = [
-                'uid' => $_SESSION['xoopsUserId'],
-                'pfp' => XoopsUserUtility::rememberFingerprint($xoopsUser, $rememberSigningKey),
-                'fgen' => is_array($factorRow) ? (string) $factorRow['generation'] : '',
-            ];
-            $rememberTime = 60 * 60 * 24 * 30;
-            $token = \Xmf\Jwt\TokenFactory::build($rememberKey, $claims, $rememberTime);
-            xoops_setcookie(
-                $GLOBALS['xoopsConfig']['usercookie'],
-                $token,
-                time() + $rememberTime,
-                '/',
-                XOOPS_COOKIE_DOMAIN,
-                (XOOPS_PROT === 'https://'),
-                true,
-            );
-        }
         $xoopsUserIsAdmin = $xoopsUser->isAdmin();
     }
 }
-// The key bytes have no reader past the renewal above; keep them out of the
-// globals that templates, blocks and debug dumps can walk.
-unset($rememberKey, $rememberSigningKey);
 unset($factorRow, $endSession);
 // Cookie is handled by session_set_cookie_params() in the session handler (PHP 8.2+)
 // user characteristics are established
@@ -570,13 +507,12 @@ $xoopsPreload->triggerEvent('core.include.common.auth.success');
  *
  * Note: temporary solution only. Will be re-designed in XOOPS 3.0
  */
-if ($xoopsLogger->activated) {
-    $level = isset($xoopsConfig['debugLevel']) ? (int) $xoopsConfig['debugLevel'] : 2;
-    if (($level == 2 && empty($xoopsUserIsAdmin)) || ($level == 1 && !$xoopsUser)) {
-        error_reporting(0);
-        $xoopsLogger->activated = false;
-    }
-    unset($level);
+if ($xoopsLogger->activated && !$xoopsLogger->canReceiveDebugOutput(true)) {
+    // Hide PHP's own error display from this requester, but keep error_reporting:
+    // handleError() checks it before dispatching, and the file logger must still
+    // receive this request's errors and fatals.
+    ini_set('display_errors', '0');
+    $xoopsLogger->activated = false;
 }
 
 /**

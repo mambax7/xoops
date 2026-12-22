@@ -90,6 +90,19 @@ xmf/src/
   |           |-- Cache        Module-scoped caching
   |           +-- GenericHelper  Common helper utilities
   |
+  |-- Security/
+  |     |-- Serializer     Safe JSON/PHP/legacy serialization (no objects by default)
+  |     +-- SerializableTrait  Serialization utilities for object properties
+  |
+  |-- Mail/
+  |     +-- SendmailRunner Hardened sendmail delivery with path validation & timeout
+  |
+  |-- I18n/
+  |     |-- Translator     Resolves XOOPS-style constant labels
+  |     |-- Direction      RTL/LTR text direction detection
+  |     |-- BlockPosition  Block positioning for RTL/LTR layouts
+  |     +-- ImageResolver  Locale-aware image paths with direction fallbacks
+  |
   |-- Metagen.php          Meta keywords, descriptions & SEO titles
   |-- Highlighter.php      Search term highlighting
   |-- StopWords.php        Keyword filtering (multi-language)
@@ -137,8 +150,12 @@ XMF is included in XOOPS 2.5.8+ as a core library. No separate installation need
 # Install dependencies
 composer install
 
-# Run tests
+# Run the standalone Unit and Behavior suites
 composer test
+
+# With XOOPS_CORE_BOOTSTRAP set to the absolute path of the core tests/bootstrap.php
+# run the seven core-dependent files against this checkout
+composer test:core
 
 # Static analysis
 composer analyse

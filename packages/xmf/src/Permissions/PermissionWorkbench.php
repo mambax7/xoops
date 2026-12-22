@@ -156,8 +156,10 @@ final class PermissionWorkbench
             foreach (explode(',', (string) ($shown[$section->key] ?? '')) as $cell) {
                 [$capability, $itemId] = array_pad(explode('|', $cell, 2), 2, '');
                 $itemId = (int) $itemId;
-                if (!isset($capabilities[$capability]) || !array_key_exists($itemId, $section->items)
-                    || isset($inheriting[$section->key][$itemId])) {
+                if (
+                    !isset($capabilities[$capability]) || !array_key_exists($itemId, $section->items)
+                    || isset($inheriting[$section->key][$itemId])
+                ) {
                     continue;
                 }
 
@@ -211,8 +213,10 @@ final class PermissionWorkbench
             foreach ($wanted as $itemId => $value) {
                 $itemId = (int) $itemId;
                 $value = (string) $value === '1';
-                if ($itemId <= 0 || !array_key_exists($itemId, $section->items)
-                    || $value === $this->matrices->hasOwnRights($moduleId, $section->scope, $itemId)) {
+                if (
+                    $itemId <= 0 || !array_key_exists($itemId, $section->items)
+                    || $value === $this->matrices->hasOwnRights($moduleId, $section->scope, $itemId)
+                ) {
                     continue;
                 }
                 if (!$this->matrices->setOwnRights($moduleId, $section->scope, $section->capabilities, $itemId, $value)) {

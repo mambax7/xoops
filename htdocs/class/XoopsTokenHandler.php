@@ -38,6 +38,9 @@ final class XoopsTokenHandler
     /** @var int Minimum TTL floor in seconds */
     private const MIN_TTL = 60;
 
+    /** @var int Most users one statement of revokeByScopeForUids() revokes */
+    public const REVOKE_BATCH = 500;
+
     /**
      * expires_at written for a token that never expires (a null ttl).
      *
@@ -79,17 +82,29 @@ final class XoopsTokenHandler
      * @param int|null    $ttl            Time-to-live in seconds (minimum 60), or null for a token that never expires
      * @param bool        $revokePrevious Revoke unused tokens for same scope first
      * @param string|null $rawToken       Caller-supplied raw token, or null to generate one
+     * @param int|null    $expiresAt      Unix time the token expires, in place of $ttl, for a caller
+     *                                    that writes the same deadline elsewhere (a cookie, a signed claim)
      *
-     * @return string|false Raw token string, or false on DB failure, an empty caller token, or a failed revoke
+     * @return string|false Raw token string, or false on DB failure, an empty caller token, an
+     *                      $expiresAt that is not in the future or not storable, or a failed revoke
      */
     public function create(
         int $uid,
         string $scope,
         ?int $ttl = 3600,
         bool $revokePrevious = true,
-        ?string $rawToken = null
+        ?string $rawToken = null,
+        ?int $expiresAt = null
     ): string|false
     {
+        $now = time();
+        if (null !== $expiresAt && ($expiresAt <= $now || $expiresAt > self::NO_EXPIRY)) {
+            trigger_error(
+                basename(__FILE__) . ': create() requires an expiry in the future',
+                E_USER_WARNING
+            );
+            return false;
+        }
         if ($uid <= 0 || trim($scope) === '') {
             trigger_error(
                 basename(__FILE__) . ': create() requires uid > 0 and non-empty scope',
@@ -124,10 +139,9 @@ final class XoopsTokenHandler
             $rawToken = rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
         }
         $hash      = hash('sha256', $rawToken);
-        $now       = time();
         // A ttl past the column's range means "never" as well; without the
         // clamp strict MySQL would refuse the row after the revoke ran.
-        $expiresAt = null === $ttl ? self::NO_EXPIRY : (int) min(self::NO_EXPIRY, $now + max(self::MIN_TTL, $ttl));
+        $expiresAt ??= null === $ttl ? self::NO_EXPIRY : (int) min(self::NO_EXPIRY, $now + max(self::MIN_TTL, $ttl));
 
         $table = $this->db->prefix('tokens');
         $sql   = sprintf(
@@ -184,6 +198,44 @@ final class XoopsTokenHandler
     }
 
     /**
+     * Whether a token is live, without consuming it.
+     *
+     * For a credential presented many times, such as a remembered device's
+     * token: verify() would use it up on the first presentation. A storage
+     * failure is reported apart from a token that is not live, so a caller can
+     * keep the credential for a later request instead of discarding it.
+     *
+     * @param int    $uid      User ID
+     * @param string $scope    Token scope
+     * @param string $rawToken Raw token as presented
+     *
+     * @return bool|null true when an unused, unexpired row matches; false when
+     *                   none does; null when the store could not be read
+     */
+    public function isLive(int $uid, string $scope, string $rawToken): ?bool
+    {
+        try {
+            $result = $this->db->query(sprintf(
+                'SELECT 1 AS `live` FROM `%s`'
+                . ' WHERE `uid` = %d AND `scope` = %s AND `hash` = %s'
+                . ' AND `used_at` = 0 AND `expires_at` > %d LIMIT 1',
+                $this->db->prefix('tokens'),
+                $uid,
+                $this->db->quote($scope),
+                $this->db->quote(hash('sha256', $rawToken)),
+                time()
+            ));
+            if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
+                return null;
+            }
+
+            return is_array($this->db->fetchArray($result));
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
      * Revoke all unused tokens for a user+scope.
      *
      * @param int    $uid   User ID
@@ -204,6 +256,46 @@ final class XoopsTokenHandler
             $uid,
             $this->db->quote($scope)
         ));
+    }
+
+    /**
+     * Revoke all unused tokens of one scope for many users, one statement per batch of users.
+     *
+     * For changes that touch many accounts at once, such as a bulk change of level. Each
+     * batch is tried even when an earlier one failed; a batch that fails, or throws as
+     * mysqli strict mode does, reports every user in it, since which of its rows were
+     * revoked is unknown. Users below 1 are skipped; each user is taken once.
+     *
+     * @param array<int|string> $uids  User IDs
+     * @param string            $scope Token scope
+     *
+     * @return int[] the users of the batches that failed, empty when every batch ran
+     */
+    public function revokeByScopeForUids(array $uids, string $scope): array
+    {
+        $uids   = array_values(array_unique(array_filter(array_map('intval', $uids), static fn (int $uid): bool => $uid > 0)));
+        $table  = $this->db->prefix('tokens');
+        $now    = time();
+        $failed = [];
+        foreach (array_chunk($uids, self::REVOKE_BATCH) as $batch) {
+            try {
+                $revoked = (bool) $this->db->exec(sprintf(
+                    'UPDATE `%s` SET `used_at` = %d'
+                    . ' WHERE `scope` = %s AND `used_at` = 0 AND `uid` IN (%s)',
+                    $table,
+                    $now,
+                    $this->db->quote($scope),
+                    implode(', ', $batch)
+                ));
+            } catch (\Throwable $e) {
+                $revoked = false;
+            }
+            if (!$revoked) {
+                array_push($failed, ...$batch);
+            }
+        }
+
+        return $failed;
     }
 
     /**
@@ -287,5 +379,41 @@ final class XoopsTokenHandler
             $cutoff,
             $now
         ));
+    }
+
+    /**
+     * Delete at most $limit rows of one scope issued more than $olderThan seconds ago.
+     *
+     * Bounded, so it can run from a periodic path such as session garbage
+     * collection without a long lock, and limited to one scope, so a scope
+     * whose rows never expire (recovery codes) is never deleted. The age is
+     * counted from issue, which the issued_at index serves; old rows of other
+     * scopes in that range are still read, only not deleted. A caller passes
+     * at least the scope's lifetime, so every row it deletes has expired.
+     *
+     * @param string $scope     Token scope
+     * @param int    $olderThan Age in seconds, counted from issue
+     * @param int    $limit     Most rows deleted by one call
+     *
+     * @return bool true when the statement ran, false on a refused argument or DB failure
+     */
+    public function purgeScope(string $scope, int $olderThan, int $limit = 500): bool
+    {
+        if ('' === trim($scope) || $olderThan < 0 || $limit < 1) {
+            return false;
+        }
+
+        try {
+            return (bool) $this->db->exec(sprintf(
+                'DELETE FROM `%s` WHERE `issued_at` < %d AND `scope` = %s LIMIT %d',
+                $this->db->prefix('tokens'),
+                time() - $olderThan,
+                $this->db->quote($scope),
+                $limit
+            ));
+        } catch (\Throwable $e) {
+            // mysqli strict mode reports a failed statement by throwing
+            return false;
+        }
     }
 }

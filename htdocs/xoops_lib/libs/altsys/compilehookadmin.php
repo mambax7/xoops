@@ -217,7 +217,7 @@ if ($handler = opendir(XOOPS_COMPILE_PATH . '/')) {
 $sql = 'SELECT tplset_name,COUNT(DISTINCT tpl_file) FROM ' . $xoopsDB->prefix('tplset') . ' LEFT JOIN ' . $xoopsDB->prefix('tplfile') . " ON tplset_name=tpl_tplset GROUP BY tpl_tplset, tplset_name, tpl_file ORDER BY tpl_tplset='default' DESC,tpl_tplset";
 $srs = $xoopsDB->query($sql);
 $tplset_options = "<option value=''>----</option>\n";
-while ([$tplset, $tpl_count] = $xoopsDB->fetchRow($srs)) {
+while ([$tplset, $tpl_count] = $xoopsDB->fetchRow($srs) ?: null) {
     $tplset4disp = htmlspecialchars($tplset, ENT_QUOTES | ENT_HTML5);
 
     $tplset_options .= "<option value='$tplset4disp'>$tplset4disp ($tpl_count)</option>\n";

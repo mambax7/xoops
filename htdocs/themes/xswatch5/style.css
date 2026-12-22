@@ -118,8 +118,8 @@ a.navbar-brand.xlogo {
 /* 2. XOOPS Codes */
 .xoopsQuote blockquote {
     font-size: 0.9em;
-    border-left: 2px solid #EEE;
-    padding-left: 10px;
+    border-inline-start: 2px solid #EEE;
+    padding-inline-start: 10px;
     font-style: italic;
     color: #969696;
 }
@@ -369,6 +369,23 @@ ul.userblock > li.user-name {
 ul.userblock > li.join-date {
     padding: 0 5px 0 0;
     width: 9%;
+}
+
+.badge.text-bg-primary a:any-link {
+    color: inherit;
+}
+
+@supports (color: contrast-color(white)) {
+    .badge.text-bg-primary {
+        color: contrast-color(rgb(var(--bs-primary-rgb))) !important;
+    }
+}
+
+@supports not (color: contrast-color(white)) {
+    .badge.text-bg-primary {
+        color: white !important;
+        background-image: linear-gradient(#0009, #0009);
+    }
 }
 
 ul.userblock > li span.badge {
@@ -1380,3 +1397,12 @@ img.avatar {
     background-color: #6D6D6D;
     color: #ffffff;
 }
+
+.xoops-text-start[dir="auto"],
+.article_wf_title h3[dir="auto"], .article_wf_summary[dir="auto"],
+.publisher-title[dir="auto"], .publisher-content p[dir="auto"],
+.pub_article_t_top [dir="auto"], .newbb-message-area [dir="auto"],
+.pub_article_t_top [dir="auto"] li, .newbb-message-area [dir="auto"] li {
+    text-align: start;
+}
+.newbb-message-area > div[dir="auto"] { unicode-bidi: plaintext; }

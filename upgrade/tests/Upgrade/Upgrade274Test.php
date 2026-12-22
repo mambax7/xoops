@@ -376,11 +376,28 @@ final class Upgrade274Test extends TestCase
 
         // Everything is now present: the check passes and a second run writes nothing.
         $written = count($this->exec);
-        self::assertTrue($patch->check_editorprefs(), implode("
-", $patch->logs));
-        self::assertTrue($patch->apply_editorprefs(), implode("
-", $patch->logs));
+        self::assertTrue($patch->check_editorprefs(), implode(
+            '
+', $patch->logs));
+        self::assertTrue($patch->apply_editorprefs(), implode(
+            '
+', $patch->logs));
         self::assertCount($written, $this->exec);
+    }
+
+    #[Test]
+    public function editorPrefsAddsOnlyMissingGrowthAndLeavesSavedPluginsAlone(): void
+    {
+        $patch = $this->editorPatch(1);
+        $present = $this->answer;
+        $this->answer = static fn (string $sql): array|false => str_contains($sql, "conf_name = 'sceditor_autoexpand'")
+            ? false
+            : $present($sql);
+
+        self::assertTrue($patch->apply_editorprefs());
+        self::assertCount(1, $this->exec);
+        self::assertStringStartsWith('INSERT INTO `xoops_config` ', $this->exec[0]);
+        self::assertStringContainsString("'sceditor_autoexpand', '_MD_AM_SCEDITOR_AUTOEXPAND', '1'", $this->exec[0]);
     }
 
     #[Test]

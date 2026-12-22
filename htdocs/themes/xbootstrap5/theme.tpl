@@ -27,10 +27,10 @@
     <link href="<{xoImgUrl}>js/owl/assets/owl.theme.default.css" rel="stylesheet">
 
     <link href="<{$xoops_url}>/favicon.ico" rel="shortcut icon">
-    <{if $xoops_rtl|default:false}>
-    <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/bootstrap.rtl.min.css">
+    <{if $xoops_is_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" href="<{xoAppUrl 'media/bootstrap5/css/bootstrap.rtl.min.css'}>">
     <{else}>
-    <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/bootstrap.min.css">
+    <link rel="stylesheet" type="text/css" href="<{xoAppUrl 'media/bootstrap5/css/bootstrap.min.css'}>">
     <{/if}>
     <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/xoops.css">
     <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/reset.css">
@@ -50,10 +50,6 @@
     <!-- Multi-level Menu -->
     <link rel="stylesheet" type="text/css" href="<{xoImgUrl}>css/multilevelmenu.css">
 
-    <{if isset($xoops_dirname) && $xoops_dirname == 'newbb'}>
-        <link rel="stylesheet" type="text/css" media="screen" href="<{xoImgUrl}>css/forums.css">
-    <{/if}>
-
     <link rel="stylesheet" type="text/css" href="<{xoAppUrl 'media/font-awesome7/css/fontawesome.min.css'}>">
     <link rel="stylesheet" type="text/css" href="<{xoAppUrl 'media/font-awesome7/css/solid.min.css'}>">
     <link rel="stylesheet" type="text/css" href="<{xoAppUrl 'media/font-awesome7/css/brands.min.css'}>">
@@ -65,7 +61,7 @@
     <title><{if isset($xoops_dirname) && $xoops_dirname == "system"}><{$xoops_sitename}><{if !empty($xoops_pagetitle)}> - <{$xoops_pagetitle}><{/if}><{elseif !empty($xoops_pagetitle)}><{$xoops_pagetitle}> - <{$xoops_sitename}><{else}><{$xoops_sitename}><{/if}></title>
 
     <script src="<{$xoops_url}>/browse.php?Frameworks/jquery/jquery.js"></script>
-    <script src="<{xoImgUrl}>js/bootstrap.bundle.min.js"></script>
+    <script src="<{xoAppUrl 'media/bootstrap5/js/bootstrap.bundle.min.js'}>"></script>
 
     <{include file="$theme_name/tpl/shareaholic-script.tpl"}>
 

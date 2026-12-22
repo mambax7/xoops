@@ -1,5 +1,5 @@
 <div class="article_full">
-    <div class="article_full_category">
+    <div class="article_full_category" dir="auto">
         <{$item.category}>
     </div>
 
@@ -11,14 +11,14 @@
         </div>
     <{/if}>
     <div style="padding: 10px;">
-        <h4><{$item.titlelink}></h4>
+        <h4 dir="auto"><{$item.titlelink}></h4>
         <{if !empty($display_whowhen_link)}>
             <small><{$item.who_when}> (<{$item.counter}> <{$lang_reads}>)</small>
         <{/if}>
-        <div style="margin-top:10px;">
+        <div style="margin-top:10px;" dir="auto">
             <{$item.summary}>
         </div>
-        <div class="pull-left" style="margin-top: 15px;">
+        <div class="float-start" style="margin-top: 15px;">
             <{if isset($op) && $op != 'preview'}>
                 <span style="float: right; text-align: right;"><{$item.adminlink}></span>
             <{else}>

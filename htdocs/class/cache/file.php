@@ -284,26 +284,36 @@ class XoopsCacheFile extends XoopsCacheEngine
         if (!$this->init) {
             return false;
         }
-        $dir = dir($this->settings['path']);
-        if ($check) {
-            $now       = time();
-            $threshold = $now - $this->settings['duration'];
+        if ($check && $this->settings['lock']) {
+            $this->file->lock = true;
         }
+        $dir = dir($this->settings['path']);
+        $now       = time();
+        $prefix    = (string) $this->settings['prefix'];
+        $extension = (string) $this->settings['extension'];
         while (($entry = $dir->read()) !== false) {
-            if ($this->setKey(str_replace($this->settings['prefix'], '', $entry)) === false) {
+            // Only this engine's files, turned back into their key: setKey()
+            // adds the prefix and extension again.
+            // The folder's guard files are never cache entries, whatever the prefix.
+            if (in_array($entry, ['index.php', 'index.html', '.htaccess', '.', '..'], true)
+                || ('' !== $prefix && !str_starts_with($entry, $prefix))
+                || ('' !== $extension && !str_ends_with($entry, $extension))) {
+                continue;
+            }
+            $key = substr($entry, strlen($prefix), strlen($entry) - strlen($prefix) - strlen($extension));
+            if ($this->setKey($key) === false) {
                 continue;
             }
             if ($check) {
-                $mtime = $this->file->lastChange();
-
-                if ($mtime === false || $mtime > $threshold) {
-                    continue;
-                }
-
-                $expires = $this->file->read(11);
+                // Each entry stores its own expiry; write() accepts a per-entry
+                // duration, so the file's age says nothing about whether it expired.
+                // 24 bytes hold any integer expiry and its line end.
+                $expires = $this->file->read(24);
                 $this->file->close();
 
-                if ($expires > $now) {
+                // Collect only on a complete expiry line that read() would also
+                // call expired. An empty or cut-off header is a write in progress.
+                if (!preg_match('/^(-?\d+)[\r\n]/', (string) $expires, $match) || (int) $match[1] >= $now) {
                     continue;
                 }
             }
@@ -323,6 +333,12 @@ class XoopsCacheFile extends XoopsCacheEngine
      */
     private function setKey($key)
     {
+        // A key names one file in the cache folder: no separators, NUL or
+        // parent references, whatever the caller did or did not normalise.
+        $key = (string) $key;
+        if ('' === $key || false !== strpbrk($key, "/\\\0") || str_contains($key, '..')) {
+            return false;
+        }
         $this->file->folder->cd($this->settings['path']);
         $this->file->name   = $this->settings['prefix'] . $key . $this->settings['extension'];
         $this->file->handle = null;

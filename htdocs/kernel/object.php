@@ -980,8 +980,19 @@ class XoopsObject
             unset($modules_obj);
             XoopsCache::write('system_modules_active', $modules_active);
         }
-        foreach ($modules_active as $dirname) {
-            if (file_exists($file = XOOPS_ROOT_PATH . '/modules/' . $dirname . '/filter/' . $class . '.' . $method . '.php')) {
+        // The names go into an include path: skip one that is not a module folder, by the
+        // rule the preload loader applies to the same list. The filter folder and the file
+        // are resolved inside the module folder too, as the preload loader resolves its
+        // folder and files, so a link cannot lead the include out of it.
+        xoops_load('preload');
+        foreach (is_array($modules_active) ? $modules_active : [] as $dirname) {
+            $moduleDir = XoopsPreload::moduleDirectory($dirname);
+            $filterDir = $moduleDir === false ? false : PathGuard::resolveDir($moduleDir, 'filter');
+            if ($filterDir === false || $filterDir === $moduleDir) {
+                continue;
+            }
+            $file = PathGuard::resolveFile($filterDir, $class . '.' . $method . '.php', ['php']);
+            if ($file !== false) {
                 include_once $file;
                 if (function_exists($class . '_' . $method)) {
                     call_user_func_array($dirname . '_' . $class . '_' . $method, [&$this]);

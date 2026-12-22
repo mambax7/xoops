@@ -17,9 +17,9 @@
         <{if $item.summary|default:'' != ''}>
             <div class="spot_publisher_items_list">
                 <div class="article_wf_title">
-                    <h3><{$item.titlelink}></h3>
+                    <h3 dir="auto"><{$item.titlelink}></h3>
                     <span>
-                        <span class="fa-solid fa-tag"></span>&nbsp;<{$item.category}>
+                        <span class="fa-solid fa-tag"></span>&nbsp;<bdi dir="auto"><{$item.category}></bdi>
                     </span>
                     <span>
                         <span class="fa-solid fa-user"></span>&nbsp;<{$item.who}>
@@ -36,12 +36,12 @@
                         <img src="<{$item.image_path}>" alt="<{$item.title}>">
                     </div>
                 <{/if}>
-                <div class="article_wf_summary">
+                <div class="article_wf_summary" dir="auto">
                     <{$item.summary}>
                 </div>
 
                 <{if $block.truncate}>
-                    <div class="pull-right" style="margin-top: 15px;">
+                    <div class="float-end" style="margin-top: 15px;">
                         <a href="<{$item.itemurl}>" class="btn btn-primary btn-sm">
                             <{$block.lang_readmore}>
                         </a>

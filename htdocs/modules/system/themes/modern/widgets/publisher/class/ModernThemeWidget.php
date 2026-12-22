@@ -71,14 +71,14 @@ class PublisherModernThemeWidget implements ModernThemeWidgetInterface
 
         // Total published articles
         $result = $xoopsDB->query("SELECT COUNT(*) FROM $table WHERE status = 2");
-        if ($result) {
-            list($published) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($published) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Pending / submitted articles
         $result = $xoopsDB->query("SELECT COUNT(*) FROM $table WHERE status = 1");
-        if ($result) {
-            list($submitted) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($submitted) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Categories count
@@ -86,8 +86,8 @@ class PublisherModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('publisher_categories')
         );
-        if ($result) {
-            list($categories) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($categories) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent articles (5 most recent, any status)
@@ -96,7 +96,7 @@ class PublisherModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT itemid, title, datesub, status FROM $table"
             . ' ORDER BY datesub DESC LIMIT 5'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $statusLabel = 'draft';
                 $statusClass = 'warning';

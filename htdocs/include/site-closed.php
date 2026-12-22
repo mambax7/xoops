@@ -37,6 +37,46 @@ if (is_object($xoopsUser)) {
     // a closed site, so the page is served from here.
     include_once $GLOBALS['xoops']->path('include/checklogin2fa.php');
     exit();
+} elseif ('logout' === \Xmf\Request::getString('op', '')) {
+    // Abandoning that challenge: user.php is never reached here either. The
+    // shared helpers decide and end the session; the confirmation is a page
+    // of its own, as header.php would show the closed site around it. A
+    // visitor with no session falls through to the closed-site page.
+    require_once $GLOBALS['xoops']->path('include/logout.php');
+    if (xoops_logout_has_session()) {
+        xoops_loadLanguage('user');
+        if (xoops_logout_request_is_confirmed()) {
+            xoops_logout_perform();
+        }
+        require_once $GLOBALS['xoops']->path('class/template.php');
+        require_once $GLOBALS['xoops']->path('class/theme.php');
+        $xoopsThemeFactory                = new xos_opal_ThemeFactory();
+        $themeConfig                      = xoops_resolveThemeConfig($xoopsConfig);
+        $xoopsThemeFactory->allowedThemes = $themeConfig['theme_set_allowed'];
+        $xoopsThemeFactory->defaultTheme  = $themeConfig['theme_set'];
+        // No banner: the page shows none, and fetching one counts an impression.
+        $GLOBALS['xoTheme']               = $xoopsThemeFactory->createInstance(['plugins' => [], 'renderBanner' => false]);
+        $themeConfig                      = xoops_resolveThemeConfig($xoopsConfig);
+        ob_start();
+        xoops_confirm(['op' => 'logout'], XOOPS_URL . '/user.php', xoops_logout_confirm_message(), _LOGOUT);
+        $confirmation = (string) ob_get_clean();
+        $escape       = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $styles       = '';
+        foreach ([XOOPS_URL . '/xoops.css', (string) xoops_getcss($themeConfig['theme_set'])] as $href) {
+            if ('' !== $href) {
+                $styles .= '<link rel="stylesheet" type="text/css" media="screen" href="' . $escape($href) . '"/>';
+            }
+        }
+        // The form carries a token of this session: no cache may keep it.
+        header('Cache-Control: no-store, private');
+        echo '<!DOCTYPE html>' . "\n"
+            . '<html lang="' . $escape(_LANGCODE) . '"><head><meta charset="' . $escape(_CHARSET) . '"/>'
+            . '<meta name="robots" content="noindex,nofollow"/>'
+            . '<title>' . $escape((string) $xoopsConfig['sitename']) . ' - ' . $escape(_LOGOUT) . '</title>'
+            . $styles
+            . '</head><body><div class="width60 txtcenter" style="margin: 3em auto;">' . $confirmation . '</div></body></html>';
+        exit();
+    }
 }
 
 if (!$allowed) {

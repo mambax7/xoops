@@ -30,6 +30,34 @@ if ($xoopsUser) {
     redirect_header('index.php', 2, _AD_NORIGHT);
 }
 
+if (1 === Request::getInt('composer_updates', 0, 'POST')) {
+    // The inline debug panel would append HTML to the JSON response.
+    $xoopsLogger->activated = false;
+    $token = Request::getString('XOOPS_COMPOSER_UPDATES_REQUEST', '', 'POST');
+    if ('' === $token || !$xoopsSecurity->check(false, $token, 'XOOPS_COMPOSER_UPDATES')) {
+        http_response_code(403);
+        exit;
+    }
+
+    // Release metadata requests should not lock the administrator's other tabs.
+    session_write_close();
+    require_once XOOPS_ROOT_PATH . '/modules/system/themes/ComposerInfo.php';
+    try {
+        $updates = ComposerInfo::refreshUpdates();
+    } catch (\Throwable $e) {
+        $xoopsLogger->log('warning', 'Composer release check unavailable.', ['exception' => $e]);
+        $updates = ['complete' => false, 'updates' => []];
+    }
+    header('Cache-Control: no-store');
+    if (str_contains(Request::getString('HTTP_ACCEPT', '', 'SERVER'), 'application/json')) {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode($updates, JSON_THROW_ON_ERROR);
+    } else {
+        header('Location: ' . XOOPS_URL . '/admin.php#composer-packages', true, 303);
+    }
+    exit;
+}
+
 xoops_cp_header();
 // ###### Output warn messages for security ######
 /**

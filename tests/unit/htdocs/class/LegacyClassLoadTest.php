@@ -131,10 +131,10 @@ class LegacyClassLoadTest extends TestCase
         require_once XOOPS_ROOT_PATH . '/class/template.php';
         // Smarty's own constructor only; XoopsTpl's reads site configuration.
         $tpl = (new \ReflectionClass(\XoopsTpl::class))->newInstanceWithoutConstructor();
-        (new \ReflectionMethod(\Smarty::class, '__construct'))->invoke($tpl);
+        (new \ReflectionMethod(\Smarty\Smarty::class, '__construct'))->invoke($tpl);
         $tpl->setCompileDir(sys_get_temp_dir());
-        $tpl->left_delimiter  = '<{';
-        $tpl->right_delimiter = '}>';
+        $tpl->setLeftDelimiter('<{');
+        $tpl->setRightDelimiter('}>');
         $tpl->assign('site', 'XOOPS');
 
         self::assertSame('Hi Bob at XOOPS', $tpl->fetchFromData('Hi <{$name}> at <{$site}>', false, ['name' => 'Bob']));

@@ -42,6 +42,9 @@
 /htdocs/xoops_data/caches/smarty_compile/*
 /htdocs/xoops_data/caches/xoops_cache/*
 /htdocs/xoops_data/caches/i18n/overrides.*.php
+/htdocs/xoops_data/caches/i18n/registry.php
+/htdocs/xoops_data/debugbar/
+/templates_c/
 !/htdocs/xoops_data/caches/*/index.php
 /htdocs/xoops_data/logs/*
 !/htdocs/xoops_data/logs/index.php

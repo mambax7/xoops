@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language selector regression check</title>
+<!-- Serve through the test runner, or adjust asset URLs for your local site. -->
+<link rel="stylesheet" href="/include/language-select.css">
+<script src="/include/language-select.js" defer></script>
+<form style="max-width:28rem;padding:16px">
+    <label for="locale">Language</label>
+    <select id="locale" name="new_locale" data-xoops-language-select required>
+        <option value="bg" data-flag="/images/flags/Bulgaria.png" selected>Български (bg)</option>
+        <option value="fr" disabled>Français (fr)</option>
+        <option value="ar" data-flag="/images/flags/Saudi-Arabia.png" dir="rtl">العربية (ar)</option>
+        <option value="xx" data-flag="https://example.invalid/flag.png">Unknown &lt;img src=x&gt;</option>
+    </select>
+    <button type="reset">Reset</button>
+</form>
+<pre id="result">RUNNING</pre>
+<script>
+window.addEventListener('load', async () => {
+    const check = (value, message) => { if (!value) throw Error(message); };
+    const wait = () => new Promise(resolve => setTimeout(resolve, 60));
+    try {
+        const select = document.getElementById('locale');
+        const button = document.querySelector('[role=combobox]');
+        check(button, 'Language selector was not enhanced');
+        let changes = 0;
+        select.addEventListener('change', () => changes++);
+        check(button.querySelector('img').src.endsWith('/Bulgaria.png'), 'Selected flag missing');
+        await button.querySelector('img').decode();
+        check(button.querySelector('img').naturalWidth > 0, 'Flag image did not load');
+        button.focus(); button.click();
+        check(button.getAttribute('aria-expanded') === 'true', 'Menu did not open');
+        const menu = document.querySelector('[role=listbox]');
+        check(menu.getBoundingClientRect().right <= innerWidth, 'Menu overflows viewport');
+        const key = value => button.dispatchEvent(new KeyboardEvent('keydown', {key:value, bubbles:true}));
+        key('ArrowDown'); key('Enter');
+        check(select.value === 'ar' && changes === 1, 'Keyboard selection must skip disabled options and fire one change');
+        check(new FormData(select.form).get('new_locale') === 'ar', 'Submitted value changed');
+        check(button.querySelector('img').src.endsWith('/Saudi-Arabia.png'), 'Selected flag did not update');
+        button.click(); key('Home'); key('Escape');
+        check(select.value === 'ar', 'Escape committed a selection');
+        button.click(); key('u'); key('Enter');
+        check(select.value === 'xx' && !button.querySelector('img'), 'Unsafe flag URL or typeahead failure');
+        check(button.textContent.includes('<img src=x>') && !button.querySelector('bdi img'), 'Label became HTML');
+        select.form.reset(); await wait();
+        check(select.value === 'bg' && button.textContent.includes('Български'), 'Form reset did not sync');
+        document.documentElement.dir = 'rtl'; button.click();
+        check(getComputedStyle(document.querySelector('[role=listbox]')).direction === 'rtl', 'RTL not inherited');
+        document.querySelectorAll('[role=option]')[2].click();
+        check(select.value === 'ar', 'Pointer selection failed');
+        select.disabled = true; await wait();
+        check(button.disabled, 'Disabled state did not sync');
+        window.XoopsLanguageSelect.init();
+        check(document.querySelectorAll('[role=combobox]').length === 1, 'Duplicate enhancement');
+        check(document.querySelectorAll('[role=listbox]').length === 0, 'Popup leaked');
+        document.getElementById('result').textContent = 'PASS: flags, keyboard, pointer, values, reset, disabled, RTL, escaping and idempotency';
+    } catch (error) { document.getElementById('result').textContent = 'FAIL: ' + error.message; }
+});
+</script>
+</html>

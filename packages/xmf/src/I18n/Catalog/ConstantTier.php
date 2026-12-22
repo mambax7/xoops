@@ -32,20 +32,37 @@ final class ConstantTier
 {
     public const KEY_PATTERN = '/^_[A-Z][A-Z0-9_]*\z/';
 
+    /**
+     * Whether a key has the form of a legacy language constant: "_", an upper-case letter,
+     * then upper-case letters, digits and underscores
+     *
+     * @param string $key the key to check
+     *
+     * @return bool true when the key may name a legacy constant
+     */
     public static function isEligible(string $key): bool
     {
         return 1 === preg_match(self::KEY_PATTERN, $key);
     }
 
-    /** Resolve a legacy constant, or null when ineligible/undefined/unresolved. */
+    /**
+     * Resolve a legacy constant, or null when the key is ineligible, undefined or not a string.
+     *
+     * Decided with defined()/constant(), not by comparing Translator::t()'s result with the
+     * key: a constant whose value is its own name, and one whose value is '', are found.
+     *
+     * @param string $key the constant's name
+     *
+     * @return string|null the constant's value, or null
+     */
     public static function lookup(string $key): ?string
     {
-        if (!self::isEligible($key)) {
+        if (!self::isEligible($key) || !\defined($key)) {
             return null;
         }
 
-        $value = Translator::t($key);
+        $value = \constant($key);
 
-        return ($value === $key) ? null : $value;
+        return \is_string($value) ? $value : null;
     }
 }

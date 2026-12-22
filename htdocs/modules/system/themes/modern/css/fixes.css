@@ -228,29 +228,6 @@ body:not(.help-active) .help_view {
    that need overriding in dark mode.
    ======================================== */
 
-/* Scope dark mode button overrides to module admin content only.
-   Primary action buttons (e.g. in customizer) keep their theme color. */
-body.dark-mode #xo-content input[type="submit"],
-body.dark-mode #xo-content input[type="button"],
-body.dark-mode table.outer input[type="submit"],
-body.dark-mode table.outer input[type="button"],
-body.dark-mode fieldset input[type="submit"],
-body.dark-mode fieldset input[type="button"] {
-    background: #374151 !important;
-    border-color: #4b5563 !important;
-    color: #e5e7eb !important;
-}
-
-body.dark-mode #xo-content input[type="submit"]:hover,
-body.dark-mode #xo-content input[type="button"]:hover,
-body.dark-mode table.outer input[type="submit"]:hover,
-body.dark-mode table.outer input[type="button"]:hover,
-body.dark-mode fieldset input[type="submit"]:hover,
-body.dark-mode fieldset input[type="button"]:hover {
-    background: #4b5563 !important;
-    border-color: #6b7280 !important;
-}
-
 /* ========================================
    7. XOOPS CORE ELEMENT ROUNDING
    Applies consistent border-radius to
@@ -457,4 +434,30 @@ input.formbutton[type="reset"]:hover {
     background: var(--primary-dark) !important;
     transform: translateY(-1px);
     box-shadow: var(--shadow);
+}
+
+/* misc dark mode overwrite */
+body.dark-mode #xo-module-log .logger {
+    background-color: var(--bg-secondary);
+    border-radius: var(--radius);
+    border-color: var(--border) !important;
+}
+body.dark-mode #xo-module-log .logger [style*="color:#ff0000"] {
+    color: #fca5a5 !important;
+}
+body.dark-mode div.rmmenuicon a {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+    border-color: var(--border-bright);
+}
+body.dark-mode div.rmmenuicon a:hover {
+    background-color: var(--bg-secondary);
+    border-color: var(--border-light);
+}
+/* resize rmmenuicon link for longer words */
+body div.rmmenuicon a {
+    width: auto !important;
+    min-width: 75px;
+    max-width: 150px;
+    color: var(--text-primary);
 }

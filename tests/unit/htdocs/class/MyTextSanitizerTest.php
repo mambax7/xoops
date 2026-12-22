@@ -20,21 +20,21 @@ class MyTextSanitizerTest extends TestCase
 
     public function testEmailConversion()
     {
-        $input    = "Contact us at info@example.com for more information.";
+        $input    = 'Contact us at info@example.com for more information.';
         $expected = 'Contact us at <a href="mailto:info@example.com">info@example.com</a> for more information.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testHttpUrlConversion()
     {
-        $input    = "Visit our website at http://www.example.com.";
+        $input    = 'Visit our website at http://www.example.com.';
         $expected = 'Visit our website at <a href="http://www.example.com" target="_blank" rel="external noopener nofollow">http://www.example.com</a>.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testFtpUrlConversion()
     {
-        $input    = "Our ftp is ftp://ftp.example.com.";
+        $input    = 'Our ftp is ftp://ftp.example.com.';
         $expected = 'Our ftp is <a href="ftp://ftp.example.com" target="_blank" rel="external">ftp://ftp.example.com</a>.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
@@ -51,14 +51,14 @@ class MyTextSanitizerTest extends TestCase
 
     public function testMultipleUrlsAndEmails()
     {
-        $input    = "Visit us at http://www.example.com or https://secure.example.com. Contact us at info@example.com.";
+        $input    = 'Visit us at http://www.example.com or https://secure.example.com. Contact us at info@example.com.';
         $expected = 'Visit us at <a href="http://www.example.com" target="_blank" rel="external noopener nofollow">http://www.example.com</a> or <a href="https://secure.example.com" target="_blank" rel="external noopener nofollow">https://secure.example.com</a>. Contact us at <a href="mailto:info@example.com">info@example.com</a>.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testInvalidUrlsAndEmails()
     {
-        $input    = "Visit us at http:/www.example.com. Contact us at info@.com.";
+        $input    = 'Visit us at http:/www.example.com. Contact us at info@.com.';
         $expected = 'Visit us at http:/www.example.com. Contact us at info@.com.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
@@ -89,12 +89,12 @@ class MyTextSanitizerTest extends TestCase
     public function testVariousUrls()
     {
         $testCases = [
-            "Visit https://www.example.com for more info"                                      => 'Visit <a href="https://www.example.com" target="_blank" rel="external noopener nofollow">https://www.example.com</a> for more info',
-            "Check out www.example.org"                                                        => 'Check out <a href="http://www.example.org" target="_blank" rel="external noopener nofollow">http://www.example.org</a>',
-            "Email me at test@example.net"                                                     => 'Email me at <a href="mailto:test@example.net">test@example.net</a>',
-            "FTP link: ftp://ftp.example.com/files"                                            => 'FTP link: <a href="ftp://ftp.example.com/files" target="_blank" rel="external">ftp://ftp.example.com/files</a>',
-            "This is some text with a link on the next line:<br />https://www.another-example.com" => 'This is some text with a link on the next line:<br /><a href="https://www.another-example.com" target="_blank" rel="external noopener nofollow">https://www.another-example.com</a>',
-            "This is some text with a link on the next line:<br>https://www.another-example.com" => 'This is some text with a link on the next line:<br><a href="https://www.another-example.com" target="_blank" rel="external noopener nofollow">https://www.another-example.com</a>',
+            'Visit https://www.example.com for more info'                                          => 'Visit <a href="https://www.example.com" target="_blank" rel="external noopener nofollow">https://www.example.com</a> for more info',
+            'Check out www.example.org'                                                            => 'Check out <a href="http://www.example.org" target="_blank" rel="external noopener nofollow">http://www.example.org</a>',
+            'Email me at test@example.net'                                                         => 'Email me at <a href="mailto:test@example.net">test@example.net</a>',
+            'FTP link: ftp://ftp.example.com/files'                                                => 'FTP link: <a href="ftp://ftp.example.com/files" target="_blank" rel="external">ftp://ftp.example.com/files</a>',
+            'This is some text with a link on the next line:<br />https://www.another-example.com' => 'This is some text with a link on the next line:<br /><a href="https://www.another-example.com" target="_blank" rel="external noopener nofollow">https://www.another-example.com</a>',
+            'This is some text with a link on the next line:<br>https://www.another-example.com'   => 'This is some text with a link on the next line:<br><a href="https://www.another-example.com" target="_blank" rel="external noopener nofollow">https://www.another-example.com</a>',
         ];
 
         foreach ($testCases as $input => $expected) {
@@ -105,21 +105,21 @@ class MyTextSanitizerTest extends TestCase
 
     public function testUrlsWithParentheses()
     {
-        $input    = "Visit our website (http://www.example.com) for more info.";
+        $input    = 'Visit our website (http://www.example.com) for more info.';
         $expected = 'Visit our website (<a href="http://www.example.com" target="_blank" rel="external noopener nofollow">http://www.example.com</a>) for more info.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testUrlsWithBrackets()
     {
-        $input    = "Check out this link [http://www.example.com].";
+        $input    = 'Check out this link [http://www.example.com].';
         $expected = 'Check out this link [<a href="http://www.example.com" target="_blank" rel="external noopener nofollow">http://www.example.com</a>].';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testUrlsWithAngularBrackets()
     {
-        $input    = "Visit <http://www.example.com> for more info.";
+        $input    = 'Visit <http://www.example.com> for more info.';
         $expected = 'Visit <<a href="http://www.example.com" target="_blank" rel="external noopener nofollow">http://www.example.com</a>> for more info.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
@@ -127,49 +127,49 @@ class MyTextSanitizerTest extends TestCase
 
     public function testUrlsWithAngularBrackets2()
     {
-        $input    = "Visit <http://www.example.com> for more info.";
+        $input    = 'Visit <http://www.example.com> for more info.';
         $expected = 'Visit <<a href="http://www.example.com" target="_blank" rel="external noopener nofollow">http://www.example.com</a>> for more info.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testUrlsWithAngularBrackets3()
     {
-        $input    = "Visit <http://www.example.com> for more info.";
+        $input    = 'Visit <http://www.example.com> for more info.';
         $expected = 'Visit <<a href="http://www.example.com" target="_blank" rel="external noopener nofollow">http://www.example.com</a>> for more info.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testUrlsWithoutProtocol()
     {
-        $input    = "Visit www.example.com for more info.";
+        $input    = 'Visit www.example.com for more info.';
         $expected = 'Visit <a href="http://www.example.com" target="_blank" rel="external noopener nofollow">http://www.example.com</a> for more info.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testSftpUrlConversion()
     {
-        $input    = "Our sftp is sftp://sftp.example.com.";
+        $input    = 'Our sftp is sftp://sftp.example.com.';
         $expected = 'Our sftp is <a href="sftp://sftp.example.com" target="_blank" rel="external">sftp://sftp.example.com</a>.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testEmailAddressWithPlusSign()
     {
-        $input    = "Contact us at john+doe@example.com for more information.";
+        $input    = 'Contact us at john+doe@example.com for more information.';
         $expected = 'Contact us at <a href="mailto:john+doe@example.com">john+doe@example.com</a> for more information.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testUrlWithTildeCharacter()
     {
-        $input    = "Visit https://www.example.com/~user for more info.";
+        $input    = 'Visit https://www.example.com/~user for more info.';
         $expected = 'Visit <a href="https://www.example.com/~user" target="_blank" rel="external noopener nofollow">https://www.example.com/~user</a> for more info.';
         $this->assertEquals($expected, $this->sanitizer->makeClickable($input));
     }
 
     public function testMakeClickableMultiLine3()
     {
-        $text     = "No elitr elit quis nobis soluta cum sanctus fugiat dolor liber facer, sint exercitation kasd et nonumy assum commodi laboris culpa, commodo diam labore nisl illum consectetur nihil elitr invidunt non tempor. Invidunt facilisi soluta nisi te anim soluta labore, cillum elitr quis tempor congue vel liber est aliquyam cupiditat obcaecat tempor obcaecat sint no elit. Nostrud dignissim aliquid. https://www.monxoops.fr/modules/newbb/viewtopic.php?topic_id=139&post_id=1440#forumpost1440 and this email: test@example.com Vel ipsum eiusmod. Kasd accusam nisi.";
+        $text     = 'No elitr elit quis nobis soluta cum sanctus fugiat dolor liber facer, sint exercitation kasd et nonumy assum commodi laboris culpa, commodo diam labore nisl illum consectetur nihil elitr invidunt non tempor. Invidunt facilisi soluta nisi te anim soluta labore, cillum elitr quis tempor congue vel liber est aliquyam cupiditat obcaecat tempor obcaecat sint no elit. Nostrud dignissim aliquid. https://www.monxoops.fr/modules/newbb/viewtopic.php?topic_id=139&post_id=1440#forumpost1440 and this email: test@example.com Vel ipsum eiusmod. Kasd accusam nisi.';
         $expected = 'No elitr elit quis nobis soluta cum sanctus fugiat dolor liber facer, sint exercitation kasd et nonumy assum commodi laboris culpa, commodo diam labore nisl illum consectetur nihil elitr invidunt non tempor. Invidunt facilisi soluta nisi te anim soluta labore, cillum elitr quis tempor congue vel liber est aliquyam cupiditat obcaecat tempor obcaecat sint no elit. Nostrud dignissim aliquid. ' .
                     '<a href="https://www.monxoops.fr/modules/newbb/viewtopic.php?topic_id=139&amp;post_id=1440#forumpost1440" target="_blank" rel="external noopener nofollow">https://www.monxoops.fr/modules/newbb/viewtopic.php?topic_id=139&amp;post_id=1440#forumpost1440</a>' .
                     ' and this email: ' . '<a href="mailto:test@example.com">test@example.com</a> ' . 'Vel ipsum eiusmod. Kasd accusam nisi.';
@@ -200,10 +200,10 @@ class MyTextSanitizerTest extends TestCase
     {
         $testCases = [
             // Test for file paths
-            "Check this file path: file:///usr/local/bin" => 'Check this file path: <a href="file:///usr/local/bin" target="_blank" rel="external">file:///usr/local/bin</a>',
+            'Check this file path: file:///usr/local/bin'      => 'Check this file path: <a href="file:///usr/local/bin" target="_blank" rel="external">file:///usr/local/bin</a>',
 
             // Test for custom protocol
-            "Use the custom protocol: custom://myapp/resource" => 'Use the custom protocol: <a href="custom://myapp/resource" target="_blank" rel="external">custom://myapp/resource</a>',
+            'Use the custom protocol: custom://myapp/resource' => 'Use the custom protocol: <a href="custom://myapp/resource" target="_blank" rel="external">custom://myapp/resource</a>',
         ];
 
         foreach ($testCases as $input => $expected) {
@@ -216,10 +216,10 @@ class MyTextSanitizerTest extends TestCase
     {
         $testCases = [
             // Prevent javascript URLs
-            "Don't click this: javascript:alert('XSS')" => "Don't click this: javascript:alert('XSS')",
+            "Don't click this: javascript:alert('XSS')"  => "Don't click this: javascript:alert('XSS')",
 
             // Disallow unsupported protocols
-            "Unsupported protocol: gopher://example.com" => "Unsupported protocol: gopher://example.com",
+            'Unsupported protocol: gopher://example.com' => 'Unsupported protocol: gopher://example.com',
         ];
 
         foreach ($testCases as $input => $expected) {
@@ -287,6 +287,64 @@ class MyTextSanitizerTest extends TestCase
         $this->assertStringNotContainsString('<script>', $out);
         $this->assertStringContainsString('&lt;script&gt;', $out);
         $this->assertStringContainsString('href="https://xoops.org', $out);
+    }
+
+    public function testMakeClickableNeverLinksInsideAnAttribute()
+    {
+        // What [url=http://a.example/ http://b.example/x/onmouseover=alert`1`//]t[/url] decodes to.
+        $html = '<a href="http://a.example/ http://b.example/x/onmouseover=alert`1`//" rel="noopener external" title="">t</a>';
+
+        $this->assertSame($html, $this->sanitizer->makeClickable($html));
+    }
+
+    public function testMakeClickableNeverLinksInsideAnyTag()
+    {
+        foreach ([
+            '<x-foo title=" http://evil.example/">t</x-foo>', // custom element
+            'a <a href=" http://evil.example/"',              // unclosed tag
+            '<b title=" http://evil.example/>',               // unclosed quote
+            '<b a"b=" http://evil.example/">',                // quote outside a value
+            '<!-- http://evil.example/',                      // unclosed comment
+            '<!-- <b> http://evil.example/',                  // tag inside an unclosed comment
+            '<svg><![CDATA[ <b> http://evil.example/ ]]></svg>',
+            '<textarea> http://evil.example/</textarea>',     // raw-text elements
+            '<script>let x=" http://evil.example/";</script>',
+            '<style>a{b:url( http://evil.example/)}</style>',
+            '<b a"x title="<i> http://evil.example/">',      // later tag inside a broken one
+            '<b a<b title=" http://evil.example/">',
+            '<plaintext></plaintext> http://evil.example/',   // plaintext never closes
+            '<a href="x">t <b title="</a> http://evil.example/">', // broken tag inside an anchor
+        ] as $html) {
+            $this->assertStringNotContainsString('<a href="http://evil', $this->sanitizer->makeClickable($html), $html);
+        }
+    }
+
+    public function testMakeClickableTracksAnchorsLikeHtml()
+    {
+        $this->assertSame('<a/> http://x.example/', $this->sanitizer->makeClickable('<a/> http://x.example/'));
+        $this->assertStringContainsString(
+            '</textarea> <a href="http://x.example/"',
+            $this->sanitizer->makeClickable('<textarea>t</textarea> http://x.example/')
+        );
+        $this->assertStringContainsString(
+            '</a/ > <a href="http://x.example/"',
+            $this->sanitizer->makeClickable('<a href="y">y</a/ > http://x.example/')
+        );
+    }
+
+    public function testMakeClickableDoesNotNestAnchors()
+    {
+        $html = '<a href="http://a.example/" title="">see http://b.example/ now</a>';
+
+        $this->assertSame($html, $this->sanitizer->makeClickable($html));
+    }
+
+    public function testMakeClickableLinksTextAfterATag()
+    {
+        $this->assertSame(
+            '<b><a href="http://x.example/" target="_blank" rel="external noopener nofollow">http://x.example/</a></b> and <i><a href="mailto:a@x.org">a@x.org</a></i>',
+            $this->sanitizer->makeClickable('<b>http://x.example/</b> and <i>a@x.org</i>')
+        );
     }
 
     public function testMakeClickableLeavesEncodedMarkupEncoded()
@@ -410,4 +468,38 @@ class MyTextSanitizerTest extends TestCase
         $this->assertNull($method->invoke($this->sanitizer, null));
     }
 
+    public function testNestedQuotesAreConvertedUpToTheDepthLimitOnly(): void
+    {
+        defined('_QUOTEC') || define('_QUOTEC', 'Quote:');
+        $depth = \MyTextSanitizer::MAX_QUOTE_DEPTH;
+
+        $nested = static fn (int $n): string => str_repeat('[quote]', $n) . 'x' . str_repeat('[/quote]', $n);
+
+        $within = $this->sanitizer->quoteConv($nested($depth));
+        $this->assertSame($depth, substr_count($within, '<blockquote>'));
+        $this->assertStringNotContainsString('[quote]', $within);
+
+        // deeper levels stay literal text: the work is bounded, not repeated per level
+        $deep = $this->sanitizer->quoteConv($nested(5000));
+        $this->assertSame($depth, substr_count($deep, '<blockquote>'));
+        $this->assertStringContainsString('[quote]', $deep);
+    }
+
+    public function testMediaAttributeCapturesRefuseNestedBbcode(): void
+    {
+        require_once XOOPS_ROOT_PATH . '/class/textsanitizer/mms/mms.php';
+        require_once XOOPS_ROOT_PATH . '/class/textsanitizer/rtsp/rtsp.php';
+        require_once XOOPS_ROOT_PATH . '/class/textsanitizer/wmp/wmp.php';
+        foreach (['MytsMms' => 'mms', 'MytsRtsp' => 'rtsp', 'MytsWmp' => 'wmp'] as $class => $tag) {
+            $myts           = (new \ReflectionClass(\MyTextSanitizer::class))->newInstanceWithoutConstructor();
+            $myts->patterns = [];
+            (new \ReflectionClass($class))->newInstanceWithoutConstructor()->load($myts);
+            $pattern = $myts->patterns[0];
+
+            $this->assertSame(1, preg_match($pattern, "[{$tag}=320,240]mms://x.test/a[/{$tag}]"), $tag);
+            $this->assertSame(0, preg_match($pattern, "[{$tag}=320,240]mms://x.test/[img]https://y/a.png[/img][/{$tag}]"), $tag . ' url');
+            $this->assertSame(0, preg_match($pattern, "[{$tag}=[b]1[/b],240]mms://x.test/a[/{$tag}]"), $tag . ' width');
+            $this->assertSame(0, preg_match($pattern, "[{$tag}=320,240]mms://x.test/a'><script>[/{$tag}]"), $tag . ' markup');
+        }
+    }
 }

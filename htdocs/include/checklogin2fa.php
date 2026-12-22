@@ -57,6 +57,10 @@ if (!function_exists(ltrim(__NAMESPACE__ . '\\xoops_2fa_render', '\\'))) {
         if ([] === $xo2faTplfiles->find('default', null, null, null, 'system_user2fa.tpl', true)) {
             $template = XOOPS_ROOT_PATH . '/modules/system/templates/system_user2fa.tpl';
         }
+        // In the message itself, so a theme's copy of the template shows it too,
+        // and on every view: the redirect that first said it may not be shown
+        // (a closed site's standalone page reads no stored redirect message).
+        $vars['message'] = ($vars['message'] ?? '') . ($vars['remember_notice'] ?? '');
         // Built after the theme has started: that is when it installs its form renderer.
         $forms = static function () use (&$vars): void {
             $vars['form']      = $vars['start_again'] ? '' : xoops_2fa_challenge_form($vars)->render();
@@ -123,6 +127,10 @@ $xo2faVars     = [
 // the account is "start again", not a security error: the session handler
 // drops sessions on an IP-mask change, and the record lives five minutes.
 $xo2faPending = $_SESSION['xoops2faPending'] ?? null;
+// Plain text: the template escapes the message.
+$xo2faVars['remember_notice'] = is_array($xo2faPending) && false === ($xo2faPending['retired'] ?? true)
+    ? ' ' . xoops_login_remember_not_cleared()
+    : '';
 $xo2faValid   = is_array($xo2faPending)
     && isset($xo2faPending['uid'], $xo2faPending['state'], $xo2faPending['generation'], $xo2faPending['passdigest'], $xo2faPending['expires'])
     && is_int($xo2faPending['uid']) && is_string($xo2faPending['state']) && is_string($xo2faPending['generation'])
@@ -331,7 +339,8 @@ if ('POST' === \Xmf\Request::getMethod() && \Xmf\Request::hasVar('xoops_2fa', 'P
     }
     if (false !== $xo2faAccepted) {
         unset($_SESSION['xoops2faPending']);
-        xoops_login_establish_session($xo2faUser, (bool) $xo2faPending['remember'], (string) $xo2faPending['redirect'], $xo2faAccepted);
+        // 'retired': whether the challenge confirmed it retired the cookie it removed (absent in a record from before 2.7.5)
+        xoops_login_establish_session($xo2faUser, (bool) $xo2faPending['remember'], (string) $xo2faPending['redirect'], $xo2faAccepted, false !== ($xo2faPending['retired'] ?? true));
     }
     if (is_array($xo2faFailure) && $xo2faFailure['locked']) {
         unset($_SESSION['xoops2faPending']);

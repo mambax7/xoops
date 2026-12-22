@@ -34,6 +34,7 @@ $modversion['image']          = file_exists($mydirpath . '/module_icon.png') ? '
 $modversion['iconbig']        = 'module_icon.php?file=iconbig';
 $modversion['iconsmall']      = 'module_icon.php?file=iconsmall';
 $modversion['dirname']        = $mydirname;
+$modversion['icon']           = 'fa-solid fa-shield-halved';
 $modversion['dirmoduleadmin'] = 'Frameworks/moduleclasses';
 $modversion['icons16']        = 'Frameworks/moduleclasses/icons/16';
 $modversion['icons32']        = 'Frameworks/moduleclasses/icons/32';
@@ -111,7 +112,7 @@ $modversion['config'][]  = [
     'description' => $constpref . '_RELIABLE_IPSDSC',
     'formtype'    => 'textarea',
     'valuetype'   => 'array',
-    'default'     => '^192.168.|127.0.0.1',
+    'default'     => '^192\.168\.|127.0.0.1|::1',
     'options'     => [],
 ];
 $modversion['config'][]  = [

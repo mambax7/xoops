@@ -26,6 +26,7 @@ $modversion['license']     = 'GPL see LICENSE';
 $modversion['official']    = 1;
 $modversion['image']       = 'images/system_slogo.png';
 $modversion['dirname']     = 'system';
+$modversion['icon']        = 'fa-solid fa-gear';
 
 // Admin things
 $modversion['hasAdmin']   = 1;

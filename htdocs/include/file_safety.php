@@ -13,6 +13,7 @@
  *  - xoops_isLocalUrl()        — strict same-origin check (scheme/host/port) for redirects
  *  - xoops_validateLocalRedirect() — full same-site redirect policy (origin + base path)
  *  - xoops_postLoginRedirectUrl()  — the absolute URL to send a user to after login
+ *  - xoops_unwrapLoginRedirect()   — a sign-in target without the sign-in forms that wrap it
  *  - xoops_rebuildQueryString() — parse-and-re-emit a query string for safe reflection
  *  - xoops_groupCacheKey()     — unguessable cache-id segment for a group set
  *
@@ -595,6 +596,144 @@ if (!function_exists('xoops_postLoginRedirectUrl')) {
     }
 }
 
+if (!function_exists('xoops_unwrapLoginRedirect')) {
+    /**
+     * The page a sign-in returns to, with every sign-in form that wraps it removed.
+     *
+     * A link to the sign-in form that carries the current page as
+     * xoops_redirect wraps the form's own address when it is shown on the
+     * form, one layer per visit:
+     * user.php?xoops_redirect=/modules/profile/user.php?xoops_redirect=/... .
+     * That gives a crawler an endless supply of distinct addresses, each one a
+     * full page build. A target that is the sign-in form (user.php or
+     * modules/profile/user.php at the site root, its op absent or 'main') and
+     * carries a non-empty xoops_redirect of its own is replaced by that
+     * target, until what is left is not such a form. A form without a target
+     * of its own is kept: it is where the visitor was, as when an empty
+     * sign-in is sent back to user.php?xoops_redirect=%2Fuser.php.
+     *
+     * An absolute target is a form only on this site's origin, and a path is
+     * compared as the web server decodes it. The query is read as PHP reads
+     * it into $_GET; a form whose op or xoops_redirect is an array is kept.
+     * The one difference: when PHP reads no target within max_input_vars
+     * pairs, a target past them, which PHP drops, is read all the same, so
+     * padding cannot keep a chain alive.
+     * Each inner target is cleaned as Xmf\Request::getUrl() cleans the outer
+     * one, again until cleaning changes nothing, so the result is exactly what
+     * a request carrying it reads back: a redirect to the form with the result
+     * never needs a second one. Each pass reads the inner target out of the
+     * outer one's query and cleaning only shortens it, so the value gets
+     * shorter on every pass and the loop ends. The
+     * result is not validated: the caller still applies
+     * xoops_validateLocalRedirect() or xoops_postLoginRedirectUrl().
+     *
+     * @param string      $redirect xoops_redirect value as Xmf\Request::getUrl() returns it
+     * @param string|null $baseUrl  authoritative base URL; defaults to XOOPS_URL
+     * @return string the target without the forms that wrapped it
+     */
+    function xoops_unwrapLoginRedirect(string $redirect, ?string $baseUrl = null): string
+    {
+        $baseUrl  = (string) ($baseUrl ?? (defined('XOOPS_URL') ? XOOPS_URL : ''));
+        $basePath = rtrim((string) parse_url($baseUrl, PHP_URL_PATH), '/');
+        // A root-relative target given without the base path of a subdirectory
+        // install counts too, as xoops_postLoginRedirectUrl() reads it so.
+        $forms = array_unique([
+            $basePath . '/user.php',
+            $basePath . '/modules/profile/user.php',
+            '/user.php',
+            '/modules/profile/user.php',
+        ]);
+        // The name PHP files a decoded parameter name under in $_GET: cut at
+        // its first NUL, leading spaces dropped, a dot or space before the
+        // first '[' read as '_', and a '[' without a later ']' read as '_' too.
+        // A '[' with a later ']' makes an array entry, named here with '[]'.
+        $phpName = static function (string $name): string {
+            $name = ltrim(explode("\0", $name, 2)[0], ' ');
+            $open = strcspn($name, '[');
+            $base = strtr(substr($name, 0, $open), ' .', '__');
+            if ($open === strlen($name)) {
+                return $base;
+            }
+            if (false === strpos($name, ']', $open)) {
+                return $base . '_' . substr($name, $open + 1);
+            }
+
+            return $base . '[]';
+        };
+        // The op and target a query holds, read pair by pair as PHP reads it
+        // into $_GET (the last value wins, an array included). An op or a
+        // target that ends up an array gives op '', which is not the form.
+        // PHP stops after max_input_vars pairs (an empty pair is not counted),
+        // so nothing past them is read. The one exception is a target past
+        // them when PHP reads none within them: it is read all the same, so
+        // that padding cannot keep a chain from collapsing, which is why this
+        // does not use parse_str().
+        $readQuery = static function (string $query) use ($phpName): array {
+            // read as PHP reads the setting: "1K" is 1024, not 1
+            $limit = /** @scrutinizer ignore-call */ ini_parse_quantity((string) ini_get('max_input_vars'));
+            $count = 0;
+            // null marks a parameter that ended up an array
+            $read   = ['op' => 'main', 'xoops_redirect' => ''];
+            $within = false; // PHP reads a target within the limit
+            $beyond = null;  // the last target past the limit, wrapped
+            foreach (explode('&', $query) as $pair) {
+                if ('' === $pair) {
+                    continue;
+                }
+                ++$count;
+                [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+                $name  = $phpName(urldecode($name));
+                $field = str_ends_with($name, '[]') ? substr($name, 0, -2) : $name;
+                if (!array_key_exists($field, $read)) {
+                    continue;
+                }
+                $value = ($field === $name) ? urldecode($value) : null;
+                if ($count <= $limit) {
+                    $read[$field] = $value;
+                    $within       = $within || 'xoops_redirect' === $field;
+                } elseif ('xoops_redirect' === $field) {
+                    $beyond = [$value];
+                }
+            }
+            if (!$within && null !== $beyond) {
+                $read['xoops_redirect'] = $beyond[0];
+            }
+
+            return in_array(null, $read, true) ? ['', ''] : [$read['op'], $read['xoops_redirect']];
+        };
+
+        do {
+            $plain = xoops_normalizeUrlSeparators(html_entity_decode($redirect, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $parts = parse_url($plain);
+            // The web server decodes the path before it picks the script.
+            if (!is_array($parts) || !in_array(rawurldecode($parts['path'] ?? ''), $forms, true)
+                || ((isset($parts['scheme']) || isset($parts['host'])) && '' === xoops_validateLocalRedirect($plain, $baseUrl))
+            ) {
+                break;
+            }
+            [$op, $inner] = $readQuery($parts['query'] ?? '');
+            // Requested as it stands, an escaped separator is part of a name,
+            // so the op PHP would read there must be the form's too.
+            [$rawOp] = $readQuery((string) parse_url($redirect, PHP_URL_QUERY));
+            if ('main' !== $rawOp) {
+                break;
+            }
+            // Clean as Xmf\Request::getUrl() does, until a read-back changes
+            // nothing; each change shortens the value, so this ends.
+            do {
+                $previous = $inner;
+                $inner    = (string) \Xmf\FilterInput::clean($inner, 'WEBURL');
+            } while (strlen($inner) < strlen($previous));
+            if ('main' !== $op || '' === $inner || $inner !== $previous) {
+                break;
+            }
+            $redirect = $inner;
+        } while (true);
+
+        return $redirect;
+    }
+}
+
 if (!function_exists('xoops_rebuildQueryString')) {
     /**
      * Rebuild a query string so it is safe to reflect into a redirect
@@ -615,13 +754,62 @@ if (!function_exists('xoops_rebuildQueryString')) {
     function xoops_rebuildQueryString($queryString)
     {
         $queryString = (string) $queryString;
-        if ('' === $queryString || strlen($queryString) > 2000) {
+        // A literal NUL is unparseable: parse_str() truncated at it before
+        // PHP 8.6 and throws on it from 8.6. ("%00" is three ordinary bytes.)
+        if ('' === $queryString || strlen($queryString) > 2000 || str_contains($queryString, "\0")) {
             return '';
         }
         parse_str($queryString, $params);
         $rebuilt = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
 
         return ('' === $rebuilt) ? '' : ('?' . $rebuilt);
+    }
+}
+
+if (!function_exists('xoops_cacheIdSecret')) {
+    /**
+     * The site's 'cacheid' secret, created or repaired as needed.
+     *
+     * Xmf\Random::generateKey() writes a sha512 hex digest, so any other stored
+     * value is a damaged key file (an interrupted write, a file cut off or
+     * edited). An intact key is read without a lock. A missing or damaged one
+     * goes to Xmf\Key\FileStorage::replaceIfDamaged(), which checks it again
+     * under a lock and replaces it once: concurrent first requests keep the one
+     * replacement instead of each writing their own. Where the file system has
+     * no locks, the last of them to write wins. The secret is the key stored
+     * then, which another request may have written. A damaged key file that
+     * cannot be written (a read-only file) keeps its access mode and is not
+     * replaced: group content is not cached until it is repaired or removed.
+     *
+     * The storage writes the key with file_put_contents() and reads it with an
+     * include: a missing, unreadable or unwritable key file raises native
+     * warnings that carry the absolute xoops_data path. Those are swallowed;
+     * the caller reports the empty result without the path. The storage's own
+     * warnings name the key and not the path, and are passed on.
+     *
+     * @param \Xmf\Key\FileStorage|null $storage key storage; null for the site's own
+     *
+     * @return string the 128 hex character secret; '' when no usable key can be read or stored
+     */
+    function xoops_cacheIdSecret(?\Xmf\Key\FileStorage $storage = null): string
+    {
+        $isKey = static fn (mixed $key): bool => is_string($key) && 1 === preg_match('/^[0-9a-f]{128}\z/', $key);
+        $secret = false;
+        set_error_handler(static fn (): bool => true, E_WARNING | E_NOTICE);
+        try {
+            $storage ??= new \Xmf\Key\FileStorage();
+            $secret = $storage->fetch('cacheid');
+            if (!$isKey($secret)) {
+                $storage->replaceIfDamaged('cacheid', \Xmf\Random::generateKey(), $isKey);
+                $secret = $storage->fetch('cacheid');
+            }
+        } catch (\Throwable) {
+            $secret = false;
+        } finally {
+            restore_error_handler();
+        }
+
+        return is_string($secret) && $isKey($secret) ? $secret : '';
     }
 }
 
@@ -639,9 +827,8 @@ if (!function_exists('xoops_groupCacheKey')) {
      * caller must then neither read nor write group content from the cache. A
      * per-request substitute key would leave a never-read cache file behind on
      * every request for as long as key storage stays broken, and a guessable
-     * segment is never produced. The one-time repair of a malformed key file is
-     * not atomic, so two first requests repairing at once can hold different
-     * secrets for that request: one more cache miss, nothing guessable.
+     * segment is never produced. The key is read once per request, through
+     * xoops_cacheIdSecret().
      *
      * @param int[] $groups group ids, in any order
      *
@@ -651,37 +838,9 @@ if (!function_exists('xoops_groupCacheKey')) {
     {
         static $secret = null;
         if (null === $secret) {
-            // Xmf\Random::generateKey() is a sha512 hex digest. Anything else is a
-            // broken key file: an include of the empty file a concurrent first
-            // request is still writing returns 1, which getSigning() casts to '1',
-            // and an interrupted write leaves a file KeyFactory never replaces.
-            // One kill-and-rebuild repairs the latter instead of warning forever.
-            $secret = '';
-            // The storage reads the key with a bare include and writes it with
-            // file_put_contents(): a missing, unreadable or unwritable key file
-            // raises native warnings that carry the absolute xoops_data path.
-            // Swallow those; the one warning below names the cause without it.
-            set_error_handler(static fn (): bool => true, E_WARNING | E_NOTICE);
-            try {
-                $key = \Xmf\Jwt\KeyFactory::build('cacheid');
-                try {
-                    $secret = (string) $key->getSigning();
-                } catch (\Throwable $e) {
-                    $secret = ''; // a syntactically broken key file throws on include
-                }
-                if (!preg_match('/^[0-9a-f]{128}\z/', $secret)) {
-                    $key->kill();
-                    $key->create();
-                    $secret = (string) $key->getSigning();
-                }
-            } catch (\Throwable $e) {
-                $secret = '';
-            } finally {
-                restore_error_handler();
-            }
-            if (!preg_match('/^[0-9a-f]{128}\z/', $secret)) {
+            $secret = xoops_cacheIdSecret();
+            if ('' === $secret) {
                 trigger_error('xoops_groupCacheKey(): no usable cacheid key in key storage; group content is not cached for this request', E_USER_WARNING);
-                $secret = '';
             }
         }
         if ('' === $secret) {

@@ -35,6 +35,8 @@ const REQUIRED_ENTRIES = [
     VENDOR . '/xoops/xmf/src/Request.php',
     VENDOR . '/ezyang/htmlpurifier/library/HTMLPurifier.auto.php',
     VENDOR . '/smarty/smarty/LICENSE',
+    VENDOR . '/tecnickcom/tc-lib-pdf-font/target/fonts/core/helvetica.json',
+    VENDOR . '/tecnickcom/tc-lib-pdf-font/target/fonts/dejavu/dejavusans.json',
     'htdocs/xoops_lib/Frameworks/',
     'htdocs/xoops_lib/modules/protector/',
     'htdocs/xoops_lib/libs/altsys/mytplsadmin.php',

@@ -92,13 +92,17 @@ final class AcceptLanguageResolver implements LocaleResolverInterface
 
     private function hasEstablishedPreference(RequestContext $request): bool
     {
-        if (is_string($request->cookie['xoops_lang'] ?? null)
-            && '' !== $request->cookie['xoops_lang']) {
+        if (
+            is_string($request->cookie['xoops_lang'] ?? null)
+            && '' !== $request->cookie['xoops_lang']
+        ) {
             return true;
         }
-        if ($request->hasSession
+        if (
+            $request->hasSession
             && is_string($request->session['xoops_lang'] ?? null)
-            && '' !== $request->session['xoops_lang']) {
+            && '' !== $request->session['xoops_lang']
+        ) {
             return true;
         }
 

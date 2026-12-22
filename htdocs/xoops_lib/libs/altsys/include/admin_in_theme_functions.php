@@ -121,7 +121,7 @@ function altsys_admin_in_theme_in_last($contents = null): void
         $grouppermHandler = xoops_getHandler('groupperm');
         $admin_mids = $grouppermHandler->getItemIds('module_admin', $xoopsUser->getGroups());
         $moduleHandler = xoops_getHandler('module');
-        $modules = $moduleHandler->getObjects(new \Criteria('mid', "(".implode(',', $admin_mids).")", 'IN'), true);
+        $modules = $moduleHandler->getObjects(new \Criteria('mid', $admin_mids, 'IN'), true);
         $admin_mids = array_keys($modules);
 
         // menu items &= admin permissions

@@ -11,6 +11,8 @@
 
 namespace Xoops\Upgrade;
 
+defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+
 use SplFileInfo;
 
 /**
@@ -31,7 +33,10 @@ class Smarty4TemplateChecks extends ScannerProcess
         // Order-independent: match foreach with item= and from= in any order,
         // allowing extra attributes (key=, name=) and modifiers on from (e.g. |default:null)
         'varname' => '/<\{foreach\b(?=[^}]*\bitem=([a-zA-Z_][a-zA-Z0-9_]*))(?=[^}]*\bfrom=\$([a-zA-Z_][a-zA-Z0-9_]*)(?:\|[^\s}>]+)?)[^}]*\}>/',
-        'noquotes' => '/(<{xo[a-zA-Z\d]*\b)(?=[^}>]*[^\'"\$}>=]+[}>])([^}>]*?)(\s+)([^\$\'\"=]+)(\s*}>)/',
+        'noquotes' => '/(<{xo[a-zA-Z\d]*\b)(?=[^}>]*[^\'"\$}>=]+[}>])([^}>]*?)(\s+)([^\$\'\"=}{>]+)(\s*}>)/',
+        // left behind by earlier repairs: <{xoAppUrl '/}><{$item.file'}>, <{xoAppUrl '$x'}>
+        // and, inside a single-quoted attribute only, '<{xoAppUrl "$x"}>'
+        'brokenquotes' => '/(?:(?<=\')<{xo[a-zA-Z\d]*\b(?:[^}>\'"]|\'[^\'}]*\'|"[^"}]*")*\s"\$\d*[a-zA-Z_][^\s\'"={}]*\s*"|<{xo[a-zA-Z\d]*(?:\s+([\'"])[^\'"{}]*(?:}>[^\'"{}]*<{[^\'"{}]*)+\1|\b(?:[^}>\'"]|\'[^\'}]*\'|"[^"}]*")*\s\'\$\d*[a-zA-Z_][^\s\'"={}]*\s*\'))\s*}>/',
         'includeq' => '/(<{includeq[[:space:]]+[ -=\.\/_\'\"\$a-zA-Z0-9]+}>)/',
         'foreachq' => '/(<{foreachq[[:space:]]+[ -=\.\/_\'\"\$a-zA-Z0-9]+}>)/',
     ];
@@ -57,9 +62,11 @@ class Smarty4TemplateChecks extends ScannerProcess
     {
         $output = $this->output;
         $writable = $fileInfo->isWritable();
-        $length = $fileInfo->getSize();
-        $file = $fileInfo->openFile();
-        $contents = $file->fread($length);
+        $file = self::relativeToRoot($fileInfo->getPathname());
+        $contents = self::readContents($fileInfo->getPathname(), $file);
+        if (false === $contents || '' === $contents) {
+            return; // unreadable (already reported), or empty: nothing to report
+        }
 
         // variable names in Smarty 3 foreach item and from must be unique
         $rule = 'varname';
@@ -68,7 +75,6 @@ class Smarty4TemplateChecks extends ScannerProcess
         if ((0 < (int)$results) && isset($matches[0][0]) && is_string($matches[0][0])) {
             for ($i = 0; $i < (int)$results; $i++) {
                 if ($matches[1][$i] == $matches[2][$i]) {
-                    $file = str_replace(XOOPS_ROOT_PATH, '', $fileInfo->getPathname());
                     $match = $matches[0][$i];
                     $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable));
                 }
@@ -84,10 +90,17 @@ class Smarty4TemplateChecks extends ScannerProcess
             for ($i = 0; $i < (int)$results; $i++) {
                 $match = $matches[0][$i] ?? null;
                 if (null !== $match && '<{if false}>' !== $match) { // oddball case
-                    $file = str_replace(XOOPS_ROOT_PATH, '', $fileInfo->getPathname());
                     $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable));
                 }
             }
+        }
+        unset($matches);
+
+        // a quoted argument that spans two adjacent tags
+        $rule = 'brokenquotes';
+        $results = preg_match_all($this->patterns[$rule], $contents, $matches, PREG_PATTERN_ORDER, 0);
+        for ($i = 0; $i < (int)$results; $i++) {
+            $output->outputIssue($output->makeOutputIssue($rule, $file, $matches[0][$i], $writable));
         }
         unset($matches);
 
@@ -98,7 +111,6 @@ class Smarty4TemplateChecks extends ScannerProcess
         if (0 < (int)$results) {
             $match = $matches[0][0] ?? null;
             if (null !== $match) {
-                $file = str_replace(XOOPS_ROOT_PATH, '', $fileInfo->getPathname());
                 $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable));
             }
         }
@@ -111,7 +123,6 @@ class Smarty4TemplateChecks extends ScannerProcess
         if (0 < (int)$results) {
             $match = $matches[0][0] ?? null;
             if (null !== $match) {
-                $file = str_replace(XOOPS_ROOT_PATH, '', $fileInfo->getPathname());
                 $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable));
             }
         }

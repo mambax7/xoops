@@ -342,7 +342,7 @@ class XoopsLoggerAdditionalTest extends TestCase
         $message = "Table '" . XOOPS_DB_PREFIX . "_users' doesn't exist";
         $result = $ref->invoke($this->logger, $message);
         self::assertStringNotContainsString(XOOPS_DB_PREFIX . '_', $result);
-        self::assertStringContainsString("users", $result);
+        self::assertStringContainsString('users', $result);
     }
 
     #[Test]
@@ -453,9 +453,19 @@ class XoopsLoggerAdditionalTest extends TestCase
     // render — active path with placeholder substitution
     // ---------------------------------------------------------------
 
+    /**
+     * render() now checks who receives the panel (XoopsLoggerAudienceTest). These tests
+     * are about the dump itself, so they settle the audience as allowed.
+     */
+    private function allowDebugAudience(): void
+    {
+        (new \ReflectionProperty(XoopsLogger::class, 'audience'))->setValue($this->logger, true);
+    }
+
     #[Test]
     public function renderReplacesPlaceholderWithLogOutput(): void
     {
+        $this->allowDebugAudience();
         $this->logger->activated = true;
         $this->logger->addExtra('TestKey', 'TestValue');
 
@@ -466,23 +476,29 @@ class XoopsLoggerAdditionalTest extends TestCase
         self::assertStringNotContainsString('<!--{xo-logger-output}-->', $result);
         // The output should still contain the HTML structure
         self::assertStringContainsString('<html><body>', $result);
+        // ...and the panel itself, in the placeholder's place
+        self::assertStringContainsString('id="xo-logger-extra"', $result);
+        self::assertStringContainsString('TestValue', $result);
     }
 
     #[Test]
     public function renderAppendsWhenNoPlaceholder(): void
     {
+        $this->allowDebugAudience();
         $this->logger->activated = true;
 
         $output = '<html><body>No placeholder here</body></html>';
         $result = $this->logger->render($output);
 
-        // Original content should be preserved at the start
+        // Original content should be preserved at the start, with the panel after it
         self::assertStringStartsWith('<html><body>No placeholder here</body></html>', $result);
+        self::assertStringContainsString("id='xo-logger-tabs'", $result);
     }
 
     #[Test]
     public function renderDisablesActivatedAndRenderingEnabled(): void
     {
+        $this->allowDebugAudience();
         $this->logger->activated = true;
         $this->logger->renderingEnabled = true;
 

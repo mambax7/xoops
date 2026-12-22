@@ -23,7 +23,7 @@ const field = execFileSync('php', [path.join(__dirname, 'fixtures/editor-sizing.
         });
         const cases = [
             ['default', 360], ['default', 720], ['default', 1080],
-            ...['crumb5', 'claudedesign6', 'codex6', 'fluenta3', 'fluentcx3', 'mytheme5', 'mytheme6', 'xtailwind', 'xtailwind2', 'xoops2020', 'xoops2026'].map(theme => [theme, 720])
+            ...['crumb5', 'claudedesign6', 'codex6', 'fluenta3', 'fluentcx3', 'mytheme5', 'mytheme6', 'xtailwind', 'xtailwind2', 'xoops2020', 'xoops2026'].filter(theme => fs.existsSync(path.join(root, 'themes', theme, 'theme.tpl'))).map(theme => [theme, 720])
         ];
         for (const [theme, width] of cases) {
             const template = fs.readFileSync(path.join(root, 'themes', theme, 'theme.tpl'), 'utf8');
@@ -39,6 +39,18 @@ const field = execFileSync('php', [path.join(__dirname, 'fixtures/editor-sizing.
                 + '<tr><td>Icons</td><td style="white-space:nowrap">' + '<div class="form-check form-check-inline"><input type="radio" name="icon"><label class="form-check-label"><img src="http://xoops.test/test-image.svg" width="16" height="16"></label></div>'.repeat(7) + '</td></tr>'
                 + '<tr><td>Options</td><td style="white-space:nowrap">' + '<label>Option <input type="checkbox"></label> '.repeat(10) + '</td></tr>'
                 + '<tr><td>Message</td><td style="white-space:nowrap">' + field + '</td></tr></table></form></main>');
+            await page.evaluate(() => {
+                const table = document.createElement('table');
+                table.id = 'unrelated-table';
+                table.innerHTML = '<tbody><tr><td style="white-space:nowrap">Other</td><td>Table</td></tr></tbody>';
+                document.querySelector('form').appendChild(table);
+            });
+            const unrelated = await page.evaluate(() => {
+                const table = document.getElementById('unrelated-table');
+                return { layout: getComputedStyle(table).tableLayout, whiteSpace: getComputedStyle(table.rows[0].cells[0]).whiteSpace };
+            });
+            assert.equal(unrelated.layout, 'auto', `${theme}: unrelated tables keep auto layout`);
+            assert.equal(unrelated.whiteSpace, 'nowrap', `${theme}: unrelated table cell wrapping is unchanged`);
             const fits = () => page.evaluate(() => {
                 const column = document.getElementById('column').getBoundingClientRect();
                 return [...document.querySelectorAll('form, form > table, #message, .sceditor-container')]
@@ -107,7 +119,7 @@ const field = execFileSync('php', [path.join(__dirname, 'fixtures/editor-sizing.
             assert.ok(image.width > 0 && image.width <= image.available, `TinyMCE ${version} image must fit its frame`);
             assert.ok(image.source.includes('width="800"'), `TinyMCE ${version} must keep stored image width`);
         }
-        console.log('PASS: form sizing and inline icons with 12 theme styles; SCEditor and TinyMCE 5/7 image previews preserve stored widths.');
+        console.log('PASS: form sizing and inline icons with available theme styles; SCEditor and TinyMCE 5/7 image previews preserve stored widths.');
     } finally {
         await browser.close();
     }

@@ -96,6 +96,8 @@ define('ADMIN_LOGIN_LABEL', 'Admin login'); // L37
 define('ADMIN_EMAIL_LABEL', 'Admin e-mail'); // L38
 define('ADMIN_PASS_LABEL', 'Admin password'); // L39
 define('ADMIN_CONFIRMPASS_LABEL', 'Confirm password'); // L74
+define('ADMIN_SHOW_PASSWORDS', 'Show passwords');
+define('ADMIN_HIDE_PASSWORDS', 'Hide passwords');
 // Buttons
 define('BUTTON_PREVIOUS', 'Previous'); // L42
 define('BUTTON_NEXT', 'Continue'); // L47
@@ -208,5 +210,8 @@ define('_WEBSITE_CENSOR_REPLACE', 'OOPS');
 // 2.7.1
 define('MISSING_REQUIRED_EXTENSIONS', 'Required PHP extensions are missing');
 define('MISSING_REQUIRED_EXTENSIONS_MSG', 'XOOPS cannot be installed because the following mandatory PHP extension(s) are not available: %s. Enable them in your PHP configuration (php.ini) and restart your web server, then reload this page.');
+// 2.7.5
+define('ERR_PASSWORD_CHARACTER', 'The password contains a character that cannot be used.');
+define('TOGGLE_NAVIGATION', 'Toggle navigation');
 // 2.8.0
 define('ERR_LIBRARIES_NOT_INSTALLED', 'The XOOPS libraries are not installed in this folder: vendor/autoload.php or the XMF library is missing. Use the release package, which includes them, or run "composer install" in the root folder of the source code.');

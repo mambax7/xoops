@@ -59,4 +59,9 @@ define('_BANNERS_NO_ID', 'No valid ID detected');
 
 define('_BANNERS_NO_FLASH', '>Sorry, Flash (.swf) files are no longer supported. Please use a modern video format.');
 
+// 2.7.5
+define('_BANNERS_LOGOUT_CONFIRM', 'Log out of the banner client area?');
+define('_BANNERS_LOGGED_OUT', 'You have logged out of the banner client area.');
+define('_BANNERS_SEND_STATS_CONFIRM', 'Send the statistics for banner %d to your account email address?');
+
 

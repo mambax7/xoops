@@ -28,6 +28,17 @@ $op = Request::getString('op', 'main');
 
 if ($op === 'main') {
     if (!is_object($GLOBALS['xoopsUser'])) {
+        // A sign-in link that carries the current page wraps this form's own
+        // address when it is shown here, one layer per visit, so a crawler
+        // finds a new address on every visit. A wrapped target is answered
+        // with one redirect to this form carrying the page it wraps.
+        require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
+        $loginRequested = Request::getUrl('xoops_redirect', '', 'GET');
+        $loginTarget    = xoops_unwrapLoginRedirect($loginRequested);
+        if ($loginTarget !== $loginRequested) {
+            header('Location: ' . XOOPS_URL . '/modules/profile/user.php?xoops_redirect=' . rawurlencode($loginTarget));
+            exit();
+        }
         $GLOBALS['xoopsOption']['template_main'] = 'profile_userform.tpl';
         include $GLOBALS['xoops']->path('header.php');
         $GLOBALS['xoopsTpl']->assign('lang_login', _LOGIN);
@@ -62,25 +73,14 @@ if ($op === 'main') {
     }
 
     $redirect = Request::getUrl('xoops_redirect', '', 'GET');
-    if (!empty($redirect)) {
-        $urlParts = parse_url($redirect);
-        $xoopsUrlParts = parse_url(XOOPS_URL);
-        if (false !== $urlParts) {
-            // make sure $redirect is somewhere inside XOOPS_URL
-            // catch https:example.com (no //)
-            $badScheme = (isset($urlParts['path']) && !isset($urlParts['host']) && isset($urlParts['scheme']));
-            // no host or matching host
-            $hostMatch = (!isset($urlParts['host'])) || (0 === strcasecmp($urlParts['host'], $xoopsUrlParts['host']));
-            // path only, or path matches
-            $pathMatch = (isset($urlParts['path']) && !isset($urlParts['host']) && !isset($urlParts['scheme']))
-                || ($hostMatch && isset($urlParts['path']) && isset($xoopsUrlParts['path'])
-                    && 0 === strncmp($urlParts['path'], $xoopsUrlParts['path'], strlen($xoopsUrlParts['path'])));
-            if ($badScheme || !($hostMatch && $pathMatch)) {
-                $redirect = XOOPS_URL;
-            }
-            header('Location: ' . $redirect);
-            exit();
-        }
+    if ('' !== $redirect) {
+        // Shared same-site policy: off-site hosts, "//host", backslash and
+        // encoded-separator forms, ".." segments and paths outside XOOPS_URL
+        // all fall back to the home page.
+        require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
+        $redirect = xoops_validateLocalRedirect($redirect, XOOPS_URL);
+        header('Location: ' . ('' !== $redirect ? $redirect : XOOPS_URL));
+        exit();
     }
 
     header('Location: ./userinfo.php?uid=' . $GLOBALS['xoopsUser']->getVar('uid'));
@@ -92,40 +92,38 @@ if ($op === 'login') {
     exit();
 }
 
+if (in_array($op, ['2fa_setup', '2fa_manage'], true)) {
+    include_once $GLOBALS['xoops']->path('include/manage2fa.php');
+    exit();
+}
+
+if ($op === 'forgetall') {
+    include_once $GLOBALS['xoops']->path('include/forgetdevices.php');
+    exit();
+}
+
+if ($op === '2fa') {
+    include_once $GLOBALS['xoops']->path('include/checklogin2fa.php');
+    exit();
+}
+
 if ($op === 'logout') {
-    // A logout must present a valid session token: with none required, any
-    // third-party page could end the visitor's session through a bare GET
-    // (forced-logout CSRF). Existing tokenless links keep working — they land
-    // on a POST confirmation (which carries the token) instead of acting
-    // immediately, so the many cached theme and block templates that emit
-    // user.php?op=logout links need no change.
-    if (!$GLOBALS['xoopsSecurity']->check()) {
-        // Translation packs predating 2.7.3 Final lack this constant, and an
-        // undefined constant is a fatal Error on PHP 8 — fall back to the
-        // English string rather than taking down the logout page.
-        defined('_US_SURETOLOGOUT') || define('_US_SURETOLOGOUT', 'Are you sure you want to log out?');
+    // Only a POST with a valid token in its body ends the session. A
+    // user.php?op=logout link, as themes and blocks emit, shows a confirmation
+    // form; a visitor with no session to end is sent to the home page.
+    require_once $GLOBALS['xoops']->path('include/logout.php');
+    if (!xoops_logout_has_session()) {
+        header('Location: ' . XOOPS_URL . '/');
+        exit();
+    }
+    if (!xoops_logout_request_is_confirmed()) {
         include $GLOBALS['xoops']->path('header.php');
         include __DIR__ . '/header.php';
-        xoops_confirm(['op' => 'logout'], 'user.php', _US_SURETOLOGOUT);
+        xoops_confirm(['op' => 'logout'], 'user.php', xoops_logout_confirm_message(), _LOGOUT);
         include __DIR__ . '/footer.php';
         exit();
     }
-    $message = '';
-    // Regenerate a new session id and destroy old session
-    $GLOBALS['sess_handler']->regenerate_id(true);
-    $_SESSION = [];
-    xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/', XOOPS_COOKIE_DOMAIN, 0);
-    xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/');
-    // clear entry from online users table
-    if (is_object($GLOBALS['xoopsUser'])) {
-        /** @var XoopsOnlineHandler $online_handler */
-        $online_handler = xoops_getHandler('online');
-        $online_handler->destroy($GLOBALS['xoopsUser']->getVar('uid'));
-    }
-    $xoopsPreload = XoopsPreload::getInstance();
-    $xoopsPreload->triggerEvent('core.behavior.user.logout');
-    $message = _US_LOGGEDOUT . '<br>' . _US_THANKYOUFORVISIT;
-    redirect_header(XOOPS_URL . '/', 1, $message);
+    xoops_logout_perform();
 }
 
 if ($op === 'actv') {
@@ -153,6 +151,9 @@ if ($op === 'delete') {
             xoops_confirm(['op' => 'delete', 'ok' => 1], 'user.php', _US_SURETODEL . '<br>' . _US_REMOVEINFO);
             include __DIR__ . '/footer.php';
         } else {
+            if (!$GLOBALS['xoopsSecurity']->check()) {
+                redirect_header('user.php', 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
+            }
             $del_uid        = $GLOBALS['xoopsUser']->getVar('uid');
             /** @var XoopsMemberHandler $member_handler */
             $member_handler = xoops_getHandler('member');

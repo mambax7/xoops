@@ -18,11 +18,90 @@
  * @author              Kris <kris@frxoops.org>
  */
 
-use RuntimeException;
 use Xmf\Request;
 
 $xoopsOption['pagetype'] = 'banners';
 include __DIR__ . '/mainfile.php';
+
+// Translation packs older than 2.7.5 lack these, and an undefined constant is an Error on PHP 8.
+defined('_BANNERS_LOGOUT_CONFIRM') || define('_BANNERS_LOGOUT_CONFIRM', 'Log out of the banner client area?');
+defined('_BANNERS_LOGGED_OUT') || define('_BANNERS_LOGGED_OUT', 'You have logged out of the banner client area.');
+defined('_BANNERS_SEND_STATS_CONFIRM') || define('_BANNERS_SEND_STATS_CONFIRM', 'Send the statistics for banner %d to your account email address?');
+
+/**
+ * Whether this request is a POST that carries a valid security token in its body.
+ *
+ * Only the body is read, and the token must be a non-empty string, so a token
+ * in a link or in a form's action address does not confirm anything.
+ *
+ * @return bool
+ */
+function bannerRequestIsConfirmed(): bool
+{
+    // Read as sent: a string filter would turn an array into "Array" with a warning.
+    $token = Request::getVar('XOOPS_TOKEN_REQUEST', '', 'POST', 'none', Request::MASK_ALLOW_RAW);
+    if (!is_string($token) || '' === $token) {
+        return false;
+    }
+
+    return true === $GLOBALS['xoopsSecurity']->check(true, $token);
+}
+
+/**
+ * The banner client signed in on this session, or 0.
+ *
+ * @return int
+ */
+function bannerClientId(): int
+{
+    return isset($_SESSION['banner_client_id']) ? (int) $_SESSION['banner_client_id'] : 0;
+}
+
+/**
+ * Sign the banner client out, after a confirmation. The site account, if any, stays signed in.
+ *
+ * The session keeps its ID: signing out only lowers what it may do, and a
+ * rotation could fail or race a parallel request and lose the site account.
+ *
+ * @return void
+ */
+function bannerLogout(): void
+{
+    if (bannerClientId() <= 0) {
+        redirect_header('banners.php', 2);
+    }
+    if (!bannerRequestIsConfirmed()) {
+        include __DIR__ . '/header.php';
+        xoops_confirm(['op' => 'logout'], 'banners.php', _BANNERS_LOGOUT_CONFIRM, _BANNERS_LOGOUT);
+        include $GLOBALS['xoops']->path('footer.php');
+
+        return;
+    }
+    unset($_SESSION['banner_client_id']);
+    redirect_header('banners.php', 2, _BANNERS_LOGGED_OUT);
+}
+
+/**
+ * Ask the banner client to confirm mailing a banner's statistics.
+ *
+ * @param int $cid client ID
+ * @param int $bid banner ID
+ *
+ * @return void
+ */
+function bannerEmailStatsConfirm(int $cid, int $bid): void
+{
+    $clientId = bannerClientId();
+    if ($clientId <= 0) {
+        redirect_header('banners.php', 2);
+    }
+    if ($cid !== $clientId) {
+        redirect_header('banners.php', 2, _BANNERS_NO_LOGIN_DATA);
+    }
+    include __DIR__ . '/header.php';
+    xoops_confirm(['op' => 'EmailStats', 'cid' => $cid, 'bid' => $bid], 'banners.php', sprintf(_BANNERS_SEND_STATS_CONFIRM, $bid), _BANNERS_STATS);
+    include $GLOBALS['xoops']->path('footer.php');
+}
 
 /**
  * Get the character maximum length of bannerclient.passwd column.
@@ -128,7 +207,7 @@ function bannerstats()
 {
     /** @var \XoopsMySQLDatabase $xoopsDB */
     global $xoopsDB, $xoopsConfig, $myts;
-    $banner_client_id = isset($_SESSION['banner_client_id']) ? (int) $_SESSION['banner_client_id'] : 0;
+    $banner_client_id = bannerClientId();
     if ($banner_client_id <= 0) {
         redirect_header('banners.php', 2, _BANNERS_NO_LOGIN_DATA);
     }
@@ -154,7 +233,8 @@ function bannerstats()
             }
         ');
         echo "<div id='bannerstats'>
-              <h4 class='content_title'>" . sprintf(_BANNERS_TITLE, htmlspecialchars($name, ENT_QUOTES, 'UTF-8')) . "</h4><hr />
+              <h4 class='content_title'>" . sprintf(_BANNERS_TITLE, htmlspecialchars($name, ENT_QUOTES, 'UTF-8')) . "</h4>
+              <form action='banners.php' method='post'><input type='hidden' name='op' value='logout' />" . $GLOBALS['xoopsSecurity']->getTokenHTML() . "<button type='submit'>" . _BANNERS_LOGOUT . "</button></form><hr />
               <table summary=''>
               <caption>" . sprintf(_BANNERS_TITLE, htmlspecialchars($name, ENT_QUOTES, 'UTF-8')) . '</caption>
               <thead><tr>
@@ -298,7 +378,7 @@ function emailStats($cid, $bid)
 {
     /** @var \XoopsMySQLDatabase $xoopsDB */
     global $xoopsDB, $xoopsConfig;
-    $banner_client_id = isset($_SESSION['banner_client_id']) ? (int) $_SESSION['banner_client_id'] : 0;
+    $banner_client_id = bannerClientId();
     if ($banner_client_id > 0) {
         $cid     = (int) $cid;
         $bid     = (int) $bid;
@@ -365,7 +445,7 @@ function change_banner_url_by_client($cid, $bid, $url)
 {
     /** @var \XoopsMySQLDatabase $xoopsDB */
     global $xoopsDB;
-    $banner_client_id = isset($_SESSION['banner_client_id']) ? (int) $_SESSION['banner_client_id'] : 0;
+    $banner_client_id = bannerClientId();
     if ($banner_client_id > 0 && $url != '') {
         $cid    = (int) $cid;
         $bid    = (int) $bid;
@@ -419,7 +499,7 @@ $op = '';
 $clean_bid = 0;
 $clean_cid = 0;
 $clean_login = '';
-$clean_pass = '';
+$clean_passwords = [];
 $clean_url = '';
 if (Request::hasVar('op', 'POST')) {
     // from $_POST we use keys: op, login, pass, url, pass, bid, cid
@@ -430,7 +510,10 @@ if (Request::hasVar('op', 'POST')) {
     }
 
     if (Request::hasVar('pass', 'POST')) {
-        $clean_pass = Request::getText('pass', '', 'POST');
+        // The password as typed (as the client form now stores it), then the
+        // legacy filtered form older saves stored.
+        require_once XOOPS_ROOT_PATH . '/include/loginsession.php';
+        $clean_passwords = xoops_login_posted_passwords('pass');
     }
 
     if (Request::hasVar('url', 'POST')) {
@@ -486,12 +569,18 @@ switch ($op) {
 
             // Verify password: support both bcrypt hashes and legacy plaintext
             $authenticated = false;
-            $algo = password_get_info($storedHash)['algo'];
-            if ($algo !== null && $algo !== 0) {
-                // Modern hashed password
-                $authenticated = password_verify($clean_pass, $storedHash);
-                // Rehash if algorithm or cost has changed
-                if ($authenticated && password_needs_rehash($storedHash, PASSWORD_DEFAULT)) {
+            $algo   = password_get_info($storedHash)['algo'];
+            $modern = $algo !== null && $algo !== 0;
+            foreach ($clean_passwords as $clean_pass) {
+                $authenticated = $modern
+                    ? password_verify($clean_pass, $storedHash)
+                    : hash_equals((string) $storedHash, $clean_pass);
+                if (!$authenticated) {
+                    continue;
+                }
+                // Upgrade a legacy plaintext password, or rehash when the
+                // algorithm or cost has changed.
+                if (!$modern || password_needs_rehash($storedHash, PASSWORD_DEFAULT)) {
                     $newHash = password_hash($clean_pass, PASSWORD_DEFAULT);
                     // Only store if column is wide enough for the hash
                     if (bannerClientPasswdColumnLength($xoopsDB) >= strlen($newHash)) {
@@ -503,21 +592,7 @@ switch ($op) {
                         ));
                     }
                 }
-            } else {
-                // Legacy plaintext password — verify and upgrade
-                if (hash_equals((string) $storedHash, $clean_pass)) {
-                    $authenticated = true;
-                    $newHash = password_hash($clean_pass, PASSWORD_DEFAULT);
-                    // Only store if column is wide enough for the hash
-                    if (bannerClientPasswdColumnLength($xoopsDB) >= strlen($newHash)) {
-                        $xoopsDB->exec(sprintf(
-                            'UPDATE %s SET passwd=%s WHERE cid=%u',
-                            $xoopsDB->prefix('bannerclient'),
-                            $xoopsDB->quote($newHash),
-                            (int) $clientId
-                        ));
-                    }
-                }
+                break;
             }
 
             if (!$authenticated) {
@@ -539,9 +614,14 @@ switch ($op) {
         change_banner_url_by_client($cid, $bid, $url);
         break;
     case 'EmailStats':
-        $bid = $clean_bid;
-        $cid = $clean_cid;
-        emailStats($cid, $bid);
+        if (!bannerRequestIsConfirmed()) {
+            bannerEmailStatsConfirm($clean_cid, $clean_bid);
+            break;
+        }
+        emailStats($clean_cid, $clean_bid);
+        break;
+    case 'logout':
+        bannerLogout();
         break;
     case 'login':
     default:

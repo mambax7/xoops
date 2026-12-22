@@ -67,15 +67,15 @@ class NewsModernThemeWidget implements ModernThemeWidgetInterface
         // Total published
         $published = 0;
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `$table` WHERE `published` > 0");
-        if ($result) {
-            list($published) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($published) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Pending approval
         $pending = 0;
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `$table` WHERE `published` = 0");
-        if ($result) {
-            list($pending) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($pending) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Today's stories
@@ -84,8 +84,8 @@ class NewsModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$table` WHERE `created` >= $todayStart"
         );
-        if ($result) {
-            list($today) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($today) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent stories
@@ -94,7 +94,7 @@ class NewsModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT `storyid`, `title`, `published`, `created`'
             . " FROM `$table` ORDER BY `created` DESC LIMIT 5"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $recent[] = [
                     'title'        => htmlspecialchars($row['title'], ENT_QUOTES, 'UTF-8'),

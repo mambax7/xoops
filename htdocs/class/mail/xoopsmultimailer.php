@@ -30,7 +30,7 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 use Xmf\Mail\SendmailRunner;
 use PHPMailer\PHPMailer\PHPMailer;
 
-// bridge class for PhpMailer 6.x PHPMailer\PHPMailer\Exception
+// bridge class for PHPMailer 7.x PHPMailer\PHPMailer\Exception
 
 /**
  * load the base class
@@ -217,11 +217,17 @@ class XoopsMultiMailer extends PHPMailer
         }
         $this->CharSet = strtolower(_CHARSET);
         $xoopsLanguage = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($GLOBALS['xoopsConfig']['language'] ?? 'english'));
+        // PHPMailer 7 keeps its messages in a static table. Start from its
+        // English table and lay the site translation over it, so a key the
+        // translation lacks (newer PHPMailer releases add keys) keeps
+        // readable text instead of showing the bare key.
+        static::setLanguage('en');
         if (file_exists(XOOPS_ROOT_PATH . '/language/' . $xoopsLanguage . '/phpmailer.php')) {
+            $PHPMAILER_LANG = [];
             include XOOPS_ROOT_PATH . '/language/' . $xoopsLanguage . '/phpmailer.php';
-            $this->language = $PHPMAILER_LANG;
-        } else {
-            $this->setLanguage('en', XOOPS_ROOT_PATH . '/class/mail/phpmailer/language/');
+            if (is_array($PHPMAILER_LANG)) {
+                static::$language = array_replace(static::$language, $PHPMAILER_LANG);
+            }
         }
         //$this->pluginDir = XOOPS_ROOT_PATH . '/class/mail/phpmailer/';
     }

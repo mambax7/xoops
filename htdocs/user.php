@@ -28,6 +28,19 @@ $op = Request::getString('op', 'main');
 
 if ($op === 'main') {
     if (!is_object($GLOBALS['xoopsUser'])) {
+        // A sign-in link that carries the current page wraps this form's own
+        // address when it is shown here, one layer per visit, so a crawler
+        // finds a new address on every visit. A wrapped target is answered
+        // with one redirect to this form carrying the page it wraps.
+        require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
+        $loginRequested = Request::getUrl('xoops_redirect', '', 'GET');
+        $loginTarget    = xoops_unwrapLoginRedirect($loginRequested);
+        if ($loginTarget !== $loginRequested) {
+            // from=profile keeps the profile module's preload from taking the next request over.
+            $loginFrom = 'profile' === Request::getString('from', '', 'GET') ? '&from=profile' : '';
+            header('Location: ' . XOOPS_URL . '/user.php?xoops_redirect=' . rawurlencode($loginTarget) . $loginFrom);
+            exit();
+        }
         $GLOBALS['xoopsOption']['template_main'] = 'system_userform.tpl';
         include $GLOBALS['xoops']->path('header.php');
         $GLOBALS['xoopsTpl']->assign('lang_login', _LOGIN);
@@ -86,31 +99,32 @@ if (in_array($op, ['2fa_setup', '2fa_manage'], true)) {
     exit();
 }
 
+if ($op === 'forgetall') {
+    include_once $GLOBALS['xoops']->path('include/forgetdevices.php');
+    exit();
+}
+
 if ($op === '2fa') {
     include_once $GLOBALS['xoops']->path('include/checklogin2fa.php');
     exit();
 }
 
 if ($op === 'logout') {
-    $message = '';
-    // Regenerate a new session id and destroy old session
-    $GLOBALS['sess_handler']->regenerate_id(true);
-    $_SESSION = [];
-    // The remember-me cookie name is a site setting and is empty when the
-    // feature is disabled; setcookie() rejects an empty name.
-    if (!empty($GLOBALS['xoopsConfig']['usercookie'])) {
-        xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/', XOOPS_COOKIE_DOMAIN, 0);
-        xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/');
+    // Only a POST with a valid token in its body ends the session. A
+    // user.php?op=logout link, as themes and blocks emit, shows a confirmation
+    // form; a visitor with no session to end is sent to the home page.
+    require_once $GLOBALS['xoops']->path('include/logout.php');
+    if (!xoops_logout_has_session()) {
+        header('Location: ' . XOOPS_URL . '/');
+        exit();
     }
-    // clear entry from online users table
-    if (is_object($GLOBALS['xoopsUser'])) {
-        /** @var XoopsOnlineHandler $online_handler */
-        $online_handler = xoops_getHandler('online');
-        $online_handler->destroy($GLOBALS['xoopsUser']->getVar('uid'));
+    if (!xoops_logout_request_is_confirmed()) {
+        include $GLOBALS['xoops']->path('header.php');
+        xoops_confirm(['op' => 'logout'], 'user.php', xoops_logout_confirm_message(), _LOGOUT);
+        include $GLOBALS['xoops']->path('footer.php');
+        exit();
     }
-    $xoopsPreload->triggerEvent('core.behavior.user.logout');
-    $message = _US_LOGGEDOUT . '<br>' . _US_THANKYOUFORVISIT;
-    redirect_header(XOOPS_URL . '/', 1, $message);
+    xoops_logout_perform();
 }
 
 if ($op === 'actv') {

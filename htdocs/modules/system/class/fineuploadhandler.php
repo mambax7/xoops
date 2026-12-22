@@ -1,6 +1,7 @@
 <?php
 
 use Xmf\Request;
+use Xoops\Helpers\Utility\Filesystem;
 
 /**
  * Base SystemFineUploadHandler class to work with ajaxfineupload.php endpoint
@@ -196,16 +197,21 @@ abstract class SystemFineUploadHandler
                 throw new \RuntimeException(sprintf('Directory "%s" was not created', $concurrentDirectory));
             }
         }
-        $target = fopen($targetPath, 'wb');
-
-        for ($i = 0; $i < $totalParts; $i++) {
-            $chunk = fopen($targetFolder . DIRECTORY_SEPARATOR . $i, 'rb');
-            stream_copy_to_stream($chunk, $target);
-            fclose($chunk);
+        // Assemble into a private part file and publish it only once every chunk
+        // is verified, so a failed attempt never leaves a partial file at, or
+        // removes an existing file from, the final path. The chunks are the only
+        // copy of the data: keep them until then, so the client can retry. The
+        // part file name is short and independent of the upload name, so a name
+        // near the filesystem's length limit still fits.
+        $partPath = dirname($targetPath) . DIRECTORY_SEPARATOR . bin2hex(random_bytes(8)) . '.part';
+        if (!$this->assembleChunks($targetFolder, $totalParts, $partPath) || !rename($partPath, $targetPath)) {
+            if (file_exists($partPath)) {
+                unlink($partPath);
+            }
+            // FineUploader judges the combine response by its HTTP status only.
+            http_response_code(500);
+            return ['success' => false, 'uuid' => $uuid, 'error' => 'Could not combine the uploaded chunks.'];
         }
-
-        // Success
-        fclose($target);
 
         for ($i = 0; $i < $totalParts; $i++) {
             unlink($targetFolder . DIRECTORY_SEPARATOR . $i);
@@ -216,11 +222,46 @@ abstract class SystemFineUploadHandler
         if (null !== $this->sizeLimit && filesize($targetPath) > $this->sizeLimit) {
             unlink($targetPath);
             //http_response_code(413);
-            header('HTTP/1.0 413 Request Entity Too Large');
+            http_response_code(413);
             return ['success' => false, 'uuid' => $uuid, 'preventRetry' => true];
         }
 
         return ['success' => true, 'uuid' => $uuid];
+    }
+
+    /**
+     * Copy chunk files 0..$totalParts-1 into $targetPath, in order. Every open,
+     * the byte count of every copy, and the final close are checked.
+     *
+     * @param string $chunkFolder folder holding the numbered chunk files
+     * @param int    $totalParts  number of chunks
+     * @param string $targetPath  file to write
+     * @return bool true only when every chunk was copied in full
+     */
+    protected function assembleChunks(string $chunkFolder, int $totalParts, string $targetPath): bool
+    {
+        $target = fopen($targetPath, 'wb');
+        if (false === $target) {
+            return false;
+        }
+
+        for ($i = 0; $i < $totalParts; $i++) {
+            $chunkPath = $chunkFolder . DIRECTORY_SEPARATOR . $i;
+            $expected = filesize($chunkPath);
+            $chunk = fopen($chunkPath, 'rb');
+            if (false === $expected || false === $chunk) {
+                fclose($target);
+                return false;
+            }
+            $copied = stream_copy_to_stream($chunk, $target);
+            fclose($chunk);
+            if ($copied !== $expected) {
+                fclose($target);
+                return false;
+            }
+        }
+
+        return fclose($target);
     }
 
     /**
@@ -238,9 +279,12 @@ abstract class SystemFineUploadHandler
         }
 
         // Check that the max upload size specified in class configuration does not
-        // exceed size allowed by server config
-        if ($this->toBytes(ini_get('post_max_size')) < $this->sizeLimit ||
-            $this->toBytes(ini_get('upload_max_filesize')) < $this->sizeLimit) {
+        // exceed size allowed by server config (a server limit of 0 means none)
+        $serverLimits = array_filter(
+            [(int) $this->toBytes((string) ini_get('post_max_size')), (int) $this->toBytes((string) ini_get('upload_max_filesize'))],
+            static fn (int $bytes): bool => $bytes > 0
+        );
+        if (null !== $this->sizeLimit && [] !== $serverLimits && min($serverLimits) < $this->sizeLimit) {
             $neededRequestSize = max(1, $this->sizeLimit / 1024 / 1024) . 'M';
             return [
                 'error' => 'Server error. Increase post_max_size and upload_max_filesize to ' . $neededRequestSize,
@@ -265,12 +309,10 @@ abstract class SystemFineUploadHandler
 
         // Get size and name
         $file = Request::getArray($this->inputName, [], 'FILES');
-        $size = $file['size'] ?? 0;
-        // Pin the declared total size to POST so a GET/cookie value cannot
-        // understate the size and slip past the size-limit check below.
-        if (Request::hasVar('qqtotalfilesize', 'POST')) {
-            $size = Request::getInt('qqtotalfilesize', 0, 'POST');
-        }
+        // PHP measured $file['size'] from the bytes it received. The client's
+        // declared total (qqtotalfilesize, the whole file when chunked) can only
+        // raise the size the limit sees, never lower it below what arrived.
+        $size = max((int) ($file['size'] ?? 0), Request::getInt('qqtotalfilesize', 0, 'POST'));
 
         if (null === $name) {
             $name = $this->getName();
@@ -315,8 +357,8 @@ abstract class SystemFineUploadHandler
             if ('' === $tmpName || !is_string($tmpName) || !is_readable($tmpName)) {
                 return ['error' => 'File is empty.', 'preventRetry' => true];
             }
-            $mimeType = mime_content_type($tmpName);
-            if (false === $mimeType || !in_array($mimeType, $this->allowedMimeTypes, true)) {
+            $mimeType = Filesystem::mimeType($tmpName);
+            if (null === $mimeType || !in_array($mimeType, $this->allowedMimeTypes, true)) {
                 return ['error' => 'File is of an invalid type.', 'preventRetry' => true];
             }
         }
@@ -382,11 +424,11 @@ abstract class SystemFineUploadHandler
                     return $storeResult;
                 }
             }
-
-            return ['error' => 'Could not save uploaded file.' .
-                               'The upload was cancelled, or server error encountered',
-            ];
         }
+
+        return ['error' => 'Could not save uploaded file. ' .
+                           'The upload was cancelled, or server error encountered',
+        ];
     }
 
     protected function storeUploadedFile($target, $mimeType, $uuid)
@@ -449,7 +491,13 @@ abstract class SystemFineUploadHandler
         );
 
         if (is_dir($target)) {
+            // Judge by the result on disk, not the return value: a module
+            // subclass may override removeDir() with the old void signature.
             $this->removeDir($target);
+            clearstatcache(true, $target);
+            if (is_dir($target)) {
+                return ['success' => false, 'uuid' => $uuid, 'error' => 'Unable to delete the file.'];
+            }
             return ['success' => true, 'uuid' => $uuid];
         } else {
             return [
@@ -536,26 +584,60 @@ abstract class SystemFineUploadHandler
 
     /**
      * Removes a directory and all files contained inside
+     *
+     * Links inside the tree are removed, never followed, so a link to a
+     * folder outside the upload area cannot get that folder emptied.
+     *
      * @param string $dir
-     * @return void
+     * @return bool true when the directory and everything in it were removed
      */
     protected function removeDir($dir)
     {
-        foreach (scandir($dir) as $item) {
-            if ('.' == $item || '..' == $item) {
-                continue;
-            }
+        return Filesystem::deleteDirectory((string) $dir);
+    }
 
-            // Build the full child path so recursion and deletion act on the
-            // intended entry rather than a bare name resolved against the CWD.
-            $child = $dir . DIRECTORY_SEPARATOR . $item;
-            if (is_dir($child)) {
-                $this->removeDir($child);
-            } else {
-                unlink($child);
+    /**
+     * Set the server-side byte limit, capped at what PHP itself accepts so a
+     * configured limit above the php.ini limits does not make handleUpload()
+     * refuse every file. A limit of 0 or less means no limit.
+     *
+     * @param int $maxSize configured limit in bytes
+     * @return void
+     */
+    protected function setByteLimit(int $maxSize): void
+    {
+        if ($maxSize <= 0) {
+            return;
+        }
+        foreach (['upload_max_filesize', 'post_max_size'] as $ini) {
+            $value = trim((string) ini_get($ini));
+            $bytes = ('' === $value) ? 0 : (int) $this->toBytes($value);
+            if ($bytes > 0) {
+                $maxSize = min($maxSize, $bytes);
             }
         }
-        rmdir($dir);
+        $this->sizeLimit = $maxSize;
+    }
+
+    /**
+     * Check an uploaded image against pixel limits. A limit of 0 means no limit.
+     *
+     * @param string $file      path of the uploaded temp file
+     * @param int    $maxWidth  maximum width in pixels
+     * @param int    $maxHeight maximum height in pixels
+     * @return string|null error message, or null when the image is acceptable
+     */
+    protected function pixelError(string $file, int $maxWidth, int $maxHeight): ?string
+    {
+        $size = getimagesize($file);
+        if (false === $size) {
+            return 'File is of an invalid type.';
+        }
+        if (($maxWidth > 0 && $size[0] > $maxWidth) || ($maxHeight > 0 && $size[1] > $maxHeight)) {
+            return sprintf('Image is too large. The limit is %d x %d pixels.', $maxWidth, $maxHeight);
+        }
+
+        return null;
     }
 
     /**

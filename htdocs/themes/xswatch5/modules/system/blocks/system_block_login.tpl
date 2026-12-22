@@ -1,19 +1,19 @@
 <div class="loginform">
     <form action="<{xoAppUrl 'user.php'}>" method="post" role="form">
-        <div class="form-group">
+        <div class="mb-3">
             <{$block.lang_username}>
             <input class="form-control" type="text" name="uname" placeholder="<{$smarty.const.THEME_LOGIN}>">
         </div>
 
-        <div class="form-group">
+        <div class="mb-3">
             <{$block.lang_password}>
-            <input class="form-control" type="password" name="pass" placeholder="<{$smarty.const.THEME_PASS}>">
+            <input class="form-control" type="password" name="pass" placeholder="<{$smarty.const.THEME_PASS}>"><{xoPasswordToggle}>
         </div>
 
-        <div class="checkbox">
-            <label>
+        <div class="form-check">
+            <label class="form-check-label">
                 <{if isset($block.lang_rememberme)}>
-                    <input type="checkbox" name="rememberme" value="On" class="formButton">
+                    <input type="checkbox" name="rememberme" value="On" class="form-check-input formButton">
                     <{$block.lang_rememberme}>
                 <{/if}>
             </label>

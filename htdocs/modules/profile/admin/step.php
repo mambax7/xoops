@@ -22,10 +22,10 @@ use Xmf\Request;
 include_once __DIR__ . '/admin_header.php';
 require_once dirname(__DIR__) . '/include/functions.php';
 xoops_cp_header();
-$indexAdmin = new ModuleAdmin();
+$indexAdmin = \Xmf\Module\Admin::getInstance();
 
 $indexAdmin->addItemButton(_ADD . ' ' . _PROFILE_AM_STEP, 'step.php?op=new', 'add', '');
-echo $indexAdmin->addNavigation(basename(__FILE__));
+$indexAdmin->displayNavigation(basename(__FILE__));
 echo $indexAdmin->renderButton('right', '');
 
 $op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', (Request::hasVar('id', 'GET') || Request::hasVar('id', 'POST')) ? 'edit' : 'list', 'GET');
@@ -85,7 +85,8 @@ switch ($op) {
             redirect_header('step.php', 3, sprintf(_PROFILE_AM_SAVEDSUCCESS, _PROFILE_AM_STEP));
         }
         echo $obj->getHtmlErrors();
-        $form = $obj->getForm();
+        include_once dirname(__DIR__) . '/include/forms.php';
+        $form = profile_getStepForm($obj);
         $form->display();
         break;
 

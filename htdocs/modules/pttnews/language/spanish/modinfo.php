@@ -1,0 +1,40 @@
+<?php
+
+define('_MI_PTTNEWS_NAME', 'PTT News');
+define('_MI_PTTNEWS_DESC', 'Noticias multilingües con tablas de traducción paralelas');
+define('_MI_PTTNEWS_MENU_HOME', 'Panel');
+define('_MI_PTTNEWS_MENU_NEWS', 'Noticias');
+define('_MI_PTTNEWS_MENU_CATEGORIES', 'Categorías');
+define('_MI_PTTNEWS_MENU_ARTICLES', 'Artículos');
+define('_MI_PTTNEWS_LANG', 'Idioma alternativo');
+define('_MI_PTTNEWS_LANG_DESC', 'Idioma utilizado cuando un artículo no tiene la traducción seleccionada.');
+define('_MI_PTTNEWS_TPL_ADMIN_INDEX', 'Lista de administración de PTT News');
+define('_MI_PTTNEWS_TPL_ADMIN_CATEGORIES', 'Administración de categorías de PTT News');
+define('_MI_PTTNEWS_TPL_ADMIN_ARTICLES', 'Administración de artículos de PTT News');
+define('_MI_PTTNEWS_TPL_INDEX', 'Lista de artículos de PTT News');
+define('_MI_PTTNEWS_MENU_LANGUAGES', 'Content languages');
+define('_MI_PTTNEWS_TPL_ADMIN_LOCALES', 'PTT News content-language administration');
+define('_MI_PTTNEWS_TPL_ARTICLE', 'PTT News article detail');
+define('_MI_PTTNEWS_TPL_CATEGORY', 'PTT News category view');
+define('_MI_PTTNEWS_TPL_BLOCK_RECENT', 'PTT News recent-articles block');
+define('_MI_PTTNEWS_TPL_BLOCK_LANGUAGES', 'PTT News content-language block');
+define('_MI_PTTNEWS_BLOCK_RECENT', 'Recent PTT News articles');
+define('_MI_PTTNEWS_BLOCK_RECENT_DESC', 'Shows recent published PTT News articles in the selected content language.');
+define('_MI_PTTNEWS_BLOCK_RECENT_LIMIT', 'Number of articles');
+define('_MI_PTTNEWS_BLOCK_LANGUAGES', 'PTT News content languages');
+define('_MI_PTTNEWS_BLOCK_LANGUAGES_DESC', 'Links to enabled PTT News content languages without changing the site UI language.');
+define('_MI_PTTNEWS_MENU_PERMISSIONS', 'Permisos');
+define('_MI_PTTNEWS_MENU_ABOUT', 'Acerca de');
+define('_MI_PTTNEWS_ACTION_STYLE', 'Enlaces de acción del administrador');
+define('_MI_PTTNEWS_ACTION_STYLE_DESC', 'Mostrar Editar / Eliminar / Clonar y Sí / No en las tablas de administración como iconos o como texto.');
+define('_MI_PTTNEWS_ACTION_STYLE_ICONS', 'Iconos');
+define('_MI_PTTNEWS_ACTION_STYLE_TEXT', 'Texto');
+define('_MI_PTTNEWS_SAMPLE_BUTTONS', 'Mostrar botones de datos de ejemplo');
+define('_MI_PTTNEWS_SAMPLE_BUTTONS_DESC', 'Mostrar en el panel los botones Importar / Exportar / Borrar datos de ejemplo.');
+define('_MI_PTTNEWS_TPL_ADMIN_ACTIONS', 'Enlaces de acción de PTT News (administración)');
+// 1.4.1
+define('_MI_PTTNEWS_TPL_ADMIN_TOGGLE', 'Interruptor activado/desactivado de PTT News');
+define('_MI_PTTNEWS_EDITOR_ADMIN', 'Editor de la administración');
+define('_MI_PTTNEWS_EDITOR_ADMIN_DESC', 'Editor del cuerpo de los artículos y de las descripciones de categorías en la administración.');
+define('_MI_PTTNEWS_EDITOR_USER', 'Editor del usuario');
+define('_MI_PTTNEWS_EDITOR_USER_DESC', 'Editor del contenido enviado desde el sitio público.');

@@ -115,7 +115,7 @@ class XoopsFormRendererBootstrap5 implements XoopsFormRendererInterface, XoopsFo
         $ret = '';
 
         $idSuffix = 0;
-        $elementValue = $element->getValue();
+        $elementValue = $this->optionValueStrings($element->getValue());
         $elementOptions = $element->getOptions();
         foreach ($elementOptions as $value => $name) {
             ++$idSuffix;
@@ -125,7 +125,7 @@ class XoopsFormRendererBootstrap5 implements XoopsFormRendererInterface, XoopsFo
                 . htmlspecialchars(strip_tags($name), ENT_QUOTES | ENT_HTML5) . "' value='"
                 . htmlspecialchars($value, ENT_QUOTES | ENT_HTML5) . "'";
 
-            if (is_array($elementValue) ? in_array($value, $elementValue) : $value == $elementValue) {
+            if (in_array((string) $value, $elementValue, true)) {
                 $ret .= ' checked';
             }
             $ret .= $element->getExtra() . '>';
@@ -151,7 +151,7 @@ class XoopsFormRendererBootstrap5 implements XoopsFormRendererInterface, XoopsFo
         $ret = '';
 
         $idSuffix = 0;
-        $elementValue = $element->getValue();
+        $elementValue = $this->optionValueStrings($element->getValue());
         $elementOptions = $element->getOptions();
         foreach ($elementOptions as $value => $name) {
             ++$idSuffix;
@@ -161,7 +161,7 @@ class XoopsFormRendererBootstrap5 implements XoopsFormRendererInterface, XoopsFo
                 . htmlspecialchars(strip_tags($name), ENT_QUOTES | ENT_HTML5) . "' value='"
                 . htmlspecialchars($value, ENT_QUOTES | ENT_HTML5) . "'";
 
-            if (is_array($elementValue) ? in_array($value, $elementValue) : $value == $elementValue) {
+            if (in_array((string) $value, $elementValue, true)) {
                 $ret .= ' checked';
             }
             $ret .= $element->getExtra() . '>' . $name . $element->getDelimeter();
@@ -187,7 +187,7 @@ class XoopsFormRendererBootstrap5 implements XoopsFormRendererInterface, XoopsFo
         $ret = '';
 
         $idSuffix = 0;
-        $elementValue = $element->getValue();
+        $elementValue = $this->optionValueStrings($element->getValue());
         $elementOptions = $element->getOptions();
         foreach ($elementOptions as $value => $name) {
             ++$idSuffix;
@@ -197,7 +197,7 @@ class XoopsFormRendererBootstrap5 implements XoopsFormRendererInterface, XoopsFo
                 . htmlspecialchars(strip_tags($name), ENT_QUOTES | ENT_HTML5) . "' value='"
                 . htmlspecialchars($value, ENT_QUOTES | ENT_HTML5) . "'";
 
-            if (is_array($elementValue) ? in_array($value, $elementValue) : $value == $elementValue) {
+            if (in_array((string) $value, $elementValue, true)) {
                 $ret .= ' checked';
             }
             $ret .= $element->getExtra() . '>';
@@ -243,10 +243,11 @@ class XoopsFormRendererBootstrap5 implements XoopsFormRendererInterface, XoopsFo
         $toolbar = new \XoopsDhtmlToolbar();
         $ret .= $toolbar->render($element, $this->renderFormDhtmlTAXoopsCode(...), $this->renderFormDhtmlTATypography(...)) . "<br>\n";
         // the textarea box
+        $savePosition = $this->jsHandler('xoopsSavePosition', [$element->getName(false)]);
         $ret .= "<textarea class='form-control' id='" . $element->getName() . "' name='" . $element->getName()
-            . "' title='" . $element->getTitle() . "' onselect=\"xoopsSavePosition('" . $element->getName()
-            . "');\" onclick=\"xoopsSavePosition('" . $element->getName()
-            . "');\" onkeyup=\"xoopsSavePosition('" . $element->getName() . "');\" cols='"
+            . "' title='" . $element->getTitle() . "' onselect=\"" . $savePosition
+            . "\" onclick=\"" . $savePosition
+            . "\" onkeyup=\"" . $savePosition . "\" cols='"
             . $element->getCols() . "' rows='" . $element->getRows() . "'" . $element->getExtra()
             . '>' . $this->escapeElementValue($element->getValue()) . "</textarea>\n";
 
@@ -259,9 +260,13 @@ class XoopsFormRendererBootstrap5 implements XoopsFormRendererInterface, XoopsFo
                     ['type' => 'text/javascript'],
                 );
             }
-            $button = "<button type='button' class='btn btn-primary' onclick=\"form_instantPreview('" . XOOPS_URL
-                . "', '" . $element->getName() . "','" . XOOPS_URL . "/images', " . (int) $element->doHtml . ", '"
-                . $GLOBALS['xoopsSecurity']->createToken() . "')\" title='" . _PREVIEW . "'>" . _PREVIEW . '</button>';
+            $button = "<button type='button' class='btn btn-primary' onclick=\"" . $this->jsHandler('form_instantPreview', [
+                XOOPS_URL,
+                $element->getName(false),
+                XOOPS_URL . '/images',
+                (int) $element->doHtml,
+                (string) $GLOBALS['xoopsSecurity']->createToken(),
+            ]) . "\" title='" . _PREVIEW . "'>" . _PREVIEW . '</button>';
 
             $ret .= '<br>' . "<div id='" . $element->getName() . "_hidden' style='display: block;'> "
                 . '   <fieldset>' . '       <legend>' . $button . '</legend>'
@@ -404,7 +409,8 @@ EOJS;
         return '<input class="form-control" type="password" name="'
             . $element->getName() . '" id="' . $element->getName() . '" size="' . $element->getSize()
             . '" maxlength="' . $element->getMaxlength() . '" value="' . $this->escapeElementValue($element->getValue()) . '"'
-            . $element->getExtra() . ' ' . ($element->autoComplete ? '' : 'autocomplete="off" ') . '/>';
+            . $element->getExtra() . ' ' . ($element->autoComplete ? '' : 'autocomplete="off" ') . '/>'
+            . ($element->getVisibilityToggle() ? XoopsFormPassword::visibilityButton() : '');
     }
 
     /**
@@ -441,7 +447,7 @@ EOJS;
     {
         $ele_name    = $element->getName();
         $ele_title   = $element->getTitle();
-        $ele_value   = $element->getValue();
+        $ele_value   = $this->optionValueStrings($element->getValue());
         $ele_options = $element->getOptions();
         $ret = '<select class="form-select" size="'
             . $element->getSize() . '"' . $element->getExtra();
@@ -453,7 +459,7 @@ EOJS;
         }
         foreach ($ele_options as $value => $name) {
             $ret .= '<option value="' . htmlspecialchars($value, ENT_QUOTES | ENT_HTML5) . '"';
-            if (count($ele_value) > 0 && in_array($value, $ele_value)) {
+            if (in_array((string) $value, $ele_value, true)) {
                 $ret .= ' selected';
             }
             $ret .= '>' . $name . '</option>';
@@ -619,9 +625,9 @@ EOJS;
         return '<div class="input-group">'
             . '<input class="form-control" type="text" name="' . $ele_name . '" id="' . $ele_name
             . '" size="' . $element->getSize() . '" maxlength="' . $element->getMaxlength()
-            . '" value="' . $display_value . '"' . $element->getExtra() . '>'
+            . '" value="' . htmlspecialchars((string) $display_value, ENT_QUOTES, 'UTF-8') . '"' . $element->getExtra() . '>'
             . '<div class="input-group-append"><button class="btn btn-secondary" type="button"'
-            . ' onclick="return showCalendar(\'' . $ele_name . '\');">'
+            . ' onclick="' . $this->jsHandler('showCalendar', [$element->getName(false)], 'return ') . '">'
             . '<i class="fa-solid fa-calendar" aria-hidden="true"></i></button>'
             . '</div>'
             . '</div>';

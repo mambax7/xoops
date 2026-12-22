@@ -23,6 +23,7 @@ $xoopsOption['pagetype'] = 'user';
 include __DIR__ . '/header.php';
 require_once __DIR__ . '/include/functions.php';
 include_once $GLOBALS['xoops']->path('class/xoopsformloader.php');
+require_once $GLOBALS['xoops']->path('include/file_safety.php');
 
 // If not a user, redirect
 if (!is_object($GLOBALS['xoopsUser'])) {
@@ -66,8 +67,17 @@ if ($op === 'save') {
             $profile->setVar('profile_id', $edituser->getVar('uid'));
         }
 
+        $protected = $profile_handler->_fHandler->getProtectedUserVars();
+        // The installer lets webmasters edit their own rank; nothing else protected.
+        if (in_array(XOOPS_GROUP_ADMIN, $GLOBALS['xoopsUser']->getGroups())) {
+            $protected = array_diff($protected, ['rank']);
+        }
         foreach (array_keys($fields) as $i) {
             $fieldname = $fields[$i]->getVar('field_name');
+            // Column names are case-insensitive: a field named PASS writes pass.
+            if (in_array(strtolower(trim((string) $fieldname)), $protected, true)) {
+                continue;
+            }
             if (in_array($fields[$i]->getVar('field_id'), $editable_fields) && Request::hasVar($fieldname, 'POST')) {
                 $value = $fields[$i]->getValueForSave(Request::getVar($fieldname, null, 'POST'));
                 if (in_array($fieldname, $profile_handler->getUserVars())) {
@@ -181,7 +191,8 @@ if ($op === 'avatarupload') {
                 $avatar->setVar('avatar_display', 1);
                 $avatar->setVar('avatar_type', 'C');
                 if (!$avt_handler->insert($avatar)) {
-                    @unlink($uploader->getSavedDestination());
+                    require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
+                    xoops_remove_file_quietly($uploader->getSavedDestination(), 'avatar upload');
                 } else {
                     // Order matters: persist the user's new avatar via the
                     // member handler FIRST, then clean up the previous
@@ -203,7 +214,8 @@ if ($op === 'avatarupload') {
                         // because cleanup is deferred to the success path.
                         $GLOBALS['xoopsUser']->setVar('user_avatar', $oldavatar);
                         $avt_handler->delete($avatar);
-                        @unlink($uploader->getSavedDestination());
+                        require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
+                        xoops_remove_file_quietly($uploader->getSavedDestination(), 'avatar upload');
                         redirect_header($avatarFormUrl, 3, _PROFILE_MA_ERRORDURINGSAVE);
                         // redirect_header() calls exit() internally, but a
                         // custom preload could intercept it; the explicit
@@ -219,8 +231,8 @@ if ($op === 'avatarupload') {
                         $avatars = $avt_handler->getObjects(new Criteria('avatar_file', $oldavatar));
                         if (!empty($avatars) && count($avatars) == 1 && is_object($avatars[0])) {
                             $avt_handler->delete($avatars[0]);
-                            $oldavatar_path = realpath(XOOPS_UPLOAD_PATH . '/' . $oldavatar);
-                            if (0 === strpos($oldavatar_path, XOOPS_UPLOAD_PATH) && is_file($oldavatar_path)) {
+                            $oldavatar_path = xoops_resolveFileWithin(XOOPS_UPLOAD_PATH, $oldavatar);
+                            if ('' !== $oldavatar_path) {
                                 unlink($oldavatar_path);
                             }
                         }
@@ -257,8 +269,7 @@ if ($op === 'avatarchoose') {
         }
         unset($avatars, $criteria_avatar);
     }
-    $user_avatarpath = realpath(XOOPS_UPLOAD_PATH . '/' . $user_avatar);
-    if (0 === strpos($user_avatarpath, (string) realpath(XOOPS_UPLOAD_PATH)) && is_file($user_avatarpath)) {
+    if ('' !== xoops_resolveFileWithin(XOOPS_UPLOAD_PATH, $user_avatar)) {
         $oldavatar = $GLOBALS['xoopsUser']->getVar('user_avatar');
         $GLOBALS['xoopsUser']->setVar('user_avatar', $user_avatar);
         /** @var XoopsMemberHandler $member_handler */
@@ -274,8 +285,8 @@ if ($op === 'avatarchoose') {
             $avatars = $avt_handler->getObjects(new Criteria('avatar_file', $oldavatar));
             if (!empty($avatars) && count($avatars) == 1 && is_object($avatars[0])) {
                 $avt_handler->delete($avatars[0]);
-                $oldavatar_path = realpath(XOOPS_UPLOAD_PATH . '/' . $oldavatar);
-                if (0 === strpos($oldavatar_path, (string) realpath(XOOPS_UPLOAD_PATH)) && is_file($oldavatar_path)) {
+                $oldavatar_path = xoops_resolveFileWithin(XOOPS_UPLOAD_PATH, $oldavatar);
+                if ('' !== $oldavatar_path) {
                     unlink($oldavatar_path);
                 }
             }

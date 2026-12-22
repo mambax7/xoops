@@ -16,7 +16,7 @@ function tplsadmin_import_data($tplset, $tpl_file, $tpl_source, $lastmodified = 
 
     // check the file is valid template
 
-    [$count] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('tplfile') . " WHERE tpl_tplset='default' AND tpl_file='" . addslashes($tpl_file) . "'"));
+    [$count] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('tplfile') . " WHERE tpl_tplset='default' AND tpl_file='" . addslashes($tpl_file) . "'")) ?: null;
 
     if (!$count) {
         return false;
@@ -25,7 +25,7 @@ function tplsadmin_import_data($tplset, $tpl_file, $tpl_source, $lastmodified = 
     // check the template exists in the tplset
 
     if ('default' != $tplset) {
-        [$count] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($tplset) . "' AND tpl_file='" . addslashes($tpl_file) . "'"));
+        [$count] = $db->fetchRow($db->query('SELECT COUNT(*) FROM ' . $db->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($tplset) . "' AND tpl_file='" . addslashes($tpl_file) . "'")) ?: null;
 
         if ($count <= 0) {
             // copy from 'default' to the tplset
@@ -60,7 +60,7 @@ function tplsadmin_import_data($tplset, $tpl_file, $tpl_source, $lastmodified = 
 
     $drs = $db->query('SELECT tpl_id FROM ' . $db->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($tplset) . "' AND tpl_file='" . addslashes($tpl_file) . "'");
 
-    while ([$tpl_id] = $db->fetchRow($drs)) {
+    while ([$tpl_id] = $db->fetchRow($drs) ?: null) {
         $db->queryF('UPDATE ' . $db->prefix('tplfile') . " SET tpl_lastmodified='" . addslashes($lastmodified) . "',tpl_lastimported=UNIX_TIMESTAMP() WHERE tpl_id='$tpl_id'");
 
         $db->queryF('UPDATE ' . $db->prefix('tplsource') . " SET tpl_source='" . addslashes($tpl_source) . "' WHERE tpl_id='$tpl_id'");
@@ -131,7 +131,7 @@ function tplsadmin_copy_templates_db2db($tplset_from, $tplset_to, $whr_append = 
 
             altsys_template_touch($tpl_id);
         } else {
-            while ([$tpl_id] = $db->fetchRow($drs)) {
+            while ([$tpl_id] = $db->fetchRow($drs) ?: null) {
                 // UPDATE mode
 
                 $db->query('UPDATE '
@@ -206,7 +206,7 @@ function tplsadmin_copy_templates_f2db($tplset_to, $whr_append = '1'): void
 
             altsys_template_touch($tpl_id);
         } else {
-            while ([$tpl_id] = $db->fetchRow($drs)) {
+            while ([$tpl_id] = $db->fetchRow($drs) ?: null) {
                 // UPDATE mode
 
                 $db->query('UPDATE ' . $db->prefix('tplfile') . " SET tpl_lastmodified='" . addslashes($lastmodified) . "' WHERE tpl_id='$tpl_id'");

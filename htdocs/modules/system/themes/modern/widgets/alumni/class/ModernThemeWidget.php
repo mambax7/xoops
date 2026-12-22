@@ -71,15 +71,15 @@ class AlumniModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'active'"
         );
-        if ($result) {
-            list($active) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($active) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$table` WHERE `status` = 'pending'"
         );
-        if ($result) {
-            list($pending) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($pending) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Total connections
@@ -87,8 +87,8 @@ class AlumniModernThemeWidget implements ModernThemeWidgetInterface
         $result = $xoopsDB->query(
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('alumni_connections')
         );
-        if ($result) {
-            list($connections) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($connections) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent alumni profiles
@@ -98,7 +98,7 @@ class AlumniModernThemeWidget implements ModernThemeWidgetInterface
             . ' `graduation_year`, `created`'
             . " FROM `$table` ORDER BY `created` DESC LIMIT 5"
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $name = trim($row['first_name'] . ' ' . $row['last_name']);
                 $isActive = ($row['status'] === 'active');

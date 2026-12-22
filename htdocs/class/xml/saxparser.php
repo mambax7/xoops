@@ -30,6 +30,9 @@ class SaxParser
     /* Xml Source Input */
     public $xmlInput;
 
+    /** @var string|resource the XML text, or an open stream to read it from */
+    public $input;
+
     public $errors = [];
 
     /****************************************************************************
@@ -44,17 +47,21 @@ class SaxParser
     {
         $this->level  = 0;
         $this->parser = xml_parser_create('UTF-8');
-        xml_set_object($this->parser, $this);
         $this->input = $input;
         $this->setCaseFolding(false);
         $this->useUtfEncoding();
-        xml_set_element_handler($this->parser, 'handleBeginElement', 'handleEndElement');
-        xml_set_character_data_handler($this->parser, 'handleCharacterData');
-        xml_set_processing_instruction_handler($this->parser, 'handleProcessingInstruction');
-        xml_set_default_handler($this->parser, 'handleDefault');
-        xml_set_unparsed_entity_decl_handler($this->parser, 'handleUnparsedEntityDecl');
-        xml_set_notation_decl_handler($this->parser, 'handleNotationDecl');
-        xml_set_external_entity_ref_handler($this->parser, 'handleExternalEntityRef');
+        // Method callables: xml_set_object() with bare method names is deprecated as of PHP 8.4
+        xml_set_element_handler($this->parser, [$this, 'handleBeginElement'], [$this, 'handleEndElement']);
+        xml_set_character_data_handler($this->parser, [$this, 'handleCharacterData']);
+        // The parser hands over the target and data by value; the method takes them by reference,
+        // a signature kept for the classes that override it
+        xml_set_processing_instruction_handler($this->parser, function ($parser, $target, $data): void {
+            $this->handleProcessingInstruction($parser, $target, $data);
+        });
+        xml_set_default_handler($this->parser, [$this, 'handleDefault']);
+        xml_set_unparsed_entity_decl_handler($this->parser, [$this, 'handleUnparsedEntityDecl']);
+        xml_set_notation_decl_handler($this->parser, [$this, 'handleNotationDecl']);
+        xml_set_external_entity_ref_handler($this->parser, [$this, 'handleExternalEntityRef']);
     }
 
     /*---------------------------------------------------------------------------
@@ -159,12 +166,11 @@ class SaxParser
     }
 
     /****************************************************************************
+     * Kept for callers: PHP releases the parser with the last reference to it.
+     * xml_parser_free() has had no effect since PHP 8.0 and is deprecated as of 8.5.
      * @returns void
      ****************************************************************************/
-    public function free()
-    {
-        xml_parser_free($this->parser);
-    }
+    public function free() {}
 
     /****************************************************************************
      * @private
@@ -212,7 +218,7 @@ class SaxParser
     /****************************************************************************
      * Callback function that executes whenever a the start of a tag
      * occurs when being parsed.
-     * @param int    $parser          The handle to the parser.
+     * @param \XMLParser $parser      The parser.
      * @param string $tagName         The name of the tag currently being parsed.
      * @param array  $attributesArray The list of attributes associated with the tag.
      * @private
@@ -232,7 +238,7 @@ class SaxParser
     /****************************************************************************
      * Callback function that executes whenever the end of a tag
      * occurs when being parsed.
-     * @param int    $parser  The handle to the parser.
+     * @param \XMLParser $parser The parser.
      * @param string $tagName The name of the tag currently being parsed.
      * @private
      * @returns void
@@ -251,7 +257,7 @@ class SaxParser
     /****************************************************************************
      * Callback function that executes whenever character data is encountered
      * while being parsed.
-     * @param int    $parser The handle to the parser.
+     * @param \XMLParser $parser The parser.
      * @param string $data   Character data inside the tag
      * @returns void
      */
@@ -266,7 +272,7 @@ class SaxParser
     }
 
     /****************************************************************************
-     * @param int $parser The handle to the parser.
+     * @param \XMLParser $parser The parser.
      * @param     $target
      * @param     $data
      * @returns void
@@ -279,14 +285,14 @@ class SaxParser
     }
 
     /****************************************************************************
-     * @param int $parser The handle to the parser.
+     * @param \XMLParser $parser The parser.
      * @param $data
      * @returns void
      */
     public function handleDefault($parser, $data) {}
 
     /****************************************************************************
-     * @param int $parser The handle to the parser.
+     * @param \XMLParser $parser The parser.
      * @param     $entityName
      * @param     $base
      * @param     $systemId
@@ -298,7 +304,7 @@ class SaxParser
     public function handleUnparsedEntityDecl($parser, $entityName, $base, $systemId, $publicId, $notationName) {}
 
     /****************************************************************************
-     * @param int $parser The handle to the parser.
+     * @param \XMLParser $parser The parser.
      * @param     $notationName
      * @param     $base
      * @param     $systemId
@@ -308,7 +314,7 @@ class SaxParser
     public function handleNotationDecl($parser, $notationName, $base, $systemId, $publicId) {}
 
     /****************************************************************************
-     * @param int $parser The handle to the parser.
+     * @param \XMLParser $parser The parser.
      * @param     $openEntityNames
      * @param     $base
      * @param     $systemId

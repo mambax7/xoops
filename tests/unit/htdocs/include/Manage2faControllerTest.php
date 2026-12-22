@@ -131,6 +131,8 @@ final class Manage2faControllerTest extends TestCase
         $vars = $this->execute(['action' => 'confirm', 'code' => $code]);
         self::assertSame(_US_2FAM_DONE, $vars['message'], json_encode([$vars['error'], $GLOBALS['manageLog'], $_SESSION]));
         self::assertCount(10, $vars['codes']);
+        // an enrolled account never keeps a remember-me cookie
+        self::assertContains('clearRememberCookie', $GLOBALS['manageLog']);
         self::assertSame('newgen', $_SESSION['xoops2faGeneration']);
         self::assertTrue($_SESSION['xoops2faVerified']);
         self::assertArrayNotHasKey('xoops2faSetup', $_SESSION);
@@ -521,6 +523,8 @@ function xoops_2fa_deliver_code(object $handler, object $user): array { $GLOBALS
 function xoops_cp_header(): void { $GLOBALS['xoopsTpl'] = new XoopsTpl(); }
 function xoops_cp_footer(): void {}
 function xoops_setcookie(...$args): void { $GLOBALS['manageLog'][] = 'cookie'; }
+function xoops_load(string $name): void {}
+class XoopsUserUtility { public static function clearRememberCookie(): void { $GLOBALS['manageLog'][] = 'clearRememberCookie'; } }
 function header(string $value): void { $GLOBALS['manageLog'][] = 'header:' . $value; }
 function xoops_loadLanguage(string $name): void {}
 function class_exists(string $name, bool $autoload = true): bool { return $name === \chillerlan\QRCode\QRCode::class ? false : \class_exists($name, $autoload); }

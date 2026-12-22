@@ -107,9 +107,11 @@ final class EnabledLocales
 
             if (null !== $this->registry) {
                 $row = $this->registry->byTag($normalized);
-                if (null !== $row
+                if (
+                    null !== $row
                     && $row->isEnabled
-                    && PathGuard::isSafeComponent($row->legacyFolder)) {
+                    && PathGuard::isSafeComponent($row->legacyFolder)
+                ) {
                     return new LocaleCandidate($row->tag, $row->legacyFolder, 'enabled');
                 }
             }

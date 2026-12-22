@@ -1,5 +1,9 @@
 <?php
-/* Render the Default theme with the site's Smarty 5 engine, without a database. */
+/**
+ * Render the Default theme with the site's Smarty 5 engine, without a database.
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
@@ -80,6 +84,7 @@ HTML);
             if (!str_contains($html, 'aria-pressed="' . ($dark ? 'true' : 'false') . '"')
                 || !str_contains($html, 'dir="' . $direction . '"')
                 || (str_contains($html, ' dark-mode') !== $dark)
+                || (str_contains($html, 'xoops-rtl') !== ($direction === 'rtl'))
                 || !str_contains($html, 'class="icon-moon"') || !str_contains($html, 'class="icon-sun"')) {
                 throw new RuntimeException('Template state mismatch');
             }

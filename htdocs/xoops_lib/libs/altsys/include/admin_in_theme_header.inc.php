@@ -145,7 +145,7 @@ $sql = 'SELECT DISTINCT gperm_itemid FROM ' . $db->prefix('group_permission') . 
 $result = $db->query($sql);
 
 $blockids = [];
-while ([$blockid] = $db->fetchRow($result)) {
+while ([$blockid] = $db->fetchRow($result) ?: null) {
     $blockids[] = (int) $blockid;
 }
 

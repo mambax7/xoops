@@ -165,7 +165,7 @@ class XoopsGuiModern extends XoopsSystemGui
         // Users statistics
         $result = $xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('users'));
         if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result) {
-            list($stats['total_users']) = $xoopsDB->fetchRow($result);
+            list($stats['total_users']) = ($xoopsDB->fetchRow($result) ?: null);
         } else {
             $stats['total_users'] = 0;
         }
@@ -173,7 +173,7 @@ class XoopsGuiModern extends XoopsSystemGui
         // Users registered in last 30 days
         $result = $xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('users') . ' WHERE user_regdate > ' . (time() - 2592000));
         if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result) {
-            list($stats['new_users_30d']) = $xoopsDB->fetchRow($result);
+            list($stats['new_users_30d']) = ($xoopsDB->fetchRow($result) ?: null);
         } else {
             $stats['new_users_30d'] = 0;
         }
@@ -181,7 +181,7 @@ class XoopsGuiModern extends XoopsSystemGui
         // Active users (logged in last 30 days)
         $result = $xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('users') . ' WHERE last_login > ' . (time() - 2592000));
         if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result) {
-            list($stats['active_users']) = $xoopsDB->fetchRow($result);
+            list($stats['active_users']) = ($xoopsDB->fetchRow($result) ?: null);
         } else {
             $stats['active_users'] = 0;
         }
@@ -206,7 +206,7 @@ class XoopsGuiModern extends XoopsSystemGui
                 'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('users') .
                 " WHERE user_regdate >= $month_start AND user_regdate < $month_end");
             if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result) {
-                list($count) = $xoopsDB->fetchRow($result);
+                list($count) = ($xoopsDB->fetchRow($result) ?: null);
             } else {
                 $count = 0;
             }
@@ -297,7 +297,7 @@ class XoopsGuiModern extends XoopsSystemGui
             if ($xoopsDB->isResultSet($result) && $result instanceof \mysqli_result && $xoopsDB->getRowsNum($result) > 0) {
                 $count_result = $xoopsDB->query(sprintf('SELECT COUNT(*) FROM `%s`', $escapedTable));
                 if ($xoopsDB->isResultSet($count_result) && $count_result instanceof \mysqli_result) {
-                    list($count) = $xoopsDB->fetchRow($count_result);
+                    list($count) = ($xoopsDB->fetchRow($count_result) ?: null);
                     $contentStats[] = [
                         'module' => $dirname,
                         'label'  => $info['label'],
@@ -321,7 +321,7 @@ class XoopsGuiModern extends XoopsSystemGui
     private function loadModuleWidgets(&$tpl)
     {
         $widgetLoaderFile = __DIR__ . '/class/WidgetLoader.php';
-        if (file_exists($widgetLoaderFile)) {
+        if (file_exists($widgetLoaderFile) && is_file($widgetLoaderFile)) {
             require_once $widgetLoaderFile;
             $widgetLoader = new ModernThemeWidgetLoader();
             $widgets = $widgetLoader->loadWidgets();
@@ -359,12 +359,27 @@ class XoopsGuiModern extends XoopsSystemGui
         xoops_loadLanguage('menu', 'system');
         include_once __DIR__ . '/menu.php';
 
+        // Detect the current admin page from the parsed request, not the raw query string
+        $requestUri  = \Xmf\Request::getString('REQUEST_URI', '', 'SERVER');
+        $pathUri     = (string) parse_url($requestUri, PHP_URL_PATH);          // strip query string
+        $basePath   = rtrim((string) parse_url(XOOPS_URL, PHP_URL_PATH), '/'); // '' on root, '/xoops27' on WAMP
+
+        $isSystemAdmin      = ($pathUri === $basePath . '/modules/system/admin.php');
+        $isControlPanelHome = ($pathUri === $basePath . '/admin.php');
+        $fct   = \Xmf\Request::getString('fct', '', 'GET');
+        $op    = \Xmf\Request::getString('op', '', 'GET');
+        $modId = \Xmf\Request::getInt('mod', 0, 'GET');
+        $isModulePreferenceEdit = $isSystemAdmin && $fct === 'preferences' && $op === 'showmod' && $modId > 0;
+        $currentSystemLink = ($isSystemAdmin && $fct !== '') ? 'admin.php?fct=' . $fct : '';
+
         // Build system services list (always available for header toolbar)
         /** @var array $adminmenu Populated by menu.php include above */
         $system_services = isset($adminmenu) ? $adminmenu : [];
         foreach (array_keys($system_services) as $item) {
+            $link = $system_services[$item]['link'];
             $system_services[$item]['link'] = empty($system_services[$item]['absolute']) ? XOOPS_URL . '/modules/system/' . $system_services[$item]['link'] : $system_services[$item]['link'];
             $system_services[$item]['icon'] = empty($system_services[$item]['icon']) ? '' : XOOPS_ADMINTHEME_URL . '/modern/' . $system_services[$item]['icon'];
+            $system_services[$item]['active'] = ($currentSystemLink !== '' && $link === $currentSystemLink) ? 'active' : '';
             unset($system_services[$item]['icon_small']);
         }
         // assign links for system services list (icons) in xo_head
@@ -383,6 +398,12 @@ class XoopsGuiModern extends XoopsSystemGui
             $modpath = XOOPS_URL . '/modules/' . $moddir;
             $modname = $xoopsModule->getInfo('name') . '  (' . $xoopsModule->getInfo('version') . ')';
             $modid   = $xoopsModule->getVar('mid');
+            require_once XOOPS_ROOT_PATH . '/modules/system/class/ModuleReleases.php';
+            $moduleRelease = SystemModuleReleases::forModule($xoopsModule);
+            if (null !== $moduleRelease) {
+                xoops_loadLanguage('admin/modulereleases', 'system');
+                $tpl->assign('module_github_release', $moduleRelease);
+            }
 
             $mod_options = $xoopsModule->getAdminMenu();
             foreach (array_keys($mod_options) as $item) {
@@ -392,16 +413,6 @@ class XoopsGuiModern extends XoopsSystemGui
         }
 
         // Detect whether system panel should be opened
-        $requestUri  = \Xmf\Request::getString('REQUEST_URI', '', 'SERVER');
-        $pathUri     = (string) parse_url($requestUri, PHP_URL_PATH);          // strip query string
-        $basePath   = rtrim((string) parse_url(XOOPS_URL, PHP_URL_PATH), '/'); // '' on root, '/xoops27' on WAMP
-
-        $isSystemAdmin      = ($pathUri === $basePath . '/modules/system/admin.php');
-        $isControlPanelHome = ($pathUri === $basePath . '/admin.php');
-        $fct = \Xmf\Request::getString('fct', '', 'GET');
-        $op  = \Xmf\Request::getString('op', '', 'GET');
-        $mod = \Xmf\Request::getInt('mod', 0, 'GET');
-        $isModulePreferenceEdit = $isSystemAdmin && $fct === 'preferences' && $op === 'showmod' && $mod > 0;
         $tpl->assign('showSystemServices', $isControlPanelHome || ($isSystemAdmin && !$isModulePreferenceEdit));
 
         // assign vars
@@ -433,6 +444,11 @@ class XoopsGuiModern extends XoopsSystemGui
                 $item = [];
                 $item['name'] = $mod->name();
                 $item['dirname'] = $mod->getVar('dirname');
+                if ($isModulePreferenceEdit) {
+                    $item['active'] = ($modId === (int)$mod->getVar('mid'))  ? 'active' : '';
+                } else {
+                    $item['active'] = str_contains($requestUri, '/modules/' .  $mod->getVar('dirname') . '/')  ? 'active' : '';
+                }
                 $item['icon'] = isset($info['image']) ? XOOPS_URL . '/modules/' . $mod->getVar('dirname') . '/' . $info['image'] : '';
 
                 if (!empty($info['adminindex'])) {

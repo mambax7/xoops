@@ -51,9 +51,29 @@ if (isset($imgcat_id) && $op === 'listimg') {
 }
 
 // check WRITE right by category before continue
-if (isset($imgcat_id) && ($op === 'addfile' || $op === 'multiupload' || $op === 'editcat' || $op === 'updatecat' || $op === 'delcatok' || $op === 'delcat')) {
+if (isset($imgcat_id) && ($op === 'addfile' || $op === 'multiupload' || $op === 'editcat' || $op === 'updatecat' || $op === 'delcatok' || $op === 'delcat' || $op === 'display_cat')) {
     $imgcat_write = $gperm_handler->checkRight('imgcat_write', $imgcat_id, $groups, $xoopsModule->mid());
     if (!$imgcat_write) {
+        redirect_header('admin.php?fct=images', 1);
+    }
+}
+
+// Image operations need WRITE on the category the image is stored in, and a
+// save that may move it also needs WRITE on the category it is moved to, which
+// must exist (the webmaster passes every right check, even for unknown ids).
+// A stored category of 0 is never writable: checkRight() treats item 0 as "any".
+/** @var XoopsImageHandler $image_handler */
+$image_handler = xoops_getHandler('image');
+/** @var XoopsImagecategoryHandler $imgcat_handler */
+$imgcat_handler = xoops_getHandler('imagecategory');
+if (in_array($op, ['display_img', 'editimg', 'save', 'delfile', 'delfileok'], true)) {
+    $image = $image_id > 0 ? $image_handler->get($image_id) : null;
+    if (!is_object($image)
+        || (int) $image->getVar('imgcat_id') <= 0
+        || !$gperm_handler->checkRight('imgcat_write', (int) $image->getVar('imgcat_id'), $groups, $xoopsModule->mid())
+        || ('save' === $op && (!is_object($imgcat_handler->get($imgcat_id))
+                || !$gperm_handler->checkRight('imgcat_write', $imgcat_id, $groups, $xoopsModule->mid())))
+    ) {
         redirect_header('admin.php?fct=images', 1);
     }
 }
@@ -126,7 +146,7 @@ switch ($op) {
                 $cat_images['type']      = $imagecategorys[$i]->getVar('imgcat_type');
                 $cat_images['store']     = $imagecategorys[$i]->getVar('imgcat_storetype');
 
-                $xoopsTpl->appendByRef('cat_img', $cat_images);
+                $xoopsTpl->append('cat_img', $cat_images);
                 unset($cat_images);
             }
         }
@@ -448,8 +468,15 @@ switch ($op) {
         ], $imagecategory->getVar('imgcat_maxsize'), $imagecategory->getVar('imgcat_maxwidth'), $imagecategory->getVar('imgcat_maxheight'));
         $uploader->setPrefix('img');
         $err    = [];
-        $xoops_upload_file = Request::getArray('xoops_upload_file', [], 'POST');
+        // Only names of fields that were actually uploaded.
+        $xoops_upload_file = array_values(array_filter(
+            Request::getArray('xoops_upload_file', [], 'POST'),
+            static fn($name): bool => is_string($name) && Request::hasVar($name, 'FILES')
+        ));
         $ucount = count($xoops_upload_file);
+        if (0 === $ucount) {
+            $err[] = sprintf(_FAILFETCHIMG, 0);
+        }
         for ($i = 0; $i < $ucount; ++$i) {
             if ($uploader->fetchMedia($xoops_upload_file[$i])) {
                 if (!$uploader->upload()) {
@@ -499,7 +526,7 @@ switch ($op) {
             xoops_cp_footer();
             exit();
         }
-        redirect_header('admin.php?fct=images&op=listimg&imgcat_id=' . $image->getVar('imgcat_id'), 2, _AM_SYSTEM_DBUPDATED);
+        redirect_header('admin.php?fct=images&op=listimg&imgcat_id=' . $imgcat_id, 2, _AM_SYSTEM_DBUPDATED);
         break;
 
     case 'addcat':
@@ -697,10 +724,12 @@ switch ($op) {
         $image_handler = xoops_getHandler('image');
         $images        = $image_handler->getObjects(new Criteria('imgcat_id', $imgcat_id), true, false);
         $errors        = [];
+        $imageDeleteFailed = false;
         require_once XOOPS_ROOT_PATH . '/include/file_safety.php';
         foreach (array_keys($images) as $i) {
             if (!$image_handler->delete($images[$i])) {
                 $errors[] = sprintf(_AM_SYSTEM_IMAGES_FAILDEL, $i);
+                $imageDeleteFailed = true;
             } else {
                 // As for a single image: only a file strictly inside the upload
                 // directory is removed, and one that stays is reported.
@@ -714,7 +743,9 @@ switch ($op) {
                 }
             }
         }
-        if (!$imgcat_handler->delete($imagecategory)) {
+        // Keep the category while one of its images is still in the database:
+        // deleting it would orphan that image, out of reach of the manager.
+        if ($imageDeleteFailed || !$imgcat_handler->delete($imagecategory)) {
             $errors[] = sprintf(_AM_SYSTEM_IMAGES_FAILDELCAT, $imagecategory->getVar('imgcat_name'));
         }
         if (count($errors) > 0) {

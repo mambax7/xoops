@@ -1,6 +1,6 @@
 # Two-factor MySQL integration tests
 
-Run from the repository root with PHP 8.2–8.5, `mysqli`, `sodium`, `proc_open`
+Run from the repository root with PHP 8.2–8.6, `mysqli`, `sodium`, `proc_open`
 enabled, and the normal `htdocs/xoops_lib/vendor` dependencies installed:
 
 ```sh
@@ -12,8 +12,9 @@ php tests/integration/twofactor/run.php
 ```
 
 Optional `XOOPS_2FA_TEST_PORT` defaults to 3306. The database must already
-exist; use a disposable database and a user allowed to CREATE, DROP, SELECT,
-INSERT, UPDATE and DELETE its tables. No `mainfile.php` or installed site's
+exist; use a disposable database and a user allowed to CREATE, ALTER, DROP,
+SELECT, INSERT, UPDATE and DELETE its tables (ALTER for the upgrade re-run
+check, which changes an index). No `mainfile.php` or installed site's
 credentials are read. With no database configured the runner prints SKIP and
 exits successfully. A configured database that cannot connect fails the run.
 
@@ -90,6 +91,8 @@ php tests/integration/twofactor/site-smoke.php
 ```
 
 CI runs this after the concurrency suite. It requires DOM, mysqli and sodium.
+The site comes from `tests/integration/site/InstalledSite.php`, which the
+sign-in and sign-out flows in `tests/integration/auth/` share.
 It installs the shipped schema and seed data under a random table prefix,
 copies the core into a private temporary docroot, and reuses the installed
 vendor directory read-only. A local PHP server runs the actual mainfile,

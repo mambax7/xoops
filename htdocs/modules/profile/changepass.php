@@ -61,10 +61,15 @@ if (!Request::hasVar('submit', 'POST')) {
     if (strlen($password) < $GLOBALS['xoopsConfigUser']['minpass']) {
         $errors[] = sprintf(_US_PWDTOOSHORT, $GLOBALS['xoopsConfigUser']['minpass']);
     }
-    if ($password != $vpass) {
+    if ($password !== $vpass) {
         $errors[] = _US_PASSNOTSAME;
     } elseif ($password !== '' && mb_strtolower($password, 'UTF-8') === mb_strtolower((string) $GLOBALS['xoopsUser']->getVar('uname', 'n'), 'UTF-8')) {
         $errors[] = _US_PWDEQUALSUNAME;
+    }
+    xoops_load('XoopsUserUtility');
+    $problem = XoopsUserUtility::passwordProblem($password);
+    if ('' !== $problem) {
+        $errors[] = $problem;
     }
 
     if ($errors) {
@@ -76,6 +81,8 @@ if (!Request::hasVar('submit', 'POST')) {
         $member_handler = xoops_getHandler('member');
         $msg = _PROFILE_MA_ERRORDURINGSAVE;
         if ($member_handler->insertUser($GLOBALS['xoopsUser'])) {
+            xoops_load('XoopsUserUtility');
+            XoopsUserUtility::refreshSessionFingerprint($GLOBALS['xoopsUser']);
             $msg = _PROFILE_MA_PASSWORDCHANGED;
         }
     }

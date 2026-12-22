@@ -169,6 +169,28 @@ final class CheckLogin2faTest extends TestCase
     }
 
     #[Test]
+    public function theChallengeCarriesTheWarningOfACookieItCouldNotRetire(): void
+    {
+        // xoops_2fa_render() appends it to the message on every view; a closed
+        // site's standalone page shows no stored redirect message
+        foreach ([false, true, null] as $retired) {
+            $this->pending(null === $retired ? [] : ['retired' => $retired]);
+            [$what, $vars] = $this->execute();
+            // read after execute(): that is what loads include/loginsession.php
+            $notice = false === $retired ? ' ' . xoops_login_remember_not_cleared() : '';
+            self::assertSame('rendered', $what);
+            self::assertSame($notice, $vars['remember_notice'], var_export($retired, true));
+        }
+        // the stub above stands in for xoops_2fa_render(); the real one must append it, before either branch renders
+        $source = (string) file_get_contents(XOOPS_ROOT_PATH . '/include/checklogin2fa.php');
+        $render = substr($source, (int) strpos($source, 'function xoops_2fa_render('));
+        $append = strpos($render, "\$vars['message'] = (\$vars['message'] ?? '') . (\$vars['remember_notice'] ?? '');");
+        self::assertNotFalse($append, 'xoops_2fa_render() no longer appends the notice to the message');
+        self::assertLessThan(strpos($render, '$tpl->display('), $append);
+        self::assertLessThan(strpos($render, "\$GLOBALS['xoopsTpl']->assign(\$vars)"), $append);
+    }
+
+    #[Test]
     public function aChangedPasswordGenerationOrRowStateInvalidatesTheChallenge(): void
     {
         foreach ([['passdigest' => 'other'], ['generation' => 'gen-0']] as $bad) {

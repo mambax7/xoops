@@ -21,8 +21,8 @@ use Xmf\Request;
 include_once __DIR__ . '/admin_header.php';
 xoops_cp_header();
 
-$indexAdmin = new ModuleAdmin();
-echo $indexAdmin->addNavigation(basename(__FILE__));
+$indexAdmin = \Xmf\Module\Admin::getInstance();
+$indexAdmin->displayNavigation(basename(__FILE__));
 
 $op         = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'form', 'POST') : Request::getCmd('op', 'form', 'GET');
 /** @var \PmMessageHandler $pm_handler */

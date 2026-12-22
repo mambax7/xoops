@@ -25,7 +25,7 @@ foreach ($tplsadmin_autoupdate_dirnames as $dirname) {
             if (is_file($file_path) && '.tpl' == mb_substr($file, -5)) {
                 $mtime = (int) (@filemtime($file_path));
 
-                [$count] = $xoopsDB->fetchRow($xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($xoopsConfig['template_set']) . "' AND tpl_file='" . addslashes($file) . "' AND tpl_lastmodified >= $mtime"));
+                [$count] = $xoopsDB->fetchRow($xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($xoopsConfig['template_set']) . "' AND tpl_file='" . addslashes($file) . "' AND tpl_lastmodified >= $mtime")) ?: null;
 
                 if ($count <= 0) {
                     require_once XOOPS_TRUST_PATH . '/libs/altsys/include/tpls_functions.php';
@@ -45,7 +45,7 @@ foreach ($tplsadmin_autoupdate_dirnames as $dirname) {
             if (is_file($file_path) && '.tpl' == mb_substr($file, -5)) {
                 $mtime = (int) (@filemtime($file_path));
 
-                [$count] = $xoopsDB->fetchRow($xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($xoopsConfig['template_set']) . "' AND tpl_file='" . addslashes($file) . "' AND tpl_lastmodified >= $mtime"));
+                [$count] = $xoopsDB->fetchRow($xoopsDB->query('SELECT COUNT(*) FROM ' . $xoopsDB->prefix('tplfile') . " WHERE tpl_tplset='" . addslashes($xoopsConfig['template_set']) . "' AND tpl_file='" . addslashes($file) . "' AND tpl_lastmodified >= $mtime")) ?: null;
 
                 if ($count <= 0) {
                     require_once XOOPS_TRUST_PATH . '/libs/altsys/include/tpls_functions.php';

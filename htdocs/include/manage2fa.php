@@ -61,7 +61,7 @@ $qrFor = static function (string $secret) use ($user): string {
     try {
         $issuer = (string) $GLOBALS['xoopsConfig']['sitename'];
         // Key URI label: issuer and account are encoded separately around a literal colon.
-        $uri = 'otpauth://totp/' . rawurlencode($issuer) . ':' . rawurlencode((string) $user->getVar('uname', 'n')) . '?' . http_build_query(['secret' => $secret, 'issuer' => $issuer, 'algorithm' => 'SHA1', 'digits' => 6, 'period' => 30], '', '&', PHP_QUERY_RFC3986);
+        $uri = 'otpauth://totp/' . rawurlencode($issuer) . ':' . rawurlencode((string) $user->getVar('uname', 'n')) . '?' . \Xoops\Helpers\Utility\Data::toQueryString(['secret' => $secret, 'issuer' => $issuer, 'algorithm' => 'SHA1', 'digits' => 6, 'period' => 30]);
 
         return (new \chillerlan\QRCode\QRCode(new \chillerlan\QRCode\QROptions(['outputBase64' => true])))->render($uri);
     } catch (\Throwable) {
@@ -86,10 +86,8 @@ $completeEnrolment = static function (array $result) use ($handler, $uid, &$user
     }
     $row = $current;
     xoops_login_set_session($user, $result['generation'], true);
-    if (!empty($GLOBALS['xoopsConfig']['usercookie'])) {
-        xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600, '/', XOOPS_COOKIE_DOMAIN, 0, true);
-        xoops_setcookie($GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600);
-    }
+    xoops_load('XoopsUserUtility');
+    XoopsUserUtility::clearRememberCookie();
     $codes   = $result['codes'];
     $message = _US_2FAM_DONE;
     unset($_SESSION['xoops2faSetup']);
@@ -176,7 +174,8 @@ try {
                 }
             } elseif (in_array($action, $adminReset ? ['reset'] : ['begin', 'begin_email', 'disable', 'regenerate'], true)) {
                 // Reauthentication happens after CSRF, before key provisioning or any mutation.
-                $authenticated = xoops_2fa_reauthenticate($actor, \Xmf\Request::getString('password', '', 'POST'));
+                require_once XOOPS_ROOT_PATH . '/include/loginsession.php';
+                $authenticated = xoops_2fa_reauthenticate($actor, ...xoops_login_posted_passwords('password'));
                 if (false === $authenticated) {
                     $error = _US_2FAM_BADPASSWORD;
                 } elseif ($adminReset && !$enrolled) {

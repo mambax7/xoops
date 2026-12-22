@@ -180,11 +180,31 @@ function xoops_loadLanguage($name, $domain = '', $language = null)
     //    $language = empty($language) ? $GLOBALS['xoopsConfig']['language'] : $language;
     global $xoopsConfig;
     $language = empty($language) ? $xoopsConfig['language'] : $language;
-    $path     = ((empty($domain) || 'global' === $domain) ? '' : "modules/{$domain}/") . 'language';
-    if (!file_exists($fileinc = $GLOBALS['xoops']->path("{$path}/{$language}/{$name}.php"))) {
-        if (!file_exists($fileinc = $GLOBALS['xoops']->path("{$path}/english/{$name}.php"))) {
-            return false;
+    // Keep the file inside a language folder (plain PHP: this also runs from install/ and
+    // upgrade/). A name may name a sub folder ("admin/menus") but no ".." segment or NUL
+    // byte; a domain is a module dirname; a language that is not a plain folder name reads
+    // the English copy.
+    $name = (string) $name;
+    if (false !== strpos($name, "\0") || in_array('..', preg_split('#[/\\\\]#', $name), true)) {
+        return false;
+    }
+    $isGlobal = empty($domain) || 'global' === $domain;
+    if (!$isGlobal && !preg_match('/^[A-Za-z0-9_-]+$/D', (string) $domain)) {
+        return false;
+    }
+    $path      = ($isGlobal ? '' : "modules/{$domain}/") . 'language';
+    $language  = (string) $language;
+    $languages = preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', $language) ? array_unique([$language, 'english']) : ['english'];
+    $fileinc = null;
+    foreach ($languages as $candidate) {
+        $file = $GLOBALS['xoops']->path("{$path}/{$candidate}/{$name}.php");
+        if (file_exists($file)) {
+            $fileinc = $file;
+            break;
         }
+    }
+    if (null === $fileinc) {
+        return false;
     }
     // System admin sections alias constants from the shared admin catalog.
     if ($domain === 'system' && str_starts_with($name, 'admin/')) {
@@ -243,7 +263,10 @@ function xoops_getActiveModules()
         return $modules_active;
     }
     xoops_load('XoopsCache');
-    if (!$modules_active = XoopsCache::read('system_modules_active')) {
+    $modules_active = XoopsCache::read('system_modules_active');
+    // Every installed site has the System module active, so an entry without it is
+    // damaged and is rebuilt, as XoopsPreload::setPreloads() treats it.
+    if (!is_array($modules_active) || !in_array('system', $modules_active, true)) {
         $modules_active = xoops_setActiveModules();
     }
 
@@ -289,7 +312,7 @@ function xoops_setActiveModules()
  */
 function xoops_isActiveModule($dirname)
 {
-    return isset($dirname) && in_array($dirname, xoops_getActiveModules());
+    return (is_string($dirname) || is_int($dirname)) && in_array((string) $dirname, xoops_getActiveModules(), true);
 }
 
 /**
@@ -326,6 +349,7 @@ function xoops_header($closehead = true)
 
     $headItems = [];
     $headItems[] = '<script type="text/javascript" src="' . XOOPS_URL . '/include/xoops.js"></script>';
+    $headItems[] = '<script defer src="' . XOOPS_URL . '/include/password-toggle.js"></script>';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all" href="' . XOOPS_URL . '/xoops.css">';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all"  as="font" crossorigin="anonymous" href="' . XOOPS_URL . '/media/font-awesome6/css/fontawesome.min.css">';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all"  as="font" crossorigin="anonymous" href="' . XOOPS_URL . '/media/font-awesome6/css/solid.min.css">';
@@ -762,7 +786,7 @@ function xoops_getbanner()
             E_USER_ERROR,
         );
     }
-    [$numrows] = $db->fetchRow($result);
+    [$numrows] = ($db->fetchRow($result) ?: null);
     if ($numrows > 1) {
         --$numrows;
         $bannum = mt_rand(0, $numrows);
@@ -778,7 +802,7 @@ function xoops_getbanner()
                 E_USER_ERROR,
             );
         }
-        [$bid, $cid, $imptotal, $impmade, $clicks, $imageurl, $clickurl, $date, $htmlbanner, $htmlcode] = $db->fetchRow($result);
+        [$bid, $cid, $imptotal, $impmade, $clicks, $imageurl, $clickurl, $date, $htmlbanner, $htmlcode] = ($db->fetchRow($result) ?: null);
         if ($xoopsConfig['my_ip'] == xoops_getenv('REMOTE_ADDR')) {
             // EMPTY
         } else {
@@ -844,11 +868,8 @@ function redirect_header($url, $time = 3, $message = '', $addredirect = true, $a
 {
     global $xoopsConfig, $xoopsLogger, $xoopsUserIsAdmin;
 
-    $xoopsPreload = XoopsPreload::getInstance();
-    $xoopsPreload->triggerEvent('core.include.functions.redirectheader.start', [$url, $time, $message, $addredirect, $allowExternalLink]);
-    // under normal circumstance this event will exit, so listen for the .start above
-    $xoopsPreload->triggerEvent('core.include.functions.redirectheader', [$url, $time, $message, $addredirect, $allowExternalLink]);
-
+    // Check the target before any preload sees it: the System preload sends the
+    // Location header itself and exits when redirect_message_ajax is on.
     if (preg_match('/[\x00-\x1F\x7F]|about:|script:/i', $url)) {
         if (!preg_match('/^\b(java)?script:([\s]*)history\.go\(-\d*\)([\s]*[;]*[\s]*)$/si', $url)) {
             $url = XOOPS_URL;
@@ -869,6 +890,12 @@ function redirect_header($url, $time = 3, $message = '', $addredirect = true, $a
             $url = XOOPS_URL;
         }
     }
+
+    $xoopsPreload = XoopsPreload::getInstance();
+    $xoopsPreload->triggerEvent('core.include.functions.redirectheader.start', [$url, $time, $message, $addredirect, $allowExternalLink]);
+    // under normal circumstance this event will exit, so listen for the .start above
+    $xoopsPreload->triggerEvent('core.include.functions.redirectheader', [$url, $time, $message, $addredirect, $allowExternalLink]);
+
     if (defined('XOOPS_CPFUNC_LOADED')) {
         $theme = 'default';
     } else {
@@ -1021,25 +1048,17 @@ function xoops_getcss($theme = '')
  */
 function xoops_getMailer()
 {
-    static $mailer;
     global $xoopsConfig;
-    if (is_object($mailer)) {
-        return $mailer;
-    }
     include_once XOOPS_ROOT_PATH . '/class/xoopsmailer.php';
     if (file_exists($file = XOOPS_ROOT_PATH . '/language/' . $xoopsConfig['language'] . '/xoopsmailerlocal.php')) {
         include_once $file;
     } elseif (file_exists($file = XOOPS_ROOT_PATH . '/language/english/xoopsmailerlocal.php')) {
         include_once $file;
     }
-    unset($mailer);
-    if (class_exists('XoopsMailerLocal')) {
-        $mailer = new XoopsMailerLocal();
-    } else {
-        $mailer = new XoopsMailer();
-    }
 
-    return $mailer;
+    // A new mailer per call: a shared instance carried the previous message's
+    // recipients, tags, template and HTML mode into the next one.
+    return class_exists('XoopsMailerLocal') ? new XoopsMailerLocal() : new XoopsMailer();
 }
 
 /**

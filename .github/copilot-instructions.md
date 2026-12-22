@@ -12,14 +12,13 @@ XoopsCore27 is the XOOPS 2.7.x CMS framework. It provides the core content manag
 htdocs/                       # Web root (public files)
 htdocs/kernel/                # Core kernel classes (ORM, handlers)
 htdocs/class/                 # Core class library
-htdocs/class/libraries/       # Composer-managed libraries (XMF, etc.)
 htdocs/include/               # Core include files
 htdocs/modules/               # Built-in and installable modules
 htdocs/themes/                # Theme files
 htdocs/language/              # Language packs
 htdocs/install/               # Installation wizard
 htdocs/xoops_data/            # Runtime data (caches, configs, logs)
-htdocs/xoops_lib/             # Additional libraries
+htdocs/xoops_lib/             # Composer-managed libraries (XMF, Smarty, etc.)
 tests/                        # PHPUnit tests
 .github/workflows/ci.yml     # GitHub Actions: tests, coverage
 ```
@@ -27,17 +26,22 @@ tests/                        # PHPUnit tests
 ## Build & Test
 
 ```bash
-# Libraries are managed via Composer in htdocs/class/libraries/
-cd htdocs/class/libraries
-composer install              # Install dependencies
-vendor/bin/phpunit            # Run PHPUnit tests
+# Run from the repository root; each subshell starts there.
+# Libraries are managed via Composer in htdocs/xoops_lib/ (the copied composer.json/lock are gitignored)
+(cd htdocs/xoops_lib && cp composer.dist.json composer.json && cp composer.dist.lock composer.lock && composer install)
+
+# PHPUnit is installed globally; Composer's global bin dir
+# (composer global config bin-dir --absolute) must be on PATH
+composer global require phpunit/phpunit:^11.2
+(cd tests         && phpunit --configuration phpunit.xml.dist)
+(cd upgrade/tests && phpunit --configuration phpunit.xml.dist)
 ```
 
 Starting with XOOPS 2.7.0, the external `xoops/base-requires25` metapackage has been dropped; all dependencies are listed directly in `htdocs/xoops_lib/composer.dist.json`.
 
 ## PHP Compatibility
 
-Code must run on PHP 8.2 through 8.5. Features introduced in PHP 8.0, 8.1, and 8.2 (named arguments, match expressions, union type hints, enums, fibers, readonly properties/classes, intersection types, DNF types, `never` return type, first-class callable syntax, constructor promotion, attributes `#[...]`, nullsafe operator `?->`, standalone `true`/`false`/`null` types, constants in traits) are allowed; avoid features introduced in PHP 8.3+ to preserve the 8.2 minimum. CI tests PHP 8.2-8.5.
+Code must run on PHP 8.2 through 8.6. Features introduced in PHP 8.0, 8.1, and 8.2 (named arguments, match expressions, union type hints, enums, fibers, readonly properties/classes, intersection types, DNF types, `never` return type, first-class callable syntax, constructor promotion, attributes `#[...]`, nullsafe operator `?->`, standalone `true`/`false`/`null` types, constants in traits) are allowed; avoid features introduced in PHP 8.3+ to preserve the 8.2 minimum. CI tests PHP 8.2-8.6.
 
 ## Coding Conventions
 
@@ -54,7 +58,7 @@ Code must run on PHP 8.2 through 8.5. Features introduced in PHP 8.0, 8.1, and 8
 - **Handler pattern**: Data access via `xoops_getHandler('user')`, `xoops_getModuleHandler('item', 'modulename')`.
 - **Module system**: Modules in `htdocs/modules/` with `xoops_version.php` manifest.
 - **Template engine**: Smarty-based with templates in `htdocs/themes/` and module `templates/`.
-- **XMF integration**: Modern utilities via `Xmf\Request`, `Xmf\Module\Helper`, etc. in `htdocs/class/libraries/`.
+- **XMF integration**: Modern utilities via `Xmf\Request`, `Xmf\Module\Helper`, etc. in `htdocs/xoops_lib/vendor/xoops/xmf/`.
 
 ## Security Practices
 
@@ -67,15 +71,14 @@ Code must run on PHP 8.2 through 8.5. Features introduced in PHP 8.0, 8.1, and 8
 ## Testing Guidelines
 
 - Test classes extend `\PHPUnit\Framework\TestCase`.
-- Tests must work across PHPUnit 9.6, 10.5, and 11.x.
+- Tests run on PHPUnit 11 (CI installs `^11.2`); mark test methods with the `#[Test]` attribute.
 - Tests must be fully isolated — no XOOPS installation required for unit tests.
-- Name test methods `test{MethodName}` or `test{MethodName}{Scenario}`.
 
 ## Pull Request Checklist
 
 1. Code follows PSR-12 and passes code style checks.
 2. Static analysis passes with no new errors beyond the baseline.
-3. Tests pass on all supported PHP versions (8.2-8.5).
+3. Tests pass on all supported PHP versions (8.2-8.6).
 4. New public methods have PHPDoc with `@param`, `@return`, and `@throws` tags.
 5. New functionality has corresponding unit tests.
 6. Changes are documented in the changelog.

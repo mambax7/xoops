@@ -20,29 +20,28 @@
 
 defined('XOOPS_ROOT_PATH') or exit();
 
+require_once XOOPS_ROOT_PATH . '/include/loginsession.php';
 $uname = \Xmf\Request::getString('uname', '', 'POST');
-$pass  = \Xmf\Request::getString('pass', '', 'POST');
+// The password as typed (as registration stores it), then the legacy filtered form.
+$passwords = xoops_login_posted_passwords('pass');
 
-if ('' === $uname || '' === $pass) {
+if ('' === $uname || [] === $passwords) {
     ?>
     <h2><?php echo _USER_LOGIN; ?></h2>
 
     <form action="<?php echo htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES | ENT_HTML5); ?>" method="post">
-        <label for="uname"><?php echo _USERNAME; ?></label>
-        <div class="input-group">
-            <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
-            <input class="form-control" type="text" name="uname" id="uname" value="" placeholder="<?php echo _USERNAME_PLACEHOLDER; ?>" autocomplete="current-password">
+        <label class="form-label" for="uname"><?php echo _USERNAME; ?></label>
+        <div class="input-group mb-3">
+            <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+            <input class="form-control" type="text" name="uname" id="uname" value="" placeholder="<?php echo _USERNAME_PLACEHOLDER; ?>" autocomplete="username">
         </div>
 
-        <label for="pass"><?php echo _PASSWORD; ?></label>
-        <div class="input-group">
-            <span class="input-group-addon"><i class="glyphicon glyphicon-lock"></i></span>
-            <input class="form-control" type="password" name="pass" id="pass" placeholder="<?php echo _PASSWORD_PLACEHOLDER; ?>">
+        <label class="form-label" for="pass"><?php echo _PASSWORD; ?></label>
+        <div class="input-group mb-3">
+            <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+            <input class="form-control" type="password" name="pass" id="pass" autocomplete="current-password" placeholder="<?php echo _PASSWORD_PLACEHOLDER; ?>">
         </div>
-        <div class="input-group">
-            <br>
-            <button type="submit" class="btn btn-default"><?php echo _LOGIN; ?></button>
-        </div>
+        <button type="submit" class="btn btn-primary"><?php echo _LOGIN; ?></button>
     </form>
     <?php
 } else {
@@ -63,16 +62,29 @@ if ('' === $uname || '' === $pass) {
         include_once XOOPS_ROOT_PATH . '/language/english/auth.php';
     }
     $xoopsAuth = XoopsAuthFactory::getAuthConnection($uname);
-    $user      = $xoopsAuth->authenticate($uname, $pass);
+    $user      = false;
+    foreach ($passwords as $index => $pass) {
+        // Only the password as typed goes to a directory provider; the legacy
+        // filtered form exists for hashes stored by XOOPS itself.
+        if ($index > 0 && !($xoopsAuth instanceof XoopsAuthXoops)) {
+            break;
+        }
+        $user = $xoopsAuth->authenticate($uname, $pass);
 
-    // For XOOPS 2.2*
-    if (!is_object($user)) {
-        try {
-            $criteria = new CriteriaCompo(new Criteria('loginname', $uname));
-            $criteria->add(new Criteria('pass', md5($pass)));
-            [$user] = $member_handler->getUsers($criteria);
-        } catch (\Throwable $e) {
-            $user = false;
+        // For XOOPS 2.2*: the legacy local hash stands in only for the local
+        // provider. A directory provider's refusal is final; a local fallback
+        // would accept a password the directory rejected.
+        if (!is_object($user) && $xoopsAuth instanceof XoopsAuthXoops) {
+            try {
+                $criteria = new CriteriaCompo(new Criteria('loginname', $uname));
+                $criteria->add(new Criteria('pass', md5($pass)));
+                [$user] = $member_handler->getUsers($criteria);
+            } catch (\Throwable $e) {
+                $user = false;
+            }
+        }
+        if (is_object($user)) {
+            break;
         }
     }
 
@@ -136,6 +148,8 @@ if ('' === $uname || '' === $pass) {
         $_SESSION                    = [];
         $_SESSION['xoopsUserId']     = $user->getVar('uid');
         $_SESSION['xoopsUserGroups'] = $user->getGroups();
+        xoops_load('XoopsUserUtility');
+        $_SESSION['xoopsUserPfp']    = XoopsUserUtility::sessionFingerprint($user);
         // The stamp include/common.php checks on every request: without it an
         // enrolled webmaster signed in while the policy is off loses this
         // session on the redirect.

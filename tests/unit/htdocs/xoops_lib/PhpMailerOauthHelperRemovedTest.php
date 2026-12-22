@@ -45,7 +45,7 @@ final class PhpMailerOauthHelperRemovedTest extends TestCase
     #[Test]
     public function composerRemovesTheHelperAfterInstallAndUpdate(): void
     {
-        $json = file_get_contents(XOOPS_PATH . '/composer.dist.json');
+        $json = file_get_contents(dirname(XOOPS_ROOT_PATH) . '/composer.json');
         self::assertNotFalse($json);
         $manifest = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         $scripts  = $manifest['scripts'] ?? [];
@@ -54,7 +54,7 @@ final class PhpMailerOauthHelperRemovedTest extends TestCase
         self::assertStringContainsString('unlink(', $scripts['remove-phpmailer-oauth-helper']);
         self::assertStringContainsString(self::HELPER, $scripts['remove-phpmailer-oauth-helper']);
         foreach (['post-install-cmd', 'post-update-cmd'] as $event) {
-            self::assertSame('@remove-phpmailer-oauth-helper', $scripts[$event] ?? null, $event);
+            self::assertContains('@remove-phpmailer-oauth-helper', (array) ($scripts[$event] ?? []), $event);
         }
     }
 }

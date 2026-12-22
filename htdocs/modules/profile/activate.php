@@ -79,7 +79,7 @@ if (Request::getInt('id', 0, 'GET') !== 0 && Request::getString('actkey', '', 'G
     $myts           = \MyTextSanitizer::getInstance();
     /** @var XoopsMemberHandler $member_handler */
     $member_handler = xoops_getHandler('member');
-    $getuser        = $member_handler->getUsers(new Criteria('email', $xoopsDB->escape(Request::getString('email', '', 'POST'))));
+    $getuser        = $member_handler->getUsers(new Criteria('email', Request::getString('email', '', 'POST')));
     if (count($getuser) == 0) {
         redirect_header(XOOPS_URL, 2, _US_SORRYNOTFOUND);
     }

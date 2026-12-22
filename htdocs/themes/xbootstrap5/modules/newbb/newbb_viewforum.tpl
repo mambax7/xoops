@@ -1,20 +1,20 @@
 <div class="newbb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item">
-        <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$forum_index_title}></a></li>
+        <a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php" dir="auto"><{$forum_index_title}></a></li>
 
         <li class="breadcrumb-item "><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php"><{$smarty.const._MD_NEWBB_FORUMHOME}></a></li>
 
-        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.id}>"><{$category.title}></a></li>
+        <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/index.php?cat=<{$category.id}>" dir="auto"><{$category.title}></a></li>
 
     <!-- If is subforum-->
     <{if isset($parentforum)}>
         <{foreach item=forum from=$parentforum|default:null}>
-             <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>"><{$forum.forum_name}></a></li>
+             <li class="breadcrumb-item"><a href="<{$xoops_url}>/modules/<{$xoops_dirname}>/viewforum.php?forum=<{$forum.forum_id}>" dir="auto"><{$forum.forum_name}></a></li>
         <{/foreach}>
     <{/if}>
 
-        <li class="breadcrumb-item active"><{$forum_name}></li>
+        <li class="breadcrumb-item active" dir="auto"><{$forum_name}></li>
     </ol>
     <div class="row">
         <div class="col-12">
@@ -57,9 +57,7 @@
                 <input type="hidden" name="since" id="since" value="<{$forum_since}>">
                 <input type="hidden" name="action" id="action" value="yes">
                 <input type="hidden" name="searchin" id="searchin" value="both">
-                <span class="input-group-btn">
-                    <input type="submit" class="btn btn-primary" value="<{$smarty.const.THEME_FORUM_SEARCH}>">
-                </span>
+                <input type="submit" class="btn btn-primary" value="<{$smarty.const.THEME_FORUM_SEARCH}>">
             </form>
         </div>
         <div class="col-sm-3 col-md-3">
@@ -75,6 +73,7 @@
             <div class="col-md-8 col-12">
                 <{if $mode >= 1}>
                     <form name="form_topics_admin" action="<{$xoops_url}>/modules/<{$xoops_dirname}>/action.topic.php" method="POST" onsubmit="if(window.document.form_topics_admin.op.value &lt; 1){return false;}">
+                        <{securityToken}>
                 <{/if}>
 
                 <{if $viewer_level >= 1}>
@@ -109,7 +108,7 @@
                     <a class="btn btn-sm btn-info" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/newtopic.php?op=add&forum=<{$forum_id}>" title="<{$smarty.const.THEME_ADD_POLL}>"><{$smarty.const.THEME_ADD_POLL}></a>
                 <{/if}>
             </div>
-            <div class="col-md-4 col-12 pull-right">
+            <div class="col-md-4 col-12 float-end">
                 <{include file="db:newbb_viewforum_menu.tpl"}>
             </div>
         </div>
@@ -125,17 +124,17 @@
     </div>
 
     </div><!-- .newbb-topic-options -->
-    <div><strong><{$smarty.const._MD_NEWBB_FORUMDESCRIPTION}></strong> <{$forumDescription}></div>
+    <div><strong><{$smarty.const._MD_NEWBB_FORUMDESCRIPTION}></strong> <bdi dir="auto"><{$forumDescription}></bdi></div>
     <div class="newbb-topiclist-loop">
         <div class="newbb-topiclist-header row">
         <div class="col-6 col-md-3"><a href="<{$h_topic_link}>" title="<{$smarty.const._MD_NEWBB_TOPICS}>"><{$smarty.const._MD_NEWBB_TOPICS}></a></div>
-        <div class="col-md-2 visible-lg visible-md"><a href="<{$h_poster_link}>" title="<{$smarty.const._MD_NEWBB_TOPICPOSTER}>"><{$smarty.const._MD_NEWBB_TOPICPOSTER}></a></div>
-        <div class="col-md-2 visible-lg visible-md"><a href="<{$h_publish_link}>" title="<{$smarty.const._MD_NEWBB_TOPICTIME}>"><{$smarty.const._MD_NEWBB_TOPICTIME}></a></div>
-        <div class="col-md-1 visible-lg visible-md"><a href="<{$h_reply_link}>" title="<{$smarty.const._MD_NEWBB_REPLIES}>"><{$smarty.const._MD_NEWBB_REPLIES}></a></div>
-        <div class="col-md-1 visible-lg visible-md"><a href="<{$h_views_link}>" title="<{$smarty.const._MD_NEWBB_VIEWS}>"><{$smarty.const._MD_NEWBB_VIEWS}></a></div>
+        <div class="col-md-2 d-none d-md-block"><a href="<{$h_poster_link}>" title="<{$smarty.const._MD_NEWBB_TOPICPOSTER}>"><{$smarty.const._MD_NEWBB_TOPICPOSTER}></a></div>
+        <div class="col-md-2 d-none d-md-block"><a href="<{$h_publish_link}>" title="<{$smarty.const._MD_NEWBB_TOPICTIME}>"><{$smarty.const._MD_NEWBB_TOPICTIME}></a></div>
+        <div class="col-md-1 d-none d-md-block"><a href="<{$h_reply_link}>" title="<{$smarty.const._MD_NEWBB_REPLIES}>"><{$smarty.const._MD_NEWBB_REPLIES}></a></div>
+        <div class="col-md-1 d-none d-md-block"><a href="<{$h_views_link}>" title="<{$smarty.const._MD_NEWBB_VIEWS}>"><{$smarty.const._MD_NEWBB_VIEWS}></a></div>
 
         <{if isset($rating_enable)}>
-            <div class="col-md-1 visible-lg"><a href="<{$h_rating_link}>" title="<{$smarty.const._MD_NEWBB_RATINGS}>"><{$smarty.const._MD_NEWBB_RATINGS}></a></div>
+            <div class="col-md-1 d-none d-lg-block"><a href="<{$h_rating_link}>" title="<{$smarty.const._MD_NEWBB_RATINGS}>"><{$smarty.const._MD_NEWBB_RATINGS}></a></div>
         <{/if}>
 
         <div class="<{if isset($rating_enable)}>col-6 col-md-2<{else}>col-6 col-md-3<{/if}>"><a href="<{$h_date_link}>" title="<{$smarty.const._MD_NEWBB_LASTPOSTTIME}>"><{$smarty.const._MD_NEWBB_LASTPOSTTIME}></a></div>
@@ -170,18 +169,18 @@
             <{$topic.topic_icon}>
         </span>
 
-        <a class="<{if $topic.topic_read == 1 }>read-topic<{else}>new-topic<{/if}>" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>">
+        <a class="<{if $topic.topic_read == 1 }>read-topic<{else}>new-topic<{/if}>" href="<{$xoops_url}>/modules/<{$xoops_dirname}>/<{$topic.topic_link}>" title="<{$topic.topic_excerpt}>" dir="auto">
             <{$topic.topic_title}>
         </a></div>
 
 <{*         <{$topic.attachment|default:''}> <{$topic.topic_page_jump}>*}>
 
-        <div class="col-md-2 visible-lg visible-md"><label class="label label-info"><span class="fa-solid fa-user"></span> <{$topic.topic_poster}></label></div>
-        <div class="col-md-2 visible-lg visible-md"><{$topic.topic_time}></div>
-        <div class="col-md-1 visible-lg visible-md text-center"><{$topic.topic_replies}></div>
-        <div class="col-md-1 visible-lg visible-md text-center"><{$topic.topic_views}></div>
-        <{if isset($rating_enable)}><div class="col-md-1 visible-lg"><{$topic.rating_img}></div><{/if}>
-        <div class="<{if isset($rating_enable)}>col-6 col-md-2<{else}>col-6 col-md-3<{/if}>"><{$topic.topic_last_posttime}> <{$smarty.const._MD_BY}> <{$topic.topic_last_poster}> <{$topic.topic_page_jump_icon}></div>
+        <div class="col-md-2 d-none d-md-block"><label class="badge text-bg-info"><span class="fa-solid fa-user"></span> <bdi dir="auto"><{$topic.topic_poster}></bdi></label></div>
+        <div class="col-md-2 d-none d-md-block"><{$topic.topic_time}></div>
+        <div class="col-md-1 d-none d-md-block text-center"><{$topic.topic_replies}></div>
+        <div class="col-md-1 d-none d-md-block text-center"><{$topic.topic_views}></div>
+        <{if isset($rating_enable)}><div class="col-md-1 d-none d-lg-block"><{$topic.rating_img}></div><{/if}>
+        <div class="<{if isset($rating_enable)}>col-6 col-md-2<{else}>col-6 col-md-3<{/if}>"><{$topic.topic_last_posttime}> <{$smarty.const._MD_BY}> <bdi dir="auto"><{$topic.topic_last_poster}></bdi> <{$topic.topic_page_jump_icon}></div>
 
     </div><!-- .newbb-topiclist-itens -->
     <{/foreach}>
@@ -220,7 +219,6 @@
 
     <div class="col-sm-2 col-md-2"><a data-bs-toggle="collapse" href="#forum-info" class="btn btn-info" title=""><span class="fa-solid fa-circle-info"></span></a></div>
     <div class="col-sm-10 col-md-10 text-end xoopsform"><{$forum_jumpbox}></div>
-<!--<{$forum_addpoll}>-->
 </div>
 
 <div class="row collapse" id="forum-info">

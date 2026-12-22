@@ -4,6 +4,113 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
+2026-12-21: Version 2.7.5
+================================
+/htdocs/modules/system/language/english/admin/menus.php
+- added define('_AM_SYSTEM_MENUS_ERROR_PERMISSIONS', 'Menu changes were saved, but group permissions could not be saved. Check which groups have access.');
+/htdocs/xoops_lib/modules/protector/language/english/admin.php
+- updated define('_AM_TH_GROUP1IPS','Allowed IPs for Group=1<br><br><span style="font-weight:normal;">Enter one address or prefix per line. Prefixes end in a dot or colon (192.168. or 2001:db8:).<br>Include your current IP or leave blank to allow all IPs.</span>');
+- added define('_AM_MSG_GROUP1IPSINVALID', 'Neither list was saved. Enter valid Group 1 addresses or prefixes that include your current IP, or leave the field blank to allow all IPs.');
+/htdocs/modules/system/language/english/admin/users.php
+- added define('_AM_SYSTEM_USERS_INVALID_EMAIL', 'The e-mail address is not valid');
+/htdocs/modules/system/language/english/admin/modulereleases.php (new file)
+- added define('_AM_SYSTEM_MODULES_LATEST_RELEASE', 'Latest on GitHub');
+- added define('_AM_SYSTEM_MODULES_CHECK_RELEASES', 'Check GitHub releases');
+- added define('_AM_SYSTEM_MODULES_RELEASE_NOT_CHECKED', 'Not checked');
+- added define('_AM_SYSTEM_MODULES_RELEASE_UNAVAILABLE', 'Check unavailable');
+- added define('_AM_SYSTEM_MODULES_RELEASE_NONE', 'No matching release');
+- added define('_AM_SYSTEM_MODULES_RELEASE_PRERELEASE', 'Prerelease');
+- added define('_AM_SYSTEM_MODULES_RELEASE_NEWER', 'Update available');
+- added define('_AM_SYSTEM_MODULES_RELEASE_STALE', 'Refresh failed. Showing the last check.');
+- added define('_AM_SYSTEM_MODULES_RELEASE_INVALID_TOKEN', 'The request expired. Try checking GitHub releases again.');
+- added define('_AM_SYSTEM_MODULES_RELEASE_INCOMPLETE', 'The release check paused. Check GitHub releases again to continue.');
+/htdocs/modules/system/language/english/composer.php (new file)
+- added define('_AM_SYSTEM_COMPOSER_PACKAGE', 'Package');
+- added define('_AM_SYSTEM_COMPOSER_INSTALLED', 'Installed');
+- added define('_AM_SYSTEM_COMPOSER_NEWER', 'Newer version');
+- added define('_AM_SYSTEM_COMPOSER_CHECK', 'Check for newer versions');
+- added define('_AM_SYSTEM_COMPOSER_CHECKING', 'Checking Packagist…');
+- added define('_AM_SYSTEM_COMPOSER_CHECKED', 'Release check complete.');
+- added define('_AM_SYSTEM_COMPOSER_CURRENT', 'No newer stable releases found on the installed release lines.');
+- added define('_AM_SYSTEM_COMPOSER_INCOMPLETE', 'Some release checks could not be completed.');
+- added define('_AM_SYSTEM_COMPOSER_UNAVAILABLE', 'Release check unavailable.');
+/htdocs/themes/xbootstrap5/language/english/index.php (new file)
+- Directory index that returns HTTP 404. It contains no text to translate.
+/upgrade/language/english/upd_2.7.4-to-2.7.5.php
+- added define('_XOOPS_UPGRADE_275_ASSET_NOT_REMOVED', 'Could not remove obsolete asset %s. Remove it manually or correct its directory permissions and retry.');
+- added define('_XOOPS_UPGRADE_275_ASSET_UNREADABLE', 'Could not inspect %s. Check file and directory permissions and retry.');
+- added define('_XOOPS_UPGRADE_275_ARCHIVE_BUTTON', 'Archive unused theme Bootstrap files');
+- added define('_XOOPS_UPGRADE_275_ARCHIVE_HINT', 'Optional cleanup for xBootstrap5 and xSwatch5. Choose this only if your templates and custom pages no longer load Bootstrap from their theme folders. Recognized stock files will move into a recovery folder under xoops_data. Continue to keep them in place.');
+- added define('_XOOPS_UPGRADE_275_ARCHIVE_LOCATION', 'Recovery folder: %s. To restore an archived file, copy it back to its matching theme path.');
+- added define('_XOOPS_UPGRADE_275_ARCHIVE_UNAVAILABLE', 'Could not safely archive %s. Check that xoops_data and the theme directory are writable and support hard links on the same filesystem.');
+- added define('_XOOPS_UPGRADE_275_ARCHIVE_RECOVER', 'Cleanup of %s could not be completed. Review the preserved entry at %s before restoring it manually.');
+- added define('_XOOPS_UPGRADE_275_TOKENS_INDEX_UNREADABLE', 'Could not read the indexes of %1$s from information_schema, so the index for removing expired sign-in tokens could not be checked or added. Check the database error log and that the database user has privileges on that table, then retry; the upgrade cannot finish until it can read the indexes, even if you add the index yourself (%2$s).');
+- added define('_XOOPS_UPGRADE_275_TOKENS_INDEX_NOT_ADDED', 'Could not add the index for removing expired sign-in tokens to %1$s. Add it yourself and retry: %2$s');
+/upgrade/language/english/finish.php (new file)
+- added define('_XOOPS_UPGRADE_FINISH', 'Finish and rename the upgrade folder');
+- added define('_XOOPS_UPGRADE_DELETE_FOLDER', 'Upgrade patches complete. Delete the folder %s from the server and continue to update the System module.');
+- added define('_XOOPS_UPGRADE_INCOMPLETE', 'The upgrade could not verify every patch. Check the upgrade files before trying again.');
+- added define('_XOOPS_UPGRADE_PATCH_FOLDERS', 'Finish is disabled because these patches could not load (%s). Compare the folders with the release package. Move obsolete folders outside the web root, restore required folders from the package, then reload the wizard.');
+- added define('_XOOPS_UPGRADE_RENAME_FAILED', 'Could not rename the upgrade folder. Check the upgrade results before removing the folder manually. Continue to update the System module.');
+/upgrade/language/english/welcome.php
+- added to _XOOPS_UPGRADE_WELCOME: The wizard checks each step against your site’s current state, so an earlier version’s step may still have work to do.
+/htdocs/language/english/user.php
+- added define('_US_PWDBADCHAR', 'The password contains a character that cannot be used.');
+- added define('_US_PWDTOOLONG', 'Password exceeds maximum length.');
+- added define('_US_FORGETDEVICES', 'Forget remembered devices');
+- added define('_US_FORGETDEVICES_CONFIRM', 'Stop every device that remembers this account from signing in automatically? Each one will ask for your password next time. Sessions already open on other devices stay open until they end; change your password to end them as well.');
+- added define('_US_FORGETDEVICES_DONE', 'Your remembered devices have been forgotten. Each one will ask for your password next time.');
+- added define('_US_FORGETDEVICES_FAILED', 'Your remembered devices could not be forgotten. Please try again later.');
+- added define('_US_REMEMBER_NOT_CLEARED', 'A remembered sign-in on this device could not be cleared on the server. Its owner can stop it with "Forget remembered devices" in their account settings.');
+- added define('_US_LOGOUT_UNCONFIRMED', 'This device is logged out, but the site could not confirm that its remembered sign-in was cancelled. If you think the cookie was copied, use "Forget remembered devices" or change your password.');
+- added define('_US_REMEMBER_NOT_SAVED', 'You are signed in, but this device could not be remembered. You will be asked for your password next time.');
+/htdocs/install/language/english/install.php
+- added define('ADMIN_SHOW_PASSWORDS', 'Show passwords');
+- added define('ADMIN_HIDE_PASSWORDS', 'Hide passwords');
+- added define('ERR_PASSWORD_CHARACTER', 'The password contains a character that cannot be used.');
+- added define('TOGGLE_NAVIGATION', 'Toggle navigation');
+/upgrade/language/english/upgrade.php
+- added define('_TOGGLE_NAVIGATION', 'Toggle navigation');
+/htdocs/language/english/banners.php
+- added define('_BANNERS_LOGOUT_CONFIRM', 'Log out of the banner client area?');
+- added define('_BANNERS_LOGGED_OUT', 'You have logged out of the banner client area.');
+- added define('_BANNERS_SEND_STATS_CONFIRM', 'Send the statistics for banner %d to your account email address?');
+/htdocs/language/english/global.php
+- added define('_SHOW_PASSWORD', 'Show password');
+- added define('_HIDE_PASSWORD', 'Hide password');
+- added define('_XOBJ_ERR_LEVEL_UNREADABLE', 'The account was not saved: its current level could not be read. Please try again.');
+- added define('_XOBJ_ERR_LEVEL_DEVICES', 'The account was not activated: its remembered devices could not be forgotten. Please try again.');
+- added define('_XOBJ_ERR_LEVEL_CHANGED', 'The account was not saved: its level was changed by someone else in the meantime. Reload the account and try again.');
+- added define('_XOBJ_ERR_LEVEL_NOT_SAVED', 'The account could not be saved.');
+
+================================
+2026/11: Version 2.7.5-Beta2
+================================
+/upgrade/language/english/upd_2.7.4-to-2.7.5.php (new file)
+- added define('_XOOPS_UPGRADE_275_HTACCESS_UPDATED', '%s was updated so that Apache 2.4 denies access to it as Apache 2.2 does');
+- added define('_XOOPS_UPGRADE_275_HTACCESS_NOT_WRITTEN', '%s could not be written. It still uses Apache 2.2 syntax, which Apache 2.4 answers with a server error instead of denying access. Replace it with xoops_data/.htaccess from this release.');
+/upgrade/language/english/welcome.php
+- added define('_XOOPS_UPGRADE_BACKUP_CONFIRM', 'I have a current backup of the database, mainfile.php and the xoops_data folder, and I know how to restore it.');
+- added define('_XOOPS_UPGRADE_BACKUP_REQUIRED', 'The patches change the database and files in place and cannot be undone from here. Make a backup first, then tick the box below to continue.');
+/htdocs/language/english/comment.php
+- added define('_CM_COMPOSTNG', 'Could not save the comment.');
+/htdocs/modules/system/themes/default/language/english/admin.php
+/htdocs/modules/system/themes/transition/language/english/admin.php
+- added define('_OXYGEN_COMPOSER_ADVISORIES_NONE', 'No published security advisory covers an installed version (checked with Packagist).');
+- added define('_OXYGEN_COMPOSER_ADVISORIES_UNAVAILABLE', 'Advisory check unavailable.');
+/htdocs/modules/system/themes/modern/language/english/main.php
+- added define('_MODERN_COMPOSER_ADVISORIES_NONE', 'No published security advisory covers an installed version (checked with Packagist).');
+- added define('_MODERN_COMPOSER_ADVISORIES_UNAVAILABLE', 'Advisory check unavailable.');
+
+================================
+Admin theme dark mode
+================================
+/htdocs/modules/system/themes/default/language/english/admin.php
+/htdocs/modules/system/themes/transition/language/english/admin.php
+- added define('_OXYGEN_DARK_MODE', 'Dark mode');
+- the standalone dark admin theme has been removed; saved dark preferences load Transition, where dark mode can be enabled using the header toggle
+
+================================
 2026/10: Version 2.7.4-RC2
 ================================
 /htdocs/modules/system/language/english/admin/maintenance.php

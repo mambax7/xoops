@@ -84,6 +84,14 @@ class ProfileSearchCriteriaTest extends TestCase
     // ---------------------------------------------------------------
 
     #[Test]
+    public function otherProfileFieldsFollowTheTextSearchBranches(): void
+    {
+        $source = $this->readSearchSource();
+        $textCases = '/case XOBJ_DTYPE_OTHER:\s+case XOBJ_DTYPE_URL:\s+case XOBJ_DTYPE_TXTBOX:\s+case XOBJ_DTYPE_TXTAREA:/';
+        self::assertSame(2, preg_match_all($textCases, $source), 'Both choice and free-text filters must search Other fields as text');
+    }
+
+    #[Test]
     public function searchSourceAddsUsernameRatherThanReassigningCriteria(): void
     {
         $source = $this->readSearchSource();

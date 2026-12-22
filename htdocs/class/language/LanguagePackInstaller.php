@@ -304,7 +304,7 @@ final class LanguagePackInstaller
                     $paths[] = 'class/xoopseditor/' . basename($editor) . "/language/$language.php";
                 }
             }
-            $receipt = \Xmf\I18n\Security\PathGuard::resolve($this->varRoot, 'language_manager/files/' . $language . '.json');
+            $receipt = \Xmf\I18n\Security\PathGuard::resolveTarget($this->varRoot, 'language_manager/files/' . $language . '.json');
             $journal = $this->loadJournal($receipt);
             if ($journal !== null && ($journal['language'] ?? '') === $language && ($journal['locale'] ?? '') === $locale) {
                 foreach (array_keys($journal['files']) as $relative) {
@@ -322,7 +322,7 @@ final class LanguagePackInstaller
             }
             $targets = [];
             foreach ($paths as $relative) {
-                $source = \Xmf\I18n\Security\PathGuard::resolve($this->liveRoot, $relative);
+                $source = \Xmf\I18n\Security\PathGuard::resolveTarget($this->liveRoot, $relative);
                 if (is_link($source)) {
                     throw new RuntimeException('Linked language paths cannot be removed.');
                 }

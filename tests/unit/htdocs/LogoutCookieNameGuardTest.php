@@ -25,8 +25,11 @@ require_once __DIR__ . '/modules/system/SourceFileTestTrait.php';
  * unconditionally. That name is a site setting and is empty when remember-me
  * is disabled, and setcookie() rejects an empty name on PHP 8, so every logout
  * on such a site failed after the session had already been cleared (#191).
- * The login path a few lines earlier and the restore path in common.php both
- * guard the same setting; logout must too.
+ * Every place that removes the cookie now goes through
+ * XoopsUserUtility::clearRememberCookie(), which skips an empty name. Both
+ * logout routes end the session through xoops_logout_perform() in
+ * include/logout.php; the HTTP run in tests/integration/auth signs out of a
+ * site with the feature disabled.
  *
  * @category  XoopsTest
  * @package   XoopsCore27
@@ -54,24 +57,29 @@ final class LogoutCookieNameGuardTest extends TestCase
     }
 
     #[Test]
+    public function theSharedTeardownClearsTheRememberMeCookieThroughTheGuardedHelper(): void
+    {
+        $this->loadSourceFile('htdocs/include/logout.php');
+        $start = strpos($this->sourceContent, 'function xoops_logout_perform(): never');
+        self::assertNotFalse($start);
+        $logout = substr($this->sourceContent, $start);
+
+        self::assertStringContainsString('XoopsUserUtility::clearRememberCookie();', $logout);
+        self::assertStringNotContainsString('xoops_setcookie(', $this->sourceContent, 'no inline cookie write that could skip the name check');
+    }
+
+    #[Test]
     #[DataProvider('logoutPages')]
-    public function logoutClearsTheRememberMeCookieOnlyWhenANameIsConfigured(string $file): void
+    public function bothLogoutPagesEndTheSessionThroughTheSharedTeardown(string $file): void
     {
         $this->loadSourceFile($file);
         $start = strpos($this->sourceContent, "if (\$op === 'logout') {");
         self::assertNotFalse($start);
-        $end = strpos($this->sourceContent, '// clear entry from online users table', $start);
+        $end = strpos($this->sourceContent, "\n}\n", $start);
         self::assertNotFalse($end);
         $logout = substr($this->sourceContent, $start, $end - $start);
 
-        $guard = strpos($logout, "if (!empty(\$GLOBALS['xoopsConfig']['usercookie'])) {");
-        self::assertNotFalse($guard, 'the cookie name must be checked before it is used');
-        $calls = substr_count($logout, "xoops_setcookie(\$GLOBALS['xoopsConfig']['usercookie'], null, time() - 3600");
-        self::assertSame(2, $calls, 'both cookie forms are still cleared');
-        self::assertLessThan(strpos($logout, 'xoops_setcookie('), $guard);
-        // both calls sit inside the guard: no call after its closing brace
-        $close = strpos($logout, "\n    }\n", $guard);
-        self::assertNotFalse($close);
-        self::assertStringNotContainsString('xoops_setcookie(', substr($logout, $close));
+        self::assertStringContainsString('xoops_logout_perform();', $logout);
+        self::assertStringNotContainsString('xoops_setcookie(', $logout, 'no inline cookie write that could skip the name check');
     }
 }

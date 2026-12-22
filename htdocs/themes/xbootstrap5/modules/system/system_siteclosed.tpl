@@ -25,19 +25,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     -->
     <link href="<{$xoops_url}>/favicon.ico" rel="shortcut icon">
-    <{if $xoops_rtl|default:false}>
-    <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>css/bootstrap.rtl.min.css">
+    <{if $xoops_is_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" href="<{$xoops_url}>/media/bootstrap5/css/bootstrap.rtl.min.css">
     <{else}>
-    <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>css/bootstrap.min.css">
+    <link rel="stylesheet" type="text/css" href="<{$xoops_url}>/media/bootstrap5/css/bootstrap.min.css">
     <{/if}>
     <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>css/reset.css">
     <link rel="stylesheet" type="text/css" media="all" href="<{$xoops_themecss}>">
-    <{if $xoops_rtl|default:false}>
-    <link rel="stylesheet" type="text/css" media="all" href="<{$xoops_imageurl}>rtl.css">
+    <{if $xoops_is_rtl|default:false}>
+    <link rel="stylesheet" type="text/css" href="<{$xoops_imageurl}>rtl.css">
     <{/if}>
     <{*<script src="<{$xoops_imageurl}>js/jquery-1.10.2.js"></script>*}>
     <script src="<{$xoops_url}>/browse.php?Frameworks/jquery/jquery.js"></script>
-    <script src="<{$xoops_imageurl}>js/bootstrap.min.js"></script>
+    <script src="<{$xoops_url}>/media/bootstrap5/js/bootstrap.bundle.min.js"></script>
       <script src="<{$xoops_imageurl}>js/js.js"></script>
     <link rel="alternate" type="application/rss+xml" title="" href="<{xoAppUrl 'backend.php'}>">
     <title><{if $xoops_dirname == "system"}><{$xoops_sitename}><{if $xoops_pagetitle !=''}> - <{$xoops_pagetitle}><{/if}><{else}><{if $xoops_pagetitle
@@ -49,7 +49,7 @@
 <body class="site-closed-body">
 <div class="container">
     <div class="row">
-        <div class="xoops-site-closed col-md-6 col-md-offset-3">
+        <div class="xoops-site-closed col-md-6 offset-md-3">
 
             <div class="aligncenter site-closed-logo">
                 <img src="<{$xoops_imageurl}>images/logo.png" alt="<{$lang_login}>">
@@ -57,9 +57,9 @@
 
             <div class="xoops-site-closed-container">
                 <blockquote><p class="text-muted"><{$lang_siteclosemsg}></p></blockquote>
-                <form action="<{xoAppUrl 'user.php'}>" method="post" role="form" class="form-horizontal">
+                <form action="<{xoAppUrl 'user.php'}>" method="post" role="form" >
 
-                    <label class="control-label"><{$lang_username}></label>
+                    <label class="col-form-label"><{$lang_username}></label>
 
                     <div class="input-container">
                         <input type="text" name="uname" class="form-control" placeholder="<{$smarty.const.THEME_LOGIN}>">
@@ -67,7 +67,7 @@
                     </div>
 
 
-                    <label class="control-label"><{$lang_password}></label>
+                    <label class="col-form-label"><{$lang_password}></label>
 
                     <div class="input-container">
                         <input type="password" name="pass" class="form-control" placeholder="<{$smarty.const.THEME_PASS}>">

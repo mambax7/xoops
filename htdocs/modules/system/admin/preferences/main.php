@@ -18,6 +18,8 @@
  */
 use Xmf\Request;
 
+require_once dirname(__DIR__, 2) . '/include/language_label.php';
+
 // Check users rights
 if (!is_object($xoopsUser) || !is_object($xoopsModule) || !$xoopsUser->isAdmin($xoopsModule->getVar('mid'))) {
     exit(_NOPERM);
@@ -74,7 +76,7 @@ switch ($op) {
             redirect_header('admin.php?fct=preferences', 1);
         }
         $confcatName  = (string) $confcat->getVar('confcat_name');
-        $confcatTitle = defined($confcatName) ? (string) constant($confcatName) : htmlspecialchars($confcatName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $confcatTitle = system_language_label($confcatName) ?? htmlspecialchars($confcatName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $xoBreadCrumb->addLink($confcatTitle);
         $xoBreadCrumb->addHelp(system_adminVersion('preferences', 'help'));
         $xoBreadCrumb->render();
@@ -91,8 +93,8 @@ switch ($op) {
         for ($i = 0; $i < $confcount; ++$i) {
             $titleKey = (string) $config[$i]->getVar('conf_title');
             $descKey  = (string) $config[$i]->getVar('conf_desc');
-            $title    = defined($titleKey) ? constant($titleKey) : $titleKey;
-            $desc     = $descKey !== '' ? (defined($descKey) ? constant($descKey) : $descKey) : '';
+            $title    = system_language_label($titleKey) ?? $titleKey;
+            $desc     = $descKey !== '' ? (system_language_label($descKey) ?? $descKey) : '';
 
             switch ($config[$i]->getVar('conf_formtype')) {
 
@@ -111,7 +113,7 @@ switch ($op) {
                     $options = $config_handler->getConfigOptions(new Criteria('conf_id', $config[$i]->getVar('conf_id')));
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
-                        $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
+                        $optval = system_language_label($options[$j]->getVar('confop_value')) ?? $options[$j]->getVar('confop_value');
                         $optkey = $resolveOptionLabel($options[$j], 'system');
                         $ele->addOption($optval, $optkey);
                     }
@@ -122,7 +124,7 @@ switch ($op) {
                     $options = $config_handler->getConfigOptions(new Criteria('conf_id', $config[$i]->getVar('conf_id')));
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
-                        $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
+                        $optval = system_language_label($options[$j]->getVar('confop_value')) ?? $options[$j]->getVar('confop_value');
                         $optkey = $resolveOptionLabel($options[$j], 'system');
                         $ele->addOption($optval, $optkey);
                     }
@@ -322,8 +324,8 @@ switch ($op) {
         for ($i = 0; $i < $count; ++$i) {
             $titleKey    = (string) $config[$i]->getVar('conf_title');
             $descKey     = (string) $config[$i]->getVar('conf_desc');
-            $title       = defined($titleKey) ? constant($titleKey) : $titleKey;
-            $description = $descKey !== '' ? (defined($descKey) ? constant($descKey) : $descKey) : '';
+            $title       = system_language_label($titleKey) ?? $titleKey;
+            $description = $descKey !== '' ? (system_language_label($descKey) ?? htmlspecialchars($descKey, ENT_QUOTES, 'UTF-8')) : '';
             switch ($config[$i]->getVar('conf_formtype')) {
 
                 case 'textarea':
@@ -341,7 +343,7 @@ switch ($op) {
                     $options = $config_handler->getConfigOptions(new Criteria('conf_id', $config[$i]->getVar('conf_id')));
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
-                        $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
+                        $optval = system_language_label($options[$j]->getVar('confop_value')) ?? $options[$j]->getVar('confop_value');
                         $optkey = $resolveOptionLabel($options[$j], (string) $module->getVar('dirname', 'n'));
                         $ele->addOption($optval, $optkey);
                     }
@@ -352,7 +354,7 @@ switch ($op) {
                     $options = $config_handler->getConfigOptions(new Criteria('conf_id', $config[$i]->getVar('conf_id')));
                     $opcount = count($options);
                     for ($j = 0; $j < $opcount; ++$j) {
-                        $optval = defined($options[$j]->getVar('confop_value')) ? constant($options[$j]->getVar('confop_value')) : $options[$j]->getVar('confop_value');
+                        $optval = system_language_label($options[$j]->getVar('confop_value')) ?? $options[$j]->getVar('confop_value');
                         $optkey = $resolveOptionLabel($options[$j], (string) $module->getVar('dirname', 'n'));
                         $ele->addOption($optval, $optkey);
                     }
@@ -464,6 +466,7 @@ switch ($op) {
                 $config    = $config_handler->getConfig($conf_ids[$i]);
                 $confName  = $config->getVar('conf_name');
                 $formType  = $config->getVar('conf_formtype');
+                $oldValue  = (string) $config->getVar('conf_value', 'n');
                 // For multi-select form types, when nothing is selected the key
                 // is absent from POST.  Request::getVar() would then fall back
                 // to the old value, silently preserving the previous selection.
@@ -472,13 +475,13 @@ switch ($op) {
                 if (in_array($formType, $multiFormTypes, true) && !Request::hasVar($confName, 'POST')) {
                     $new_value = [];
                 } else {
-                    $new_value = Request::getVar($confName, $config->getVar('conf_value'), 'POST');
+                    $new_value = Request::getVar($confName, $oldValue, 'POST');
                 }
                 // The form shows a stored language key as its translation; submitting that text unchanged keeps the key.
                 if (is_string($new_value)) {
-                    $new_value = XoopsLabelResolver::keepKey((string) $config->getVar('conf_value', 'n'), $new_value);
+                    $new_value = XoopsLabelResolver::keepKey($oldValue, $new_value);
                 }
-                if (is_array($new_value) || $new_value != $config->getVar('conf_value')) {
+                if (is_array($new_value) || (string) $new_value !== $oldValue) {
                     // if language has been changed
                     if (!$lang_updated && $config->getVar('conf_catid') == XOOPS_CONF && $config->getVar('conf_name') === 'language') {
                         $xoopsConfig['language'] = $new_value;
@@ -522,7 +525,22 @@ switch ($op) {
         $new_session_name   = Request::getString('session_name', '', 'POST');
         $new_session_expire = Request::getInt('session_expire', 0, 'POST');
         if (!empty($new_use_mysession) && $xoopsConfig['use_mysession'] == 0 && $new_session_name !== '' && $new_session_expire > 0) {
-            xoops_setcookie($new_session_name, session_id(), time() + (60 * $new_session_expire), '/', XOOPS_COOKIE_DOMAIN, 0);
+            // Secure as the session handler set it for the session cookie (the
+            // protocol, or forced on by session_cookie_secure / SameSite=None),
+            // or as session_cookie_secure is saved in this same request (the
+            // handler read the old value); null leaves it to the protocol.
+            // HttpOnly on.
+            $sessionSecure = (Request::getInt('session_cookie_secure', 0, 'POST') === 1 || session_get_cookie_params()['secure']) ? true : null;
+            // SameSite likewise: as saved in this request, else as the handler applied it.
+            $sessionSameSite = Request::getString('session_cookie_samesite', '', 'POST');
+            if (!in_array($sessionSameSite, ['Lax', 'Strict', 'None'], true)) {
+                $sessionSameSite = (string) (session_get_cookie_params()['samesite'] ?? '');
+                $sessionSameSite = in_array($sessionSameSite, ['Lax', 'Strict', 'None'], true) ? $sessionSameSite : 'Lax';
+            }
+            if ('None' === $sessionSameSite) {
+                $sessionSecure = true; // browsers drop SameSite=None without Secure
+            }
+            xoops_setcookie($new_session_name, session_id(), time() + (60 * $new_session_expire), '/', XOOPS_COOKIE_DOMAIN, $sessionSecure, true, $sessionSameSite);
         }
 
         // Clean cached files, may take long time
@@ -561,12 +579,12 @@ switch ($op) {
             $preferences['id']    = $confcats[$i]->getVar('confcat_id');
             $preferences['image'] = system_AdminIcons('xoops/' . $image[$i]);
             $confcatName          = (string) $confcats[$i]->getVar('confcat_name');
-            $preferences['name']  = defined($confcatName) ? constant($confcatName) : htmlspecialchars($confcatName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $preferences['name']  = system_language_label($confcatName) ?? htmlspecialchars($confcatName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             ++$count_prefs;
             $preferences['newline'] = ($count_prefs % $nbcolonnes_pref == 1);// ? true : false;
             $xoopsTpl->assign('newline', $preferences['newline']);
 
-            $xoopsTpl->appendByRef('preferences', $preferences);
+            $xoopsTpl->append('preferences', $preferences);
             unset($preferences);
         }
         $xoopsTpl->assign('menu', 1);

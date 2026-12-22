@@ -32,9 +32,11 @@ require_once XOOPS_ROOT_PATH . '/include/twofactor.php';
 xoops_2fa_loadLanguage('user2fa');
 $op = Request::getString('op', 'login', 'POST') === 'dologin' ? 'dologin' : 'login';
 
+require_once XOOPS_ROOT_PATH . '/include/loginsession.php';
 $username = trim(Request::getString('username', '', 'POST'));
-$password = trim(Request::getString('userpass', '', 'POST'));
-if ($username == '' || $password == '') {
+// The password as typed (as registration stores it), then the legacy filtered form.
+$passwords = xoops_login_posted_passwords('userpass');
+if ($username == '' || [] === $passwords) {
     $op = 'login';
 }
 
@@ -62,25 +64,10 @@ if ($op === 'dologin') {
     /** @var \XoopsMemberHandler $member_handler */
     $member_handler = xoops_getHandler('member');
     $myts           = \MyTextSanitizer::getInstance();
-    $user           = $member_handler->loginUser(addslashes($username), addslashes($password));
+    // The site's own sign-in check: the configured provider (LDAP/ADS with
+    // its bypass list), the inactive-account and closed-site refusals.
+    $user           = xoops_login_authenticate($username, ...$passwords);
     if (is_object($user)) {
-        if (0 == $user->getVar('level')) {
-            redirect_header(XOOPS_URL . '/index.php', 5, _US_NOACTTPADM);
-            exit();
-        }
-        if ($xoopsConfig['closesite'] == 1) {
-            $allowed = false;
-            foreach ($user->getGroups() as $group) {
-                if (in_array($group, $xoopsConfig['closesite_okgrp']) || XOOPS_GROUP_ADMIN == $group) {
-                    $allowed = true;
-                    break;
-                }
-            }
-            if (!$allowed) {
-                redirect_header(XOOPS_URL . '/index.php', 1, _NOPERM);
-                exit();
-            }
-        }
         // This popup has no challenge page: an account whose factor must be
         // presented signs in through the site's own login form instead. A
         // copy of an older version of this file on the host stays a bypass
@@ -118,6 +105,8 @@ if ($op === 'dologin') {
         $_SESSION                    = [];
         $_SESSION['xoopsUserId']     = $user->getVar('uid');
         $_SESSION['xoopsUserGroups'] = $user->getGroups();
+        xoops_load('XoopsUserUtility');
+        $_SESSION['xoopsUserPfp']    = XoopsUserUtility::sessionFingerprint($user);
         // The stamp include/common.php checks on every request: without it an
         // enrolled account signed in while the policy is off loses this
         // session on its next request.

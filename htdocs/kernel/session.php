@@ -208,10 +208,13 @@ class XoopsSessionHandler implements
     public function read(string $sessionId): string|false
     {
         $ip = \Xmf\IPAddress::fromRequest();
+        // An expired row is no session, whether or not garbage collection
+        // (probabilistic) has removed it yet.
         $sql = sprintf(
-            'SELECT sess_data, sess_ip FROM %s WHERE sess_id = %s',
+            'SELECT sess_data, sess_ip FROM %s WHERE sess_id = %s AND sess_updated >= %u',
             $this->db->prefix('session'),
-            $this->db->quote($sessionId)
+            $this->db->quote($sessionId),
+            time() - $this->maxLifetime()
         );
 
         $result = $this->db->query($sql);
@@ -249,6 +252,26 @@ class XoopsSessionHandler implements
         $remoteAddress = \Xmf\IPAddress::fromRequest()->asReadable();
         $sid = $this->db->quote($sessionId);
         $now = time();
+
+        // A session this request read from an existing row is only updated:
+        // if a parallel request destroyed it (logout), zero rows change, and
+        // an upsert would resurrect it with this request's stale data. Only
+        // an ID whose row did not exist (new, or regenerated mid-request) is
+        // inserted - the same gate as updateTimestamp().
+        if (!empty($this->rowExistedAtRead[$sessionId])) {
+            $sql = sprintf(
+                'UPDATE %s SET sess_updated = %u, sess_data = %s, sess_ip = %s WHERE sess_id = %s',
+                $this->db->prefix('session'),
+                $now,
+                $this->db->quote($data),
+                $this->db->quote($remoteAddress),
+                $sid
+            );
+            $ok = $this->db->exec($sql);
+            $this->update_cookie();
+
+            return (bool) $ok;
+        }
 
         $sql = sprintf(
             'INSERT INTO %s (sess_id, sess_updated, sess_ip, sess_data)
@@ -293,9 +316,36 @@ class XoopsSessionHandler implements
             $mintime
         );
         if ($this->db->exec($sql)) {
-            return (int)$this->db->getAffectedRows();
+            $deleted = (int)$this->db->getAffectedRows();
+            $this->purgeExpiredRememberRows();
+            return $deleted;
         }
         return false;
+    }
+
+    /**
+     * Delete a bounded batch of remember-me token rows past their lifetime.
+     *
+     * Runs with session garbage collection, off the sign-in path. Every such
+     * row was issued with an expiry of issue + lifetime, so a row issued
+     * longer ago than that has expired (or was used); other token scopes are
+     * not touched. A failure here never affects session handling.
+     *
+     * @return void
+     */
+    private function purgeExpiredRememberRows(): void
+    {
+        if (!($this->db instanceof XoopsMySQLDatabase)) {
+            return;
+        }
+        try {
+            require_once XOOPS_ROOT_PATH . '/class/XoopsTokenHandler.php';
+            require_once XOOPS_ROOT_PATH . '/kernel/member.php';
+            require_once XOOPS_ROOT_PATH . '/class/userutility.php';
+            (new XoopsTokenHandler($this->db))->purgeScope(XoopsMemberHandler::REMEMBER_SCOPE, XoopsUserUtility::REMEMBER_LIFETIME);
+        } catch (\Throwable $e) {
+            // ignore: the rows are deleted by a later collection
+        }
     }
 
     // --- SessionUpdateTimestampHandlerInterface (8.0+) ---
@@ -316,7 +366,12 @@ class XoopsSessionHandler implements
             return true;
         }
 
-        $clientIp = (string)$_SERVER['REMOTE_ADDR'];
+        // Compare with the address read() and write() use. An XMF without the
+        // trusted-proxy check takes the proxy_env header from any client; with
+        // such a library keep comparing with the connecting address.
+        $clientIp = \defined(\Xmf\ProxyCheck::class . '::TRUSTED_PROXIES_VARIABLE')
+            ? (string) \Xmf\IPAddress::fromRequest()->asReadable()
+            : (string) $_SERVER['REMOTE_ADDR'];
 
         $levelMasks = $this->bitMasks[$this->securityLevel] ?? null;
         if ($levelMasks === null) {
@@ -383,10 +438,12 @@ class XoopsSessionHandler implements
 
     public function validateId(string $id): bool
     {
+        // Strict mode must not adopt an expired ID: PHP issues a new one.
         $sql = sprintf(
-            'SELECT sess_ip FROM %s WHERE sess_id = %s',
+            'SELECT sess_ip FROM %s WHERE sess_id = %s AND sess_updated >= %u',
             $this->db->prefix('session'),
-            $this->db->quote($id)
+            $this->db->quote($id),
+            time() - $this->maxLifetime()
         );
         $res = $this->db->query($sql, 1, 0);
         if (!$this->db->isResultSet($res)) {
@@ -481,15 +538,24 @@ class XoopsSessionHandler implements
          */
         try {
             if (\random_int(1, 100) < 11) {
-                $expire = (int) @ini_get('session.gc_maxlifetime');
-                if ($expire <= 0) {
-                    $expire = 900;
-                }
-                $this->gc($expire);
+                $this->gc($this->maxLifetime());
             }
         } catch (\Throwable $e) {
             // ignore
         }
+    }
+
+    /**
+     * Seconds a session lives after its last write: session.gc_maxlifetime,
+     * which include/common.php sets from the custom-session expiry.
+     *
+     * @return int
+     */
+    protected function maxLifetime(): int
+    {
+        $expire = (int) ini_get('session.gc_maxlifetime');
+
+        return $expire > 0 ? $expire : 900;
     }
 
     public function regenerate_id(bool $delete_old_session = false): bool

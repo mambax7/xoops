@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="<{$xoops_langcode}>">
+<html lang="<{$xoops_langcode}>" dir="<{$xoops_text_direction|default:'ltr'}>">
 <head>
     <meta charset="<{$xoops_charset}>">
     <meta name="robots" content="noindex, nofollow" />

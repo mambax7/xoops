@@ -61,6 +61,8 @@ class ProfileProfileHandler extends XoopsPersistableObjectHandler
 {
     /**
      * holds reference to {@link profileFieldHandler} object
+     *
+     * @var ProfileFieldHandler
      */
     public $_fHandler;
 
@@ -76,7 +78,9 @@ class ProfileProfileHandler extends XoopsPersistableObjectHandler
     public function __construct(XoopsDatabase $db)
     {
         parent::__construct($db, 'profile_profile', 'profileprofile', 'profile_id');
-        $this->_fHandler = xoops_getModuleHandler('field', 'profile');
+        /** @var ProfileFieldHandler $fieldHandler */
+        $fieldHandler    = xoops_getModuleHandler('field', 'profile');
+        $this->_fHandler = $fieldHandler;
     }
 
     /**
@@ -147,6 +151,21 @@ class ProfileProfileHandler extends XoopsPersistableObjectHandler
         }
 
         return $this->_fields;
+    }
+
+    /**
+     * The fields a member search may filter, sort or show: all but those on an
+     * account-control column (an older install could define one). uname and
+     * email keep the search form's own filters, which honour user_viewemail.
+     *
+     * @return ProfileField[] keyed like loadFields()
+     */
+    public function loadSearchFields(): array
+    {
+        return array_filter(
+            $this->loadFields(),
+            fn($field): bool => !$this->_fHandler->isAccountControlVar($field->getVar('field_name', 'n'))
+        );
     }
 
     /**
@@ -295,6 +314,10 @@ class ProfileProfileHandler extends XoopsPersistableObjectHandler
     public function search(CriteriaElement $criteria, $searchvars = [], $groups = null)
     {
         $uservars = $this->getUserVars();
+        // Never select credentials (pass, actkey) or authority through a configured field.
+        // A request for those columns only selects the base columns, never the u.*, p.* fallback.
+        $requested  = !empty($searchvars);
+        $searchvars = array_filter($searchvars, fn($var): bool => !$this->_fHandler->isAccountControlVar($var));
 
         $searchvars_user    = array_intersect($searchvars, $uservars);
         $searchvars_profile = array_diff($searchvars, $uservars);
@@ -306,7 +329,7 @@ class ProfileProfileHandler extends XoopsPersistableObjectHandler
             $sv[] = 'p.' . implode(', p.', $searchvars_profile);
         }
 
-        $sql_select = 'SELECT ' . (empty($searchvars) ? 'u.*, p.*' : implode(', ', $sv));
+        $sql_select = 'SELECT ' . ($requested ? implode(', ', $sv) : 'u.*, p.*');
         $sql_from   = ' FROM ' . $this->db->prefix('users') . ' AS u LEFT JOIN ' . $this->table . ' AS p ON u.uid=p.profile_id' . (empty($groups) ? '' : ' LEFT JOIN ' . $this->db->prefix('groups_users_link') . ' AS g ON u.uid=g.uid');
         $sql_clause = ' WHERE 1=1';
         $sql_order  = '';
@@ -361,7 +384,7 @@ class ProfileProfileHandler extends XoopsPersistableObjectHandler
                     E_USER_ERROR,
                 );
             }
-            [$count] = $this->db->fetchRow($result);
+            [$count] = ($this->db->fetchRow($result) ?: null);
         }
 
         return [$users, $profiles, (int) $count];

@@ -56,7 +56,7 @@ class Upgrade_230 extends XoopsUpgrade
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
             return false;
         }
-        [$count] = $this->db->fetchRow($result);
+        [$count] = ($this->db->fetchRow($result) ?: null);
 
         return ($count == 2);
     }
@@ -158,18 +158,18 @@ class Upgrade_230 extends XoopsUpgrade
      */
     public function apply_config(): bool
     {
-        $result = true;
+        $cpanelAdded = true;
         if (!isset($GLOBALS['xoopsConfig']['cpanel'])) {
             $sql = 'INSERT INTO ' . $this->db->prefix('config') . ' (conf_id, conf_modid, conf_catid, conf_name, conf_title, conf_value, conf_desc, conf_formtype, conf_valuetype, conf_order) ' . ' VALUES ' . " (NULL, 0, 1, 'cpanel', '_MD_AM_CPANEL', 'default', '_MD_AM_CPANELDSC', 'cpanel', 'other', 11)";
 
-            $result *= $this->db->exec($sql);
+            $cpanelAdded = (bool) $this->db->exec($sql);
         }
 
         $welcometype_installed = false;
         $sql                   = 'SELECT COUNT(*) FROM `' . $this->db->prefix('config') . "` WHERE `conf_name` = 'welcome_type'";
         $result = $this->db->query($sql);
         if ($this->db->isResultSet($result) && ($result instanceof \mysqli_result)) {
-            [$count] = $this->db->fetchRow($result);
+            [$count] = ($this->db->fetchRow($result) ?: null);
             if ($count == 1) {
                 $welcometype_installed = true;
             }
@@ -183,12 +183,12 @@ class Upgrade_230 extends XoopsUpgrade
             $config_id = $this->db->getInsertId();
 
             $sql = 'INSERT INTO ' . $this->db->prefix('configoption') . ' (confop_id, confop_name, confop_value, conf_id)' . ' VALUES' . " (NULL, '_NO', '0', {$config_id})," . " (NULL, '_MD_AM_WELCOMETYPE_EMAIL', '1', {$config_id})," . " (NULL, '_MD_AM_WELCOMETYPE_PM', '2', {$config_id})," . " (NULL, '_MD_AM_WELCOMETYPE_BOTH', '3', {$config_id})";
-            if (!$result = $this->db->exec($sql)) {
+            if (!$this->db->exec($sql)) {
                 return false;
             }
         }
 
-        return $result;
+        return $cpanelAdded;
     }
 
     public function apply_cache(): bool
@@ -302,8 +302,8 @@ class Upgrade_230 extends XoopsUpgrade
             return false;
         }
         $tables = [];
-        while (false !== (list($table) = $this->db->fetchRow($result))) {
-            $tables[] = $table;
+        while (false !== ($row = $this->db->fetchRow($result))) {
+            $tables[] = $row[0];
             //$this->db->exec( "ALTER TABLE `{$table}` DEFAULT CHARACTER SET " . $this->db->quote($charset) . " COLLATE " . $this->db->quote($collation) );
             //$this->db->exec( "ALTER TABLE `{$table}` CONVERT TO CHARACTER SET " . $this->db->quote($charset) . " COLLATE " . $this->db->quote($collation) );
         }
@@ -344,16 +344,17 @@ class Upgrade_230 extends XoopsUpgrade
                 }
                 while (false !== ($myrow = $this->db->fetchArray($result))) {
                     if (preg_match('/(char)|(text)|(enum)|(set)/', $myrow['Type'])) {
+                        $attributes = $this->columnAttributes($myrow);
                         // String Type SQL Sentence.
-                        $string_querys[] = "ALTER TABLE `$table` MODIFY `" . $myrow['Field'] . '` ' . $myrow['Type'] . " CHARACTER SET $charset COLLATE $collation " . (((!empty($myrow['Default'])) || ($myrow['Default'] === '0') || ($myrow['Default'] === 0)) ? "DEFAULT '" . $myrow['Default'] . "' " : '') . ('YES' === $myrow['Null'] ? '' : 'NOT ') . 'NULL';
+                        $string_querys[] = "ALTER TABLE `$table` MODIFY `" . $myrow['Field'] . '` ' . $myrow['Type'] . " CHARACTER SET $charset COLLATE $collation " . $attributes;
 
                         // Binary String Type SQL Sentence.
                         if (preg_match('/(enum)|(set)/', $myrow['Type'])) {
-                            $binary_querys[] = "ALTER TABLE `$table` MODIFY `" . $myrow['Field'] . '` ' . $myrow['Type'] . ' CHARACTER SET binary ' . (((!empty($myrow['Default'])) || ($myrow['Default'] === '0') || ($myrow['Default'] === 0)) ? "DEFAULT '" . $myrow['Default'] . "' " : '') . ('YES' === $myrow['Null'] ? '' : 'NOT ') . 'NULL';
+                            $binary_querys[] = "ALTER TABLE `$table` MODIFY `" . $myrow['Field'] . '` ' . $myrow['Type'] . ' CHARACTER SET binary ' . $attributes;
                         } else {
                             $myrow['Type']  = str_replace('char', 'binary', $myrow['Type']);
                             $myrow['Type']  = str_replace('text', 'blob', $myrow['Type']);
-                            $binary_querys[] = "ALTER TABLE `$table` MODIFY `" . $myrow['Field'] . '` ' . $myrow['Type'] . ' ' . (((!empty($myrow['Default'])) || ($myrow['Default'] === '0') || ($myrow['Default'] === 0)) ? "DEFAULT '" . $myrow['Default'] . "' " : '') . ('YES' === $myrow['Null'] ? '' : 'NOT ') . 'NULL';
+                            $binary_querys[] = "ALTER TABLE `$table` MODIFY `" . $myrow['Field'] . '` ' . $myrow['Type'] . ' ' . $attributes;
                         }
                     }
                 }
@@ -405,6 +406,24 @@ class Upgrade_230 extends XoopsUpgrade
 
         // Time to return.
         return $final_querys;
+    }
+
+    /**
+     * Default and nullability of a column, as the MODIFY clause must restate them.
+     *
+     * DESCRIBE reports "no default" as NULL, so any other value is a real
+     * default and is kept, the empty string included: without it a NOT NULL
+     * column loses its default and strict-mode inserts that omit it fail.
+     *
+     * @param array<string, mixed> $column one DESCRIBE row
+     *
+     * @return string e.g. "DEFAULT '' NOT NULL"
+     */
+    private function columnAttributes(array $column): string
+    {
+        $default = null === $column['Default'] ? '' : 'DEFAULT ' . $this->db->quote((string) $column['Default']) . ' ';
+
+        return $default . ('YES' === $column['Null'] ? '' : 'NOT ') . 'NULL';
     }
 
     /**

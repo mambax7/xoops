@@ -115,13 +115,17 @@ final class PermissionPage
     {
         $changed = $this->workbench->save($this->moduleId, $this->sections, $submission);
         $section = $this->userSection;
-        if ($changed === false || $section === null || $this->matrices === null
-            || (int) ($submission[self::FIELD_USERS_ITEM] ?? -1) !== $this->userItemId) {
+        if (
+            $changed === false || $section === null || $this->matrices === null
+            || (int) ($submission[self::FIELD_USERS_ITEM] ?? -1) !== $this->userItemId
+        ) {
             return $changed;
         }
         // Own rights switched off in the same save: the user rows no longer apply.
-        if ($section->scope !== null && $this->userItemId > 0
-            && !$this->matrices->hasOwnRights($this->moduleId, $section->scope, $this->userItemId)) {
+        if (
+            $section->scope !== null && $this->userItemId > 0
+            && !$this->matrices->hasOwnRights($this->moduleId, $section->scope, $this->userItemId)
+        ) {
             return $changed;
         }
 

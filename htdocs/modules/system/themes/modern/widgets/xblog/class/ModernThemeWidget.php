@@ -77,16 +77,16 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             "SELECT COUNT(*) FROM `$postsTable`"
             . " WHERE `status` = 'published' AND `deleted_at` IS NULL"
         );
-        if ($result) {
-            list($published) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($published) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         $result = $xoopsDB->query(
             "SELECT COUNT(*) FROM `$postsTable`"
             . " WHERE `status` = 'draft' AND `deleted_at` IS NULL"
         );
-        if ($result) {
-            list($drafts) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($drafts) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Categories (excluding soft-deleted)
@@ -95,8 +95,8 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             'SELECT COUNT(*) FROM ' . $xoopsDB->prefix('xblog_categories')
             . ' WHERE `deleted_at` IS NULL'
         );
-        if ($result) {
-            list($categories) = $xoopsDB->fetchRow($result);
+        if ($xoopsDB->isResultSet($result)) {
+            list($categories) = ($xoopsDB->fetchRow($result) ?: null);
         }
 
         // Recent posts with titles from translations (English fallback)
@@ -108,7 +108,7 @@ class XblogModernThemeWidget implements ModernThemeWidgetInterface
             . ' WHERE p.`deleted_at` IS NULL'
             . ' ORDER BY p.`created_at` DESC LIMIT 5'
         );
-        if ($result) {
+        if ($xoopsDB->isResultSet($result)) {
             while ($row = $xoopsDB->fetchArray($result)) {
                 $isPublished = ($row['status'] === 'published');
                 $recent[] = [

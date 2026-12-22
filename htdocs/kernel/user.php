@@ -647,6 +647,105 @@ class XoopsUserHandler extends XoopsPersistableObjectHandler
         parent::__construct($db, 'users', 'XoopsUser', 'uid', 'uname');
     }
 
+    /**
+     * Replace a password hash only while the row still holds the hash the caller verified.
+     *
+     * A sign-in that rehashes the password must not overwrite a password reset that
+     * committed after it read the row: compare and swap in one statement.
+     *
+     * @param int    $uid          user id
+     * @param string $verifiedHash hash the caller verified the password against
+     * @param string $newHash      replacement hash
+     *
+     * @return bool|null true when replaced, false when the stored hash changed meanwhile,
+     *                   null when the write failed
+     */
+    public function replacePasswordHash(int $uid, string $verifiedHash, string $newHash): ?bool
+    {
+        /** @var XoopsMySQLDatabase $db */
+        $db  = $this->db;
+        $sql = sprintf(
+            // Byte-exact: users.pass has a case-insensitive collation, hashes are case-sensitive.
+            'UPDATE %s SET pass = %s WHERE uid = %d AND CAST(pass AS BINARY) = CAST(%s AS BINARY)',
+            $this->table,
+            $db->quote($newHash),
+            $uid,
+            $db->quote($verifiedHash)
+        );
+        if (!$db->exec($sql)) {
+            return null;
+        }
+
+        return 1 === (int) $db->getAffectedRows();
+    }
+
+    /**
+     * Save a stored account's changes only while its level is still the level the caller read.
+     *
+     * A change of level must not overwrite a level that someone else changed after the
+     * caller read it (XoopsMemberHandler::insertUser() forgets the account's remembered
+     * devices in between), nor the fields that change wrote with it: the changed fields
+     * and the check go in one statement, and its match count says whether it saved. A
+     * row that matched and already held every value written counts as saved; where the
+     * server reports no match count, only a changed row does, and such a save is refused.
+     *
+     * The account stays dirty unless it was saved, so a retry with the same object, by
+     * this or any other save, still writes its changes.
+     *
+     * @param XoopsUser $user        a stored account whose level was changed
+     * @param int       $storedLevel the level the caller read
+     *
+     * @return bool|null true when saved, false when the stored level changed meanwhile,
+     *                   null when the save failed or the account does not qualify
+     *
+     * @throws \mysqli_sql_exception when mysqli reports errors as exceptions and the write fails;
+     *                               the account stays dirty
+     */
+    public function insertAtLevel(XoopsUser $user, int $storedLevel): ?bool
+    {
+        $uid = (int) $user->getVar('uid');
+        // A clean account was saved already: its level stays flagged as changed,
+        // and writing it again would undo whatever changed the level since.
+        if ($user->isNew() || !$user->isDirty() || $uid < 1 || empty($user->vars['level']['changed'])) {
+            return null;
+        }
+        /** @var XoopsModelWrite $writer */
+        $writer = $this->loadHandler('write');
+        $saved  = null;
+        try {
+            // cleanVars() marks the account clean; the finally below undoes that unless saved.
+            if (!$writer->cleanVars($user) || !isset($user->cleanVars['level'])) {
+                return null;
+            }
+            $sets = [];
+            foreach ($user->cleanVars as $column => $value) {
+                $sets[] = '`' . $column . '` = ' . $value;
+            }
+            /** @var XoopsMySQLDatabase $db */
+            $db  = $this->db;
+            $sql = sprintf(
+                'UPDATE %s SET %s WHERE uid = %d AND level = %d',
+                $this->table,
+                implode(', ', $sets),
+                $uid,
+                $storedLevel
+            );
+            if (!$db->exec($sql)) {
+                return null;
+            }
+            // Read from the statement itself: a later read of the level could see it
+            // back at $storedLevel after a miss (activated and deactivated meanwhile).
+            $matched = $db->getMatchedRows();
+            $saved   = (null !== $matched ? $matched : (int) $db->getAffectedRows()) > 0;
+
+            return $saved;
+        } finally {
+            if (true !== $saved) {
+                $user->setDirty();
+            }
+        }
+    }
+
     /**#@+
      * @deprecated
      * @param bool $uname

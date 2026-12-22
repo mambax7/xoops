@@ -848,6 +848,23 @@ class XoopsNotificationTest extends KernelTestCase
         $this->assertInstanceOf(XoopsNotification::class, $result[20]);
     }
 
+    public function testGetNotificationQuotesCategoryAndEventOnce(): void
+    {
+        $this->setUpHandler();
+        $this->db->expects($this->once())
+            ->method('query')
+            ->with($this->callback(static fn (string $sql): bool =>
+                str_contains($sql, "`not_category` = 'Author\\'s posts'")
+                && str_contains($sql, "`not_event` = 'Daily digest'")
+            ))
+            ->willReturn('mock_result');
+        $this->db->method('isResultSet')->willReturn(true);
+
+        $this->db->method('fetchArray')->willReturn(false);
+
+        self::assertFalse($this->handler->getNotification(2, "Author's posts", 3, 'Daily digest', 5));
+    }
+
     public function testGetObjectsWithCriteria(): void
     {
         $this->setUpHandler();
