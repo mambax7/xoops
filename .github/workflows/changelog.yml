@@ -5,6 +5,11 @@ name: Changelog
 # must not be hand-edited. Runs on each published release and can be
 # dispatched manually. The curated narrative notes stay in
 # docs/changelog.270.txt.
+#
+# The repository holds one branch per line. A release updates the branch of its
+# own line (v2.7.6 -> 2.7.x, v2.8.0 -> 2.8.x, v4.0.0 -> 4.x); a manual run
+# updates the branch it is started on. A published release runs this file as it
+# is in the tag, so every line needs its own copy of it.
 
 on:
   release:
@@ -17,7 +22,7 @@ permissions:
 
 concurrency:
   # Fixed group (not keyed by ref): release-tag and manual-dispatch runs
-  # both target the same automation branch / PR. Queue them
+  # can target the same automation branch / PR. Queue them
   # (cancel-in-progress: false) so each run finishes and updates the PR
   # instead of a later run cancelling an in-flight one mid-update.
   group: changelog
@@ -30,13 +35,38 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: Find the branch of this line
+        id: line
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -n "$TAG" ]; then
+            if [[ ! "$TAG" =~ ^v?([0-9]+)\.([0-9]+)\. ]]; then
+              echo "::error::Release tag '$TAG' is not a version number."
+              exit 1
+            fi
+            if [ "${BASH_REMATCH[1]}" -ge 4 ]; then
+              branch="${BASH_REMATCH[1]}.x"
+            else
+              branch="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.x"
+            fi
+          elif [ "$REF_TYPE" = branch ]; then
+            branch="$REF_NAME"
+          else
+            echo "::error::Start a manual run on a branch, not on a tag."
+            exit 1
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
       - name: Checkout (full history + tags)
         # Pinned to a commit SHA (supply-chain hardening); comment tracks the tag.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # On release: published the default ref is the tag (detached HEAD),
-          # which cannot be pushed back. Always work on the default branch.
-          ref: ${{ github.event.repository.default_branch }}
+          # which cannot be pushed back. Work on the branch of the line.
+          ref: ${{ steps.line.outputs.branch }}
           fetch-depth: 0
 
       - name: Generate changelog
@@ -56,32 +86,32 @@ jobs:
         run: test -s CHANGELOG.md
 
       - name: Open/update changelog pull request
-        # master is protected (changes must go through a PR), so the bot
-        # cannot push directly. Push a fixed automation branch and let this
+        # The branches of the lines are protected (changes must go through a
+        # PR), so the bot cannot push directly. Push an automation branch per line and let this
         # action open or update the PR; it no-ops when nothing changed.
         # Pinned to a commit SHA (supply-chain hardening); comment tracks the tag.
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           # Intentional: GITHUB_TOKEN-created PRs do not trigger CI/Sonar
-          # (GitHub recursion-prevention). That is fine here — master's
+          # (GitHub recursion-prevention). That is fine here — the
           # ruleset requires only 1 approving review, not status checks, and
           # CI on a generated CHANGELOG.md is low value. A maintainer reviews
           # and merges the changelog PR. Do not swap in a PAT/App token just
           # to run checks — it adds a managed elevated secret for no benefit.
           token: ${{ secrets.GITHUB_TOKEN }}
-          base: ${{ github.event.repository.default_branch }}
-          branch: automation/update-changelog
+          base: ${{ steps.line.outputs.branch }}
+          branch: automation/update-changelog-${{ steps.line.outputs.branch }}
           delete-branch: true
           add-paths: CHANGELOG.md
           commit-message: "docs(changelog): regenerate CHANGELOG.md"
           committer: "xoops-ci <ci@xoops.org>"
           author: "xoops-ci <ci@xoops.org>"
-          title: "docs(changelog): regenerate CHANGELOG.md"
+          title: "docs(changelog): regenerate CHANGELOG.md of ${{ steps.line.outputs.branch }}"
           body: |
             Regenerated `CHANGELOG.md` from the commit history via
             `git-cliff` (config: `cliff.toml`).
 
-            Opened by the **Changelog** workflow — `master` is protected
+            Opened by the **Changelog** workflow — the branch is protected
             (changes must go through a PR), so the generated file is
             delivered this way instead of a direct push. Safe to merge
             once green; it only touches `CHANGELOG.md`.
