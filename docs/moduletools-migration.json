@@ -484,7 +484,7 @@
     "Archived/backup module copies",
     "Remote update requests"
   ],
-  "original_file_backup": "C:\\Users\\mamba\\AppData\\Local\\Temp\\xoops-moduletools-before-bm52m9gk",
+  "original_file_backup": "xoops-moduletools-before-bm52m9gk",
   "followups": [
     {
       "issue": "Planet Helper requested namespaced handlers, but the module defines legacy Planet*Handler classes.",
