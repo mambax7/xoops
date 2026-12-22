@@ -9,28 +9,12 @@ updates:
       - "github-actions"
     open-pull-requests-limit: 5
 
-  # The one manifest and lock at the repository root. Dependabot leaves the
-  # packages/* path packages alone: they have no registry version to move to.
-  - package-ecosystem: "composer"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    labels:
-      - "dependencies"
-      - "php"
-    open-pull-requests-limit: 5
-    groups:
-      # Development tools move together; runtime packages get one PR each.
-      composer-dev:
-        dependency-type: "development"
-        update-types:
-          - "minor"
-          - "patch"
-
   # npm here builds the Tailwind theme CSS -- none of it is served at runtime.
-  # Tailwind 4 and DaisyUI 5 are migrations, not upgrades (CLI package, input.css,
-  # config format and safelist all change), so their majors are ignored. Security
-  # updates come from vulnerability alerts and are not affected by this file.
+  #
+  # Dependabot SECURITY updates ignore this file entirely: they fire from vulnerability
+  # alerts alone, which is why the nanoid/postcss advisory produced a PR while this config
+  # listed only github-actions. Routine VERSION updates do read this file, so without the
+  # entries below those lockfiles drift until an advisory forces them forward.
   - package-ecosystem: "npm"
     directory: "/htdocs/themes/xtailwind"
     schedule:
@@ -40,12 +24,15 @@ updates:
       - "javascript"
     open-pull-requests-limit: 3
     groups:
+      # Build tooling moves together; one grouped PR beats a stream of single bumps.
       npm-build:
         patterns:
           - "*"
         update-types:
           - "minor"
           - "patch"
+    # Tailwind 4 and DaisyUI 5 are MIGRATIONS, not upgrades. See the note at the
+    # bottom of this file before removing either entry.
     ignore:
       - dependency-name: "tailwindcss"
         update-types: ["version-update:semver-major"]
@@ -72,3 +59,115 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "daisyui"
         update-types: ["version-update:semver-major"]
+
+  # ---------------------------------------------------------------------------
+  # 2.8.x. Dependabot reads this file from the default branch only, so the line
+  # has its entries here. The entries above have no target-branch: they serve the
+  # default branch. When 2.8.x becomes the default, swap the two.
+  # Security updates always go to the default branch, whatever is set here.
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "2.8.x"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    open-pull-requests-limit: 5
+
+  # The one manifest and lock at the repository root. Dependabot leaves the
+  # packages/* path packages alone: they have no registry version to move to.
+  - package-ecosystem: "composer"
+    directory: "/"
+    target-branch: "2.8.x"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "php"
+    open-pull-requests-limit: 5
+    groups:
+      # Development tools move together; runtime packages get one PR each.
+      composer-dev:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "npm"
+    directory: "/htdocs/themes/xtailwind"
+    target-branch: "2.8.x"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "javascript"
+    open-pull-requests-limit: 3
+    groups:
+      npm-build:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "daisyui"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "npm"
+    directory: "/htdocs/themes/xtailwind2"
+    target-branch: "2.8.x"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "javascript"
+    open-pull-requests-limit: 3
+    groups:
+      npm-build:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "daisyui"
+        update-types: ["version-update:semver-major"]
+
+# -----------------------------------------------------------------------------
+# Why tailwindcss and daisyui majors are ignored
+# -----------------------------------------------------------------------------
+# Security updates are NOT affected: they come from vulnerability alerts and
+# ignore this file entirely, so a patched Tailwind still reaches us. Only routine
+# major version-bump PRs are suppressed.
+#
+# Moving the xtailwind themes from Tailwind 3 to 4 is a port, not a version bump.
+# Four separate things break, and the last one breaks silently:
+#
+#   1. The CLI is gone from the package. tailwindcss@3 ships
+#      bin: {tailwind, tailwindcss}; tailwindcss@4 ships no bin at all -- it moved
+#      to @tailwindcss/cli. Both themes build with
+#      "tailwindcss -i ./css/input.css -o ./css/styles.css", so `npm run build`
+#      fails at the first command.
+#   2. css/input.css opens with @tailwind base/components/utilities, replaced in
+#      v4 by @import "tailwindcss".
+#   3. tailwind.config.js is a CommonJS export. v4 is CSS-first and needs an
+#      explicit @config directive to read a JS config at all.
+#   4. tailwind.config.js carries a 30+ entry `safelist`, which v4 removed in
+#      favour of @source inline(...). Those classes are listed precisely because
+#      XoopsFormRendererTailwind emits them at REQUEST time, where the JIT scanner
+#      cannot see them. Losing the safelist does not fail the build -- it produces
+#      a stylesheet missing every form class, so forms render unstyled while CI
+#      stays green.
+#
+# DaisyUI 5 targets Tailwind 4 and is loaded with @plugin "daisyui" from CSS
+# rather than the JS plugins array, so the two have to move together.
+#
+# Remove these ignore entries as part of a deliberate port that updates the build
+# script, input.css, the config format and the safelist together.
+# -----------------------------------------------------------------------------
