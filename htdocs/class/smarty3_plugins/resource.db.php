@@ -85,7 +85,8 @@ class Smarty_Resource_Db extends \Smarty\Resource\CustomPlugin
         $tplobj = $tplfile_handler->find('default', null, null, null, $tpl_name, true);
 
         if (!count($tplobj)) {
-            return $cache[$cacheKey] = $this->getCurrentModuleTemplatePath($tpl_name);
+            return $cache[$cacheKey] = $this->getCurrentModuleTemplatePath($tpl_name)
+                ?? $this->getSystemTemplatePath($tpl_name);
         }
         /** @var XoopsTplFile $tplobj */
         $tplobj = $tplobj[0];
@@ -156,6 +157,41 @@ class Smarty_Resource_Db extends \Smarty\Resource\CustomPlugin
      */
     private function getCurrentModuleTemplatePath($tplName)
     {
+        return $this->getManifestTemplatePath($tplName, $GLOBALS['xoopsModule'] ?? null, $this->getCurrentModuleDirname());
+    }
+
+    /**
+     * Resolve a missing registration of a System template.
+     *
+     * Themes include System templates on every page. After an upgrade a new one is
+     * registered only when the System module is updated, and until then the page
+     * must not fail.
+     *
+     * @param string $tplName template name
+     *
+     * @return string|null absolute template path, or null when unavailable
+     */
+    private function getSystemTemplatePath($tplName)
+    {
+        if (!str_starts_with((string) $tplName, 'system_')) {
+            return null;
+        }
+        $module = xoops_getHandler('module')->getByDirname('system');
+
+        return $this->getManifestTemplatePath($tplName, $module, 'system');
+    }
+
+    /**
+     * The file of a template that the manifest of $module lists.
+     *
+     * @param string      $tplName template name
+     * @param mixed       $module  the module object
+     * @param string|null $dirname its safe directory name
+     *
+     * @return string|null absolute template path, or null when unavailable
+     */
+    private function getManifestTemplatePath($tplName, $module, $dirname)
+    {
         $tplName = (string) $tplName;
         $basename = basename($tplName);
         if ($basename !== $tplName
@@ -165,8 +201,6 @@ class Smarty_Resource_Db extends \Smarty\Resource\CustomPlugin
             return null;
         }
 
-        $module = $GLOBALS['xoopsModule'] ?? null;
-        $dirname = $this->getCurrentModuleDirname();
         if ($dirname === null || !is_object($module) || !method_exists($module, 'getInfo')) {
             return null;
         }

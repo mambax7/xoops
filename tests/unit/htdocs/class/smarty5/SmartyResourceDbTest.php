@@ -81,6 +81,27 @@ final class SmartyResourceDbTest extends TestCase
         self::assertNull($this->resolveCurrentModuleTemplate('..\\profile_editprofile.tpl'));
     }
 
+    public function testSystemTemplateResolvesBeforeTheSystemModuleIsUpdated(): void
+    {
+        $resource = new Smarty_Resource_Db();
+        $method   = new ReflectionMethod($resource, 'getManifestTemplatePath');
+        $system   = $this->moduleStub([['file' => 'system_adminmenu.tpl', 'description' => '']]);
+
+        self::assertSame(
+            XOOPS_ROOT_PATH . '/modules/system/templates/system_adminmenu.tpl',
+            $method->invoke($resource, 'system_adminmenu.tpl', $system, 'system'),
+        );
+        self::assertNull($method->invoke($resource, 'system_unknown.tpl', $system, 'system'));
+    }
+
+    public function testSystemFallbackIsLimitedToSystemTemplates(): void
+    {
+        $resource = new Smarty_Resource_Db();
+        $method   = new ReflectionMethod($resource, 'getSystemTemplatePath');
+
+        self::assertNull($method->invoke($resource, 'profile_editprofile.tpl'));
+    }
+
     private function resolveCurrentModuleTemplate(string $name): ?string
     {
         $resource = new Smarty_Resource_Db();
