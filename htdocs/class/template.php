@@ -169,6 +169,45 @@ class XoopsTpl extends \Smarty\Smarty
     }
 
     /**
+     * Write a compiled or cached template so that other requests never miss it.
+     *
+     * On Windows, Smarty deletes the old file before it moves the new one into place, and
+     * it tries only once. A request that reads the file at that moment makes the move fail,
+     * and a request that comes in between finds no file. Here the new file replaces the old
+     * one in a single step, repeated while another request holds the old one open.
+     *
+     * @param string $_filepath complete file path
+     * @param string $_contents file content
+     *
+     * @return bool true
+     * @throws \Smarty\Exception when the file cannot be written
+     */
+    public function writeFile($_filepath, $_contents)
+    {
+        $directory = dirname((string) $_filepath);
+        if ('Windows' !== PHP_OS_FAMILY || !is_dir($directory)) {
+            return parent::writeFile($_filepath, $_contents);
+        }
+
+        $temporary = $directory . DIRECTORY_SEPARATOR . 'wrt' . bin2hex(random_bytes(12));
+        if (strlen((string) $_contents) !== @file_put_contents($temporary, (string) $_contents)) {
+            @unlink($temporary);
+            throw new \Smarty\Exception("unable to write file {$temporary}");
+        }
+        for ($attempt = 1; $attempt <= 50; ++$attempt) {
+            if (@rename($temporary, $_filepath)) {
+                @chmod($_filepath, 0666 & ~umask());
+
+                return true;
+            }
+            usleep(random_int(2000, 4000 * min($attempt, 10)));
+        }
+        @unlink($temporary);
+
+        throw new \Smarty\Exception("unable to write file {$_filepath}");
+    }
+
+    /**
      * XoopsTpl::touch
      *
      * @param  mixed $resourceName
