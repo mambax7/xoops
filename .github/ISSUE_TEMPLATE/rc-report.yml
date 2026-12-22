@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         **This form creates a public issue.** If you suspect a security problem, stop here.
-        Use [Report a vulnerability in the Security tab](https://github.com/XOOPS/XoopsCore27/security/advisories/new) instead.
+        Use [Report a vulnerability in the Security tab](https://github.com/XOOPS/XoopsCore25/security/advisories/new) instead.
         Do not file a public issue or post sensitive details.
 
   - type: dropdown
