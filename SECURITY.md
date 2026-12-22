@@ -23,14 +23,18 @@ reporting an issue.
 
 **Please do not report security vulnerabilities through public GitHub issues.**
 
-Instead, please report (suspected) security vulnerabilities privately through
-**[GitHub Security Advisories](https://github.com/XOOPS/XoopsCore27/security/advisories/new)**. You will receive a response from
-us within 48 hours. If the issue is confirmed, we will release a patch as soon
-as possible depending on complexity, and you'll receive a credit in our changelog.
+Instead, please report (suspected) security vulnerabilities privately, in one of two ways:
 
-Please use a descriptive title for your report. After the initial
-reply to your report, the security team will endeavor to keep you informed of
-the progress being made towards a fix and announcement.
+* **[The private report form on GitHub](https://github.com/XOOPS/XoopsCore25/security/advisories/new)**
+  (preferred). One form serves all XOOPS versions; please state the affected version in your report.
+* **Email to [security@xoops.org](mailto:security@xoops.org)**, if you do not have a GitHub account.
+  Please name the affected XOOPS version in the subject line.
+
+You will receive a response from us within 48 hours. If the issue is confirmed, we will release a
+patch as soon as possible depending on complexity, and you'll receive a credit in our changelog.
+
+Please use a descriptive title for your report. After the initial reply to your report, the security
+team will endeavor to keep you informed of the progress being made towards a fix and announcement.
 
 In addition, please include the following information along with your report:
 
