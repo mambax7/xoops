@@ -348,7 +348,8 @@ function main(): void
     echo $sums;
 }
 
-// Lets tests/build-release-tag.php load the functions without starting a build.
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+// Lets tests/build-release-tag.php load the functions without starting a build: an included file
+// has a caller. SCRIPT_FILENAME is no guide, a tool in auto_prepend_file can overwrite it.
+if (debug_backtrace() === []) {
     main();
 }
