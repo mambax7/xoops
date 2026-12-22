@@ -62,10 +62,8 @@ final class LegacyCodesTest extends TestCase
     #[Test]
     public function toLegacyFallsBackToBaseLanguage(): void
     {
-        // No folder maps to exactly 'pt_PT'; base-language 'pt' matches the first
-        // MAP entry in insertion order whose code shares that base language
-        // ('portuguesebr' precedes 'portuguese' in the table).
-        self::assertSame('portuguesebr', LegacyCodes::toLegacy('pt_PT'));
+        // No folder maps to exactly 'pt_PT'; the plain language 'pt' has its own.
+        self::assertSame('portuguese', LegacyCodes::toLegacy('pt_PT'));
     }
 
     #[Test]

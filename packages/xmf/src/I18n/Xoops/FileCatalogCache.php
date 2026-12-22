@@ -51,12 +51,14 @@ final class FileCatalogCache implements CatalogCacheInterface
     ) {
     }
 
-    /** {@code XOOPS_VAR_PATH}/caches/i18n, or a temp-dir fallback when undefined (tests). */
-    public static function baseDirectory(): string
+    /** {@code XOOPS_VAR_PATH}/caches/i18n, or null when no private folder is known. */
+    public static function baseDirectory(): ?string
     {
-        $root = defined('XOOPS_VAR_PATH') ? rtrim((string) XOOPS_VAR_PATH, '/\\') : sys_get_temp_dir();
+        // Never the shared temp folder: the cache files are PHP, and on a shared
+        // server another user could place one there.
+        $root = defined('XOOPS_VAR_PATH') ? rtrim((string) constant('XOOPS_VAR_PATH'), '/\\') : '';
 
-        return $root . '/caches/i18n';
+        return '' === $root ? null : $root . '/caches/i18n';
     }
 
     /**
@@ -123,7 +125,7 @@ final class FileCatalogCache implements CatalogCacheInterface
             if (false === @file_put_contents($tmp, $body, LOCK_EX)) {
                 return;
             }
-            @chmod($tmp, 0664);
+            @chmod($tmp, 0664); // NOSONAR cache of public texts; the web server and the CLI user may differ
 
             if (!@rename($tmp, $file)) {
                 @unlink($tmp);
@@ -148,7 +150,10 @@ final class FileCatalogCache implements CatalogCacheInterface
     {
         try {
             $safeLocale = PathGuard::locale($this->locale);
-            self::removeTree($this->root() . '/' . $safeLocale);
+            $root = $this->root();
+            if (null !== $root) {
+                self::removeTree($root . '/' . $safeLocale);
+            }
         } catch (\Throwable) {
             // Cache clearing must never break a request.
         }
@@ -159,6 +164,9 @@ final class FileCatalogCache implements CatalogCacheInterface
     {
         try {
             $base = self::baseDirectory();
+            if (null === $base) {
+                return true; // nothing is cached without a private folder
+            }
             if (null === $locale) {
                 return self::removeTree($base);
             }
@@ -173,7 +181,7 @@ final class FileCatalogCache implements CatalogCacheInterface
         }
     }
 
-    private function root(): string
+    private function root(): ?string
     {
         return $this->baseDir ?? self::baseDirectory();
     }
@@ -196,7 +204,9 @@ final class FileCatalogCache implements CatalogCacheInterface
             $safeDomain     = PathGuard::domain($domain);
             $dirComponent   = ('' === $dirname) ? 'core' : PathGuard::dirname($dirname);
 
-            return rtrim($this->root(), '/\\') . '/' . $safeLocale . '/' . $dirComponent . '.' . $safeDomain . '.php';
+            $root           = $this->root();
+
+            return null === $root ? null : rtrim($root, '/\\') . '/' . $safeLocale . '/' . $dirComponent . '.' . $safeDomain . '.php';
         } catch (PathException) {
             return null;
         }
@@ -208,7 +218,7 @@ final class FileCatalogCache implements CatalogCacheInterface
         ob_start();
         try {
             return (static function (string $__xmf_i18n_cache_path__) {
-                return require $__xmf_i18n_cache_path__;
+                return require $__xmf_i18n_cache_path__; // NOSONAR include_once would give true, not the array, on a second read
             })($file);
         } catch (\Throwable) {
             return null;
