@@ -81,7 +81,7 @@ commit_parsers = [
 protect_breaking_commits = false
 filter_commits = false
 # SemVer-style release tags (e.g. 2.7.0, 2.7.0-RC1). No "v" prefix here.
-tag_pattern = "[0-9]+\\.[0-9]+\\.[0-9]+.*"
+tag_pattern = "^v?(2\\.[7-9]|[3-9]\\.[0-9]+)\\.[0-9]+.*"
 skip_tags = ""
 ignore_tags = ""
 topo_order = false

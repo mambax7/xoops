@@ -43,7 +43,7 @@ Any server supporting the required PHP version (Apache or Nginx recommended)
 Downloading XOOPS
 -----------------------------------
 
-You can get the release package from GitHub: https://github.com/XOOPS/XoopsCore27/releases
+You can get the release package from GitHub: https://github.com/XOOPS/xoops/releases
 
 
 Installing XOOPS (new installation)
@@ -104,8 +104,8 @@ https://xoops.org/modules/newbb/
 
 How you can contribute to XOOPS
 -------------------------------
-Bug reports and feature requests: https://github.com/XOOPS/XoopsCore27/issues
-Patches and enhancements: https://github.com/XOOPS/XoopsCore27/blob/master/CONTRIBUTING.md
+Bug reports and feature requests: https://github.com/XOOPS/xoops/issues
+Patches and enhancements: https://github.com/XOOPS/xoops/blob/2.7.x/CONTRIBUTING.md
 Documentation: https://www.gitbook.com/book/xoops/xoops-documentation-process/details
 Support Forums: https://xoops.org/modules/newbb/
 

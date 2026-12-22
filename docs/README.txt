@@ -15,7 +15,7 @@ your choice. Default adds dark styling for module panels, permission grids and
 SCEditor. The standalone Dark theme is removed; a site that had selected it
 loads Transition, where the header toggle switches dark mode on.
 
-Download XOOPS 2.7.5 from https://github.com/XOOPS/XoopsCore27/releases/tag/v2.7.5
+Download XOOPS 2.7.5 from https://github.com/XOOPS/xoops/releases/tag/v2.7.5
 
 For full documentation on installing or upgrading XOOPS please see:
 https://xoops.github.io/xoops-docs/
@@ -249,8 +249,8 @@ and review more languages. Every correction makes XOOPS better worldwide.
 
 How to contribute
 -----------------------------------
-Bug reports and feature requests: https://github.com/XOOPS/XoopsCore27/issues
-Patch and enhancement: https://github.com/XOOPS/XoopsCore27/blob/master/CONTRIBUTING.md
+Bug reports and feature requests: https://github.com/XOOPS/xoops/issues
+Patch and enhancement: https://github.com/XOOPS/xoops/blob/2.7.x/CONTRIBUTING.md
 Documentation: https://xoops.github.io/xoops-docs/
 Support Forums: https://xoops.org/modules/newbb/
 

@@ -25,7 +25,7 @@ reporting an issue.
 
 Instead, please report (suspected) security vulnerabilities privately, in one of two ways:
 
-* **[The private report form on GitHub](https://github.com/XOOPS/XoopsCore25/security/advisories/new)**
+* **[The private report form on GitHub](https://github.com/XOOPS/xoops/security/advisories/new)**
   (preferred). One form serves all XOOPS versions; please state the affected version in your report.
 * **Email to [security@xoops.org](mailto:security@xoops.org)**, if you do not have a GitHub account.
   Please name the affected XOOPS version in the subject line.

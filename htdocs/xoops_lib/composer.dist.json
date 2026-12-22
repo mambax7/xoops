@@ -53,8 +53,8 @@
     "post-update-cmd": "@remove-phpmailer-oauth-helper"
   },
   "support": {
-    "issues": "https://github.com/XOOPS/XoopsCore27/issues",
-    "source": "https://github.com/XOOPS/XoopsCore27"
+    "issues": "https://github.com/XOOPS/xoops/issues",
+    "source": "https://github.com/XOOPS/xoops"
   },
   "funding": [
     {

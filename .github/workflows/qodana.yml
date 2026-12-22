@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - master
+      - 2.7.x
 
 permissions: {}
 
@@ -16,7 +16,7 @@ jobs:
   qodana:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
-    if: github.repository == 'XOOPS/XoopsCore27'
+    if: github.repository == 'XOOPS/xoops'
     permissions:
       contents: read
       pull-requests: write
