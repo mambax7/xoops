@@ -16,96 +16,71 @@
  * @author              Jan Pedersen
  * @author              Taiwen Jiang <phppp@users.sourceforge.net>
  */
+
+use Xmf\Module\Admin;
+use Xmf\Permissions\CapabilityDefinition;
+use Xmf\Permissions\PermissionPage;
+use Xmf\Permissions\PermissionSection;
+use Xmf\Request;
+
 include_once __DIR__ . '/admin_header.php';
 require_once dirname(__DIR__) . '/include/functions.php';
+
+if ('visibility' === Request::getCmd('op', '', 'GET')) {
+    header('Location: visibility.php');
+    exit;
+}
+
+/** @var XoopsMemberHandler $member_handler */
+$member_handler = xoops_getHandler('member');
+$groups         = $member_handler->getGroupList();
+unset($groups[XOOPS_GROUP_ANONYMOUS]);
+
+$searchable_types = ['textbox', 'select', 'radio', 'yesno', 'date', 'datetime', 'timezone', 'language'];
+$editable         = [];
+$searchable       = [];
+$profile_handler  = xoops_getModuleHandler('profile');
+foreach ($profile_handler->loadFields() as $field) {
+    $field_id = (int) $field->getVar('field_id');
+    $title    = html_entity_decode(strip_tags(profile_resolveLang((string) $field->getVar('field_title', 'n'))), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    if ($field->getVar('field_edit')) {
+        $editable[$field_id] = $title;
+    }
+    if (in_array($field->getVar('field_type'), $searchable_types, true)) {
+        $searchable[$field_id] = $title;
+    }
+}
+
+// Every permission on one page, saved with one click. The rows are the same
+// group_permission entries the old three forms wrote. Guests have no profile
+// to edit, so that section stays closed to them, as before.
+$page = new PermissionPage((int) $GLOBALS['xoopsModule']->getVar('mid'), [
+    new PermissionSection(
+        'edit',
+        _PROFILE_AM_PROF_EDITABLE,
+        [new CapabilityDefinition('profile_edit', _PROFILE_AM_PROF_EDITABLE)],
+        $editable,
+        excludedGroups: [XOOPS_GROUP_ANONYMOUS],
+    ),
+    new PermissionSection(
+        'search',
+        _PROFILE_AM_PROF_SEARCH,
+        [new CapabilityDefinition('profile_search', _PROFILE_AM_PROF_SEARCH)],
+        $searchable,
+    ),
+    new PermissionSection(
+        'access',
+        _PROFILE_AM_PROF_ACCESS,
+        [new CapabilityDefinition('profile_access', _PROFILE_AM_PROF_ACCESS)],
+        $groups,
+        trim(html_entity_decode(strip_tags(str_replace('</li>', ' ', _PROFILE_AM_PROF_ACCESS_DESC)), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
+    ),
+]);
+$page->handle();
+
 xoops_cp_header();
-$indexAdmin = \Xmf\Module\Admin::getInstance();
+$indexAdmin = Admin::getInstance();
 $indexAdmin->displayNavigation(basename(__FILE__));
-
-$op = \Xmf\Request::getCmd('op', 'edit');
-
-$perm_desc = '';
-switch ($op) {
-    case 'visibility':
-        //redirect_header("visibility.php", 0, _PROFILE_AM_PROF_VISIBLE);
-        header('Location: visibility.php');
-        exit;
-        break;
-
-    case 'edit':
-        $title_of_form = _PROFILE_AM_PROF_EDITABLE;
-        $perm_name     = 'profile_edit';
-        $restriction   = 'field_edit';
-        $anonymous     = false;
-        break;
-
-    case 'search':
-        $title_of_form = _PROFILE_AM_PROF_SEARCH;
-        $perm_name     = 'profile_search';
-        $restriction   = '';
-        $anonymous     = true;
-        break;
-
-    case 'access':
-        $title_of_form = _PROFILE_AM_PROF_ACCESS;
-        $perm_name     = 'profile_access';
-        $perm_desc     = _PROFILE_AM_PROF_ACCESS_DESC;
-        $restriction   = '';
-        $anonymous     = true;
-        break;
-}
-
-include_once $GLOBALS['xoops']->path('/class/xoopsformloader.php');
-$opform    = new XoopsSimpleForm('', 'opform', 'permissions.php', 'get');
-$op_select = new XoopsFormSelect('', 'op', $op);
-$op_select->setExtra('onchange="document.forms.opform.submit()"');
-$op_select->addOption('visibility', _PROFILE_AM_PROF_VISIBLE);
-$op_select->addOption('edit', _PROFILE_AM_PROF_EDITABLE);
-$op_select->addOption('search', _PROFILE_AM_PROF_SEARCH);
-$op_select->addOption('access', _PROFILE_AM_PROF_ACCESS);
-$opform->addElement($op_select);
-$opform->display();
-
-$module_id = $GLOBALS['xoopsModule']->getVar('mid');
-include_once $GLOBALS['xoops']->path('/class/xoopsform/grouppermform.php');
-$form = new XoopsGroupPermForm($title_of_form, $module_id, $perm_name, $perm_desc, 'admin/permissions.php?op=' . $op, $anonymous);
-if ($op === 'access') {
-    /** @var XoopsMemberHandler $member_handler */
-    $member_handler = xoops_getHandler('member');
-    $glist          = $member_handler->getGroupList();
-    foreach (array_keys($glist) as $i) {
-        if ($i != XOOPS_GROUP_ANONYMOUS) {
-            $form->addItem($i, $glist[$i]);
-        }
-    }
-} else {
-    $profile_handler = xoops_getModuleHandler('profile');
-    $fields          = $profile_handler->loadFields();
-
-    if ($op !== 'search') {
-        foreach (array_keys($fields) as $i) {
-            if ($restriction == '' || $fields[$i]->getVar($restriction)) {
-                $form->addItem($fields[$i]->getVar('field_id'), xoops_substr(profile_resolveLang((string) $fields[$i]->getVar('field_title')), 0, 25));
-            }
-        }
-    } else {
-        $searchable_types = [
-            'textbox',
-            'select',
-            'radio',
-            'yesno',
-            'date',
-            'datetime',
-            'timezone',
-            'language',
-        ];
-        foreach (array_keys($fields) as $i) {
-            if (in_array($fields[$i]->getVar('field_type'), $searchable_types)) {
-                $form->addItem($fields[$i]->getVar('field_id'), xoops_substr(profile_resolveLang((string) $fields[$i]->getVar('field_title')), 0, 25));
-            }
-        }
-    }
-}
-$form->display();
+echo '<p><a href="visibility.php">' . _PROFILE_AM_PROF_VISIBLE . '</a></p>';
+echo $page->render();
 include_once __DIR__ . '/admin_footer.php';
-//xoops_cp_footer();
