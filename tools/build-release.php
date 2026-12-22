@@ -41,12 +41,13 @@ const REQUIRED_ENTRIES = [
     'htdocs/xoops_lib/modules/protector/',
     'htdocs/xoops_lib/libs/altsys/mytplsadmin.php',
     'upgrade/index.php',
+    'docs/',
     'README.md',
     'LICENSE',
 ];
 
 /** Left out of both archives: test code has no place on a web server. */
-const EXCLUDES = ['upgrade/tests/'];
+const EXCLUDES = ['upgrade/tests/', 'docs/00/'];
 
 /** Left out of the upgrade archive as well: an upgrade must not touch the installer, uploads or site data. */
 const UPGRADE_EXCLUDES = ['htdocs/install/', 'htdocs/uploads/', 'htdocs/xoops_data/'];
@@ -320,7 +321,7 @@ function main(): void
         )
     ));
     $full = $without(
-        array_merge(listFiles($staging, 'htdocs'), listFiles($staging, 'upgrade'), $rootFiles, ['CREDITS.txt']),
+        array_merge(listFiles($staging, 'htdocs'), listFiles($staging, 'upgrade'), listFiles($staging, 'docs'), $rootFiles, ['CREDITS.txt']),
         EXCLUDES
     );
     $upgrade = $without($full, UPGRADE_EXCLUDES);
