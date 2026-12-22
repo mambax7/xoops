@@ -57,7 +57,9 @@ if (!$tpl->isCached('db:system_rss.tpl', $rssCacheId)) {
     }
     $tpl->assign('image_width', $width);
     $tpl->assign('image_height', $height);
-    if (file_exists($fileinc = $GLOBALS['xoops']->path('modules/news/class/class.newsstory.php'))) {
+    if (xoops_isActiveModule('news')
+        && file_exists($fileinc = $GLOBALS['xoops']->path('modules/news/class/class.newsstory.php'))
+    ) {
         include $fileinc;
         $sarray = NewsStory::getAllPublished(10, 0, true);
     }
