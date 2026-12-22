@@ -92,6 +92,13 @@
         </aside>
 
         <section class="<{if $xoops_rblocks}>col-md-6<{else}>col-md-9<{/if}>">
+            <{if $xoBlocks.page_topcenter || $xoBlocks.page_topleft || $xoBlocks.page_topright}>
+            <div class="row top-blocks">
+                <{include file="$theme_name/tpl/centerBlock.tpl"}>
+                <{include file="$theme_name/tpl/centerLeft.tpl"}>
+                <{include file="$theme_name/tpl/centerRight.tpl"}>
+            </div>
+            <{/if}>
             <{$xoops_contents}>
         </section>
 
@@ -172,6 +179,18 @@
     // adhesiveHeader.destroy();
 </script>
 
+<{if $xoBlocks.footer_all}>
+    <div class="footer-blocks footer-blocks-all">
+        <div class="container">
+            <{foreach item=block from=$xoBlocks.footer_all|default:null}>
+            <div class="xoops-footer-blocks">
+                <{if $block.title}><h4><{$block.title}></h4><{/if}>
+                <{$block.content}>
+            </div>
+            <{/foreach}>
+        </div>
+    </div>
+<{/if}>
 <footer class="footer mt-4">
     <h3>
         <{$xoops_slogan}>

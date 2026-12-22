@@ -50,3 +50,24 @@
     clip-path: inset(50%);
     white-space: nowrap;
 }
+
+.xo-language-menu { position: relative; }
+.xo-language-menu summary { cursor: pointer; white-space: nowrap; }
+.xo-language-menu > ul {
+    position: absolute;
+    z-index: 1050;
+    inset-inline-end: 0;
+    inline-size: max-content;
+    max-inline-size: min(20rem, 88vw);
+    max-block-size: 52vh;
+    overflow: auto;
+    margin: .25rem 0 0;
+    padding: .35rem;
+    list-style: none;
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid GrayText;
+    border-radius: .4rem;
+}
+.xo-language-menu li a { display: block; color: inherit; padding: .3rem .65rem; }
+.xo-language-menu a[aria-current] { font-weight: 700; text-decoration: underline; }

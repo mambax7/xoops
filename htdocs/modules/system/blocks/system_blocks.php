@@ -52,7 +52,7 @@ function system_language_switch_url(string $target, string $tag): string
  *
  * @return array{label:string,current:string,locales:list<array<string,mixed>>}
  */
-function b_system_language_show(array $options = []): array
+function b_system_language_show(array $options = [], bool $nativeFallback = false): array
 {
     require_once XOOPS_ROOT_PATH . '/class/language/LanguageFlags.php';
     $flags = LanguageFlags::available(XOOPS_ROOT_PATH);
@@ -114,6 +114,17 @@ function b_system_language_show(array $options = []): array
         }
         $native = trim((string) ($locale['native'] ?? ''));
         $english = trim((string) ($locale['english'] ?? ''));
+        if ($nativeFallback && ($native === '' || strcasecmp($native, $english) === 0)) {
+            $displayName = '';
+            if (class_exists(\Locale::class)) {
+                $displayName = (string) \Locale::getDisplayName($tag, $tag);
+            } elseif (class_exists(\Punic\Language::class)) {
+                $displayName = (string) \Punic\Language::getName($tag, $tag, true);
+            }
+            if ($displayName !== '' && strcasecmp(str_replace('_', '-', $displayName), str_replace('_', '-', $tag)) !== 0) {
+                $native = $displayName;
+            }
+        }
         $flag = LanguageFlags::resolve($tag, (string) $folder, (string) ($locale['flag_image'] ?? ''), $flags);
         $locales[] = [
             'tag' => str_replace('_', '-', $tag),
