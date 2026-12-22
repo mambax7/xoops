@@ -164,6 +164,8 @@ class Upgrade_2511 extends XoopsUpgrade
     /**
      * Add qmail as valid mailmethod
      *
+     * Matches the option's value: from 2.8.0 on its label is a language key.
+     *
      * @return bool
      */
     public function check_qmail(): bool
@@ -176,7 +178,7 @@ class Upgrade_2511 extends XoopsUpgrade
 
         $sql = sprintf(
             'SELECT count(*) FROM `%s` '
-            . "WHERE `conf_id` = %d AND `confop_name` = 'qmail'",
+            . "WHERE `conf_id` = %d AND `confop_value` = 'qmail'",
             $this->db->escape($table),
             $confId,
         );
