@@ -5,7 +5,61 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
-## [v2.8.0-alpha1] - 2026-12-23
+## [v2.8.0-alpha2] - 2026-12-23
+
+### Bug Fixes
+- Look up the TinyMCE 7 language file after the options of render()
+- TinyMCE 7 uses the language file of ten more languages
+- TinyMCE 7 uses the language file of ten more languages
+- Uninstall a language after the installer was removed, keep a language file named by a form
+- Language packs do not bring back the installer folders
+- TinyMCE 7 uses the language file of ten more languages
+- Keep the automatic flag, show each flag once
+- Offer all flags for an installed language
+- Fall back to the English information text in the Transition theme
+- Let the French pack replace the translation that the core contained
+- List the TinyMCE files named by country
+- Install language packs on test releases and accept the published packs
+- Protect reserved tables in any letter case
+- Delete user permissions when a module is uninstalled
+
+### Documentation
+- Where module file backups are, content language in cache keys
+- Custom labels that match a shipped text are linked
+- Turn the multilingual work report into a guide
+- Composer commands for the source code in the README
+
+### Features
+- Flags for Catalan and Galician
+- **system**: Let new visitors start in the language of their browser
+
+### Miscellaneous
+- **sonar**: Leave coverage to Codecov
+- **deps**: Update the PHP libraries
+- **sonar**: Leave coverage to Codecov
+- US Eastern dates in the changelog, correct hint in library updates
+- **sonar**: Report to the SonarCloud project of XOOPS/xoops
+- Keep the reviewed lock file and stop when 2.8.x has moved on
+- Split the library update into a read-only and a writing job
+- Update the PHP libraries of 2.8.x with a workflow instead of Dependabot
+- **deps**: Update the PHP libraries
+- **sonar**: Report to the SonarCloud project of XOOPS/xoops
+- **release**: Attach PACKAGES.txt, which SHA256SUMS lists
+- **deps**: Bump shivammathur/setup-php from 2.40.0 to 2.41.0
+
+### Other
+- XOOPS 2.8.0 Alpha 2
+
+### Styling
+- PSR-12 for the added TinyMCE 7 code
+
+### Testing
+- Check that the contract of 2.8.0 is used
+- Do not repeat the version number of the release
+- Name the TinyMCE 7 language file test in its header
+- Language selection on a real site, run in CI; System module 2.1.14
+
+## [v2.8.0-alpha1] - 2026-12-22
 
 ### Bug Fixes
 - **build**: Lock only production packages for site owners
@@ -122,7 +176,7 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 - Document notification category guard coverage
 - **system**: Cover unchecked permission trees with and without a completion marker
 
-## [v2.7.5-RC2] - 2026-12-18
+## [v2.7.5-RC2] - 2026-12-17
 
 ### Bug Fixes
 - **system**: Continue saving permission items after a failed save
@@ -297,7 +351,7 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 - **upgrade**: Mark and document the menu button test
 - **profile**: Prove the delete listener through XoopsPreload
 
-## [v2.7.5-Beta2] - 2026-11-21
+## [v2.7.5-Beta2] - 2026-11-20
 
 ### Bug Fixes
 - **xmlrpc**: Return a story that is not public to a News administrator only
@@ -926,7 +980,7 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 - JQuery UI  1.14.2 (2026-01-29)
 - Removing Debugbar module from Core (#121)
 
-## [v2.7.1-RC1] - 2026-07-04
+## [v2.7.1-RC1] - 2026-07-03
 
 ### Other
 - Improvements and hardening (#114)
@@ -1060,7 +1114,7 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 ### Other
 - Revise note in README for XOOPS Core 2.7.x
 
-## [v2.7.0-RC1] - 2026-04-12
+## [v2.7.0-RC1] - 2026-04-11
 
 ### Bug Fixes
 - **system-menus**: Create and seed menu tables during fresh install (#8)
