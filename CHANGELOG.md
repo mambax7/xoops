@@ -27,6 +27,7 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 - **security**: Report vulnerabilities through one form for all versions
 
 ### Features
+- **feed**: List Publisher and News articles, cached per user group
 - **permissions**: Permission pages follow the site language
 - **profile**: Set all permissions on one page
 - **xmf**: Permission groups to exclude and a guard for large permission forms
