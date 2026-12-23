@@ -4,6 +4,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.7.x after 2.7.5             unreleased
 ===================================
 - The TinyMCE 7 editor speaks the language of the site also in Bulgarian, French, Hebrew, Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai. Before, it stayed English there.
+- The installer page "Save Configuration" no longer shows the database password.
 
 ===================================
 2.7.5                         2026-12-21
