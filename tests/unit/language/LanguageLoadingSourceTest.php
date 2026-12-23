@@ -77,7 +77,7 @@ final class LanguageLoadingSourceTest extends TestCase
             preg_match_all('~<script\b(?![^>]*\btype\s*=\s*["\']text/(?:template|html|x-))[^>]*>(.*?)</script>~is', $source, $matches);
             foreach ($matches[1] as $script) {
                 ++$scripts;
-                if (1 === preg_match('/<\{\$smarty\.const\.\w+\}>/', $script, $match)) {
+                if (1 === preg_match('/<\{\$smarty\.const\.\w+(?![^}]*\|\s*escape:\s*[\'\"]javascript[\'\"])[^}]*\}>/', $script, $match)) {
                     $found[] = $path . ' prints ' . $match[0];
                 }
             }
