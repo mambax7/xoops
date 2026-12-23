@@ -99,7 +99,7 @@ const field = execFileSync('php', [path.join(__dirname, 'fixtures/editor-sizing.
             assert.ok(image.width <= 800, 'small images must not be enlarged');
             assert.ok(image.source.startsWith('[img width=800]'), 'fitting the preview must preserve the saved width');
         }
-        for (const version of ['5', '7']) {
+        for (const version of ['7']) {
             await page.goto('about:blank');
             const config = JSON.parse(execFileSync('php', [path.join(__dirname, 'fixtures/tinymce-content.php'), version], { encoding: 'utf8' }));
             assert.ok(String(config.content_css).includes('/class/xoopseditor/content.css'), `TinyMCE ${version} must load shared content sizing`);

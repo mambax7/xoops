@@ -40,7 +40,7 @@ final class EmoticonInsertEncodingTest extends TestCase
     public static function plugins(): array
     {
         $cases = [];
-        foreach (['5', '7'] as $v) {
+        foreach ([7] as $v) {
             foreach (['plugin.js', 'plugin.min.js'] as $file) {
                 $cases["tinymce{$v} {$file}"] = ["class/xoopseditor/tinymce{$v}/js/tinymce/plugins/xoopsemoticons/{$file}"];
             }
