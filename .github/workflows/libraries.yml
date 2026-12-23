@@ -1,0 +1,158 @@
+name: Library updates
+
+# Dependabot reads composer.json only, and 2.8.x tracks composer.dist.json. So this
+# workflow does the same job for the PHP libraries of 2.8.x: once a week it updates
+# composer.dist.lock within the version limits of composer.dist.json, runs the tests
+# and opens or updates one pull request.
+#
+# GitHub starts scheduled workflows from the default branch only, hence the file is
+# here although it works on 2.8.x. Paths and Composer scripts are those of 2.8.x: the
+# manifest is in the repository root, and vendor/ is not in Git.
+#
+# Two jobs: the first runs new library code and can only read, the second can write
+# and runs none of it. Only the lock file passes from one to the other.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-updates
+  cancel-in-progress: false
+
+env:
+  COMPOSER: composer.dist.json
+
+jobs:
+  update:
+    name: Update the PHP libraries of 2.8.x
+    if: github.repository == 'XOOPS/xoops'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      table: ${{ steps.changes.outputs.table }}
+      revision: ${{ steps.changes.outputs.revision }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 2.8.x
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: "8.4"
+          extensions: dom, iconv, intl, mbstring, mysqli, sodium, zip
+          tools: composer
+          coverage: none
+
+      # Finding newer versions is the purpose of this step, so it cannot use the lock.
+      # Everything after it installs from the new lock.
+      - name: Update the lock within the version limits
+        run: composer update --no-interaction --no-progress --no-install --no-scripts --no-plugins # NOSONAR
+
+      - name: List the changes
+        id: changes
+        run: |
+          git show HEAD:composer.dist.lock > "$RUNNER_TEMP/old.lock"
+          php -r '
+            $read = static function (string $file): array {
+                $lock = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+                return array_column(array_merge($lock["packages"], $lock["packages-dev"]), "version", "name");
+            };
+            $old = $read($argv[1]);
+            $new = $read("composer.dist.lock");
+            foreach ($new + $old as $name => $_) {
+                $from = $old[$name] ?? "new";
+                $to = $new[$name] ?? "removed";
+                if ($from !== $to) {
+                    echo "| $name | $from | $to |\n";
+                }
+            }
+          ' "$RUNNER_TEMP/old.lock" > "$RUNNER_TEMP/changes.txt"
+          cat "$RUNNER_TEMP/changes.txt"
+          if [ ! -s "$RUNNER_TEMP/changes.txt" ]; then
+            git checkout -- composer.dist.lock
+          fi
+          {
+            echo "revision=$(git rev-parse HEAD)"
+            echo 'table<<END_OF_TABLE'
+            cat "$RUNNER_TEMP/changes.txt"
+            echo 'END_OF_TABLE'
+          } >> "$GITHUB_OUTPUT"
+
+      # Before the tests: they run code of the new libraries, which must not be able to
+      # change the file that gets committed.
+      - name: Hand over the lock file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: composer-dist-lock
+          path: composer.dist.lock
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Tests
+        if: steps.changes.outputs.table != ''
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          composer audit
+          composer test
+          composer test:upgrade
+
+  pull-request:
+    name: Open or update the pull request
+    needs: update
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write        # push the automation branch
+      pull-requests: write   # open/update the pull request
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 2.8.x
+          persist-credentials: false
+
+      # The lock file belongs to the revision it was made from. On a newer 2.8.x it would
+      # undo what was merged in the meantime.
+      - name: Stop when 2.8.x has moved on
+        env:
+          REVISION: ${{ needs.update.outputs.revision }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$REVISION" ]; then
+            echo "::error::2.8.x changed during this run. Start the workflow again."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: composer-dist-lock
+
+      # Runs without changes too: the action then closes a pull request that 2.8.x has
+      # caught up with, and deletes its branch.
+      - name: Open, update or close the pull request
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: 2.8.x
+          branch: automation/library-updates-2.8.x
+          delete-branch: true
+          add-paths: composer.dist.lock
+          commit-message: "build(deps): update the PHP libraries"
+          committer: "xoops-ci <ci@xoops.org>"
+          author: "xoops-ci <ci@xoops.org>"
+          title: "build(deps): update the PHP libraries of 2.8.x"
+          body: |
+            | Package | From | To |
+            | --- | --- | --- |
+            ${{ needs.update.outputs.table }}
+
+            The core and upgrade tests passed with these versions on PHP 8.4.
+            GitHub does not start CI for pull requests of this workflow: close and
+            reopen this one to run it on all PHP versions.
