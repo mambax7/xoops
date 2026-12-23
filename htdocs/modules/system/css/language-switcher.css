@@ -10,9 +10,10 @@
     gap: 0 4px;
     max-inline-size: calc(var(--language-columns, 5) * (var(--language-flag-size, 32px) + 8px) - 4px);
 }
-/* With names, the setting is the largest number of columns: a column stays wide enough for a name. */
+/* With names, the setting is the largest number of columns: a column stays wide enough for the longest
+   word in the names of the language packs, also in a wide font. */
 .system-language-switcher--both .system-language-switcher__list {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(6rem, calc((100% - (var(--language-columns, 5) - 1) * .5rem) / var(--language-columns, 5)))), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(7.5rem, calc((100% - (var(--language-columns, 5) - 1) * .5rem) / var(--language-columns, 5)))), 1fr));
 }
 .system-language-switcher .system-language-switcher__item { min-inline-size: 0; margin: 0; padding: 0; }
 .system-language-switcher .system-language-switcher__item a {
