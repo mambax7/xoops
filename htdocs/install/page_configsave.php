@@ -83,6 +83,9 @@ if (true === $writeCheck) {
                 if ($k === 'authorized') {
                     continue;
                 }
+                if ($k === 'DB_PASS') {
+                    $v = '********'; // The page may be seen by others or end up in a screenshot.
+                }
                 echo '<li><strong>XOOPS_' . htmlspecialchars((string) $k, ENT_QUOTES) . '</strong> ' . IS_VALOR . ' '
                     . htmlspecialchars((string) $v, ENT_QUOTES) . '</li>';
             }
