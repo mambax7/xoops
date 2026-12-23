@@ -23,7 +23,7 @@ XOOPS checks the checksum and the signature of a pack if they are published, and
 
 ### Translate stored names
 
-Older sites store names of blocks and settings as finished text in one language. The upgrade converts values that were never edited. For the rest, **System > Languages** lists names that XOOPS recognizes. Select them, check the suggested language key and apply. Texts you wrote yourself are not changed.
+Older sites store names of blocks and settings as finished text in one language. The upgrade converts values that were never edited. For the rest, **System > Languages** lists names that XOOPS recognizes. Select them, check the suggested language key and apply. Texts you wrote yourself are not changed, unless one is identical to a text that XOOPS ships.
 
 XOOPS saves the old values first, so you can reverse the change. The files are in `language_manager` in your `xoops_data` folder. Keep them until you have checked the result.
 
