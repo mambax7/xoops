@@ -210,12 +210,18 @@ function xoops_loadLanguage($name, $domain = '', $language = null)
     if ($domain === 'system' && str_starts_with($name, 'admin/')) {
         xoops_loadLanguage('admin', $domain, $language);
     }
-    $ret = include_once $fileinc;
+    $fallback = $GLOBALS['xoops']->path("{$path}/english/{$name}.php");
+    require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
+    XoopsLanguageReplacements::begin($name, $isGlobal ? '' : (string) $domain, $language, [$fileinc, $fallback]);
+    try {
+        $ret = include_once $fileinc;
+    } finally {
+        XoopsLanguageReplacements::end();
+    }
 
     // An older translation may have the file but lack newly introduced keys.
     // Parse English literals so existing translations are never redefined and
     // fallback PHP is not executed a second time alongside the selected file.
-    $fallback = $GLOBALS['xoops']->path("{$path}/english/{$name}.php");
     static $fallbackLoaded = [];
     if ($fileinc !== $fallback && is_file($fallback) && !isset($fallbackLoaded[$fallback])) {
         foreach ((new \Xmf\I18n\Parser\LegacyDefineParser())->parseFile($fallback) as $entry) {

@@ -209,6 +209,12 @@ final class XoopsRecipientMailResolver
                     }
                 }
             }
+            // A replaced text no longer equals the one in the catalog.
+            foreach ($this->replacements($candidate->tag, $dirname, 'modinfo') as $key => $value) {
+                if ($value === $literal && 1 === preg_match('/^_?[A-Z][A-Z0-9_]*$/D', $key)) {
+                    $matches[$key] = true;
+                }
+            }
             foreach ($this->legacyCatalog($dirname, 'modinfo', $candidate->legacyFolder) as $key => $value) {
                 if ($value === $literal && 1 === preg_match('/^_?[A-Z][A-Z0-9_]*$/D', $key)) {
                     $matches[$key] = true;
@@ -319,14 +325,32 @@ final class XoopsRecipientMailResolver
         }
 
         try {
-            $provider = $this->overrideProviders[$tag]
-                ??= new DbOverrideProvider($this->database, $tag, $this->overrideCacheDirectory);
-            $value = $provider->lookup($dirname, $domain, $key, $tag);
+            $value = $this->provider($tag)->lookup($dirname, $domain, $key, $tag);
 
             return is_string($value) ? $value : null;
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /** @return array<string,string> saved replacements of one language file */
+    private function replacements(string $tag, string $dirname, string $domain): array
+    {
+        if (null === $this->database || !method_exists(DbOverrideProvider::class, 'forDomain')) {
+            return [];
+        }
+
+        try {
+            return $this->provider($tag)->forDomain($dirname, $domain);
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    private function provider(string $tag): DbOverrideProvider
+    {
+        return $this->overrideProviders[$tag]
+            ??= new DbOverrideProvider($this->database, $tag, $this->overrideCacheDirectory);
     }
 
     private function modernValue(string $dirname, string $domain, string $tag, string $key): ?string

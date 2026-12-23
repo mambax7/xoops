@@ -10,6 +10,7 @@ Admin themes
 Languages
 - The Language block no longer breaks names in the middle when it shows flags with names. The number of columns is now the largest number for this display.
 - The core loads its language files in one way, with xoops_loadLanguage(). A missing file or text in a translation falls back to English everywhere, for example in the notification settings of a user.
+- The text replacements under System > Languages also work for the texts of the core and of older modules, such as the login form, blocks and the administration area. The page shows the original text, and refuses a replacement whose placeholders (%s) do not fit.
 - A quote in a translated text no longer breaks the scripts of the upload forms, the user search and the dashboard of the Modern theme.
 
 Themes

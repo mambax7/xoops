@@ -4,6 +4,15 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
+Version 2.8.0 after Alpha 3 (unreleased)
+================================
+/htdocs/modules/system/language/english/admin/languages.php
+- added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_HOWTO', 'The domain is the name of the language file without .php: for the core, leave the module empty and enter for example global or user. For a section of the System module, enter system and for example admin/users.');
+- added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_ORIGINAL', 'Original text');
+- added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL', 'The language file does not contain this key.');
+- added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_PLACEHOLDERS', 'The replacement must fit the placeholders of the original text, for example %%s or %%1$s. Original text: %s');
+
+================================
 2026-12-23: Version 2.8.0 Alpha 3
 ================================
 No changes. The language packs for Alpha 2 fit.

@@ -50,10 +50,19 @@ if ($xoopsModule->getVar('hasconfig') == 1 || $xoopsModule->getVar('hascomments'
 
 // include the default language file for the admin interface, in the global scope:
 // some modules set variables in it that their pages use
-if (file_exists($file = $GLOBALS['xoops']->path('modules/' . $xoopsModule->getVar('dirname') . '/language/' . $xoopsConfig['language'] . '/admin.php'))) {
-    include_once $file;
-} elseif (file_exists($file = $GLOBALS['xoops']->path('modules/' . $xoopsModule->getVar('dirname') . '/language/english/admin.php'))) {
-    include_once $file;
+require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
+XoopsLanguageReplacements::begin('admin', $xoopsModule->getVar('dirname'), $xoopsConfig['language'], [
+    $GLOBALS['xoops']->path('modules/' . $xoopsModule->getVar('dirname') . '/language/' . $xoopsConfig['language'] . '/admin.php'),
+    $GLOBALS['xoops']->path('modules/' . $xoopsModule->getVar('dirname') . '/language/english/admin.php'),
+]);
+try {
+    if (file_exists($file = $GLOBALS['xoops']->path('modules/' . $xoopsModule->getVar('dirname') . '/language/' . $xoopsConfig['language'] . '/admin.php'))) {
+        include_once $file;
+    } elseif (file_exists($file = $GLOBALS['xoops']->path('modules/' . $xoopsModule->getVar('dirname') . '/language/english/admin.php'))) {
+        include_once $file;
+    }
+} finally {
+    XoopsLanguageReplacements::end();
 }
 // fills texts that the translation does not have; a module without an admin.php is fine
 xoops_loadLanguage('admin', $xoopsModule->getVar('dirname'));

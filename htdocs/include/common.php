@@ -563,10 +563,19 @@ if (file_exists('./xoops_version.php')) {
 
     if ($xoopsModule->getVar('dirname', 'n') !== 'system') {
         // In the global scope: some modules set variables in this file that their pages use.
-        if (file_exists($file = $xoops->path('modules/' . $xoopsModule->getVar('dirname', 'n') . '/language/' . $xoopsConfig['language'] . '/main.php'))) {
-            include_once $file;
-        } elseif (file_exists($file = $xoops->path('modules/' . $xoopsModule->getVar('dirname', 'n') . '/language/english/main.php'))) {
-            include_once $file;
+        require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
+        XoopsLanguageReplacements::begin('main', $xoopsModule->getVar('dirname', 'n'), $xoopsConfig['language'], [
+            $xoops->path('modules/' . $xoopsModule->getVar('dirname', 'n') . '/language/' . $xoopsConfig['language'] . '/main.php'),
+            $xoops->path('modules/' . $xoopsModule->getVar('dirname', 'n') . '/language/english/main.php'),
+        ]);
+        try {
+            if (file_exists($file = $xoops->path('modules/' . $xoopsModule->getVar('dirname', 'n') . '/language/' . $xoopsConfig['language'] . '/main.php'))) {
+                include_once $file;
+            } elseif (file_exists($file = $xoops->path('modules/' . $xoopsModule->getVar('dirname', 'n') . '/language/english/main.php'))) {
+                include_once $file;
+            }
+        } finally {
+            XoopsLanguageReplacements::end();
         }
         unset($file);
         // Fills texts that the translation does not have.
