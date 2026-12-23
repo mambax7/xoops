@@ -25,10 +25,10 @@ final class LanguageFlags
         // These are editable presentation defaults: countries do not uniquely identify languages.
         $defaults = [
             'af' => 'za', 'am' => 'et', 'ar' => 'sa', 'az' => 'az', 'be' => 'by',
-            'bg' => 'bg', 'bn' => 'bd', 'bs' => 'ba', 'ca' => 'es', 'cs' => 'cz',
+            'bg' => 'bg', 'bn' => 'bd', 'bs' => 'ba', 'ca' => 'catalonia', 'cs' => 'cz',
             'cy' => 'gb', 'da' => 'dk', 'de' => 'de', 'el' => 'gr', 'en' => 'us',
             'es' => 'es', 'et' => 'ee', 'eu' => 'es', 'fa' => 'ir', 'fi' => 'fi',
-            'fil' => 'ph', 'fr' => 'fr', 'ga' => 'ie', 'gl' => 'es', 'gu' => 'in',
+            'fil' => 'ph', 'fr' => 'fr', 'ga' => 'ie', 'gl' => 'galicia', 'gu' => 'in',
             'he' => 'il', 'hi' => 'in', 'hr' => 'hr', 'hu' => 'hu', 'id' => 'id',
             'is' => 'is', 'it' => 'it', 'ja' => 'jp', 'kk' => 'kz', 'km' => 'kh',
             'kn' => 'in', 'ko' => 'kr', 'lo' => 'la', 'lt' => 'lt', 'lv' => 'lv',
@@ -57,11 +57,14 @@ final class LanguageFlags
             'sk' => 'Slovakia', 'th' => 'Thailand', 'tr' => 'Turkey', 'tw' => 'Taiwan',
             'tz' => 'Tanzania', 'ua' => 'Ukraine', 'us' => 'United-States', 'uz' => 'Uzbekistan',
             'vn' => 'Vietnam', 'za' => 'South-Africa',
+            // Regions with a language of their own
+            'catalonia' => 'Catalonia', 'galicia' => 'Galicia',
         ];
         $parts = explode('_', $tag);
         $country = $parts[0] === 'zh' && in_array('hant', $parts, true) ? 'tw' : ($defaults[$parts[0]] ?? '');
         foreach (array_slice($parts, 1) as $part) {
-            if (strlen($part) === 2 && isset($countries[$part], $available[$countries[$part] . '.png'])) {
+            // A region's own flag also stands for ca_ES and gl_ES.
+            if (strlen($part) === 2 && strlen($country) <= 2 && isset($countries[$part], $available[$countries[$part] . '.png'])) {
                 $country = $part;
                 break;
             }

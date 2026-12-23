@@ -9,6 +9,7 @@ Version 2.8.0 Alpha 2 (unreleased)
 /htdocs/modules/system/language/english/modinfo.php
 - added define('_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE', 'Start in the language of the browser');
 /htdocs/modules/system/language/english/admin/languages.php
+- changed define('_AM_SYSTEM_LANGUAGES_FLAG_HELP', 'A flag is assigned automatically. Choose another one from images/flags, or the automatic flag to go back.');
 - added define('_AM_SYSTEM_LANGUAGES_BROWSER', 'Show new visitors the language of their browser, if it is enabled here');
 - added define('_AM_SYSTEM_LANGUAGES_BROWSER_HELP', 'Otherwise new visitors see the default language. The Language block and the language in the user profile always take precedence.');
 

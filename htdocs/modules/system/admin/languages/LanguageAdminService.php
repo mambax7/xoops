@@ -41,6 +41,7 @@ final class SystemLanguageAdminService
         return array_map(
             static function (LocaleRow $row) use ($installed, $flags): array {
                 $flag = LanguageFlags::resolve($row->tag, $row->legacyFolder, $row->flagImage, $flags);
+                $automatic = LanguageFlags::resolve($row->tag, $row->legacyFolder, '', $flags);
                 return [
                     'tag'           => $row->tag,
                     'folder'        => $row->legacyFolder,
@@ -52,6 +53,8 @@ final class SystemLanguageAdminService
                     'is_default'    => $row->isDefault,
                     'weight'        => $row->weight,
                     'flag_image'    => $row->flagImage !== '' ? $row->flagImage : $flag,
+                    'flag_stored'   => $row->flagImage,
+                    'flag_auto_url' => $automatic !== '' ? XOOPS_URL . '/images/flags/' . rawurlencode($automatic) : '',
                     'flag_url'      => $flag !== '' ? XOOPS_URL . '/images/flags/' . rawurlencode($flag) : '',
                     'pack_version'  => $row->packVersion,
                     'coverage'      => $row->coverage,
@@ -104,6 +107,8 @@ final class SystemLanguageAdminService
                 $flag = LanguageFlags::resolve($pack['tag'], $pack['folder'], '', $flags);
                 $row['flag_image'] = $flag;
                 $row['flag_url'] = $flag !== '' ? XOOPS_URL . '/images/flags/' . rawurlencode($flag) : '';
+                $row['flag_stored'] = '';
+                $row['flag_auto_url'] = $row['flag_url'];
             }
             $row['is_protected'] = $row['is_default'] || $pack['folder'] === 'english';
             $owner = $this->registry->byTag($pack['tag']);
