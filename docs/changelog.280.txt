@@ -1,8 +1,9 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
-2.8.x after Alpha 2           unreleased
+2.8.0 Alpha 3                 2026-12-23
 ===================================
+Test release. Do not use it on a live site. Changes since Alpha 2:
 
 Languages
 - Language packs can be downloaded on servers without IPv6. Alpha 2 tried only one address of GitHub there, the IPv6 one.
@@ -12,6 +13,9 @@ Languages
 - Languages have names again after an upgrade from 2.7. Sites on Alpha 1 or 2 get them when they update the System module, now version 2.1.15, or with "Synchronize installed folders".
 - The multilingual health check no longer warns about languages that were deleted on purpose.
 - System > Languages names the reason when the language packs on GitHub cannot be reached, for example a missing certificate file in php.ini. Alpha 2 showed only: Undefined constant "CURLE_PEER_FAILED_VERIFICATION".
+
+Installer
+- The page "Save Configuration" no longer shows the database password.
 
 ===================================
 2.8.0 Alpha 2                 2026-12-23
