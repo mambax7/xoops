@@ -35,6 +35,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       table: ${{ steps.changes.outputs.table }}
+      revision: ${{ steps.changes.outputs.revision }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,10 +80,21 @@ jobs:
             git checkout -- composer.dist.lock
           fi
           {
+            echo "revision=$(git rev-parse HEAD)"
             echo 'table<<END_OF_TABLE'
             cat "$RUNNER_TEMP/changes.txt"
             echo 'END_OF_TABLE'
           } >> "$GITHUB_OUTPUT"
+
+      # Before the tests: they run code of the new libraries, which must not be able to
+      # change the file that gets committed.
+      - name: Hand over the lock file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: composer-dist-lock
+          path: composer.dist.lock
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Tests
         if: steps.changes.outputs.table != ''
@@ -91,14 +103,6 @@ jobs:
           composer audit
           composer test
           composer test:upgrade
-
-      - name: Hand over the lock file
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: composer-dist-lock
-          path: composer.dist.lock
-          if-no-files-found: error
-          retention-days: 1
 
   pull-request:
     name: Open or update the pull request
@@ -114,6 +118,17 @@ jobs:
         with:
           ref: 2.8.x
           persist-credentials: false
+
+      # The lock file belongs to the revision it was made from. On a newer 2.8.x it would
+      # undo what was merged in the meantime.
+      - name: Stop when 2.8.x has moved on
+        env:
+          REVISION: ${{ needs.update.outputs.revision }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$REVISION" ]; then
+            echo "::error::2.8.x changed during this run. Start the workflow again."
+            exit 1
+          fi
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
