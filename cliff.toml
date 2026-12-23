@@ -24,7 +24,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 """
 body = """
 {% if version %}\
-## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d", timezone="America/New_York") }}
 {% else %}\
 ## [Unreleased]
 {% endif %}\

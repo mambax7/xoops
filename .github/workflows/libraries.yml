@@ -154,5 +154,5 @@ jobs:
             ${{ needs.update.outputs.table }}
 
             The core and upgrade tests passed with these versions on PHP 8.4.
-            GitHub does not start CI for pull requests of this workflow: close and
-            reopen this one to run it on all PHP versions.
+            GitHub waits with CI for pull requests of a workflow: click "Approve
+            workflows to run" below to run it on all PHP versions.
