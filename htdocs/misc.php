@@ -340,7 +340,7 @@ EOAVJS;
             break;
         case 'ssllogin':
             if ($xoopsConfig['use_ssl'] && Request::hasVar($xoopsConfig['sslpost_name'], 'POST') && is_object($xoopsUser)) {
-                include_once $GLOBALS['xoops']->path('language/' . $xoopsConfig['language'] . '/user.php');
+                xoops_loadLanguage('user');
                 echo sprintf(_US_LOGGINGU, $xoopsUser->getVar('uname'));
                 echo '<div style="text-align:center;"><input class="formButton" value="' . _CLOSE . '" type="button" onclick="window.opener.location.reload();window.close();" /></div>';
                 $closebutton = false;

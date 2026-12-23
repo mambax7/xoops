@@ -720,7 +720,7 @@ EOJS;
         static $included        = false;
         static $fallbackEmitted = false;
 
-        include_once $this->resolveCalendarLanguageFile();
+        xoops_loadLanguage('calendar');
 
         $nameRaw  = (string) $element->getName(false);
         $name     = $this->esc($nameRaw);
@@ -774,75 +774,6 @@ EOJS;
             . " aria-label='" . $this->esc($element->getTitle(false)) . "'>"
             . '<i class="fa-solid fa-calendar" aria-hidden="true"></i></button>'
             . '</div>';
-    }
-
-    /**
-     * Resolve the calendar language file to `include_once`, with two layers
-     * of directory traversal hardening.
-     *
-     * 1. Allowlist filter — only plain directory names (alphanumerics plus
-     *    `_` and `-`) are accepted via `$GLOBALS['xoopsConfig']['language']`.
-     *    This blocks `..`, `/`, `\\`, null bytes, and URL-encoded payloads at
-     *    the character level before any filesystem call.
-     *
-     * 2. Realpath boundary check — after confirming the candidate file exists
-     *    via `is_file()`, both the candidate and the language base directory
-     *    are canonicalized and compared. Any result that does not sit under
-     *    `XOOPS_ROOT_PATH/language` is rejected. This closes the residual gap
-     *    where a symlink inside `language/` could route outside the tree, and
-     *    matches the explicit `realpath()` boundary check called for in the
-     *    review feedback.
-     *
-     * Either layer failing — allowlist, `is_file`, or realpath — sends the
-     * caller to the english fallback, which ships with XOOPS core and is
-     * guaranteed to exist on a healthy installation.
-     *
-     * Exposed as its own method so the hardening logic can be unit-tested
-     * without triggering the `include_once` and its unguarded `define()`
-     * calls inside the language file.
-     *
-     * @return string absolute path to a `calendar.php` that exists under
-     *                `XOOPS_ROOT_PATH/language`
-     */
-    protected function resolveCalendarLanguageFile(): string
-    {
-        $baseDir  = XOOPS_ROOT_PATH . '/language';
-        $fallback = $baseDir . '/english/calendar.php';
-
-        // Canonicalize the fallback so include_once keys match regardless of
-        // whether the caller arrives here via the happy path (which returns a
-        // realpath-canonicalized string) or a rejection path. Without this,
-        // a request that hits both paths would include calendar.php twice
-        // because include_once compares literal path strings.
-        $realFallback = realpath($fallback);
-        if ($realFallback !== false) {
-            $fallback = $realFallback;
-        }
-
-        // Layer 1: allowlist filter on the configured language name
-        $lang = (string) ($GLOBALS['xoopsConfig']['language'] ?? 'english');
-        if (!preg_match('/^[a-z0-9_-]+$/i', $lang)) {
-            return $fallback;
-        }
-
-        $candidate = $baseDir . '/' . $lang . '/calendar.php';
-        if (!is_file($candidate)) {
-            return $fallback;
-        }
-
-        // Layer 2: realpath boundary check — the candidate must canonicalize
-        // to a file under XOOPS_ROOT_PATH/language. Catches symlink escapes
-        // that the regex allowlist alone cannot see.
-        $realCandidate = realpath($candidate);
-        $realBase      = realpath($baseDir);
-        if ($realCandidate === false || $realBase === false) {
-            return $fallback;
-        }
-        if (!str_starts_with($realCandidate, $realBase . DIRECTORY_SEPARATOR)) {
-            return $fallback;
-        }
-
-        return $realCandidate;
     }
 
     /**

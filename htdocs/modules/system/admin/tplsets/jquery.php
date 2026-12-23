@@ -45,11 +45,7 @@ if (!in_array(XOOPS_GROUP_ADMIN, $xoopsUser->getGroups())
 error_reporting(0);
 $GLOBALS['xoopsLogger']->activated = false;
 
-if (file_exists(__DIR__ . '/../../language/' . $xoopsConfig['language'] . '/admin/tplsets.php')) {
-    include_once __DIR__ . '/../../language/' . $xoopsConfig['language'] . '/admin/tplsets.php';
-} else {
-    include_once __DIR__ . '/../../language/english/admin/tplsets.php';
-}
+xoops_loadLanguage('admin/tplsets', 'system');
 
 // The containment contract shared by all four tplsets endpoints, pinned
 // by the PathGuard truth-table test: NUL refusal, realpath with

@@ -159,7 +159,7 @@
 </div>
 
 <script>
-	$('.disclose').attr('title','<{$smarty.const._CO_WGGALLERY_ALBUM_SORT_SHOWHIDE}>');
+	$('.disclose').attr('title','<{$smarty.const._CO_WGGALLERY_ALBUM_SORT_SHOWHIDE|escape:'javascript'}>');
 </script>
 
 <{include file='db:wggallery_footer.tpl'}>

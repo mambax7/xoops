@@ -9,6 +9,8 @@ Admin themes
 
 Languages
 - The Language block no longer breaks names in the middle when it shows flags with names. The number of columns is now the largest number for this display.
+- The core loads its language files in one way, with xoops_loadLanguage(). A missing file or text in a translation falls back to English everywhere, for example in the notification settings of a user.
+- A quote in a translated text no longer breaks the scripts of the upload forms, the user search and the dashboard of the Modern theme.
 
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.

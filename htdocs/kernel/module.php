@@ -330,6 +330,9 @@ class XoopsModule extends XoopsObject
             return true;
         }
         global $xoopsConfig;
+        xoops_loadLanguage('modinfo', $dirname);
+        // The installer defines an empty xoops_loadLanguage(); these includes serve it and
+        // do nothing when the file is loaded already.
         // A language that is not a plain folder name reads the English copy.
         $language = (string) $xoopsConfig['language'];
         if (!preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', $language)) {
@@ -340,8 +343,6 @@ class XoopsModule extends XoopsObject
         } elseif (file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/language/english/modinfo.php'))) {
             include_once $file;
         }
-        // Fill newer metadata keys; keep the includes above for installer shims.
-        xoops_loadLanguage('modinfo', $dirname);
 
         if (!file_exists($file = $GLOBALS['xoops']->path('modules/' . $dirname . '/xoops_version.php'))) {
             if (false !== (bool) $verbose) {

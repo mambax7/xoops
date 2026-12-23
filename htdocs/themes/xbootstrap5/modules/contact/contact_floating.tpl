@@ -74,25 +74,25 @@
             function xoopsFormValidate_save() {
                 var myform = window.document.save;
                 if (myform.contact_name.value == "") {
-                    window.alert("<{$smarty.const._MD_MYTHEME_NAME_INFO}>");
+                    window.alert("<{$smarty.const._MD_MYTHEME_NAME_INFO|escape:'javascript'}>");
                     myform.contact_name.focus();
                     return false;
                 }
 
                 if (myform.contact_mail.value == "") {
-                    window.alert("<{$smarty.const._MD_MYTHEME_MAIL_INFO}>");
+                    window.alert("<{$smarty.const._MD_MYTHEME_MAIL_INFO|escape:'javascript'}>");
                     myform.contact_mail.focus();
                     return false;
                 }
 
                 if (myform.contact_subject.value == "") {
-                    window.alert("<{$smarty.const._MD_MYTHEME_SUBJECT_INFO}>");
+                    window.alert("<{$smarty.const._MD_MYTHEME_SUBJECT_INFO|escape:'javascript'}>");
                     myform.contact_subject.focus();
                     return false;
                 }
 
                 if (myform.contact_message.value == "") {
-                    window.alert("<{$smarty.const._MD_MYTHEME_MESSAGE_INFO}>");
+                    window.alert("<{$smarty.const._MD_MYTHEME_MESSAGE_INFO|escape:'javascript'}>");
                     myform.contact_message.focus();
                     return false;
                 }

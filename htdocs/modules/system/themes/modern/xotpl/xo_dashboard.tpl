@@ -171,9 +171,9 @@ window.XOOPS_DASHBOARD_DATA = {
     <{if $content_stats}>contentStats: <{$content_stats}><{/if}>
 };
 window.MODERN_LANG = {
-    newUsers: '<{$smarty.const._MODERN_NEW_USERS}>',
-    items: '<{$smarty.const._MODERN_ITEMS}>',
-    confirmReset: '<{$smarty.const._MODERN_CONFIRM_RESET}>'
+    newUsers: '<{$smarty.const._MODERN_NEW_USERS|escape:'javascript'}>',
+    items: '<{$smarty.const._MODERN_ITEMS|escape:'javascript'}>',
+    confirmReset: '<{$smarty.const._MODERN_CONFIRM_RESET|escape:'javascript'}>'
 };
 </script>
 <{/if}>

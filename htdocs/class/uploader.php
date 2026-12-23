@@ -177,9 +177,7 @@ class XoopsMediaUploader
         if (isset($randomFilename)) {
             $this->randomFilename = $randomFilename;
         }
-        if (!include_once $GLOBALS['xoops']->path('language/' . $GLOBALS['xoopsConfig']['language'] . '/uploader.php')) {
-            include_once $GLOBALS['xoops']->path('language/english/uploader.php');
-        }
+        xoops_loadLanguage('uploader');
     }
 
     /**

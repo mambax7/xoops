@@ -1,9 +1,9 @@
 <!-- Begin Cookie Consent plugin by Silktide - https://silktide.com/tools/cookie-consent/docs/installation/ -->
 <script type="text/javascript">
     window.cookieconsent_options = {
-        message: '<{$smarty.const.THEME_COOKIE_MESSAGE}>',
-        dismiss: '<{$smarty.const.THEME_COOKIE_DISMISS}>',
-        learnMore: '<{$smarty.const.THEME_COOKIE_LEARNMORE}>',
+        message: '<{$smarty.const.THEME_COOKIE_MESSAGE|escape:'javascript'}>',
+        dismiss: '<{$smarty.const.THEME_COOKIE_DISMISS|escape:'javascript'}>',
+        learnMore: '<{$smarty.const.THEME_COOKIE_LEARNMORE|escape:'javascript'}>',
         link: null, /* Replace null with URL to your policy for learnMore link */
         container: null,
         theme: false,
