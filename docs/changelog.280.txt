@@ -1,6 +1,12 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
+2.8.0 after Alpha 3           unreleased
+===================================
+Admin themes
+- The Modern admin theme shows the Blocks page with outlined block positions, a striped content area and a dark-mode background. By @ggoffy.
+
+===================================
 2.8.0 Alpha 3                 2026-12-23
 ===================================
 Test release. Do not use it on a live site. Changes since Alpha 2:
