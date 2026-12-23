@@ -1,7 +1,5 @@
 # Multilingual XOOPS 2.8 integration
 
-Target: `280world2`. Donor snapshots remain unchanged. The pre-existing worktree changes, including deleted French legacy PHP catalogs, are preserved. No commit, production database update, label migration or remote pack installation was performed.
-
 ## Activation
 
 1. Back up the site files and database; test the update on a staging copy first.

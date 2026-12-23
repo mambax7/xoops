@@ -2,11 +2,11 @@
 
 - **Status:** Proposed
 - **Date:** 2026-09-25
-- **Builds on:** ADR-002, ADR-008, ADR-010, ADR-011, ADR-016, ADR-019 in
-  [`00/multilingual/Codex/12-Architectural-Decision-Records.md`](../00/multilingual/Codex/12-Architectural-Decision-Records.md)
+- **Builds on:** ADR-002, ADR-008, ADR-010, ADR-011, ADR-016, ADR-019 of the
+  internal design notes
 - **Amends:** ADR-008 (table suffix only)
 
-Claims are tagged **[verified]** (checked in the 280test0 tree on the date above) or
+Claims are tagged **[verified]** (checked in the development tree on the date above) or
 **[assumed]** (not yet proven by code or tests).
 
 ## Context

@@ -23,7 +23,7 @@ const field = execFileSync('php', [path.join(__dirname, 'fixtures/editor-sizing.
         });
         const cases = [
             ['default', 360], ['default', 720], ['default', 1080],
-            ...['crumb5', 'claudedesign6', 'codex6', 'fluenta3', 'fluentcx3', 'mytheme5', 'mytheme6', 'xtailwind', 'xtailwind2', 'xoops2020', 'xoops2026'].filter(theme => fs.existsSync(path.join(root, 'themes', theme, 'theme.tpl'))).map(theme => [theme, 720])
+            ...['xtailwind', 'xtailwind2'].filter(theme => fs.existsSync(path.join(root, 'themes', theme, 'theme.tpl'))).map(theme => [theme, 720])
         ];
         for (const [theme, width] of cases) {
             const template = fs.readFileSync(path.join(root, 'themes', theme, 'theme.tpl'), 'utf8');

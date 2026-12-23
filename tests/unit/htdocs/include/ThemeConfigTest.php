@@ -242,7 +242,7 @@ class ThemeConfigTest extends TestCase
     #[Test]
     public function resolveAcceptsScalarCurrentTheme(): void
     {
-        // Codex #4 — a legacy xoops_config row may return an int for
+        // A legacy xoops_config row may return an int for
         // theme_set when the directory name is all-numeric ("0").
         // is_scalar coerces those via the validator so a numeric
         // theme directory survives identically to the string form.

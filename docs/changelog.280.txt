@@ -1,0 +1,42 @@
+XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
+
+===================================
+2.8.0 Alpha 1                 2026-12-22
+===================================
+Test release. Do not use it on a live site. Changes since 2.7.5:
+
+Requirements
+- XOOPS 2.8 needs PHP 8.4 or higher.
+
+Languages
+- New page System > Languages: enable languages, choose the default, assign flags, replace single texts for this site and install language packs from https://github.com/XoopsLanguages
+- New Language block, with flags, native names or a dropdown. Visitors switch the site language with it.
+- Users can choose their language in their account. Notification mails use the language of the recipient.
+- The installer can download language packs.
+- The core ships English only. Other languages are separate downloads.
+- Group names, the slogan, the footer and other default settings are stored as language keys and appear in the language of the visitor. The upgrade converts values that were never edited and leaves custom texts alone.
+
+Permissions
+- Profile has one page for all its permissions.
+- Modules can use the same page (Xmf\Permissions): groups, single users, and items that inherit or have their own rights.
+
+Templates and themes
+- Smarty 5 replaces Smarty 4. Module templates that use removed Smarty features need an update.
+- Themes share one administration menu for site administrators (system_adminmenu.tpl).
+- xBootstrap5 shows the top and full-width footer blocks and has more readable link colors.
+- New theme umami.
+- Several requests that compile the same template at the same time no longer cause an error page on Windows.
+- Pages no longer fail between copying the new files and updating the System module.
+
+Libraries and source tree
+- XMF 1.6.0 with translations, permissions, content versions, import and export.
+- composer.json and composer.lock moved to the root of the repository. The Git repository no longer holds the installed libraries: run "composer install" there. The release packages include them.
+- The altsys library (xoops_lib/libs/altsys) is included for testing only and will be removed before 2.8.0 final.
+
+Other changes
+- Protector has two new texts for its XML-RPC settings.
+- The RSS feed loads the News module only when it is active.
+
+Upgrade
+- Back up files and database, copy the new files, run the upgrade wizard, then update the System module.
+- The upgrade adds the tables i18n_locales and i18n_overrides and the user_language field of the users table.

@@ -16,7 +16,7 @@ pulls them in through the `db:` resource:
 | `modules/system/templates/system_adminmenu.tpl` | Bootstrap 5 renderer. Takes parameters so themes can pass their own classes. |
 | `modules/system/templates/system_adminmenu_js.tpl` | The Block Edits toggle, framework independent. |
 
-Six themes share it today: xbootstrap5, xswatch5, xtailwind, xtailwind2, agy1, codex1.
+Four themes share it today: xbootstrap5, xswatch5, xtailwind, xtailwind2.
 
 ---
 
@@ -223,7 +223,7 @@ stylesheets do that in different ways and they fight over the same `::after`:
 
 - **Core** `modules/system/css/multilevelmenu.css` rotates Bootstrap's caret by -90°
   and matches **only** `.dropdown-submenu > .dropdown-toggle::after`. Themes relying
-  on it must pass `submenuToggleClass="dropdown-toggle"`. agy1 and codex1 do.
+  on it must pass `submenuToggleClass="dropdown-toggle"`.
 - **Theme-local** stylesheets such as xbootstrap5's own `multilevelmenu.css` draw a
   border triangle on `.dropdown-submenu > a:after`, needing no class. There, adding
   `dropdown-toggle` brings Bootstrap's own downward caret back into the same

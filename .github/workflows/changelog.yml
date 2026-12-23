@@ -4,7 +4,7 @@ name: Changelog
 # git-cliff (config: cliff.toml). CHANGELOG.md is a generated artifact and
 # must not be hand-edited. Runs on each published release and can be
 # dispatched manually. The curated narrative notes stay in
-# docs/changelog.270.txt.
+# docs/changelog.280.txt.
 #
 # The repository holds one branch per line. A release updates the branch of its
 # own line (v2.7.6 -> 2.7.x, v2.8.0 -> 2.8.x, v4.0.0 -> 4.x); a manual run

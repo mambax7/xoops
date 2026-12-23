@@ -1,4 +1,4 @@
-# git-cliff configuration for XoopsCore27
+# git-cliff configuration for XOOPS 2.8.x
 #
 # The root CHANGELOG.md is GENERATED from the conventional-commit history
 # by git-cliff and MUST NOT be edited by hand — it is overwritten on every
@@ -9,7 +9,7 @@
 #     git cliff --output CHANGELOG.md
 #
 # The curated, human-written narrative release notes remain authoritative
-# in docs/changelog.270.txt (and language changes in docs/lang_diff.txt).
+# in docs/changelog.280.txt (and language changes in docs/lang_diff.txt).
 # This config only drives the machine-generated top-level CHANGELOG.md.
 
 [changelog]
@@ -18,7 +18,7 @@ header = """
 
 All notable changes to XOOPS Core. This file is generated from the commit
 history by git-cliff — **do not edit it by hand**. For curated, narrative
-release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
+release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
 """
