@@ -149,7 +149,7 @@ final class ComponentLanguagePackTest extends TestCase
         foreach (['2.8.0-Alpha1', $current] as $version) {
             $result = (new LanguagePackValidator())->validate(XOOPS_ROOT_PATH . '/class/language/contracts', $version);
             self::assertTrue($result->failed(), $version);
-            self::assertGreaterThan(0, $result->getMissingCount(), 'A known contract must be found before checking missing labels.');
+            self::assertContains('_AM_SYSTEM_LANGUAGES_BROWSER', $result->getMissingConstants(), 'The contract of 2.8.0 must be used.');
         }
     }
 }
