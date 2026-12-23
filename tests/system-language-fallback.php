@@ -12,6 +12,10 @@ $language = $argv[1] ?? 'catalan';
 if (!preg_match('/^[a-z_]+$/D', $language)) {
     throw new InvalidArgumentException('Invalid language folder.');
 }
+if (!is_file(XOOPS_ROOT_PATH . '/modules/system/language/' . $language . '/admin.php')) {
+    echo "SKIP: the {$language} language pack is not installed (the core ships English only).\n";
+    exit(0);
+}
 $GLOBALS['xoopsConfig']['language'] = $language;
 $GLOBALS['xoops'] = new class {
     public function path(string $path): string { return XOOPS_ROOT_PATH . '/' . $path; }

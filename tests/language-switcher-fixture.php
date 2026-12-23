@@ -1,7 +1,7 @@
 <?php
 /** Isolated preview of the real switcher template; no login or content writes. */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-define('XOOPS_URL', 'http://280test0.lo');
+define('XOOPS_URL', 'http://localhost');
 require __DIR__ . '/bootstrap.php';
 require_once XOOPS_ROOT_PATH . '/xoops_lib/vendor/autoload.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/blocks/system_blocks.php';

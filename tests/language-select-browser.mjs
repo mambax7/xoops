@@ -16,7 +16,7 @@ const call = (method, params = {}) => new Promise(resolve => {
 try {
     for (const width of [320, 1280]) {
         await call('Emulation.setDeviceMetricsOverride', {width,height:800,deviceScaleFactor:1,mobile:false});
-        await call('Page.navigate', {url:'http://280test0.lo/__language_check.html'});
+        await call('Page.navigate', {url:'http://localhost/__language_check.html'});
         await new Promise(resolve => setTimeout(resolve, 500));
         const html = fs.readFileSync(new URL('./language-select.html', import.meta.url), 'utf8');
         const frame = (await call('Page.getFrameTree')).result.frameTree.frame.id;

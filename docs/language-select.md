@@ -46,5 +46,5 @@ php tests/language-select-registry.php
 
 For browser checks, start a disposable headless Chrome with
 `--remote-debugging-port=9338`, then run `node tests/language-select-browser.mjs`.
-It uses local assets at `http://280test0.lo`, exercises 320px/1280px viewports, and
+It uses local assets at `http://localhost`, exercises 320px/1280px viewports, and
 closes that disposable browser. It does not log in or write site content.

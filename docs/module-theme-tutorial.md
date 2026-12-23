@@ -284,7 +284,7 @@ Open these as a visitor, or from a shell:
 
 ```bash
 for u in / /modules/umami/ /modules/umami/recipes.php /; do
-  curl -s "http://280test0.lo$u" | grep -o 'themes/[a-z0-9_]*/' | sort -u | tr '\n' ' '; echo " $u"
+  curl -s "http://localhost$u" | grep -o 'themes/[a-z0-9_]*/' | sort -u | tr '\n' ' '; echo " $u"
 done
 ```
 

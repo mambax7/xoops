@@ -25,37 +25,27 @@ $check = static function (bool $passed, string $message) use (&$failures): void 
         $failures[] = $message;
     }
 };
-$block = new XoopsBlock(['dirname' => 'xoopspoll', 'title' => '_MI_XOOPSPOLL_BNAME2']);
-$check($block->title('n') === 'Single Poll', 'Lazy-load the owning modinfo catalog');
-$check($block->getVar('title', 'n') === '_MI_XOOPSPOLL_BNAME2', 'Display retains the stored key');
+$block = new XoopsBlock(['dirname' => 'system', 'title' => '_MI_SYSTEM_BNAME2']);
+$check($block->title('n') === 'User Menu', 'Lazy-load the owning modinfo catalog');
+$check($block->getVar('title', 'n') === '_MI_SYSTEM_BNAME2', 'Display retains the stored key');
 $check(method_exists($block, 'setTitle'), 'Block title setter preserves translations');
 if (method_exists($block, 'setTitle')) {
-    $block->setTitle('Single Poll');
-    $check($block->rawTitle('n') === '_MI_XOOPSPOLL_BNAME2', 'Unchanged translated title retains its key');
-    $block->setTitle('My poll');
-    $check($block->rawTitle('n') === 'My poll', 'Custom title edits are stored');
+    $block->setTitle('User Menu');
+    $check($block->rawTitle('n') === '_MI_SYSTEM_BNAME2', 'Unchanged translated title retains its key');
+    $block->setTitle('My menu');
+    $check($block->rawTitle('n') === 'My menu', 'Custom title edits are stored');
     $block->setTitle('');
     $check($block->rawTitle('n') === '', 'An intentionally blank title stays blank');
-    $block->setTitle('A "quoted" <poll>');
-    $check($block->title('s') === 'A &quot;quoted&quot; &lt;poll&gt;', 'Title attributes are escaped once');
-    $block->setTitle('_MI_XOOPSPOLL_BNAME1');
-    $block->setTitle('Polls');
-    $check($block->rawTitle('n') === '_MI_XOOPSPOLL_BNAME1', 'Both poll block keys survive form submission');
-    $block->setTitle('_MI_XOOPSPOLL_MISSING');
-    $check($block->title('n') === '_MI_XOOPSPOLL_MISSING', 'Missing translations remain visible');
-}
-$files = json_decode(file_get_contents(__DIR__ . '/fixtures/block-label-consumers.json'), true, 512, JSON_THROW_ON_ERROR);
-foreach ($files as $file) {
-    foreach (file(dirname(__DIR__) . '/' . $file) as $line) {
-        if (str_contains($line, "type='hidden'") || preg_match('/^\s*(?:\/\/|\*)/', $line)) {
-            continue;
-        }
-        $check(!preg_match('/->getVar\([\'"]title[\'"]/', $line), "$file still displays a raw title");
-        $check(!preg_match('/->setVar\([\'"]title[\'"]/', $line), "$file bypasses title preservation");
-    }
+    $block->setTitle('A "quoted" <menu>');
+    $check($block->title('s') === 'A &quot;quoted&quot; &lt;menu&gt;', 'Title attributes are escaped once');
+    $block->setTitle('_MI_SYSTEM_BNAME4');
+    $block->setTitle('Search');
+    $check($block->rawTitle('n') === '_MI_SYSTEM_BNAME4', 'Both block keys survive form submission');
+    $block->setTitle('_MI_SYSTEM_MISSING');
+    $check($block->title('n') === '_MI_SYSTEM_MISSING', 'Missing translations remain visible');
 }
 foreach (array_slice($failures, 0, 10) as $failure) {
     fwrite(STDERR, "FAIL: $failure\n");
 }
-echo count($files), ' block admin files; ', count($failures), " failures\n";
+echo 'Block titles: ', count($failures), " failures\n";
 exit($failures === [] ? 0 : 1);

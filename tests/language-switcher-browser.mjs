@@ -12,7 +12,7 @@ try {
     await call('Network.enable');
     await call('Network.setCacheDisabled', {cacheDisabled:true});
     await call('Emulation.setDeviceMetricsOverride', {width:1280,height:1000,deviceScaleFactor:1,mobile:false});
-    await call('Page.navigate', {url:'http://280test0.lo/'});
+    await call('Page.navigate', {url:'http://localhost/'});
     await new Promise(resolve => setTimeout(resolve, 1800));
     const html = execFileSync('C:/wamp64/bin/php/php8.5.0/php.exe', ['-d', 'xdebug.mode=off', 'tests/language-switcher-fixture.php'], {encoding:'utf8'});
     const frameId = (await call('Page.getFrameTree')).result.frameTree.frame.id;
