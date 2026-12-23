@@ -58,7 +58,14 @@ final class LibraryReader
         if (!is_file($file) || filesize($file) > 4194304) {
             return null;
         }
-        $data = json_decode((string) file_get_contents($file), true);
+        // A warning must not reach the output: it would break a JSON report on the command line.
+        set_error_handler(static fn (): bool => true);
+        try {
+            $text = file_get_contents($file);
+        } finally {
+            restore_error_handler();
+        }
+        $data = is_string($text) ? json_decode($text, true) : null;
 
         return is_array($data) ? $data : null;
     }

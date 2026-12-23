@@ -38,34 +38,44 @@ final class ModuleRequirementsCheck implements Check
         $xoops      = $context->xoopsVersionNumber();
         $findings   = [];
         $undeclared = [];
+        $skipped    = [];
         $checked    = 0;
+        $failed     = 0;
         foreach ($context->modules as $module) {
-            if (!$module->active) {
+            if (!$module->active || $module->problem !== null) {
                 continue;
             }
             if ($module->minPhp === null && $module->minXoops === null) {
                 $undeclared[] = $module->dirname;
                 continue;
             }
-            ++$checked;
             // On the CLI the PHP binary may differ from the web server's, so only XOOPS is compared.
-            if ($module->minPhp !== null && !$context->isCli() && version_compare($php, strtolower($module->minPhp), '<')) {
-                $findings[] = new Finding(
-                    $this->id(),
-                    Severity::Critical,
-                    $module->dirname,
-                    ['requires' => 'php', 'minimum' => $module->minPhp, 'running' => $php],
-                );
+            $comparePhp = $module->minPhp !== null && !$context->isCli();
+            if (!$comparePhp && $module->minXoops === null) {
+                $skipped[] = $module->dirname;
+                continue;
+            }
+            ++$checked;
+            // One finding per module, so that two reports can be compared module by module.
+            $evidence = [];
+            if ($comparePhp && version_compare($php, strtolower((string) $module->minPhp), '<')) {
+                $evidence += ['php_minimum' => $module->minPhp, 'php_running' => $php];
             }
             // As XoopsModule::versionCompare() does it: the stability suffix is ignored,
             // so 2.8.0-alpha3 satisfies a module that asks for 2.8.0.
             if ($module->minXoops !== null && version_compare(self::base($xoops), self::base($module->minXoops), '<')) {
-                $findings[] = new Finding(
-                    $this->id(),
-                    Severity::Critical,
-                    $module->dirname,
-                    ['requires' => 'xoops', 'minimum' => $module->minXoops, 'running' => $xoops],
-                );
+                $evidence += ['xoops_minimum' => $module->minXoops, 'xoops_running' => $xoops];
+            }
+            if ($evidence !== []) {
+                ++$failed;
+                $below = [];
+                if (isset($evidence['php_minimum'])) {
+                    $below[] = 'PHP ' . $evidence['php_minimum'] . ' (running ' . $php . ')';
+                }
+                if (isset($evidence['xoops_minimum'])) {
+                    $below[] = 'XOOPS ' . $evidence['xoops_minimum'] . ' (running ' . $xoops . ')';
+                }
+                $findings[] = new Finding($this->id(), Severity::Critical, $module->dirname, ['requires' => implode(', ', $below)] + $evidence);
             }
         }
         if ($undeclared !== []) {
@@ -73,10 +83,18 @@ final class ModuleRequirementsCheck implements Check
                 $this->id(),
                 Severity::Unknown,
                 '*',
-                ['modules' => implode(', ', $undeclared), 'reason' => 'no_declared_minimums'],
+                ['count' => count($undeclared), 'modules' => implode(', ', $undeclared), 'reason' => 'no_declared_minimums'],
             );
         }
-        if ($checked > 0 && array_filter($findings, static fn (Finding $f): bool => $f->severity === Severity::Critical) === []) {
+        if ($skipped !== []) {
+            $findings[] = new Finding(
+                $this->id(),
+                Severity::Unknown,
+                '*php',
+                ['count' => count($skipped), 'modules' => implode(', ', $skipped), 'reason' => 'php_minimum_not_visible_on_cli'],
+            );
+        }
+        if ($checked > 0 && $failed === 0) {
             $findings[] = new Finding($this->id(), Severity::Passed, null, ['checked' => $checked]);
         }
 

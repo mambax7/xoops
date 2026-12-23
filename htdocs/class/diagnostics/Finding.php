@@ -61,12 +61,33 @@ final readonly class Finding
             if (!is_string($key) || !(is_scalar($value) || $value === null)) {
                 continue;
             }
-            if (is_string($value) && strlen($value) > self::MAX_VALUE_BYTES) {
-                $value = substr($value, 0, self::MAX_VALUE_BYTES - 3) . '...';
+            if (is_string($value)) {
+                $value = self::bounded($value);
             }
             $clean[$key] = $value;
         }
 
         return $clean;
+    }
+
+    /**
+     * Valid UTF-8 of at most MAX_VALUE_BYTES. Text from a module or a server
+     * setting is not always UTF-8, and JSON refuses anything else.
+     */
+    private static function bounded(string $value): string
+    {
+        if (preg_match('//u', $value) !== 1) {
+            $value = function_exists('mb_scrub') ? mb_scrub($value, 'UTF-8') : (string) preg_replace('/[^\x20-\x7E]/', '?', $value);
+        }
+        if (strlen($value) <= self::MAX_VALUE_BYTES) {
+            return $value;
+        }
+        $cut = substr($value, 0, self::MAX_VALUE_BYTES - 3);
+        // Never end in the middle of a character: drop an incomplete tail.
+        while ($cut !== '' && preg_match('//u', $cut) !== 1) {
+            $cut = substr($cut, 0, -1);
+        }
+
+        return $cut . '...';
     }
 }

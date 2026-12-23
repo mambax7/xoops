@@ -14,6 +14,7 @@ namespace Xoops\Diagnostics\Check;
 use Xoops\Diagnostics\Check;
 use Xoops\Diagnostics\Context;
 use Xoops\Diagnostics\Finding;
+use Xoops\Diagnostics\LibraryInfo;
 use Xoops\Diagnostics\Severity;
 
 /**
@@ -41,11 +42,7 @@ final class LibraryVersionCheck implements Check
             if ($library->expected === null) {
                 continue;
             }
-            if ($library->installed === null) {
-                $findings[] = new Finding($this->id(), Severity::Warning, $library->name, ['installed' => null, 'expected' => $library->expected]);
-                continue;
-            }
-            $satisfied = self::satisfiesCaret($library->installed, $library->expected);
+            $satisfied = self::state($library);
             if ($satisfied === null) {
                 $unknown[] = $library->name;
                 continue;
@@ -61,13 +58,29 @@ final class LibraryVersionCheck implements Check
             }
         }
         if ($unknown !== []) {
-            $findings[] = new Finding($this->id(), Severity::Unknown, '*', ['packages' => implode(', ', $unknown), 'reason' => 'constraint_not_evaluated']);
+            $findings[] = new Finding($this->id(), Severity::Unknown, '*', ['count' => count($unknown), 'packages' => implode(', ', $unknown), 'reason' => 'constraint_not_evaluated']);
         }
         if ($checked > 0 && array_filter($findings, static fn (Finding $f): bool => $f->severity === Severity::Warning) === []) {
             $findings[] = new Finding($this->id(), Severity::Passed, null, ['checked' => $checked]);
         }
 
         return $findings;
+    }
+
+    /**
+     * true: meets the expected version, false: does not, null: not evaluated
+     * (nothing expected, or a constraint this check does not understand).
+     */
+    public static function state(LibraryInfo $library): ?bool
+    {
+        if ($library->expected === null) {
+            return null;
+        }
+        if ($library->installed === null) {
+            return false;
+        }
+
+        return self::satisfiesCaret($library->installed, $library->expected);
     }
 
     public static function satisfiesCaret(string $installed, string $constraint): ?bool
@@ -82,6 +95,10 @@ final class LibraryVersionCheck implements Check
             return false;
         }
         if ($want[0] === 0 && $have[1] !== $want[1]) {
+            return false;
+        }
+        // As Composer reads it: ^0.0.3 allows 0.0.3 only.
+        if ($want[0] === 0 && $want[1] === 0 && $have[2] !== $want[2]) {
             return false;
         }
 

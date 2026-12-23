@@ -25,6 +25,7 @@ use Xoops\Diagnostics\Check\HttpsCheck;
 use Xoops\Diagnostics\Check\LeftoverDirectoryCheck;
 use Xoops\Diagnostics\Check\LibraryVersionCheck;
 use Xoops\Diagnostics\Check\MailFromCheck;
+use Xoops\Diagnostics\Check\ModuleFilesCheck;
 use Xoops\Diagnostics\Check\ModuleRequirementsCheck;
 use Xoops\Diagnostics\Check\ModuleUpdatePendingCheck;
 use Xoops\Diagnostics\Check\PathOutsideDocrootCheck;
@@ -95,6 +96,7 @@ final class CheckRegistry
             new CookieDomainCheck(),
             new MailFromCheck(),
             new TemplateSetCheck(),
+            new ModuleFilesCheck(),
             new ModuleUpdatePendingCheck(),
             new ModuleRequirementsCheck(),
             new LibraryVersionCheck(),

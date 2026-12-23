@@ -33,7 +33,8 @@ final class Collector
             $id = 'check.invalid';
             try {
                 $id = $check->id();
-                if (microtime(true) - $started > $this->timeBudgetSeconds) {
+                // A budget of 0 switches the limit off.
+                if ($this->timeBudgetSeconds > 0 && microtime(true) - $started > $this->timeBudgetSeconds) {
                     $findings[] = new Finding($id, Severity::Unknown, null, ['reason' => 'time_budget_exceeded']);
                     continue;
                 }

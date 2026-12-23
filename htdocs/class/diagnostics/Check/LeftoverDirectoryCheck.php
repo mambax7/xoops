@@ -39,11 +39,12 @@ final class LeftoverDirectoryCheck implements Check
     public function run(Context $context): array
     {
         $findings = [];
-        foreach ($context->files->directoriesMatching($context->rootPath . '/' . $this->pattern) as $index => $directory) {
+        foreach ($context->files->directoriesMatching($context->rootPath . '/' . $this->pattern) as $directory) {
             $findings[] = new Finding(
                 $this->id,
                 $this->severity,
-                (string) ($index + 1),
+                // The folder name identifies the finding in a comparison; the full path stays on screen.
+                basename($directory),
                 [],
                 ['path' => $directory],
                 new Recommendation(null, $this->legacyConstant, $directory),

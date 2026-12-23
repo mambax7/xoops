@@ -32,6 +32,14 @@ final class PhpIniCheck implements Check
         return $this->id;
     }
 
+    /** A boolean php.ini value as PHP reads it: on, yes, true, or any non-zero number. */
+    public static function enabled(string $raw): bool
+    {
+        $value = strtolower(trim($raw));
+
+        return in_array($value, ['on', 'yes', 'true'], true) || (is_numeric($value) && (int) $value !== 0);
+    }
+
     public function run(Context $context): array
     {
         if ($context->isCli()) {
@@ -41,7 +49,7 @@ final class PhpIniCheck implements Check
         if ($raw === null) {
             return [new Finding($this->id, Severity::Unknown, null, ['reason' => 'ini_unreadable'])];
         }
-        $on = filter_var($raw, FILTER_VALIDATE_BOOLEAN);
+        $on = self::enabled($raw);
 
         return [new Finding($this->id, $on === $this->safeValue ? Severity::Passed : $this->severity, null, ['setting' => $this->setting, 'on' => $on])];
     }

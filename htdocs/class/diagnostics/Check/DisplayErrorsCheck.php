@@ -33,7 +33,8 @@ final class DisplayErrorsCheck implements Check
         if ($raw === null) {
             return [new Finding($this->id(), Severity::Unknown, null, ['reason' => 'ini_unreadable'])];
         }
-        $on = filter_var($raw, FILTER_VALIDATE_BOOLEAN) || strtolower($raw) === 'stdout';
+        // PHP's own reading: on/yes/true, any non-zero number, "stdout" and "stderr" all display errors.
+        $on = PhpIniCheck::enabled($raw) || in_array(strtolower(trim($raw)), ['stdout', 'stderr'], true);
 
         if ($on && $context->isDevelopment()) {
             return [new Finding($this->id(), Severity::NotApplicable, null, ['display_errors' => true, 'reason' => 'development_site'])];

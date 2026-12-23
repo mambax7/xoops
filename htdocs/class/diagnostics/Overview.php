@@ -59,76 +59,76 @@ final class Overview
 
         return [
             [
-                'title' => 'Core and server', 'icon' => 'fa-server', 'route' => null,
+                'title' => Text::s('Core and server'), 'icon' => 'fa-server', 'route' => null,
                 'rows'  => [
-                    ['XOOPS', $this->text('xoops.version'), self::NONE],
-                    ['PHP', $this->text('php.version', $this->text('php.cli_version')), $this->tone('php.security_support')],
-                    ['Web server', $this->text('server.software'), self::NONE],
-                    ['Environment', $this->text('xoops.environment'), self::NONE],
+                    [Text::s('XOOPS'), $this->text('xoops.version'), self::NONE],
+                    [Text::s('PHP'), $this->text('php.version', $this->text('php.cli_version')), $this->tone('php.security_support')],
+                    [Text::s('Web server'), $this->text('server.software'), self::NONE],
+                    [Text::s('Environment'), $this->text('xoops.environment'), self::NONE],
                 ],
             ],
             [
-                'title' => 'Modules', 'icon' => 'fa-puzzle-piece', 'route' => '/modules/system/admin.php?fct=modulesadmin',
+                'title' => Text::s('Modules'), 'icon' => 'fa-puzzle-piece', 'route' => '/modules/system/admin.php?fct=modulesadmin',
                 'rows'  => [
-                    ['Installed', count($modules) . ' (' . $active . ' active)', self::NONE],
-                    ['Update pending', (string) $pending, $pending > 0 ? self::WARN : self::OK],
-                    ['Below requirements', (string) $below, $below > 0 ? self::BAD : self::OK],
-                    ['No declared minimums', (string) $silent, self::NONE],
+                    [Text::s('Installed'), sprintf(Text::s('%1$d (%2$d active)'), count($modules), $active), self::NONE],
+                    [Text::s('Update pending'), (string) $pending, $pending > 0 ? self::WARN : self::OK],
+                    [Text::s('Below requirements'), (string) $below, $below > 0 ? self::BAD : self::OK],
+                    [Text::s('No declared minimums'), (string) $silent, self::NONE],
                 ],
             ],
             [
-                'title' => 'Security', 'icon' => 'fa-shield-halved', 'route' => null,
+                'title' => Text::s('Security'), 'icon' => 'fa-shield-halved', 'route' => null,
                 'rows'  => [
-                    ['Protector', $this->word('security.protector', 'Active', 'Check'), $this->tone('security.protector')],
-                    ['HTTPS', $this->word('security.https', 'On', 'Off'), $this->tone('security.https')],
-                    ['Debug mode', $this->word('security.debug_mode', 'Off', 'On'), $this->tone('security.debug_mode')],
-                    ['Anonymous admin rights', $this->word('access.anonymous_admin', 'None', 'Found'), $this->tone('access.anonymous_admin')],
-                    ['PHP settings to review', (string) $hardening, $hardening > 0 ? self::WARN : self::OK],
+                    [Text::s('Protector'), $this->word('security.protector', Text::s('Active'), Text::s('Check')), $this->tone('security.protector')],
+                    [Text::s('HTTPS'), $this->word('security.https', Text::s('On'), Text::s('Off')), $this->tone('security.https')],
+                    [Text::s('Debug mode'), $this->word('security.debug_mode', Text::s('Off'), Text::s('On')), $this->tone('security.debug_mode')],
+                    [Text::s('Anonymous admin rights'), $this->word('access.anonymous_admin', Text::s('None'), Text::s('Found')), $this->tone('access.anonymous_admin')],
+                    [Text::s('PHP settings to review'), (string) $hardening, $hardening > 0 ? self::WARN : self::OK],
                 ],
             ],
             [
-                'title' => 'Database', 'icon' => 'fa-database', 'route' => '/modules/system/admin.php?fct=maintenance',
+                'title' => Text::s('Database'), 'icon' => 'fa-database', 'route' => '/modules/system/admin.php?fct=maintenance',
                 'rows'  => [
-                    ['Server', $this->text('db.server'), self::NONE],
-                    ['Size', $this->unit('db.size_mb', 'MB') . ($this->has('db.tables') ? ', ' . $this->text('db.tables') . ' tables' : ''), self::NONE],
-                    ['Character set', $this->text('db.charset'), $this->tone('db.charset')],
-                    ['Strict mode', $this->word('db.strict_mode', 'On', 'Off'), $this->tone('db.strict_mode')],
-                    ['Storage engines', $this->word('db.table_engines', 'One', 'Mixed'), $this->tone('db.table_engines')],
+                    [Text::s('Server'), $this->text('db.server'), self::NONE],
+                    [Text::s('Size'), $this->unit('db.size_mb', 'MB') . ($this->has('db.tables') ? ', ' . $this->text('db.tables') . ' ' . Text::s('tables') : ''), self::NONE],
+                    [Text::s('Character set'), $this->text('db.charset'), $this->tone('db.charset')],
+                    [Text::s('Strict mode'), $this->word('db.strict_mode', Text::s('On'), Text::s('Off')), $this->tone('db.strict_mode')],
+                    [Text::s('Storage engines'), $this->word('db.table_engines', Text::s('One'), Text::s('Mixed')), $this->tone('db.table_engines')],
                 ],
             ],
             [
-                'title' => 'Storage', 'icon' => 'fa-hard-drive', 'route' => '/modules/system/admin.php?fct=maintenance',
+                'title' => Text::s('Storage'), 'icon' => 'fa-hard-drive', 'route' => '/modules/system/admin.php?fct=maintenance',
                 'rows'  => [
-                    ['Disk used', $this->evidence('storage.disk_space', 'used_percent', '%'), $this->tone('storage.disk_space')],
-                    ['Uploads', $this->unit('storage.uploads_mb', 'MB'), self::NONE],
-                    ['Caches', $this->unit('storage.caches_mb', 'MB'), self::NONE],
-                    ['Largest upload', $this->unit('php.upload_effective_mb', 'MB'), self::NONE],
+                    [Text::s('Disk used'), $this->evidence('storage.disk_space', 'used_percent', '%'), $this->tone('storage.disk_space')],
+                    [Text::s('Uploads'), $this->unit('storage.uploads_mb', 'MB'), self::NONE],
+                    [Text::s('Caches'), $this->unit('storage.caches_mb', 'MB'), self::NONE],
+                    [Text::s('Largest upload'), $this->unit('php.upload_effective_mb', 'MB'), self::NONE],
                 ],
             ],
             [
-                'title' => 'Site and themes', 'icon' => 'fa-palette', 'route' => '/modules/system/admin.php?fct=preferences&op=show&confcat_id=1',
+                'title' => Text::s('Site and themes'), 'icon' => 'fa-palette', 'route' => '/modules/system/admin.php?fct=preferences&op=show&confcat_id=1',
                 'rows'  => [
-                    ['Site theme', $this->text('theme.front'), self::NONE],
-                    ['Template set', $this->text('theme.template_set'), $this->tone('theme.template_set')],
-                    ['Template overrides', $this->text('theme.override_files'), self::NONE],
-                    ['Site closed', $this->yesNo('site.closed'), $this->facts['site.closed'] ?? false ? self::WARN : self::NONE],
+                    [Text::s('Site theme'), $this->text('theme.front'), self::NONE],
+                    [Text::s('Template set'), $this->text('theme.template_set'), $this->tone('theme.template_set')],
+                    [Text::s('Template overrides'), $this->text('theme.override_files'), self::NONE],
+                    [Text::s('Site closed'), $this->yesNo('site.closed'), $this->facts['site.closed'] ?? false ? self::WARN : self::NONE],
                 ],
             ],
             [
-                'title' => 'Users and mail', 'icon' => 'fa-users', 'route' => '/modules/system/admin.php?fct=users',
+                'title' => Text::s('Users and mail'), 'icon' => 'fa-users', 'route' => '/modules/system/admin.php?fct=users',
                 'rows'  => [
-                    ['Users', $this->text('users.total'), self::NONE],
-                    ['Webmasters', $this->text('users.webmasters'), self::NONE],
-                    ['Registration', $this->has('site.registration_open') ? ($this->facts['site.registration_open'] ? 'Open' : 'Closed') : '-', self::NONE],
-                    ['Mail', $this->text('mail.method') . ($this->tone('mail.from_address') === self::WARN ? ', no From address' : ''), $this->tone('mail.from_address')],
+                    [Text::s('Users'), $this->text('users.total'), self::NONE],
+                    [Text::s('Webmasters'), $this->text('users.webmasters'), self::NONE],
+                    [Text::s('Registration'), $this->has('site.registration_open') ? ($this->facts['site.registration_open'] ? Text::s('Open') : Text::s('Closed')) : '-', self::NONE],
+                    [Text::s('Mail'), $this->text('mail.method') . ($this->tone('mail.from_address') === self::WARN ? ', ' . Text::s('no From address') : ''), $this->tone('mail.from_address')],
                 ],
             ],
             [
-                'title' => 'Libraries', 'icon' => 'fa-cubes', 'route' => '/admin.php#composer-packages',
+                'title' => Text::s('Libraries'), 'icon' => 'fa-cubes', 'route' => '/admin.php#composer-packages',
                 'rows'  => [
-                    ['Packages', (string) count($this->snapshot->libraries), self::NONE],
-                    ['Not matching this release', (string) $drift, $drift > 0 ? self::WARN : self::OK],
-                    ['Smarty', $this->text('smarty.version'), self::NONE],
+                    [Text::s('Packages'), (string) count($this->snapshot->libraries), self::NONE],
+                    [Text::s('Not matching this release'), (string) $drift, $drift > 0 ? self::WARN : self::OK],
+                    [Text::s('Smarty'), $this->text('smarty.version'), self::NONE],
                 ],
             ],
         ];
@@ -143,7 +143,7 @@ final class Overview
     {
         $value = $this->facts[$id] ?? null;
 
-        return $value === null || $value === '' ? $fallback : (is_bool($value) ? ($value ? 'Yes' : 'No') : (string) $value);
+        return $value === null || $value === '' ? $fallback : (is_bool($value) ? ($value ? Text::s('Yes') : Text::s('No')) : (string) $value);
     }
 
     private function unit(string $id, string $unit): string
@@ -153,7 +153,7 @@ final class Overview
 
     private function yesNo(string $id): string
     {
-        return $this->has($id) ? ($this->facts[$id] ? 'Yes' : 'No') : '-';
+        return $this->has($id) ? ($this->facts[$id] ? Text::s('Yes') : Text::s('No')) : '-';
     }
 
     private function evidence(string $id, string $key, string $suffix): string

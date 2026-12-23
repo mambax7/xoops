@@ -14,9 +14,11 @@ namespace Xoops\Diagnostics\Render;
 use Xoops\Diagnostics\Finding;
 use Xoops\Diagnostics\Format\Change;
 use Xoops\Diagnostics\Messages;
+use Xoops\Diagnostics\Check\LibraryVersionCheck;
 use Xoops\Diagnostics\Overview;
 use Xoops\Diagnostics\Severity;
 use Xoops\Diagnostics\Snapshot;
+use Xoops\Diagnostics\Text;
 
 /**
  * The administrator's on-screen report. Unlike the exports it may show
@@ -61,6 +63,7 @@ final class HtmlRenderer
         'up_to_date'      => 'Up to date',
         'update_pending'  => 'Update pending',
         'inactive'        => 'Inactive',
+        'unreadable'      => 'Cannot be read',
         'libraries'       => 'Libraries',
         'library'         => 'Package',
         'expected'        => 'Expected',
@@ -266,10 +269,10 @@ final class HtmlRenderer
     private function findingRow(Finding $finding, string $siteUrl, bool $compact): string
     {
         $severity = $finding->severity->value;
-        $subject  = $finding->subject !== null && $finding->subject !== '*' && !ctype_digit($finding->subject)
+        $subject  = $finding->subject !== null && !str_starts_with($finding->subject, '*')
             ? ' <span class="xs-chip">' . $this->e($finding->subject) . '</span>'
             : '';
-        $why   = $finding->severity->needsAttention() ? Messages::why($finding->id) : '';
+        $why   = $finding->severity->needsAttention() ? Messages::localizedWhy($finding->id) : '';
         $route = $finding->severity->needsAttention() ? $finding->recommendation?->adminRoute : null;
         $extra = '';
         foreach ($finding->adminEvidence as $key => $value) {
@@ -281,7 +284,7 @@ final class HtmlRenderer
             $side .= '<a class="xs-link" href="' . $this->e(rtrim($siteUrl, '/') . $route) . '">' . $this->e($this->labels['fix'])
                 . ' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>';
         }
-        $body = '<div class="xs-finding__text">' . ($compact ? '' : '<strong>' . $this->e(Messages::title($finding->id)) . '</strong>' . $subject . '<br>')
+        $body = '<div class="xs-finding__text">' . ($compact ? '' : '<strong>' . $this->e(Messages::localizedTitle($finding->id)) . '</strong>' . $subject . '<br>')
             . $this->e(Messages::localized($finding)) . ($compact ? $subject : '') . '</div>';
         if (!$compact) {
             $body .= '<div class="xs-finding__id"><code>' . $this->e($finding->id) . '</code></div>';
@@ -331,7 +334,8 @@ final class HtmlRenderer
         foreach ($snapshot->facts as $fact) {
             [$prefix, $rest] = array_pad(explode('.', $fact->id, 2), 2, '');
             [$title, $icon]  = self::FACT_GROUPS[$prefix] ?? ['Other', 'fa-circle-info'];
-            $label           = self::FACT_LABELS[$fact->id] ?? ucfirst(str_replace('_', ' ', $rest !== '' ? $rest : $prefix));
+            $title           = Text::s($title);
+            $label           = Text::s(self::FACT_LABELS[$fact->id] ?? ucfirst(str_replace('_', ' ', $rest !== '' ? $rest : $prefix)));
             $value           = $fact->value;
             if (str_ends_with($fact->id, '_mb') && $value !== null) {
                 $value .= ' MB';
@@ -374,6 +378,7 @@ final class HtmlRenderer
                 $requires[] = $engine . ' ' . $version;
             }
             [$tone, $status] = match (true) {
+                $module->problem !== null       => [$module->active ? 'danger' : 'warning', $this->labels['unreadable']],
                 !$module->active               => ['neutral', $this->labels['inactive']],
                 $module->updatePending === true => ['warning', $this->labels['update_pending']],
                 $module->updatePending === null => ['neutral', $this->labels['unknown']],
@@ -392,21 +397,21 @@ final class HtmlRenderer
         if ($snapshot->libraries === []) {
             return '';
         }
-        $mismatch = [];
-        foreach ($snapshot->findings as $finding) {
-            if ($finding->id === 'library.version' && $finding->severity === Severity::Warning && $finding->subject !== null) {
-                $mismatch[$finding->subject] = true;
-            }
-        }
         $html = '<details class="xs-card xs-fold"><summary>' . $this->e($this->labels['libraries']) . ' <span class="xs-count">' . count($snapshot->libraries)
             . '</span></summary><table class="xs-table"><thead><tr><th scope="col">' . $this->e($this->labels['library']) . '</th><th scope="col">'
             . $this->e($this->labels['installed']) . '</th><th scope="col">' . $this->e($this->labels['expected']) . '</th><th scope="col">'
             . $this->e($this->labels['status']) . '</th></tr></thead><tbody>';
         foreach ($snapshot->libraries as $library) {
-            $bad  = isset($mismatch[$library->name]);
+            // Green only for a constraint that was evaluated and is met.
+            $state = LibraryVersionCheck::state($library);
+            [$tint, $label] = match ($state) {
+                true  => ['success', 'matches'],
+                false => ['warning', 'mismatch'],
+                null  => ['neutral', 'unknown'],
+            };
             $html .= '<tr><td><strong>' . $this->e($library->name) . '</strong></td><td>' . $this->value($library->installed) . '</td><td>'
-                . $this->value($library->expected) . '</td><td><span class="xs-pill xs-tint-' . ($bad ? 'warning' : 'success') . '">'
-                . $this->e($this->labels[$bad ? 'mismatch' : 'matches']) . '</span></td></tr>';
+                . $this->value($library->expected) . '</td><td><span class="xs-pill xs-tint-' . $tint . '">'
+                . $this->e($this->labels[$label]) . '</span></td></tr>';
         }
 
         return $html . '</tbody></table></details>';

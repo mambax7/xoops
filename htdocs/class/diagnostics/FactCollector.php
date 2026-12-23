@@ -120,10 +120,11 @@ final class FactCollector
         foreach ($areas as $id => $path) {
             $tree = $context->files->tree($path);
             if ($id === 'theme.override_files') {
-                $facts[] = new Fact($id, $tree === null ? ($context->hasConfig('theme_set') ? 0 : null) : $tree['files']);
+                $facts[] = new Fact($id, $tree === null ? ($context->hasConfig('theme_set') ? 0 : null) : ($tree['complete'] ? $tree['files'] : 'more than ' . $tree['files']));
                 continue;
             }
-            $facts[] = new Fact($id . '_mb', $tree === null ? null : round($tree['bytes'] / 1048576, 1));
+            // A walk that stopped at the entry limit has no total size, only a count it reached.
+            $facts[] = new Fact($id . '_mb', $tree === null || !$tree['complete'] ? null : round($tree['bytes'] / 1048576, 1));
             $facts[] = new Fact($id . '_files', $tree === null ? null : ($tree['complete'] ? (string) $tree['files'] : 'more than ' . $tree['files']));
         }
 

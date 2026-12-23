@@ -33,13 +33,17 @@ final class UrlConsistencyCheck implements Check
         if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
             return [new Finding($this->id(), Severity::Unknown, null, ['reason' => 'site_url_unreadable'])];
         }
-        $configured = strtolower($parts['host']) . (isset($parts['port']) ? ':' . $parts['port'] : '');
-        $served     = strtolower($context->request->host);
-        if (!isset($parts['port'])) {
-            $served = (string) preg_replace('/:\d+$/', '', $served);
+        // Compare the ports that are in effect: no port means the default of the scheme.
+        $default       = static fn (string $scheme): int => strtolower($scheme) === 'https' ? 443 : 80;
+        $served        = strtolower($context->request->host);
+        $servedPort    = $default($context->request->scheme);
+        if (preg_match('/^(.*):(\d+)$/', $served, $match) === 1) {
+            $served     = $match[1];
+            $servedPort = (int) $match[2];
         }
         $schemeMatches = strtolower($parts['scheme']) === strtolower($context->request->scheme);
-        $hostMatches   = $configured === $served;
+        $hostMatches   = strtolower($parts['host']) === $served
+            && (int) ($parts['port'] ?? $default($parts['scheme'])) === $servedPort;
 
         return [new Finding(
             $this->id(),

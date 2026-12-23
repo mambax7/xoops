@@ -112,8 +112,23 @@ final class SnapshotReader
                 throw new SnapshotFormatException('Field "' . $list . '" must be a list.');
             }
         }
+        // Every field is checked for its type as well: the comparison works on
+        // these values directly, and a list where a text belongs must end in a
+        // clear refusal, not in an error page.
+        if (!is_string($document['generated_at'])) {
+            throw new SnapshotFormatException('Invalid "generated_at".');
+        }
+        foreach (['xoops_version', 'site_url'] as $optional) {
+            if (isset($document[$optional]) && !is_string($document[$optional])) {
+                throw new SnapshotFormatException('Invalid "' . $optional . '".');
+            }
+        }
+        if (isset($document['summary']) && !is_array($document['summary'])) {
+            throw new SnapshotFormatException('Invalid "summary".');
+        }
         foreach ($document['facts'] as $fact) {
             $this->shape($fact, 'fact', ['id', 'value'], ['id']);
+            $this->text($fact['id'], 'fact id');
             $this->scalar($fact['value'] ?? null, 'fact value');
         }
         foreach ($document['modules'] as $module) {
@@ -123,16 +138,42 @@ final class SnapshotReader
                 ['dirname', 'active', 'version_db', 'version_files', 'min_php', 'min_xoops', 'min_db'],
                 ['dirname', 'active', 'version_db'],
             );
+            $this->text($module['dirname'], 'module dirname');
+            if (!is_bool($module['active'])) {
+                throw new SnapshotFormatException('A module "active" value is not true or false.');
+            }
+            foreach (['version_db', 'version_files', 'min_php', 'min_xoops'] as $field) {
+                $this->optionalText($module[$field] ?? null, 'module ' . $field);
+            }
+            $minDb = $module['min_db'] ?? null;
+            if ($minDb !== null) {
+                if (!is_array($minDb)) {
+                    throw new SnapshotFormatException('A module "min_db" value is not a map.');
+                }
+                foreach ($minDb as $version) {
+                    $this->optionalText($version, 'module min_db version');
+                }
+            }
         }
         foreach ($document['libraries'] as $library) {
             $this->shape($library, 'library', ['name', 'installed', 'expected'], ['name']);
+            $this->text($library['name'], 'library name');
+            $this->optionalText($library['installed'] ?? null, 'library installed version');
+            $this->optionalText($library['expected'] ?? null, 'library expected version');
         }
         foreach ($document['findings'] as $finding) {
             $this->shape($finding, 'finding', ['id', 'severity', 'subject', 'evidence', 'message'], ['id', 'severity']);
+            $this->text($finding['id'], 'finding id');
             if (!in_array($finding['severity'], self::SEVERITIES, true)) {
-                throw new SnapshotFormatException('Invalid severity in finding "' . $finding['id'] . '".');
+                throw new SnapshotFormatException('Invalid severity in a finding.');
             }
-            foreach ((array) ($finding['evidence'] ?? []) as $value) {
+            $this->optionalText($finding['subject'] ?? null, 'finding subject');
+            $this->optionalText($finding['message'] ?? null, 'finding message');
+            $evidence = $finding['evidence'] ?? [];
+            if (!is_array($evidence)) {
+                throw new SnapshotFormatException('A finding "evidence" value is not a map.');
+            }
+            foreach ($evidence as $value) {
                 $this->scalar($value, 'evidence value');
             }
         }
@@ -156,6 +197,20 @@ final class SnapshotReader
             if (!array_key_exists($key, $item)) {
                 throw new SnapshotFormatException('A ' . $what . ' entry is missing "' . $key . '".');
             }
+        }
+    }
+
+    private function text(mixed $value, string $what): void
+    {
+        if (!is_string($value) || $value === '') {
+            throw new SnapshotFormatException('A ' . $what . ' is not a text.');
+        }
+    }
+
+    private function optionalText(mixed $value, string $what): void
+    {
+        if ($value !== null && !is_string($value)) {
+            throw new SnapshotFormatException('A ' . $what . ' is not a text.');
         }
     }
 

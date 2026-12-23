@@ -12,6 +12,7 @@ declare(strict_types=1);
  * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
  */
 
+use Xmf\Request;
 use Xoops\Diagnostics\Collector;
 use Xoops\Diagnostics\ContextFactory;
 use Xoops\Diagnostics\Format\SnapshotDiff;
@@ -46,10 +47,10 @@ $exports  = [
 
 // Compare a pasted earlier snapshot with the current one. Nothing is stored.
 $comparison = null;
-if ('POST' === ($_SERVER['REQUEST_METHOD'] ?? '') && 'compare' === ($_POST['op'] ?? '')) {
+if ('POST' === Request::getMethod() && 'compare' === Request::getCmd('op', '', 'POST')) {
     // Read raw: the text is only ever passed to json_decode(), and input
     // filtering would alter it.
-    $pasted     = is_string($_POST['previous'] ?? null) ? trim($_POST['previous']) : '';
+    $pasted     = trim(Request::getText('previous', '', 'POST'));
     $comparison = ['pasted' => $pasted];
     if (!$GLOBALS['xoopsSecurity']->check()) {
         $comparison['error'] = implode(' ', $GLOBALS['xoopsSecurity']->getErrors());
@@ -61,6 +62,9 @@ if ('POST' === ($_SERVER['REQUEST_METHOD'] ?? '') && 'compare' === ($_POST['op']
             $comparison['changes'] = (new SnapshotDiff())->compare($reader->read($pasted), $reader->read($exports['json']));
         } catch (SnapshotFormatException $exception) {
             $comparison['error'] = $exception->getMessage();
+        } catch (\Throwable) {
+            // Whatever a pasted text does to the comparison, the page answers with a message.
+            $comparison['error'] = _AM_SYSTEM_SNAPSHOT_L_COMPARE_INVALID;
         }
     }
 }

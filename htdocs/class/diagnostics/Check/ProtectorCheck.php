@@ -27,6 +27,10 @@ final class ProtectorCheck implements Check
 
     public function run(Context $context): array
     {
+        if ($context->modules === []) {
+            // No list is not the same as not installed.
+            return [new Finding($this->id(), Severity::Unknown, null, ['reason' => 'module_list_unavailable'])];
+        }
         $protector = null;
         foreach ($context->modules as $module) {
             if ($module->dirname === 'protector') {
@@ -39,6 +43,9 @@ final class ProtectorCheck implements Check
         }
         if (!$protector->active) {
             return [new Finding($this->id(), Severity::Warning, null, ['state' => 'inactive'], [], $route)];
+        }
+        if ($protector->problem !== null) {
+            return [new Finding($this->id(), Severity::Unknown, null, ['reason' => $protector->problem])];
         }
         if (!$protector->hasPreload) {
             return [new Finding($this->id(), Severity::Warning, null, ['state' => 'preload_missing'])];

@@ -33,6 +33,10 @@ final class ModuleUpdatePendingCheck implements Check
         $findings = [];
         $unknown  = [];
         foreach ($context->modules as $module) {
+            if ($module->problem !== null) {
+                // Reported by the module files check.
+                continue;
+            }
             if ($module->updatePending === null) {
                 $unknown[] = $module->dirname;
             } elseif ($module->updatePending) {
@@ -51,7 +55,7 @@ final class ModuleUpdatePendingCheck implements Check
                 $this->id(),
                 Severity::Unknown,
                 '*',
-                ['modules' => implode(', ', $unknown), 'reason' => 'version_unreadable'],
+                ['count' => count($unknown), 'modules' => implode(', ', $unknown), 'reason' => 'version_unreadable'],
             );
         }
 

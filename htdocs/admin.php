@@ -72,7 +72,9 @@ if (!isset($xoopsConfig['admin_warnings_enable']) || $xoopsConfig['admin_warning
     try {
         require_once XOOPS_ROOT_PATH . '/class/diagnostics/autoload.php';
         $diagnosticsContext  = \Xoops\Diagnostics\ContextFactory::fromXoops(false);
-        $diagnosticsFindings = (new \Xoops\Diagnostics\Collector())->run(
+        // No time budget here: a slow file system must not make a warning disappear
+        // that the dashboard has always shown.
+        $diagnosticsFindings = (new \Xoops\Diagnostics\Collector(0.0))->run(
             $diagnosticsContext,
             \Xoops\Diagnostics\CheckRegistry::legacyBannerChecks($diagnosticsContext)
         );
@@ -86,7 +88,20 @@ if (!isset($xoopsConfig['admin_warnings_enable']) || $xoopsConfig['admin_warning
                 ++$diagnosticsWarning;
             }
         }
-        if ($diagnosticsCritical + $diagnosticsWarning > 0) {
+        // The link only where it leads somewhere: the section is switched on and
+        // this administrator may open it. The warnings above do not depend on either.
+        $diagnosticsActive = xoops_getModuleOption('active_snapshot', 'system');
+        $diagnosticsLink   = (false === $diagnosticsActive || (bool) $diagnosticsActive) && is_object($xoopsUser);
+        if ($diagnosticsLink) {
+            $diagnosticsSystem = xoops_getHandler('module')->getByDirname('system');
+            $diagnosticsLink   = is_object($diagnosticsSystem) && xoops_getHandler('groupperm')->checkRight(
+                'system_admin',
+                21, // XOOPS_SYSTEM_SNAPSHOT, defined in modules/system/constants.php
+                $xoopsUser->getGroups(),
+                (int) $diagnosticsSystem->getVar('mid')
+            );
+        }
+        if ($diagnosticsLink && $diagnosticsCritical + $diagnosticsWarning > 0) {
             xoops_loadLanguage('admin/snapshot', 'system');
             echo '<p><a href="' . XOOPS_URL . '/modules/system/admin.php?fct=snapshot">'
                 . htmlspecialchars(sprintf(
@@ -96,7 +111,7 @@ if (!isset($xoopsConfig['admin_warnings_enable']) || $xoopsConfig['admin_warning
                 ), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
                 . '</a></p>';
         }
-        unset($diagnosticsContext, $diagnosticsFindings, $diagnosticsFinding, $diagnosticsCritical, $diagnosticsWarning);
+        unset($diagnosticsContext, $diagnosticsFindings, $diagnosticsFinding, $diagnosticsCritical, $diagnosticsWarning, $diagnosticsActive, $diagnosticsLink, $diagnosticsSystem);
     } catch (\Throwable $diagnosticsError) {
         // Never let the report take the dashboard down, and never fail silently.
         xoops_error('The site checks could not run (' . htmlspecialchars($diagnosticsError::class, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ').');

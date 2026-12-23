@@ -71,25 +71,9 @@ foreach ($dirlist as $file) {
 }
 unset($dirlist);
 
-// A section may ask to be listed right after another one by declaring
-// 'menu_after' => '<section directory>' in its xoops_version.php.
+// A section may ask to be listed right after another one: see include/adminmenu.php.
 if (!empty($adminmenuAfter) && !empty($adminmenu)) {
-    foreach ($adminmenuAfter as $movedIndex => $targetFile) {
-        $targetIndex = array_search($targetFile, $adminmenuFiles, true);
-        if (false === $targetIndex || !isset($adminmenu[$movedIndex], $adminmenu[$targetIndex])) {
-            continue;
-        }
-        $reordered = [];
-        foreach ($adminmenu as $menuIndex => $menuItem) {
-            if ($menuIndex === $movedIndex) {
-                continue;
-            }
-            $reordered[$menuIndex] = $menuItem;
-            if ($menuIndex === $targetIndex) {
-                $reordered[$movedIndex] = $adminmenu[$movedIndex];
-            }
-        }
-        $adminmenu = $reordered;
-    }
+    require_once XOOPS_ROOT_PATH . '/modules/system/include/adminmenu.php';
+    $adminmenu = system_adminmenu_apply_menu_after($adminmenu, $adminmenuFiles, $adminmenuAfter);
 }
-unset($adminmenuAfter, $adminmenuFiles, $reordered);
+unset($adminmenuAfter, $adminmenuFiles);

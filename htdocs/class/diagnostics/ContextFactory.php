@@ -77,7 +77,9 @@ final class ContextFactory
             $mailer = self::handler('config')->getConfigsByCat(XOOPS_CONF_MAILER);
             if (is_array($mailer)) {
                 $config['mail_method']   = (string) ($mailer['mailmethod'] ?? '');
-                $config['mail_from_set'] = trim((string) ($mailer['from'] ?? '')) !== '';
+                // As XoopsMultiMailer does it: an empty From falls back to the admin address.
+                $config['mail_from_set'] = trim((string) ($mailer['from'] ?? '')) !== ''
+                    || trim((string) ($xoopsConfig['adminmail'] ?? '')) !== '';
             }
         } catch (\Throwable) {
             // left unset: the mail check reports Unknown
@@ -85,38 +87,82 @@ final class ContextFactory
 
         $modules = [];
         try {
-            foreach (self::handler('module')->getObjects() as $module) {
-                $dirname = (string) $module->getVar('dirname', 'n');
-                $stored  = (string) $module->getVar('version', 'n');
-                $onDisk  = $module->getInfo('version');
-                $onDisk  = is_scalar($onDisk) && (string) $onDisk !== '' ? (string) $onDisk : null;
-                $minDb   = $module->getInfo('min_db');
-                $modules[] = new ModuleInfo(
-                    $dirname,
-                    (bool) $module->getVar('isactive'),
-                    $stored,
-                    $onDisk,
-                    self::optional($module->getInfo('min_php')),
-                    self::optional($module->getInfo('min_xoops')),
-                    is_array($minDb) ? array_map('strval', array_filter($minDb, 'is_scalar')) : null,
-                    $onDisk === null ? null : $module->versionCompare($stored, $onDisk),
-                    (new StaticModuleReader(XOOPS_ROOT_PATH, XOOPS_PATH))->hasPreload($dirname),
-                );
-                if ($dirname === 'protector' && $module->getVar('isactive')) {
+            $moduleObjects = self::handler('module')->getObjects();
+        } catch (\Throwable) {
+            // left empty: the module checks report "module list not available"
+            $moduleObjects = [];
+        }
+        $moduleObjects = is_array($moduleObjects) ? $moduleObjects : [];
+        $modules       = self::describeModules($moduleObjects, XOOPS_ROOT_PATH, new StaticModuleReader(XOOPS_ROOT_PATH, XOOPS_PATH));
+        foreach ($moduleObjects as $module) {
+            try {
+                if ($module->getVar('dirname', 'n') === 'protector' && $module->getVar('isactive')) {
                     $options = self::handler('config')->getConfigsByCat(0, $module->getVar('mid'));
                     if (is_array($options) && array_key_exists('global_disabled', $options)) {
                         $config['protector_global_disabled'] = (int) $options['global_disabled'];
                     }
                 }
+            } catch (\Throwable) {
+                // left unset: the Protector check reports Unknown
             }
-        } catch (\Throwable) {
-            $modules = [];
         }
         usort($modules, static fn (ModuleInfo $a, ModuleInfo $b): int => strcmp($a->dirname, $b->dirname));
 
         $db = is_object($GLOBALS['xoopsDB'] ?? null) ? new XoopsDatabaseProbe($GLOBALS['xoopsDB']) : new NullDatabaseProbe();
 
         return self::build(Context::RUNTIME_WEB, self::request(), $config, $db, $modules, true);
+    }
+
+    /**
+     * What is known about each installed module. One module that cannot be read
+     * must not take the others with it: a broken module is the case in which
+     * this report is needed. Such a module is kept, with its problem named.
+     *
+     * @param iterable<object> $moduleObjects XoopsModule objects
+     * @return list<ModuleInfo>
+     */
+    public static function describeModules(iterable $moduleObjects, string $rootPath, StaticModuleReader $reader): array
+    {
+        $modules = [];
+        foreach ($moduleObjects as $module) {
+            try {
+                $dirname = (string) $module->getVar('dirname', 'n');
+                $stored  = (string) $module->getVar('version', 'n');
+                $active  = (bool) $module->getVar('isactive');
+            } catch (\Throwable) {
+                continue;
+            }
+            if (!is_file($rootPath . '/modules/' . $dirname . '/xoops_version.php')) {
+                $modules[] = new ModuleInfo($dirname, $active, $stored, null, problem: 'folder_missing');
+                continue;
+            }
+            // xoops_version.php is the module's own code: whatever it prints stays off the page.
+            ob_start();
+            try {
+                // Quiet: getInfo() alone would print "Module File for ... Not Found!" above the page.
+                $module->loadInfo($dirname, false);
+                $onDisk = $module->getInfo('version');
+                $onDisk = is_scalar($onDisk) && (string) $onDisk !== '' ? (string) $onDisk : null;
+                $minDb  = $module->getInfo('min_db');
+                $modules[] = new ModuleInfo(
+                    $dirname,
+                    $active,
+                    $stored,
+                    $onDisk,
+                    self::optional($module->getInfo('min_php')),
+                    self::optional($module->getInfo('min_xoops')),
+                    is_array($minDb) ? array_map('strval', array_filter($minDb, 'is_scalar')) : null,
+                    $onDisk === null ? null : (bool) $module->versionCompare($stored, $onDisk),
+                    $reader->hasPreload($dirname),
+                );
+            } catch (\Throwable) {
+                $modules[] = new ModuleInfo($dirname, $active, $stored, null, hasPreload: $reader->hasPreload($dirname), problem: 'metadata_error');
+            } finally {
+                ob_end_clean();
+            }
+        }
+
+        return $modules;
     }
 
     /**
@@ -139,15 +185,23 @@ final class ContextFactory
         $config  = ['environment' => defined('XOOPS_ENV') ? (string) constant('XOOPS_ENV') : null];
         $modules = [];
         if ($prefix !== '' && preg_match('/^[A-Za-z0-9_]+$/', $prefix) === 1) {
-            $names = "'" . implode("','", [...self::MAIN_CONFIG, ...self::USER_CONFIG, 'mailmethod', 'from']) . "'";
+            $names     = "'" . implode("','", [...self::MAIN_CONFIG, ...self::USER_CONFIG, 'mailmethod', 'from', 'adminmail']) . "'";
+            $fromSet   = null;
+            $adminMail = false;
             foreach ($db->rows('SELECT conf_name, conf_value FROM ' . $prefix . 'config WHERE conf_modid = 0 AND conf_name IN (' . $names . ')') ?? [] as [$name, $value]) {
                 if ($name === 'mailmethod') {
                     $config['mail_method'] = (string) $value;
                 } elseif ($name === 'from') {
-                    $config['mail_from_set'] = trim((string) $value) !== '';
+                    $fromSet = trim((string) $value) !== '';
+                } elseif ($name === 'adminmail') {
+                    $adminMail = trim((string) $value) !== '';
                 } else {
                     $config[(string) $name] = $value;
                 }
+            }
+            if ($fromSet !== null) {
+                // As XoopsMultiMailer does it: an empty From falls back to the admin address.
+                $config['mail_from_set'] = $fromSet || $adminMail;
             }
             $disabled = $db->scalar(
                 'SELECT c.conf_value FROM ' . $prefix . 'config c JOIN ' . $prefix . 'modules m ON m.mid = c.conf_modid'
@@ -158,7 +212,11 @@ final class ContextFactory
             }
             $reader = new StaticModuleReader(XOOPS_ROOT_PATH, XOOPS_PATH);
             foreach ($db->rows('SELECT dirname, version, isactive FROM ' . $prefix . 'modules ORDER BY dirname') ?? [] as [$dirname, $stored, $active]) {
-                $info    = $reader->read((string) $dirname);
+                if (!is_file(XOOPS_ROOT_PATH . '/modules/' . $dirname . '/xoops_version.php')) {
+                    $modules[] = new ModuleInfo((string) $dirname, (bool) (int) $active, (string) $stored, null, problem: 'folder_missing');
+                    continue;
+                }
+                $info      = $reader->read((string) $dirname);
                 $modules[] = new ModuleInfo(
                     (string) $dirname,
                     (bool) (int) $active,

@@ -44,10 +44,13 @@ final class NativeFilesystemProbe implements FilesystemProbe
         $files = 0;
         $seen  = 0;
         try {
+            // SELF_FIRST: folders count against the limit too, so a tree of many
+            // empty folders cannot run past it. A folder that cannot be opened
+            // throws, and the whole measurement is then reported as unavailable
+            // rather than as a total that leaves the folder out.
             $iterator = new \RecursiveIteratorIterator(
                 new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
-                \RecursiveIteratorIterator::LEAVES_ONLY,
-                \RecursiveIteratorIterator::CATCH_GET_CHILD,
+                \RecursiveIteratorIterator::SELF_FIRST,
             );
             foreach ($iterator as $file) {
                 if (++$seen > $maxEntries) {

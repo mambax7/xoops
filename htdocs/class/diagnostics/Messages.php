@@ -12,12 +12,12 @@ declare(strict_types=1);
 namespace Xoops\Diagnostics;
 
 /**
- * English wording for findings.
+ * Wording for findings.
  *
- * Exported reports always use this text, so two reports from sites in
- * different languages can be compared and quoted by ID. A translated
- * on-screen wording can be supplied by defining the language constant
- * _DIAG_<ID>_<SEVERITY>, for example _DIAG_SECURITY_INSTALL_DIR_CRITICAL.
+ * Exported reports always use the English text here, so two reports from sites
+ * in different languages can be compared and quoted by ID. On screen the site
+ * language is used: every text has a constant in the System language file
+ * admin/snapshot.php, listed by catalog().
  */
 final class Messages
 {
@@ -48,6 +48,7 @@ final class Messages
         'site.cookie_domain'         => 'Cookie domain',
         'mail.from_address'          => 'Mail From address',
         'theme.template_set'         => 'Template set',
+        'module.files'               => 'Module files',
         'module.update_pending'      => 'Module updates',
         'module.requirements'        => 'Module requirements',
         'library.version'            => 'Library versions',
@@ -89,6 +90,7 @@ final class Messages
         'site.cookie_domain'         => 'The browser refuses a cookie whose domain does not match the site it came from.',
         'mail.from_address'          => 'Mail servers reject or flag messages without a valid sender.',
         'theme.template_set'         => 'It explains why editing or updating a .tpl file seems to have no effect.',
+        'module.files'               => 'A module that is installed but cannot be read fails on the pages that use it, and its version cannot be checked.',
         'module.update_pending'      => 'New files with an old database schema is a common cause of errors after copying a module update.',
         'module.requirements'        => 'A module below its declared minimum may fail in ways that look like unrelated bugs.',
         'library.version'            => 'Core and its libraries are released together. A mismatch means part of an update was not copied.',
@@ -188,13 +190,18 @@ final class Messages
             'warning' => 'Template set "{template_set}" is active. Templates are served from the database, so template files changed on disk have no effect.',
             'passed'  => 'The default template set is active. Templates are read from files.',
         ],
+        'module.files' => [
+            'critical' => 'This active module cannot be read ({state}). Restore its files, or deactivate and uninstall it.',
+            'warning'  => 'This inactive module cannot be read ({state}). Restore its files, or uninstall it.',
+            'passed'   => 'The files of all {checked} installed modules can be read.',
+        ],
         'module.update_pending' => [
             'warning' => 'Files are newer than the database ({version_db} installed, {version_files} on disk). Update this module.',
             'passed'  => 'All {checked} modules are up to date with their files.',
         ],
         'module.requirements' => [
-            'critical' => 'Requires {requires} {minimum} or newer; this site runs {running}.',
-            'passed'   => '{checked} active modules meet their declared minimums. Declared minimums do not prove compatibility with newer versions.',
+            'critical' => 'Requires at least {requires}.',
+            'passed'   => '{checked} active modules meet their declared PHP and XOOPS minimums. Database minimums are not compared, and declared minimums do not prove compatibility with newer versions.',
         ],
         'security.allow_url_include' => [
             'critical' => 'PHP allow_url_include is on. Turn it off in php.ini.',
@@ -236,6 +243,8 @@ final class Messages
         ],
     ];
 
+    private const UNDECIDED = 'Not enough information to decide.';
+
     private const REASONS = [
         'development_site'                  => 'Not applied: this site declares itself a development site.',
         'disk_space_unreadable'             => 'Free disk space could not be read on this server.',
@@ -254,10 +263,13 @@ final class Messages
         'web_setting_not_visible_on_cli'    => 'The web server setting is not visible from the command line.',
         'web_extensions_not_visible_on_cli' => 'The web server extensions are not visible from the command line.',
         'module_list_unavailable'           => 'The module list could not be read.',
-        'version_unreadable'                => 'Version could not be read for: {modules}.',
-        'no_declared_minimums'              => 'No minimum PHP or XOOPS version declared by: {modules}.',
+        'version_unreadable'                => 'Version could not be read for {count} modules: {modules}.',
+        'no_declared_minimums'              => 'No minimum PHP or XOOPS version declared by {count} modules: {modules}.',
+        'php_minimum_not_visible_on_cli'    => 'The PHP minimum of {count} modules was not compared, because the command line may use another PHP than the web server: {modules}.',
+        'folder_missing'                    => 'The files of the Protector module are missing.',
+        'metadata_error'                    => 'The Protector module could not be read.',
         'library_metadata_unavailable'      => 'Library metadata could not be read.',
-        'constraint_not_evaluated'          => 'Version constraint not evaluated for: {packages}.',
+        'constraint_not_evaluated'          => 'Version constraint not evaluated for {count} packages: {packages}.',
     ];
 
     public static function title(string $id): string
@@ -276,18 +288,67 @@ final class Messages
         return self::fill(self::template($finding), $finding);
     }
 
-    /** Site language when a constant is defined, English otherwise. For the screen only. */
+    /** Site language, for the screen only. */
     public static function localized(Finding $finding): string
     {
-        $constant = '_DIAG_' . strtoupper(str_replace('.', '_', $finding->id)) . '_' . strtoupper($finding->severity->value);
+        $english = self::template($finding);
+        if ($finding->severity === Severity::Unknown || $finding->severity === Severity::NotApplicable) {
+            $reason = (string) ($finding->evidence['reason'] ?? '');
+            $name   = isset(self::REASONS[$reason]) ? 'R_' . self::constantPart($reason) : 'R_UNDECIDED';
+        } else {
+            $name = 'M_' . self::constantPart($finding->id) . '_' . strtoupper($finding->severity->value);
+        }
 
-        return self::fill(defined($constant) ? (string) constant($constant) : self::template($finding), $finding);
+        return self::fill(Text::named($name, $english), $finding);
+    }
+
+    public static function localizedTitle(string $id): string
+    {
+        return Text::named('T_' . self::constantPart($id), self::title($id));
+    }
+
+    public static function localizedWhy(string $id): string
+    {
+        return Text::named('W_' . self::constantPart($id), self::why($id));
+    }
+
+    /**
+     * Every on-screen text of this class, as constant name (without the prefix) => English.
+     * The English language file is checked against this list by a test.
+     *
+     * @return array<string, string>
+     */
+    public static function catalog(): array
+    {
+        $catalog = [];
+        foreach (self::TITLES as $id => $text) {
+            $catalog['T_' . self::constantPart($id)] = $text;
+        }
+        foreach (self::WHY as $id => $text) {
+            $catalog['W_' . self::constantPart($id)] = $text;
+        }
+        foreach (self::TEXT as $id => $texts) {
+            foreach ($texts as $severity => $text) {
+                $catalog['M_' . self::constantPart($id) . '_' . strtoupper($severity)] = $text;
+            }
+        }
+        foreach (self::REASONS as $reason => $text) {
+            $catalog['R_' . self::constantPart($reason)] = $text;
+        }
+        $catalog['R_UNDECIDED'] = self::UNDECIDED;
+
+        return $catalog;
+    }
+
+    private static function constantPart(string $id): string
+    {
+        return strtoupper(str_replace('.', '_', $id));
     }
 
     private static function template(Finding $finding): string
     {
         if ($finding->severity === Severity::Unknown || $finding->severity === Severity::NotApplicable) {
-            return self::REASONS[(string) ($finding->evidence['reason'] ?? '')] ?? 'Not enough information to decide.';
+            return self::REASONS[(string) ($finding->evidence['reason'] ?? '')] ?? self::UNDECIDED;
         }
 
         return self::TEXT[$finding->id][$finding->severity->value] ?? '';

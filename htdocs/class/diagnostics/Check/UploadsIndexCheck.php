@@ -35,7 +35,8 @@ final class UploadsIndexCheck implements Check
         if (!$context->files->isDir($uploads)) {
             return [new Finding($this->id(), Severity::NotApplicable, null, ['reason' => 'file_not_found'])];
         }
-        $folders = [$uploads, ...$context->files->directoriesMatching($uploads . '/*')];
+        // The second pattern adds folders that start with a dot, which "*" leaves out.
+        $folders = [$uploads, ...$context->files->directoriesMatching($uploads . '/*'), ...$context->files->directoriesMatching($uploads . '/.[!.]*')];
         $missing = 0;
         foreach ($folders as $folder) {
             $found = false;

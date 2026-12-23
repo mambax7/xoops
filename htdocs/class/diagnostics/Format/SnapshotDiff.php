@@ -152,6 +152,16 @@ final class SnapshotDiff
                     $changes[] = new Change('module', $dirname . ' ' . $field, (string) $x, (string) $y, Change::LOW);
                 }
             }
+            // A null map came from a migration or the command line: not recorded, so not compared.
+            $x = $a['min_db'] ?? null;
+            $y = $b['min_db'] ?? null;
+            if (is_array($x) && is_array($y)) {
+                foreach (array_unique([...array_keys($x), ...array_keys($y)]) as $engine) {
+                    if (($x[$engine] ?? null) !== ($y[$engine] ?? null)) {
+                        $changes[] = new Change('module', $dirname . ' min_db ' . $engine, $x[$engine] ?? null, $y[$engine] ?? null, Change::LOW);
+                    }
+                }
+            }
         }
 
         return $changes;

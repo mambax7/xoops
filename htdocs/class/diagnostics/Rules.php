@@ -20,7 +20,8 @@ namespace Xoops\Diagnostics;
  */
 final class Rules
 {
-    public const MIN_RECOMMENDED_PHP = '8.2.0';
+    /** The lowest PHP this XOOPS release runs on: composer.dist.json requires ^8.4. */
+    public const MIN_RECOMMENDED_PHP = '8.4.0';
 
     /**
      * Required extensions, each with the functions or classes that must exist
@@ -42,11 +43,6 @@ final class Rules
         'sodium_crypto_aead_xchacha20poly1305_ietf_keygen',
         'sodium_crypto_aead_xchacha20poly1305_ietf_encrypt',
         'sodium_crypto_aead_xchacha20poly1305_ietf_decrypt',
-    ];
-
-    /** @var list<string> below the web root */
-    public const WRITABLE_DIRECTORIES = [
-        'uploads/', 'uploads/avatars/', 'uploads/files/', 'uploads/images/', 'uploads/ranks/', 'uploads/smilies/',
     ];
 
     /** @var list<string> */
