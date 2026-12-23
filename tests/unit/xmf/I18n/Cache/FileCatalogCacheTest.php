@@ -123,15 +123,18 @@ final class FileCatalogCacheTest extends TestCase
     }
 
     #[Test]
-    public function getRejectsAKeyForADifferentLocaleThanThisInstance(): void
+    public function fallbackLocalesAreCachedWithoutMixingLocales(): void
     {
-        $cache = new FileCatalogCache('en_US', $this->baseDir);
-        $cache->set($this->key('', 'main', 'en_US', 'stamp-1'), ['_A' => 'x']);
+        // A French page also loads the English fallback catalog.
+        $frenchPage = new FileCatalogCache('fr', $this->baseDir);
+        $frenchPage->set($this->key('', 'main', 'en_US', 'stamp-1'), ['_A' => 'en']);
 
-        // Same key material but a French-scoped instance must never read
-        // (or accidentally cross-locale-poison) another locale's cache file.
-        $frenchCache = new FileCatalogCache('french', $this->baseDir);
-        self::assertNull($frenchCache->get($this->key('', 'main', 'en_US', 'stamp-1')));
+        self::assertFileExists($this->baseDir . '/en_US/core.main.php');
+        self::assertDirectoryDoesNotExist($this->baseDir . '/fr');
+        self::assertNull($frenchPage->get($this->key('', 'main', 'fr', 'stamp-1')));
+
+        $englishPage = new FileCatalogCache('en_US', $this->baseDir);
+        self::assertSame(['_A' => 'en'], $englishPage->get($this->key('', 'main', 'en_US', 'stamp-1')));
     }
 
     #[Test]
