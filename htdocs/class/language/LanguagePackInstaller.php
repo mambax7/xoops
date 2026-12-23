@@ -439,6 +439,17 @@ final class LanguagePackInstaller
         );
     }
 
+    /**
+     * Texts for the installer or the upgrader, on a site that has removed it. Writing them would bring
+     * the folder back, and with it the warning to delete it.
+     */
+    private function belongsToRemovedInstaller(string $relative): bool
+    {
+        $folder = strstr($relative, '/', true);
+
+        return in_array($folder, ['install', 'upgrade'], true) && !is_file($this->liveRoot . '/' . $folder . '/index.php');
+    }
+
     private function activateStage(
         string $stageDirectory,
         LanguagePackInfo $pack,
@@ -464,6 +475,9 @@ final class LanguagePackInstaller
                 || ($pack->getType() === 'module' && !str_starts_with($relative, 'modules/' . $pack->getComponent() . '/'))
                 || ($pack->getType() === 'core' && !$this->policy->isAllowedCorePath($relative, $pack->getLanguage(), $pack->getCode()))) {
                 return 'Language-pack activation failed and was rolled back.';
+            }
+            if ($this->belongsToRemovedInstaller($relative)) {
+                continue;
             }
             $sources[$relative] = $item->getPathname();
         }

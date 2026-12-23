@@ -386,6 +386,10 @@ final class LanguagePackSecurityTest extends TestCase
         mkdir($this->temporaryRoot . '/contracts/2.8.0', 0750, true);
         file_put_contents($this->temporaryRoot . '/contracts/2.8.0/required-constants.json', '{"constants":{"_OK":"global.php"}}');
         $installer = $this->installer($this->temporaryRoot . '/contracts');
+        foreach (['install', 'upgrade'] as $folder) {
+            mkdir($this->temporaryRoot . '/live/' . $folder, 0750, true);
+            file_put_contents($this->temporaryRoot . '/live/' . $folder . '/index.php', '<?php');
+        }
         $pack = LanguagePackInfo::fromManifest('czech', ['code' => 'cs'], [
             'download' => 'https://github.com/XoopsLanguages/czech/releases/download/latest/czech-core-2.7.1.zip',
         ], '2.7.1');
@@ -412,6 +416,32 @@ final class LanguagePackSecurityTest extends TestCase
             $result = (new ReflectionMethod($installer, 'applyArchive'))->invoke($installer, $pack, '2.8.0', $badZip, null, true, hash_file('sha256', $badZip));
             self::assertTrue($result->failed(), $badPath);
         }
+    }
+
+    #[Test]
+    public function aPackDoesNotBringBackTheRemovedInstallerFolders(): void
+    {
+        $zip = $this->archive('removed-installer.zip', [
+            'htdocs/language/czech/global.php' => "<?php define('_OK', 'Ano');",
+            'htdocs/install/language/czech/install.php' => '<?php',
+            'upgrade/language/czech/upgrade.php' => '<?php',
+        ]);
+        mkdir($this->temporaryRoot . '/contracts/2.8.0', 0750, true);
+        file_put_contents($this->temporaryRoot . '/contracts/2.8.0/required-constants.json', '{"constants":{"_OK":"global.php"}}');
+        $live = $this->temporaryRoot . '/live';
+        // Only a leftover of an earlier pack, not the installer itself.
+        mkdir($live . '/upgrade/language/french', 0750, true);
+        $installer = $this->installer($this->temporaryRoot . '/contracts');
+        $pack = LanguagePackInfo::fromManifest('czech', ['code' => 'cs'], [
+            'download' => 'https://github.com/XoopsLanguages/czech/releases/download/latest/czech-core-2.8.0.zip',
+        ], '2.8.0');
+        $result = (new ReflectionMethod($installer, 'applyArchive'))->invoke($installer, $pack, '2.8.0', $zip, null, true, hash_file('sha256', $zip));
+
+        self::assertTrue($result->passed(), $result->getMessage());
+        self::assertFileExists($live . '/language/czech/global.php');
+        self::assertDirectoryDoesNotExist($live . '/install');
+        self::assertDirectoryDoesNotExist($live . '/upgrade/language/czech');
+        self::assertTrue($installer->uninstall('czech', 'cs'), 'The receipt lists only the files that were written.');
     }
 
     #[Test]
