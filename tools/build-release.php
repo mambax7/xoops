@@ -176,9 +176,14 @@ function writeSiteManifest(string $staging): void
     $work = "$staging/site-manifest";
     mkdir($work) || fail("cannot create $work");
     $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-    (file_put_contents("$work/composer.json", $json . "\n") && copy("$staging/composer.lock", "$work/composer.lock"))
+    // Without the development packages, whose alpha versions the site manifest would refuse.
+    $lock = json_decode((string) file_get_contents("$staging/composer.lock"), false, 512, JSON_THROW_ON_ERROR);
+    $lock->{'packages-dev'} = [];
+    $lock->{'stability-flags'} = new stdClass();
+    $lockJson = json_encode($lock, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    (file_put_contents("$work/composer.json", $json . "\n") && file_put_contents("$work/composer.lock", $lockJson . "\n"))
         || fail('cannot write the site manifest');
-    // Drops the development packages from the lock and renews its hash; no version changes.
+    // Renews the hash of the lock; no version changes.
     run('composer update --lock --no-install --no-scripts --no-interaction --no-progress', $work);
     run('composer validate --strict --no-check-publish', $work);
     $versions = static function (string $file): array {
