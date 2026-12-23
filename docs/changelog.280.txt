@@ -14,6 +14,9 @@ Languages
 - The multilingual health check no longer warns about languages that were deleted on purpose.
 - System > Languages names the reason when the language packs on GitHub cannot be reached, for example a missing certificate file in php.ini. Alpha 2 showed only: Undefined constant "CURLE_PEER_FAILED_VERIFICATION".
 
+Installer
+- The page "Save Configuration" no longer shows the database password.
+
 ===================================
 2.8.0 Alpha 2                 2026-12-23
 ===================================

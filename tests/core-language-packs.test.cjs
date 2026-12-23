@@ -37,7 +37,7 @@ const fs = require('node:fs');
         }}; } },
         URL: {createObjectURL: () => 'blob:zip', revokeObjectURL() {}},
         setTimeout: callback => callback(),
-        window: {XoopsLanguagePackResults: {restore() {}, remember() { closeStates.push(closeButton.hidden); }, forget(container) { container.hidden = true; }}},
+        window: {XoopsLanguagePackResults: {restore(container) { container.hidden = false; }, remember() { closeStates.push(closeButton.hidden); }, forget(container) { container.hidden = true; }}},
         URLSearchParams,
         fetch: async (_, options) => {
             if (!options.body) return {ok: true, text: async () => '<table id="installed-languages"></table>'};
@@ -65,6 +65,7 @@ const fs = require('node:fs');
         },
     });
     await initialize();
+    assert.equal(closeButton.hidden, false, 'A report from before can be closed.');
     assert.equal(rows[0].fields.message.textContent, '<safe text>');
     assert.equal(rows[55].box.disabled, true);
     filter.value = 'language54';
