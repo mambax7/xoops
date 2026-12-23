@@ -296,6 +296,47 @@ try {
     }
     echo "PASS: module release checks redirect to reloadable lists\n";
 
+    // Uninstalling a module deletes its rows from the tables of the XMF permission pages, leaves the rows of
+    // other modules, and never drops a table that all modules share. The tables may not exist yet.
+    $sharedTables = ['xmf_permission_assignments', 'xmf_permission_scopes', 'xmf_versions'];
+    $fixture = $site->docroot . '/modules/uninstallfixture';
+    mkdir($fixture);
+    file_put_contents($fixture . '/xoops_version.php', "<?php\n" . '$modversion = ' . var_export([
+        'name' => 'Uninstall fixture', 'dirname' => 'uninstallfixture', 'version' => '1.0.0',
+        'tables' => [...$sharedTables, 'XMF_Versions', 'uninstallfixture_items'],
+    ], true) . ';');
+    try {
+        foreach ([false, true] as $withTables) {
+            $db->query("INSERT INTO `{$prefix}_modules` (name, dirname, isactive) VALUES ('Uninstall fixture', 'uninstallfixture', 1)");
+            $moduleId = (int) $db->insert_id;
+            $db->query("CREATE TABLE `{$prefix}_uninstallfixture_items` (id INT NOT NULL)");
+            if ($withTables) {
+                foreach ($sharedTables as $table) {
+                    $db->query("CREATE TABLE `{$prefix}_{$table}` (module_id INT NOT NULL)");
+                    $db->query("INSERT INTO `{$prefix}_{$table}` VALUES ($moduleId), ($moduleId), (1)");
+                }
+            }
+            $form = $site->request($modulesAdmin . '&op=uninstall&module=uninstallfixture', $cookies);
+            $page = $site->request('/modules/system/admin.php', $cookies, $site->token($form) + [
+                'fct' => 'modulesadmin', 'op' => 'uninstall_ok', 'module' => 'uninstallfixture',
+            ]);
+            $label = $withTables ? 'with' : 'without';
+            siteCheck($db->query("SELECT mid FROM `{$prefix}_modules` WHERE mid=$moduleId")->num_rows === 0, "The module was not uninstalled $label the XMF tables: " . substr(strip_tags($page['body']), 0, 800));
+            siteCheck(str_contains($page['body'], 'Group permissions deleted'), "The uninstall log $label the XMF tables does not report the deleted permissions");
+            siteCheck($db->query("SHOW TABLES LIKE '{$prefix}\\_uninstallfixture\\_items'")->num_rows === 0, 'The module kept its own table');
+        }
+        $modulesIn = static fn (string $table): array => array_column($db->query("SELECT DISTINCT module_id FROM `{$prefix}_{$table}` ORDER BY module_id")->fetch_all(), 0);
+        foreach (['xmf_permission_assignments', 'xmf_permission_scopes'] as $table) {
+            siteCheck(array_map('intval', $modulesIn($table)) === [1], "Uninstalling left the wrong rows in $table");
+        }
+        siteCheck(count($modulesIn('xmf_versions')) === 2, 'Uninstalling a module changed the version table that all modules share');
+    } finally {
+        foreach ([...$sharedTables, 'uninstallfixture_items'] as $table) {
+            $db->query("DROP TABLE IF EXISTS `{$prefix}_{$table}`");
+        }
+    }
+    echo "PASS: uninstalling a module deletes its user permissions and keeps shared tables\n";
+
     $realName = "O'Neil Smoke";
     $db->execute_query("UPDATE `{$prefix}_users` SET name=? WHERE uid=103", [$realName]);
     $results = $site->request($adminUsers . '&op=list&user_name_match=2&user_name=' . rawurlencode($realName), $cookies);

@@ -699,6 +699,36 @@ function &xoops_module_gettemplate($dirname, $template, $type = '')
 }
 
 /**
+ * Delete what the XMF permission pages store for a module besides its group permissions:
+ * the rights of single users, and which items have rights of their own.
+ *
+ * XMF creates these tables with the first permission page that needs them, so a missing
+ * table is no failure.
+ *
+ * @param XoopsMySQLDatabase $db
+ * @param int                $mid module id
+ *
+ * @return bool false when rows could not be deleted
+ */
+function xoops_module_delete_user_permissions($db, int $mid): bool
+{
+    $ok = true;
+    foreach ([\Xmf\Permissions\CapabilityAssignmentStore::TABLE, \Xmf\Permissions\PermissionScopeStore::TABLE] as $name) {
+        $table  = $db->prefix($name);
+        $result = $db->query('SHOW TABLES LIKE ' . $db->quote(addcslashes($table, '\\_%')));
+        if (!$db->isResultSet($result) || !($result instanceof mysqli_result)) {
+            $ok = false;
+            continue;
+        }
+        if ($db->getRowsNum($result) > 0 && !$db->exec('DELETE FROM `' . $table . '` WHERE module_id = ' . $mid)) {
+            $ok = false;
+        }
+    }
+
+    return $ok;
+}
+
+/**
  * @param $dirname
  *
  * @return string
@@ -742,6 +772,12 @@ function xoops_module_uninstall($dirname)
         'tplset',
         'tplsource',
         'xoopsnotifications',
+        // shared by all modules, created by XMF
+        'i18n_locales',
+        'i18n_overrides',
+        'xmf_permission_assignments',
+        'xmf_permission_scopes',
+        'xmf_versions',
     ];
     $db             = XoopsDatabaseFactory::getDatabaseConnection();
     /** @var XoopsModuleHandler $module_handler */
@@ -848,8 +884,8 @@ function xoops_module_uninstall($dirname)
                     $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . _AM_SYSTEM_MODULES_FK_DISABLE . ': ' . htmlspecialchars($db->error(), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8') . '</span>';
                 }
                 foreach ($modtables as $table) {
-                    // prevent deletion of reserved core tables!
-                    if (!in_array($table, $reservedTables)) {
+                    // prevent deletion of reserved core tables! Some database servers ignore the case of table names.
+                    if (!in_array(strtolower($table), $reservedTables, true)) {
                         $sql = 'DROP TABLE IF EXISTS ' . $db->prefix($table);
                         if (!$db->exec($sql)) {
                             $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TABLE_DROPPED_ERROR, '<strong>' . $db->prefix($table) . '</strong>') . '</span>';
@@ -889,7 +925,8 @@ function xoops_module_uninstall($dirname)
 
             // delete permissions if any
             $gperm_handler = xoops_getHandler('groupperm');
-            if (false === $gperm_handler->deleteByModule($module->getVar('mid'))) {
+            $userPermsDeleted = xoops_module_delete_user_permissions($db, (int) $module->getVar('mid'));
+            if (false === $gperm_handler->deleteByModule($module->getVar('mid')) || !$userPermsDeleted) {
                 $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . _AM_SYSTEM_MODULES_GROUP_PERMS_DELETE_ERROR . '</span>';
             } else {
                 $msgs[] = '&nbsp;&nbsp;' . _AM_SYSTEM_MODULES_GROUP_PERMS_DELETED;
