@@ -5,6 +5,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 - The TinyMCE 7 editor speaks the language of the site also in Bulgarian, French, Hebrew, Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai. Before, it stayed English there.
 - The installer page "Save Configuration" no longer shows the database password.
+- The Modern admin theme shows the Blocks page with outlined block positions, a striped content area and a dark-mode background. By @ggoffy.
 
 ===================================
 2.7.5                         2026-12-21
