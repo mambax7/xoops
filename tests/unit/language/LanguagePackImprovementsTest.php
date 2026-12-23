@@ -52,6 +52,33 @@ final class LanguagePackImprovementsTest extends TestCase
         }
     }
 
+    /**
+     * The numbers are fixed by libcurl. They are written out here because a constant that
+     * PHP does not define was the bug: it replaced every message with an engine error.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('transferErrors')]
+    public function testFailedTransferNamesItsCause(int $error, string $expected): void
+    {
+        $describe = new ReflectionMethod(LanguageRemoteClient::class, 'describeTransferError');
+        self::assertStringContainsString($expected, $describe->invoke(null, $error));
+    }
+
+    /**
+     * @return array<string, array{int, string}>
+     */
+    public static function transferErrors(): array
+    {
+        return [
+            'proxy name not resolved'         => [5, 'DNS lookup failed'],
+            'host name not resolved'          => [6, 'DNS lookup failed'],
+            'connection refused'              => [7, 'HTTPS connection failed'],
+            'timeout'                         => [28, 'timed out'],
+            'certificate rejected'            => [60, 'curl.cainfo'],
+            'certificate bundle not readable' => [77, 'curl.cainfo'],
+            'any other error'                 => [56, 'cURL error 56'],
+        ];
+    }
+
     public function testDirectionFailureIsNotAnOverridableCompletenessFailure(): void
     {
         $this->put('stage/htdocs/language/arabic/global.php', "<?php define('_TEXT_DIRECTION', 'ltr');");

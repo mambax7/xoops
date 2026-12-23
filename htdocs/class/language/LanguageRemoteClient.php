@@ -99,13 +99,7 @@ final class LanguageRemoteClient
             $error = curl_errno($handle);
             unset($handle);
             if (false === $executed || $overflow) {
-                $this->lastError = $overflow ? 'The response exceeds the permitted download size.' : match ($error) {
-                    CURLE_PEER_FAILED_VERIFICATION, CURLE_SSL_CACERT_BADFILE => 'TLS certificate verification failed. Check curl.cainfo and the CA certificate bundle in the web-server php.ini; do not disable verification.',
-                    CURLE_OPERATION_TIMEDOUT => 'The HTTPS request timed out. Check server connectivity and try again.',
-                    CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_RESOLVE_PROXY => 'DNS lookup failed. Check the server DNS configuration.',
-                    CURLE_COULDNT_CONNECT => 'The HTTPS connection failed. Check the server firewall and outbound HTTPS access.',
-                    default => 'The HTTPS transfer failed (cURL error ' . $error . '). Check the web-server PHP log.',
-                };
+                $this->lastError = $overflow ? 'The response exceeds the permitted download size.' : self::describeTransferError($error);
                 return null;
             }
             if (200 === $status) {
@@ -129,5 +123,29 @@ final class LanguageRemoteClient
         }
 
         return null;
+    }
+
+    /**
+     * Explain a failed transfer.
+     *
+     * PHP calls a rejected certificate CURLE_SSL_CACERT. It does not define libcurl's newer
+     * name for it, CURLE_PEER_FAILED_VERIFICATION. Because a match evaluates its arms in
+     * order, one unknown constant hides every other message.
+     *
+     * @param int $error cURL error number
+     *
+     * @return string message for the administrator
+     */
+    private static function describeTransferError(int $error): string
+    {
+        return match ($error) {
+            CURLE_SSL_CACERT,
+            CURLE_SSL_CACERT_BADFILE => 'TLS certificate verification failed. Check curl.cainfo and the CA certificate bundle in the web-server php.ini; do not disable verification.',
+            CURLE_OPERATION_TIMEDOUT => 'The HTTPS request timed out. Check server connectivity and try again.',
+            CURLE_COULDNT_RESOLVE_HOST,
+            CURLE_COULDNT_RESOLVE_PROXY => 'DNS lookup failed. Check the server DNS configuration.',
+            CURLE_COULDNT_CONNECT => 'The HTTPS connection failed. Check the server firewall and outbound HTTPS access.',
+            default => 'The HTTPS transfer failed (cURL error ' . $error . '). Check the web-server PHP log.',
+        };
     }
 }

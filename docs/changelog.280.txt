@@ -1,6 +1,13 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
+2.8.x after Alpha 2           unreleased
+===================================
+
+Languages
+- System > Languages names the reason when the language packs on GitHub cannot be reached, for example a missing certificate file in php.ini. Alpha 2 showed only: Undefined constant "CURLE_PEER_FAILED_VERIFICATION".
+
+===================================
 2.8.0 Alpha 2                 2026-12-23
 ===================================
 Test release. Do not use it on a live site. Changes since Alpha 1:
