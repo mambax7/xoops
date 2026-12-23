@@ -1,6 +1,6 @@
 <?php
 /**
- * File cache garbage collection and the lock setting.
+ * The language file of the TinyMCE 7 editor.
  *
  * You may not change or alter any portion of this comment or credits
  * of supporting developers from this source code or any supporting source code
