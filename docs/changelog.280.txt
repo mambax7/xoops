@@ -11,7 +11,7 @@ Requirements
 Languages
 - New page System > Languages: enable languages, choose the default, assign flags, replace single texts for this site and install language packs from https://github.com/XoopsLanguages
 - New Language block, with flags, native names or a dropdown. Visitors switch the site language with it.
-- Users can choose their language in their account. Notification mails use the language of the recipient.
+- Users can choose their language in their profile (Profile module). Notification mails use the language of the recipient.
 - The installer can download language packs.
 - The core ships English only. Other languages are separate downloads.
 - Group names, the slogan, the footer and other default settings are stored as language keys and appear in the language of the visitor. The upgrade converts values that were never edited and leaves custom texts alone.
