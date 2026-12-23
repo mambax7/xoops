@@ -95,6 +95,7 @@ final class LanguagePackImprovementsTest extends TestCase
      * The numbers are fixed by libcurl. They are written out here because a constant that
      * PHP does not define was the bug: it replaced every message with an engine error.
      */
+    #[\PHPUnit\Framework\Attributes\RequiresPhpExtension('curl')]
     #[\PHPUnit\Framework\Attributes\DataProvider('transferErrors')]
     public function testFailedTransferNamesItsCause(int $error, string $expected): void
     {

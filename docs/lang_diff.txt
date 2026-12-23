@@ -4,6 +4,11 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
+2026-12-23: Version 2.8.0 Alpha 3
+================================
+No changes. The language packs for Alpha 2 fit.
+
+================================
 2026-12-23: Version 2.8.0 Alpha 2
 ================================
 /htdocs/modules/system/language/english/modinfo.php

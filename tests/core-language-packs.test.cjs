@@ -10,7 +10,9 @@ const fs = require('node:fs');
         replaceChildren(...children) { this.children = children; },
         focus() { this.focused = true; },
         addEventListener(name, callback) { this.handlers[name] = callback; }});
-    const master = element(), button = element(), progress = element(), confirmation = element(), token = element(), acceptOlder = element(), results = element();
+    const master = element(), button = element(), progress = element(), confirmation = element(), token = element(), acceptOlder = element(), results = element(), closeButton = element();
+    results.hidden = true;
+    const closeStates = [];
     const filter = element(), selectedCount = element();
     let refreshed = false;
     token.value = 'csrf';
@@ -20,7 +22,7 @@ const fs = require('node:fs');
         return {dataset: {language: 'language' + index}, box, fields,
             querySelector(selector) { return selector === 'input' ? box : fields[selector.match(/"([^"]+)"/)[1]]; }};
     });
-    const controls = {'[data-select-all]': master, 'button[type="submit"]': button, '[data-progress]': progress, '[data-results]': results,
+    const controls = {'[data-select-all]': master, 'button[type="submit"]': button, '[data-progress]': progress, '[data-results]': results, '[data-results-close]': closeButton,
         '[data-filter]': filter, '[data-selected-count]': selectedCount,
         'input[name="confirm"]': confirmation, 'input[name="XOOPS_TOKEN_REQUEST"]': token, 'input[name="accept_incomplete"]': acceptOlder};
     const form = {...element(), action: 'admin.php?fct=languages', dataset: {checking: 'Checking', installing: 'Installing', error: 'Failed',
@@ -35,6 +37,7 @@ const fs = require('node:fs');
         }}; } },
         URL: {createObjectURL: () => 'blob:zip', revokeObjectURL() {}},
         setTimeout: callback => callback(),
+        window: {XoopsLanguagePackResults: {restore() {}, remember() { closeStates.push(closeButton.hidden); }, forget(container) { container.hidden = true; }}},
         URLSearchParams,
         fetch: async (_, options) => {
             if (!options.body) return {ok: true, text: async () => '<table id="installed-languages"></table>'};
@@ -101,6 +104,8 @@ const fs = require('node:fs');
     assert.equal(results.children.find(item => item.dataset.status === 'downloaded').textContent.startsWith('language2: ZIP only (not installed)'), true);
     assert.equal(results.children[1].textContent, 'Installed: 53 · ZIP only (not installed): 1 · Problems: 1 · With warnings: 1');
     assert.equal(results.children.find(item => item.dataset.status === 'installed').children[0].children[1].textContent, '_MISSING', 'Missing-translation report survives the table refresh.');
+    assert.equal(closeStates.length > 50 && closeStates.every(hidden => hidden === true), true, 'The report cannot be closed while packs are still being installed.');
+    assert.equal(closeButton.hidden, false, 'A finished report can be closed.');
     assert.equal(results.focused, true, 'Completion must bring the persistent notification into focus.');
     rows[1].box.checked = true;
     confirmation.checked = true;
@@ -117,5 +122,8 @@ const fs = require('node:fs');
     assert.equal(rows[1].fields.installed_revision.textContent, 3);
     assert.equal(results.children[1].textContent, 'Installed: 1 · ZIP only (not installed): 0 · Problems: 0 · With warnings: 1');
     assert.equal(results.children.find(item => item.dataset.status === 'installed').children[0].textContent, 'Review mail placeholders');
+    closeButton.handlers.click();
+    assert.equal(results.hidden, true);
+    assert.equal(closeButton.hidden, true);
     console.log('Core language queue: select-all, confirmation, version/CSRF, failure isolation and safe text passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

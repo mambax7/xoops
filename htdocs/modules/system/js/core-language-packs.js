@@ -15,12 +15,13 @@
         const reports = typeof window !== 'undefined' ? window.XoopsLanguagePackResults : null;
         const scope = 'admin:' + form.dataset.reportScope + ':' + (form.dataset.component || 'core');
         reports?.restore(results, scope);
+        let busy = false;
         // The report stays in this browser tab until it is closed here.
         const close = form.querySelector('[data-results-close]');
-        const showClose = () => { if (close) close.hidden = results.hidden || !reports; };
+        const showClose = () => { if (close) close.hidden = busy || results.hidden || !reports; };
         close?.addEventListener('click', () => { reports.forget(results, scope); showClose(); });
         showClose();
-        let busy = true;
+        busy = true;
         const box = row => row.querySelector('input');
         const message = (row, value) => { row.querySelector('[data-field="message"]').textContent = value; };
         function controls() {
@@ -92,6 +93,7 @@
             const summary = document.createElement('p');
             results.replaceChildren(heading, summary);
             results.hidden = false;
+            showClose(); // Closing it now would hide the results that are still to come.
             function reportResult(row, status, text) {
                 const report = document.createElement('p');
                 report.dataset.status = status;
@@ -170,11 +172,11 @@
             }
             summary.textContent = Object.entries(totals).map(([status, count]) => `${labels[status]}: ${count}`).join(' · ');
             reports?.remember(results, scope);
-            showClose();
             results.focus();
             confirmation.checked = false;
             acceptOlder.checked = false;
             busy = false;
+            showClose();
             controls();
         });
         // One repository per request avoids holding a PHP worker for the entire directory.
