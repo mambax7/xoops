@@ -320,6 +320,7 @@
         <{foreachelse}><tr><td colspan="8"><{$smarty.const._AM_SYSTEM_LANGUAGES_CORE_EMPTY}></td></tr><{/foreach}></tbody>
     </table>
     <p data-progress role="status" aria-live="polite"></p>
+    <button type="button" class="formButton" data-results-close hidden><{$smarty.const._AM_SYSTEM_LANGUAGES_RESULTS_TITLE|escape:'html'}>: <{$smarty.const._CLOSE|escape:'html'}></button>
     <div data-results role="status" aria-live="polite" tabindex="-1" hidden></div>
     <p<{if $languages_translation_module|default:''}> hidden<{/if}>><label><input type="checkbox" name="accept_incomplete" value="1"> <{$smarty.const._AM_SYSTEM_LANGUAGES_CORE_ACCEPT_OLDER}></label></p>
     <label><input type="checkbox" name="confirm" value="1" required> <{$smarty.const._AM_SYSTEM_LANGUAGES_CONFIRM_CHANGE}></label>

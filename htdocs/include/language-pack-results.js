@@ -10,6 +10,13 @@
                 sessionStorage.setItem(key(scope), JSON.stringify({time: Date.now(), text: text.slice(0, 100000)}));
             } catch (_) { /* Storage can be disabled; the current report still works. */ }
         },
+        forget(container, scope) {
+            try {
+                sessionStorage.removeItem(key(scope));
+            } catch (_) { /* Storage can be disabled; hiding the report is enough then. */ }
+            container.replaceChildren();
+            container.hidden = true;
+        },
         restore(container, scope) {
             try {
                 const report = JSON.parse(sessionStorage.getItem(key(scope)) || 'null');
