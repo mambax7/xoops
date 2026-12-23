@@ -12,6 +12,12 @@ Languages
 - The core loads its language files in one way, with xoops_loadLanguage(). A missing file or text in a translation falls back to English everywhere, for example in the notification settings of a user.
 - A quote in a translated text no longer breaks the scripts of the upload forms, the user search and the dashboard of the Modern theme.
 
+System
+- New section System > Support Snapshot. One page shows what needs attention on the site and brings together information that was spread over the admin area: XOOPS, PHP, server and database, modules and libraries, themes, mail, users and storage. Every finding says why it matters and what to do. The page only reads. It changes no setting and contacts no other server.
+- The report can be copied for a GitHub issue or a forum post, or downloaded as JSON. It leaves out private values such as passwords, keys and server paths. Two reports can be compared to see what changed.
+- The same report on the command line: php class/diagnostics/cli.php
+- The warnings on the Control Panel home page come from the same checks. Their texts and their order did not change. Below them, a link shows how many critical findings and warnings there are.
+
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.
 

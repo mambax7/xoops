@@ -4,6 +4,78 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
+Unreleased: after Version 2.8.0 Alpha 3
+================================
+/htdocs/modules/system/language/english/admin.php
+- added define('_AM_SYSTEM_SNAPSHOT', 'Support Snapshot');
+- added define('_AM_SYSTEM_SNAPSHOT_DESC', 'A read-only report of this site: what is installed, what needs attention, and a version of it that is safe to share when asking for help.');
+/htdocs/modules/system/language/english/modinfo.php
+- added define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT', 'Enable the Support Snapshot');
+- added define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT_DESC', 'Show the read-only site report under System. The dashboard warnings do not depend on this setting.');
+/htdocs/modules/system/language/english/admin/snapshot.php (new file)
+- added define('_AM_SYSTEM_SNAPSHOT_L_TITLE', 'System overview');
+- added define('_AM_SYSTEM_SNAPSHOT_L_INTRO', 'A read-only report. Nothing on this page changes a setting or contacts another server.');
+- added define('_AM_SYSTEM_SNAPSHOT_L_COPY_REPORT', 'Copy report');
+- added define('_AM_SYSTEM_SNAPSHOT_L_RUN_AGAIN', 'Run again');
+- added define('_AM_SYSTEM_SNAPSHOT_L_CRITICAL', 'Critical');
+- added define('_AM_SYSTEM_SNAPSHOT_L_WARNING', 'Warning');
+- added define('_AM_SYSTEM_SNAPSHOT_L_WARNINGS', 'Warnings');
+- added define('_AM_SYSTEM_SNAPSHOT_L_UNKNOWN', 'Unknown');
+- added define('_AM_SYSTEM_SNAPSHOT_L_PASSED', 'Passed');
+- added define('_AM_SYSTEM_SNAPSHOT_L_NOT_APPLICABLE', 'Not applicable');
+- added define('_AM_SYSTEM_SNAPSHOT_L_TAB_OVERVIEW', 'Overview');
+- added define('_AM_SYSTEM_SNAPSHOT_L_TAB_FINDINGS', 'Findings');
+- added define('_AM_SYSTEM_SNAPSHOT_L_TAB_ENVIRONMENT', 'Environment');
+- added define('_AM_SYSTEM_SNAPSHOT_L_TAB_MODULES', 'Modules');
+- added define('_AM_SYSTEM_SNAPSHOT_L_TAB_SHARE', 'Share');
+- added define('_AM_SYSTEM_SNAPSHOT_L_TAB_COMPARE', 'Compare');
+- added define('_AM_SYSTEM_SNAPSHOT_L_ATTENTION', 'Needs attention');
+- added define('_AM_SYSTEM_SNAPSHOT_L_ALL_CLEAR', 'Nothing needs attention.');
+- added define('_AM_SYSTEM_SNAPSHOT_L_MORE', 'more in Findings');
+- added define('_AM_SYSTEM_SNAPSHOT_L_WHY', 'Why it matters');
+- added define('_AM_SYSTEM_SNAPSHOT_L_OPEN', 'Open');
+- added define('_AM_SYSTEM_SNAPSHOT_L_NOT_EXPORTED', 'on screen only, not exported');
+- added define('_AM_SYSTEM_SNAPSHOT_L_FIX', 'Open the setting');
+- added define('_AM_SYSTEM_SNAPSHOT_L_SHOW_PASSED', 'Passed checks');
+- added define('_AM_SYSTEM_SNAPSHOT_L_MODULE', 'Module');
+- added define('_AM_SYSTEM_SNAPSHOT_L_INSTALLED', 'Installed');
+- added define('_AM_SYSTEM_SNAPSHOT_L_FILES', 'Files');
+- added define('_AM_SYSTEM_SNAPSHOT_L_STATUS', 'Status');
+- added define('_AM_SYSTEM_SNAPSHOT_L_REQUIRES', 'Declared minimums');
+- added define('_AM_SYSTEM_SNAPSHOT_L_UP_TO_DATE', 'Up to date');
+- added define('_AM_SYSTEM_SNAPSHOT_L_UPDATE_PENDING', 'Update pending');
+- added define('_AM_SYSTEM_SNAPSHOT_L_INACTIVE', 'Inactive');
+- added define('_AM_SYSTEM_SNAPSHOT_L_LIBRARIES', 'Libraries');
+- added define('_AM_SYSTEM_SNAPSHOT_L_LIBRARY', 'Package');
+- added define('_AM_SYSTEM_SNAPSHOT_L_EXPECTED', 'Expected');
+- added define('_AM_SYSTEM_SNAPSHOT_L_MATCHES', 'Matches');
+- added define('_AM_SYSTEM_SNAPSHOT_L_MISMATCH', 'Does not match');
+- added define('_AM_SYSTEM_SNAPSHOT_L_SHARE_INTRO', 'The boxes show exactly what will be copied or downloaded. Paths, host names, the database name and prefix, and user data are never included.');
+- added define('_AM_SYSTEM_SNAPSHOT_L_COPY', 'Copy');
+- added define('_AM_SYSTEM_SNAPSHOT_L_COPIED', 'Copied');
+- added define('_AM_SYSTEM_SNAPSHOT_L_DOWNLOAD', 'Download JSON');
+- added define('_AM_SYSTEM_SNAPSHOT_L_FOR_GITHUB', 'For GitHub (Markdown)');
+- added define('_AM_SYSTEM_SNAPSHOT_L_FOR_FORUM', 'For the XOOPS forum (BBCode)');
+- added define('_AM_SYSTEM_SNAPSHOT_L_JSON', 'JSON');
+- added define('_AM_SYSTEM_SNAPSHOT_L_COMPARE', 'Compare with an earlier snapshot');
+- added define('_AM_SYSTEM_SNAPSHOT_L_COMPARE_INTRO', 'Paste a JSON snapshot you saved earlier. It is compared with the current state and is not stored.');
+- added define('_AM_SYSTEM_SNAPSHOT_L_COMPARE_GO', 'Compare');
+- added define('_AM_SYSTEM_SNAPSHOT_L_NO_CHANGES', 'No differences found.');
+- added define('_AM_SYSTEM_SNAPSHOT_L_WHAT', 'What changed');
+- added define('_AM_SYSTEM_SNAPSHOT_L_BEFORE', 'Before');
+- added define('_AM_SYSTEM_SNAPSHOT_L_AFTER', 'Now');
+- added define('_AM_SYSTEM_SNAPSHOT_L_SIGNIFICANCE', 'Significance');
+- added define('_AM_SYSTEM_SNAPSHOT_L_HIGH', 'High');
+- added define('_AM_SYSTEM_SNAPSHOT_L_MEDIUM', 'Medium');
+- added define('_AM_SYSTEM_SNAPSHOT_L_LOW', 'Low');
+- added define('_AM_SYSTEM_SNAPSHOT_L_YES', 'Yes');
+- added define('_AM_SYSTEM_SNAPSHOT_L_NO', 'No');
+- added define('_AM_SYSTEM_SNAPSHOT_L_NONE', 'Not declared');
+- added define('_AM_SYSTEM_SNAPSHOT_L_COMPARE_EMPTY', 'Paste a JSON snapshot first.');
+- added define('_AM_SYSTEM_SNAPSHOT_DASHBOARD', 'Critical: %1$d, warnings: %2$d. Open the Support Snapshot');
+/htdocs/modules/system/language/english/help/snapshot.html (new file)
+
+================================
 2026-12-23: Version 2.8.0 Alpha 3
 ================================
 No changes. The language packs for Alpha 2 fit.
