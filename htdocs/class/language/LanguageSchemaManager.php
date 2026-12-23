@@ -126,7 +126,13 @@ final class LanguageSchemaManager
             $knownTags[$row->tag] = true;
         }
         $seeded = 0;
-        foreach ($this->installedPacks() as $pack) {
+        $packs = $this->installedPacks();
+        foreach (InstalledLanguagePackDiscovery::rowsWithBetterNames($registry->all(), $packs) as $row) {
+            if (!$registry->upsert($row)) {
+                throw new RuntimeException('Could not name a registered locale.');
+            }
+        }
+        foreach ($packs as $pack) {
             if (isset($knownFolders[$pack['folder']]) || isset($knownTags[$pack['tag']])) {
                 continue;
             }

@@ -52,6 +52,33 @@ final class LanguagePackImprovementsTest extends TestCase
         }
     }
 
+    private function locale(string $folder, string $native, string $english, bool $enabled = false): \Xmf\I18n\Xoops\Registry\LocaleRow
+    {
+        return new \Xmf\I18n\Xoops\Registry\LocaleRow(7, $folder, $folder, $native, $english, 'ltr', 'UTF-8', 'en_US', $enabled, false, 30, 'xx.svg', '2.8.0', 90);
+    }
+
+    public function testMissingNamesAreFilledAndEnteredNamesAreKept(): void
+    {
+        $changed = InstalledLanguagePackDiscovery::rowsWithBetterNames([
+            $this->locale('german', '', ''),
+            $this->locale('french', 'French', 'French'),
+            $this->locale('tchinese', '', ''),
+            $this->locale('spanish', 'Castellano', 'Spanish'),
+            $this->locale('english', 'English', 'English'),
+        ], [
+            ['folder' => 'german', 'native_name' => 'Deutsch', 'english_name' => 'German'],
+            ['folder' => 'french', 'native_name' => 'Français', 'english_name' => 'French'],
+            ['folder' => 'spanish', 'native_name' => 'Español', 'english_name' => 'Spanish'],
+        ]);
+
+        self::assertSame([
+            ['german', 'Deutsch', 'German'],
+            ['french', 'Français', 'French'],
+            ['tchinese', 'Chinese (Traditional)', 'Chinese (Traditional)'],
+        ], array_map(static fn ($row): array => [$row->legacyFolder, $row->nativeName, $row->englishName], $changed));
+        self::assertEquals($this->locale('german', 'Deutsch', 'German'), $changed[0], 'Everything but the names stays.');
+    }
+
     /**
      * cURL keeps only the last entry for a host and port, so one entry has to name every address.
      */
