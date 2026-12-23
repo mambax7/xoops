@@ -958,6 +958,51 @@ final class SystemLanguageAdminService
         return $row['conf_value'];
     }
 
+    /**
+     * Whether new visitors start in the language of their browser.
+     *
+     * @return bool|null null when the setting does not exist yet: the System module needs an update
+     */
+    public function browserLanguage(): ?bool
+    {
+        $result = $this->db->query(
+            'SELECT conf_value FROM `' . $this->db->prefix('config') . '`' . $this->browserLanguageWhere() . ' LIMIT 1'
+        );
+        if (!$this->db->isResultSet($result) || !($result instanceof mysqli_result)) {
+            return null;
+        }
+        $row = $this->db->fetchArray($result);
+
+        return is_array($row) ? '1' === (string) $row['conf_value'] : null;
+    }
+
+    /**
+     * Let new visitors start in the language of their browser, or in the default language.
+     *
+     * @param bool $enabled true for the language of the browser
+     *
+     * @return void
+     * @throws RuntimeException when the setting is missing or cannot be saved
+     */
+    public function setBrowserLanguage(bool $enabled): void
+    {
+        if (null === $this->browserLanguage()) {
+            throw new RuntimeException('The browser language setting is missing. Update the System module.');
+        }
+        $sql = 'UPDATE `' . $this->db->prefix('config') . "` SET conf_value = '" . ($enabled ? '1' : '0') . "'"
+             . $this->browserLanguageWhere();
+        if (false === $this->db->exec($sql)) {
+            throw new RuntimeException('Could not save the browser language setting.');
+        }
+    }
+
+    /** Condition for the setting's row, which belongs to the System module. */
+    private function browserLanguageWhere(): string
+    {
+        return " WHERE conf_name = 'browser_language' AND conf_modid = "
+            . '(SELECT mid FROM `' . $this->db->prefix('modules') . "` WHERE dirname = 'system')";
+    }
+
     private function updateConfiguredLanguage(string $folder, bool $throw = true): bool
     {
         $table = $this->db->prefix('config');

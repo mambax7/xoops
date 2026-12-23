@@ -24,6 +24,7 @@ use Xmf\I18n\Direction;
 use Xmf\I18n\LocaleContext;
 use Xmf\I18n\Translation;
 use Xmf\I18n\Xoops\CachedCatalogLoader;
+use Xmf\I18n\Xoops\Negotiation\AcceptLanguageResolver;
 use Xmf\I18n\Xoops\Negotiation\EnabledLocales;
 use Xmf\I18n\Xoops\Negotiation\LocaleNegotiator;
 use Xmf\I18n\Xoops\Negotiation\PostAuthRedirect;
@@ -78,6 +79,13 @@ class SystemI18nPreload extends XoopsPreloadItem
             $negotiator = $request->isAdmin
                 ? LocaleNegotiator::adminChain($enabled)
                 : LocaleNegotiator::frontendChain($enabled, false);
+            if (!$request->isAdmin && self::usesBrowserLanguage()) {
+                self::addBrowserLanguage($negotiator, $enabled);
+                if (!headers_sent()) {
+                    // The same address can now give different languages: tell shared caches.
+                    header('Vary: Accept-Language', false);
+                }
+            }
 
             // Contributed-resolver seam: modules may addResolver() before negotiation runs.
             // Notification events are NOT part of the negotiation transaction (K-02): a
@@ -177,6 +185,9 @@ class SystemI18nPreload extends XoopsPreloadItem
             $negotiator = $request->isAdmin
                 ? LocaleNegotiator::adminChain($enabled)
                 : LocaleNegotiator::frontendChain($enabled);
+            if (!$request->isAdmin && self::usesBrowserLanguage()) {
+                self::addBrowserLanguage($negotiator, $enabled);
+            }
 
             self::safeTrigger($xoopsPreload, 'core.i18n.resolvers', [$negotiator]);
 
@@ -231,6 +242,44 @@ class SystemI18nPreload extends XoopsPreloadItem
                 $GLOBALS['xoopsLogger']->addExtra('SystemI18n', $e->getMessage());
             }
         }
+    }
+
+    /**
+     * Whether the site owner lets the browser choose the first language
+     * (System > Languages, off by default). Never throws.
+     *
+     * @return bool
+     */
+    private static function usesBrowserLanguage(): bool
+    {
+        try {
+            $module = xoops_getHandler('module')->getByDirname('system');
+            if (!is_object($module)) {
+                return false;
+            }
+            $config = xoops_getHandler('config')->getConfigsByCat(0, (int) $module->getVar('mid'));
+
+            return 1 === (int) ($config['browser_language'] ?? 0);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Let the browser language decide before the site default does.
+     *
+     * Its place in the chain is after the user's preference and the cookie, so a choice
+     * that was made always wins. The resolver's own "first visit only" check must be off:
+     * it also counts a signed-in user without a preferred language as a choice, and would
+     * switch that user to the site default at sign-in.
+     *
+     * @param LocaleNegotiator $negotiator frontend chain
+     * @param EnabledLocales   $enabled    languages enabled on this site
+     * @return void
+     */
+    private static function addBrowserLanguage(LocaleNegotiator $negotiator, EnabledLocales $enabled): void
+    {
+        $negotiator->addResolver(new AcceptLanguageResolver(true, false, $enabled));
     }
 
     /**
