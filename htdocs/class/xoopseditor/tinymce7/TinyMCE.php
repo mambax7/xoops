@@ -113,13 +113,6 @@ class TinyMCE
 		// 4. Merge any remaining constructor configs that were not explicitly handled
 		$this->setting = array_merge($this->setting, $this->config);
 
-		// 5. Load the translation of the editor
-		$this->setting = self::withLanguageFile(
-			$this->setting,
-			XOOPS_ROOT_PATH . $this->rootpath . '/langs',
-			XOOPS_URL . $this->rootpath . '/langs'
-		);
-
         $contentCss = $this->setting['content_css'] ?? [];
         $contentCss = is_array($contentCss) ? $contentCss : ($contentCss === '' ? [] : explode(',', $contentCss));
         $contentCss[] = XOOPS_URL . '/class/xoopseditor/content.css?v=' . (int) filemtime(__DIR__ . '/../content.css');
@@ -242,7 +235,12 @@ class TinyMCE
 			}
 			$this->setting['elements'] = implode(',', self::$listOfElementsTinymce);
 
-			$options = array_merge($this->setting, $config);
+			// The language file depends on all settings, so it is looked up last.
+			$options = static::withLanguageFile(
+				array_merge($this->setting, $config),
+				XOOPS_ROOT_PATH . $this->rootpath . '/langs',
+				XOOPS_URL . $this->rootpath . '/langs'
+			);
 			$rawJsReplacements = [];
 
 			foreach ($options as $key => $value) {

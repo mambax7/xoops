@@ -92,6 +92,36 @@ final class TinyMCELanguageFileTest extends TestCase
         self::assertSame($setting, $this->apply($setting));
     }
 
+    #[Test]
+    public function languageFileIsLookedUpAfterTheOptionsOfRender(): void
+    {
+        $editor = new class (['rootpath' => '/editor', 'language' => 'de']) extends \TinyMCE {
+            /** @var array<string, mixed> */
+            public static array $received = [];
+
+            public function init(): void
+            {
+                $this->setting = $this->config;
+            }
+
+            protected static function withLanguageFile(array $setting, string $directory, string $url): array
+            {
+                self::$received = [$setting['language'], $setting['language_url'] ?? null, $directory, $url];
+
+                return $setting;
+            }
+        };
+
+        $editor->render(['language' => 'ur', 'language_url' => 'https://example.org/my/ur.js']);
+
+        self::assertSame([
+            'ur',
+            'https://example.org/my/ur.js',
+            XOOPS_ROOT_PATH . '/editor/js/tinymce/langs',
+            XOOPS_URL . '/editor/js/tinymce/langs',
+        ], $editor::$received);
+    }
+
     /**
      * @param array<string, string> $setting
      *
