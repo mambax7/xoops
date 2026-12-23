@@ -218,6 +218,15 @@ final class LanguagePackSecurityPolicy
                 || preg_match('#^themes/(?:xbootstrap5|xswatch5|xtailwind2?)/#', $relativePath) === 1);
     }
 
+    /**
+     * Files of the core that published packs also contain in the language folder of an editor: the
+     * index.php that hides the folder, and the English texts. They are left out, never written.
+     */
+    public function isBundledCoreFile(string $relativePath): bool
+    {
+        return preg_match('#^class/xoopseditor/[A-Za-z0-9][A-Za-z0-9._-]*/language/(?:index|english)\.php$#D', $relativePath) === 1;
+    }
+
     public function isAllowedLivePath(string $relativePath, string $language, string $locale): bool
     {
         if (!$this->isSafeComponent($language) || !$this->isSafeComponent($locale)) {
@@ -239,6 +248,8 @@ final class LanguagePackSecurityPolicy
 
         $lang = preg_quote($language, '#');
         $tag = preg_quote($locale, '#');
+        // TinyMCE names its files by country: zh_CN.js for zh_Hans, es_MX.js for es.
+        $primary = preg_quote((string) strtok($locale, '_-'), '#');
         $patterns = [
             "#^language/{$lang}/#D",
             "#^locale/{$tag}/#D",
@@ -253,7 +264,7 @@ final class LanguagePackSecurityPolicy
             "#^Frameworks/moduleclasses/moduleadmin/language/{$lang}/#D",
             "#^xoops_lib/modules/protector/language/{$lang}/#D",
             "#^class/xoopseditor/[A-Za-z0-9][A-Za-z0-9._-]*/language/{$lang}\\.php$#D",
-            "#^class/xoopseditor/tinymce[57]/js/tinymce/langs/{$tag}\\.js$#D",
+            "#^class/xoopseditor/tinymce[57]/js/tinymce/langs/(?:{$tag}|{$primary}_[A-Z]{2})\\.js$#D",
         ];
         foreach ($patterns as $pattern) {
             if (1 === preg_match($pattern, $normalized)) {

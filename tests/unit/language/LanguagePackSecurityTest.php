@@ -289,6 +289,34 @@ final class LanguagePackSecurityTest extends TestCase
     }
 
     #[Test]
+    public function archiveInspectorLeavesOutFilesThatBelongToTheCore(): void
+    {
+        $zip = $this->archive('bundled.zip', [
+            'htdocs/language/spanish/global.php' => "<?php define('_OK', 'Bien');",
+            'htdocs/class/xoopseditor/sceditor/language/index.php' => '<?php // from the pack',
+            'htdocs/class/xoopseditor/easymde/language/english.php' => '<?php // from the pack',
+            'htdocs/class/xoopseditor/tinymce7/js/tinymce/langs/es_MX.js' => '// Mexico',
+        ]);
+        $policy = new LanguagePackSecurityPolicy(['github.com'], static fn (string $host): array => ['8.8.8.8']);
+        $stage = $this->temporaryRoot . '/stage';
+        $result = (new LanguagePackArchiveInspector($policy))->extract($zip, $stage, 'spanish', 'es');
+
+        self::assertTrue($result->passed(), $result->getMessage());
+        self::assertFileExists($stage . '/htdocs/language/spanish/global.php');
+        self::assertFileExists($stage . '/htdocs/class/xoopseditor/tinymce7/js/tinymce/langs/es_MX.js');
+        self::assertDirectoryDoesNotExist($stage . '/htdocs/class/xoopseditor/sceditor');
+        self::assertDirectoryDoesNotExist($stage . '/htdocs/class/xoopseditor/easymde');
+
+        foreach (['class/xoopseditor/sceditor/index.php', 'class/xoopseditor/sceditor/language/french.php',
+            'class/xoopseditor/index.php', 'language/english/global.php',
+            'class/xoopseditor/tinymce7/js/tinymce/langs/fr_FR.js'] as $number => $path) {
+            $bad = $this->archive("bad-$number.zip", ['htdocs/' . $path => '<?php']);
+            $result = (new LanguagePackArchiveInspector($policy))->extract($bad, $this->temporaryRoot . "/bad-$number", 'spanish', 'es');
+            self::assertTrue($result->failed(), $path);
+        }
+    }
+
+    #[Test]
     public function installerRejectsUnsafeUninstallComponents(): void
     {
         $policy = new LanguagePackSecurityPolicy(['github.com'], static fn (string $host): array => ['8.8.8.8']);

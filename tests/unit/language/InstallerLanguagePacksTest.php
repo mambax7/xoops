@@ -57,6 +57,13 @@ final class InstallerLanguagePacksTest extends TestCase
         self::assertSame('2.8.1', $this->service('2.8.1', ['2.8.0', '2.8.1'])->preview('arabic')['version']);
     }
 
+    public function testATestReleaseIsOfferedThePackOfItsFinalVersion(): void
+    {
+        $preview = $this->service('2.8.0-Alpha1', ['2.7.1', '2.8.0'])->preview('arabic');
+        self::assertSame('2.8.0', $preview['version']);
+        self::assertFalse($preview['older']);
+    }
+
     public function testPublisherCompatibilityDeclarationDoesNotBypassExactInstallerPolicy(): void
     {
         self::assertNull($this->service('2.8.1', ['2.8.0'], compatible: ['2.8.1'])->preview('arabic'));

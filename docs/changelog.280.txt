@@ -5,6 +5,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 Languages
 - New visitors can start in the language of their browser, if it is enabled on the site. Switch it on under System > Languages. It is off by default. Sites on Alpha 1 get the setting when they update the System module, now version 2.1.14.
+- Language packs can be installed again from System > Languages and in the installer. Alpha 1 refused every pack because of a file that belongs to the core, and it offered the 2.7.5 packs instead of those for 2.8.0.
 
 Modules
 - Uninstalling a module also deletes the permissions of single users and the inheritance settings of its permission page.

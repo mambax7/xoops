@@ -217,7 +217,7 @@ class LanguagePackValidator
         // Local, release-maintained aliases describe identical reference catalogs, not package compatibility.
         $aliasPath = $this->contractRoot . '/versions.json';
         $aliases = is_file($aliasPath) ? $this->loadContract($aliasPath) : [];
-        $referenceVersion = $aliases[$coreVersion] ?? $coreVersion;
+        $referenceVersion = $aliases[$coreVersion] ?? LanguagePackInfo::finalVersion($coreVersion);
         if (is_string($referenceVersion) && preg_match('/^\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)*$/D', $referenceVersion) === 1) {
             $coreVersion = $referenceVersion;
         }

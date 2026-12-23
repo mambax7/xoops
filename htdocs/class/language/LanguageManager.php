@@ -163,12 +163,17 @@ class LanguageManager
                 throw new RuntimeException('Invalid language package inventory.');
             }
             $pack = null;
-            $exact = isset($entries[$component['version']]);
+            // version_compare() puts 2.8.0 after 2.8.0-Alpha1, but its pack is the one for the test release.
+            $target = $component['version'];
+            if (!isset($entries[$target]) && $component['type'] === 'core') {
+                $target = LanguagePackInfo::finalVersion($target);
+            }
+            $exact = isset($entries[$target]);
             foreach ($entries as $version => $entry) {
-                if ($exactVersionOnly && (string) $version !== $component['version']) {
+                if ($exactVersionOnly && (string) $version !== $target) {
                     continue;
                 }
-                if ($exact && (string) $version !== $component['version']) {
+                if ($exact && (string) $version !== $target) {
                     continue;
                 }
                 if (!is_array($entry)) {
