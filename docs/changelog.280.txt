@@ -1,8 +1,10 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
-2.8.0 Alpha 2                 unreleased
+2.8.0 Alpha 2                 2026-12-23
 ===================================
+Test release. Do not use it on a live site. Changes since Alpha 1:
+
 Languages
 - The flag of an installed language is chosen from a list of all flags. The former text field showed only the flag that was already set.
 - Catalan and Galician have flags of their own. Before, they had the same one as Spanish.
@@ -19,6 +21,9 @@ Modules
 
 Installer
 - The two-factor authentication setting listed each choice twice on new sites.
+
+Libraries
+- XMF 1.6.1: rights of single users are counted when they change, and CSV files with a byte order mark can be imported.
 
 ===================================
 2.8.0 Alpha 1                 2026-12-22

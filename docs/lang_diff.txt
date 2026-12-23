@@ -4,7 +4,7 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
-Version 2.8.0 Alpha 2 (unreleased)
+2026-12-23: Version 2.8.0 Alpha 2
 ================================
 /htdocs/modules/system/language/english/modinfo.php
 - added define('_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE', 'Start in the language of the browser');
