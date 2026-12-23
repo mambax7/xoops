@@ -39,6 +39,7 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 - **packages**: Add the in-tree library sources
 
 ### Miscellaneous
+- Drop TinyMCE 5 and the umami theme, track composer.dist.json
 - English only in xBootstrap5, drop two backup copies and internal reports
 - **deps**: Bump postcss-selector-parser in /htdocs/themes/xtailwind
 - **deps**: Bump postcss-selector-parser in /htdocs/themes/xtailwind2
