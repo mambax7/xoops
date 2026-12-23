@@ -14,6 +14,17 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 final class LanguagePackInstaller
 {
+    /** Path => SHA-256 of each released content, with LF line ends. @var array<string,list<string>> */
+    private const FORMER_CORE_FILES = [
+        'class/xoopseditor/tinymce7/language/french.php' => [
+            '812879cee8d575aa42f62952a3cffa9152e637d3309d0e3a4851386504f3d7eb',
+            '1373007c4fbf01b1118e2bb569272481f86406f8bb7c3e090f0651d109bd27a7',
+            '370cf566d0380d4ca87129c26fd17c88309156abd17e816bb1b94b5037b8c616',
+            '48165343ca85f4c8f3afd456939058805e492535d9cf85046d9cc3933850445c',
+            'd15c62f3b9ec85849c52e78728ebd4126567ad45d36bf990694f6af56cb2fd22',
+        ],
+    ];
+
     private readonly LanguagePackSecurityPolicy $policy;
     private readonly LanguagePackArchiveInspector $archiveInspector;
     private readonly LanguageRemoteClient $remoteClient;
@@ -413,6 +424,21 @@ final class LanguagePackInstaller
         return null;
     }
 
+    /**
+     * A translation that earlier releases of the core contained, and that was not edited. The pack may
+     * replace it; the usual backup is made.
+     */
+    private function isFormerCoreFile(string $relative, string $target): bool
+    {
+        $content = isset(self::FORMER_CORE_FILES[$relative]) ? file_get_contents($target) : false;
+
+        return is_string($content) && in_array(
+            hash('sha256', str_replace("\r\n", "\n", $content)),
+            self::FORMER_CORE_FILES[$relative],
+            true
+        );
+    }
+
     private function activateStage(
         string $stageDirectory,
         LanguagePackInfo $pack,
@@ -470,6 +496,9 @@ final class LanguagePackInstaller
                 && (!isset($managed[$relative]) || !hash_equals($managed[$relative], $actualHash))) {
                 unset($sources[$relative]);
                 $warnings[] = 'Preserved existing theme translation (not overwritten or managed by this pack): ' . $relative;
+                continue;
+            }
+            if (!isset($managed[$relative]) && $this->isFormerCoreFile($relative, $target)) {
                 continue;
             }
             if (!isset($managed[$relative])) {
