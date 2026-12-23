@@ -2,8 +2,64 @@
 
 All notable changes to XOOPS Core. This file is generated from the commit
 history by git-cliff — **do not edit it by hand**. For curated, narrative
-release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
+release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
+
+## [v2.8.0-alpha1] - 2026-12-22
+
+### Bug Fixes
+- **xmf**: Reject CSV headers that reading would change
+- **xmf**: Hide repeated own-rights switches without scripts
+- **xmf**: Permission page without scripts, JSON rows stay objects
+- **xmf**: Reject CSV headers that become equal after escaping
+- **xmf**: Plural rules, overrides and caching of fallback languages
+- **xmf**: Keep a permission item locked during the whole save
+- **xmf**: Bring in the review fixes of XMF 1.6
+- **templates**: Use the file of a System template that is not registered yet
+- **templates**: No error page when several requests compile a template on Windows
+- **feed**: Load the News module only when it is active
+- **upgrade**: Find the qmail option by its value
+- **build**: Ship the docs folder in both archives
+- **build**: Start the release build when a prepended file changes SCRIPT_FILENAME
+
+### Documentation
+- Point to the consolidated repository XOOPS/xoops
+- **security**: Report vulnerabilities through one form for all versions
+
+### Features
+- **permissions**: Permission pages follow the site language
+- **profile**: Set all permissions on one page
+- **xmf**: Permission groups to exclude and a guard for large permission forms
+- **xmf**: Add content versioning to the bundled XMF 1.6
+- **themes**: Bring in the 280test1 edits of 26 November
+- **themes**: The 2.8.0 theme set
+- **modules**: System, profile, pm and protector for 2.8.0
+- **core**: XOOPS 2.8.0 Alpha1 core, installer and upgrade
+- **packages**: Add the in-tree library sources
+
+### Miscellaneous
+- English only in xBootstrap5, drop two backup copies and internal reports
+- **deps**: Bump postcss-selector-parser in /htdocs/themes/xtailwind
+- **deps**: Bump postcss-selector-parser in /htdocs/themes/xtailwind2
+- **deps**: Bump JetBrains/qodana-action from 2026.3.2 to 2026.3.4
+- **deps**: Bump SonarSource/sonarqube-scan-action from 8.5.1 to 9.0.0
+- **deps**: Bump shivammathur/setup-php from 2.40.0 to 2.41.0
+- Drop leftover languages and the checks of modules outside the core
+- Use XMF 1.6.0 from Packagist
+- One changelog queue per release line, badge of 2.7.x
+- **dependabot**: Add the updates of 2.8.x
+- **changelog**: Update the branch of the released line
+- Ship English only and without PTTNews
+- **dependabot**: Use the same configuration as 2.7.x
+- **changelog**: Update the branch of the released line
+- Drop a local site map, a generator log and a local path
+- **merge**: Merge XOOPS 2.7.5 into 2.8.x
+- Release builder, CI, tests and documentation for 2.8.x
+- **composer**: Move the manifest to the repository root and untrack installed libraries
+
+### Testing
+- Accept every column of the shared data sets
+- Skip the block label check without a configured site
 
 ## [v2.7.5] - 2026-12-21
 
@@ -832,6 +888,10 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 ### Bug Fixes
 - **profile**: Escape with ENT_SUBSTITUTE and correct the comment tense
 - **profile**: Assign redirect_page so the default theme's login form is clean
+
+## [v2.7.3_Beta1] - 2026-07-28
+
+### Bug Fixes
 - **core**: Stop the login redirect accumulating escaped ampersands (#145)
 - **database**: Return the documented failure value for a non-result argument (#143)
 
