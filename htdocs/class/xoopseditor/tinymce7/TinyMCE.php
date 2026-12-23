@@ -119,6 +119,45 @@ class TinyMCE
         $this->setting['content_css'] = $contentCss;
 	}
 
+    /**
+     * Adds the address of the language file and the code that the file is registered with.
+     *
+     * The two can differ: langs/fr.js holds the texts for "fr_FR". TinyMCE shows them only
+     * when it is asked for "fr_FR" and is told which file to load. Without a file, the
+     * editor is in English. An address from the settings file or from the form is kept.
+     *
+     * @param array  $setting   Settings of the editor.
+     * @param string $directory Folder with the language files.
+     * @param string $url       Address of that folder.
+     * @return array The settings with "language" and, when there is a file, "language_url".
+     */
+    protected static function withLanguageFile(array $setting, string $directory, string $url): array
+    {
+        if (!empty($setting['language_url'])) {
+            return $setting;
+        }
+
+        $language = str_replace('-', '_', (string) ($setting['language'] ?? 'en'));
+        $setting['language'] = 'en';
+        if (preg_match('/^[A-Za-z]{2,3}(?:_[A-Za-z]{2,4})?$/D', $language) !== 1) {
+            return $setting;
+        }
+        foreach (array_unique([$language, explode('_', $language)[0]]) as $name) {
+            $file = $directory . '/' . $name . '.js';
+            if (!is_file($file)) {
+                continue;
+            }
+            $start = (string) file_get_contents($file, false, null, 0, 4096);
+            if (preg_match('/addI18n\(\s*["\']([A-Za-z]{2,3}(?:[_-][A-Za-z]{2,4})?)["\']/', $start, $match) === 1) {
+                $setting['language'] = $match[1];
+                $setting['language_url'] = $url . '/' . $name . '.js';
+                break;
+            }
+        }
+
+        return $setting;
+    }
+
 	/**
 	 * Compiles a list of plugins to load based on settings and availability.
 	 *
@@ -196,7 +235,12 @@ class TinyMCE
 			}
 			$this->setting['elements'] = implode(',', self::$listOfElementsTinymce);
 
-			$options = array_merge($this->setting, $config);
+            // The language file depends on all settings, so it is looked up last.
+            $options = static::withLanguageFile(
+                array_merge($this->setting, $config),
+                XOOPS_ROOT_PATH . $this->rootpath . '/langs',
+                XOOPS_URL . $this->rootpath . '/langs'
+            );
 			$rawJsReplacements = [];
 
 			foreach ($options as $key => $value) {
