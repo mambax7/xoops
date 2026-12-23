@@ -227,9 +227,9 @@ final class ExportTest extends TestCase
         self::assertSame(Change::HIGH, $changes['finding:security.debug_mode']->significance);
         self::assertSame('New problem', $changes['finding:security.debug_mode']->note);
         self::assertSame(Change::HIGH, $changes['fact:theme.template_set']->significance);
-        self::assertSame(Change::MEDIUM, $changes['finding:security.install_dir (1)']->significance);
-        self::assertSame('Resolved', $changes['finding:security.install_dir (1)']->note);
-        self::assertSame('passed', $changes['finding:security.install_dir (1)']->after);
+        self::assertSame(Change::MEDIUM, $changes['finding:security.install_dir (install)']->significance);
+        self::assertSame('Resolved', $changes['finding:security.install_dir (install)']->note);
+        self::assertSame('passed', $changes['finding:security.install_dir (install)']->after);
         self::assertArrayNotHasKey('finding:security.install_dir', $changes);
         self::assertSame(Change::HIGH, array_values($changes)[0]->significance, 'Most significant first');
     }

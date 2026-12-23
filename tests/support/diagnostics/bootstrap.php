@@ -29,14 +29,14 @@ foreach ($bannerTexts as $name => $text) {
 unset($bannerTexts, $name, $text);
 
 if (!function_exists('xoops_error')) {
-    // Same output as include/functions.php for a string message without a title.
+    // Same markup as include/functions.php prints for a string message.
     function xoops_error($msg, $title = '')
     {
         echo '<div class="errorMsg">';
         if ($title != '') {
             echo '<strong>' . $title . '</strong><br><br>';
         }
-        echo $msg;
+        echo "<div>{$msg}</div>";
         echo '</div>';
     }
 }

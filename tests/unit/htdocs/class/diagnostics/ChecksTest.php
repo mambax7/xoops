@@ -120,7 +120,13 @@ final class ChecksTest extends TestCase
         $module = static fn (bool $active, bool $preload = true): ModuleInfo => new ModuleInfo('protector', $active, '3.60', '3.60', null, null, null, false, $preload);
         $check  = new ProtectorCheck();
 
-        self::assertSame(['warning'], self::severities($check, Contexts::make()));
+        $system = new ModuleInfo('system', true, '2.1.16', '2.1.16');
+
+        // No module list is not the same as "not installed".
+        self::assertSame(['unknown'], self::severities($check, Contexts::make()));
+        self::assertSame('module_list_unavailable', $check->run(Contexts::make())[0]->evidence['reason']);
+        self::assertSame(['warning'], self::severities($check, Contexts::make(['modules' => [$system]])));
+        self::assertSame('not_installed', $check->run(Contexts::make(['modules' => [$system]]))[0]->evidence['state']);
         self::assertSame(['warning'], self::severities($check, Contexts::make(['modules' => [$module(false)]])));
         self::assertSame(['warning'], self::severities($check, Contexts::make(['modules' => [$module(true, false)], 'config' => ['protector_global_disabled' => 0]])));
         self::assertSame(['critical'], self::severities($check, Contexts::make(['modules' => [$module(true)], 'config' => ['protector_global_disabled' => 1]])));

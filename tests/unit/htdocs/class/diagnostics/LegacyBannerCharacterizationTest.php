@@ -38,7 +38,9 @@ final class LegacyBannerCharacterizationTest extends TestCase
 
         ob_start();
         // recommend the lowest security supported version at time of XOOPS release
-        $minRecommendedPHP = '8.2.0';
+        // The one intended difference to the block admin.php had: it said 8.2.0,
+        // the minimum of XOOPS 2.7. XOOPS 2.8 requires PHP 8.4.
+        $minRecommendedPHP = '8.4.0';
         if (version_compare($PHP_VERSION, $minRecommendedPHP) < 0) {
             xoops_error(sprintf(_AD_WARNING_OLD_PHP, $minRecommendedPHP));
             echo '<br>';
@@ -102,7 +104,7 @@ final class LegacyBannerCharacterizationTest extends TestCase
             // The legacy strpos() matches anywhere in the string, not only at its start.
             'docroot mid-path' => '/mnt/backup/var/www/private',
         ];
-        foreach (['8.1.30', '8.2.0', '8.4.2'] as $php) {
+        foreach (['8.3.30', '8.4.0', '8.5.2'] as $php) {
             foreach ([[], [$root . '/install'], [$root . '/install', $root . '/install_old']] as $installDirs) {
                 for ($bits = 0; $bits < 16; ++$bits) {
                     foreach ($paths as $libCase => $libBase) {
