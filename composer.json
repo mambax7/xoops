@@ -11,15 +11,6 @@
       "role": "Maintainer"
     }
   ],
-  "repositories": [
-    {
-      "type": "path",
-      "url": "packages/*",
-      "options": {
-        "symlink": false
-      }
-    }
-  ],
   "require": {
     "php": "^8.4",
     "ext-iconv": "*",
@@ -44,7 +35,7 @@
     "xoops/moduletools": "^1.10.0",
     "xoops/regdom": "^2.1.0",
     "xoops/smartyextensions": "^2.0.0",
-    "xoops/xmf": "^1.6@dev"
+    "xoops/xmf": "^1.6"
   },
   "suggest": {
     "ext-sodium": "Required for two-factor enrolment and authenticator-code verification"

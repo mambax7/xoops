@@ -51,7 +51,7 @@ $planted = [
     'composer.json',
     'composer.lock',
     'htdocs/xoops_lib/composer.json',
-    'packages/xmf/src/Request.php',
+    'packages/pdf-fonts/install.php',
     VENDOR . '/phpmailer/phpmailer/get_oauth_token.php',
     VENDOR . '/phpunit/phpunit/src/Framework/TestCase.php',
     VENDOR . '/xoops/xmf/tests/bootstrap.php',

@@ -146,8 +146,7 @@ jobs:
         id: composer-cache
         run: echo "dir=$(composer config --global cache-dir)" >> "$GITHUB_OUTPUT"
 
-      # Composer's download cache only. A cached vendor directory would keep an old
-      # mirrored copy of a packages/* path package whenever the lock did not change.
+      # Composer's download cache only, not the vendor directory.
       - name: Cache Composer downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -177,9 +176,6 @@ jobs:
 
       - name: Smarty 5 readiness
         run: php upgrade/tests/run-smarty5-tests.php
-
-      - name: XMF package tests
-        run: composer --working-dir=packages/xmf test
 
       - name: Upgrade tool tests
         run: composer test

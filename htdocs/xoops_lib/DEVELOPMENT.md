@@ -20,19 +20,6 @@ Change a dependency with a targeted command, for example
 `composer update vendor/package`, and read the lock diff before keeping it. Do
 not run a bare `composer update`: it moves every package at once.
 
-## Packages maintained in this tree
-
-`packages/xmf` is the source of the XMF library. Composer copies it into
-`vendor/xoops/`; it does not link it. After editing a file under `packages/xmf`,
-run this at the root to refresh the copy that XOOPS loads:
-
-```text
-composer reinstall xoops/xmf
-```
-
-`composer dump-autoload` does not refresh the copy. Run the package's own tests
-from its directory: `composer test` in `packages/xmf`.
-
 ## Included tools
 
 | Tools | Purpose |

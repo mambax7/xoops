@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "55668131b035f4bcb3b06bf4b310d18a",
+    "content-hash": "cddf9ec569390a675d0c8171611ce8b4",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
@@ -3136,11 +3136,17 @@
         },
         {
             "name": "xoops/xmf",
-            "version": "1.6.x-dev",
+            "version": "v1.6.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/XOOPS/xmf.git",
+                "reference": "779d826086f4b64482926e43a9a5196311cb4271"
+            },
             "dist": {
-                "type": "path",
-                "url": "packages/xmf",
-                "reference": "51c6299608e776bda6da66954d06d2263fbe33ec"
+                "type": "zip",
+                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/779d826086f4b64482926e43a9a5196311cb4271",
+                "reference": "779d826086f4b64482926e43a9a5196311cb4271",
+                "shasum": ""
             },
             "require": {
                 "ext-mbstring": "*",
@@ -3150,16 +3156,28 @@
                 "symfony/yaml": "^6.0 || ^7.0",
                 "webmozart/assert": "^1.11 || ^2.0"
             },
+            "require-dev": {
+                "phpstan/phpstan": "^2.3",
+                "phpunit/phpunit": "^11.0",
+                "roave/security-advisories": "dev-latest",
+                "squizlabs/php_codesniffer": "^3.11 || ^4.0"
+            },
             "suggest": {
                 "ext-intl": "Script detection for the text direction of a locale",
                 "punic/punic": "Full CLDR plural rules; without it XMF uses a built-in table"
             },
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.6.x-dev"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Xmf\\": "src/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "GPL-2.0-or-later"
             ],
@@ -3180,28 +3198,26 @@
                 "xoops"
             ],
             "support": {
+                "docs": "https://github.com/XOOPS/xmf#readme",
                 "issues": "https://github.com/XOOPS/xmf/issues",
-                "source": "https://github.com/XOOPS/xmf",
-                "docs": "https://github.com/XOOPS/xmf#readme"
+                "source": "https://github.com/XOOPS/xmf"
             },
             "funding": [
                 {
-                    "type": "github",
-                    "url": "https://github.com/sponsors/XOOPS"
+                    "url": "https://xoops.org/modules/donations/",
+                    "type": "custom"
                 },
                 {
-                    "type": "opencollective",
-                    "url": "https://opencollective.com/xoops"
+                    "url": "https://github.com/sponsors/XOOPS",
+                    "type": "github"
                 },
                 {
-                    "type": "custom",
-                    "url": "https://xoops.org/modules/donations/"
+                    "url": "https://opencollective.com/xoops",
+                    "type": "opencollective"
                 }
             ],
-            "transport-options": {
-                "symlink": false,
-                "relative": true
-            }
+            "time": "2026-12-23T00:49:22+00:00",
+            "published-time": "2026-12-23T00:53:55+00:00"
         }
     ],
     "packages-dev": [
@@ -7797,8 +7813,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "xoops/rector-xoops": 15,
-        "xoops/xmf": 20
+        "xoops/rector-xoops": 15
     },
     "prefer-stable": true,
     "prefer-lowest": false,
