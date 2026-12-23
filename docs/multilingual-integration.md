@@ -36,7 +36,7 @@ XOOPS uses the first of these that names an enabled language:
 3. the language chosen earlier, which is remembered in a cookie
 4. the default language of the site
 
-XOOPS does not look at the language settings of the browser.
+New visitors have not chosen anything yet, so they see the default language. You can let them start in the language of their browser instead: switch this on under **System > Languages**. XOOPS then checks the browser between steps 3 and 4, and uses its language if it is enabled on your site.
 
 A signed-in user who chooses a language also changes it in the profile. The administration area has its own cookie and uses only the profile, that cookie and the default language.
 

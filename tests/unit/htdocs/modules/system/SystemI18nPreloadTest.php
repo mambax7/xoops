@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace modulessystem;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -175,6 +176,37 @@ class SystemI18nPreloadTest extends TestCase
         \SystemI18nPreload::eventCoreIncludeCommonLanguage([]);
 
         $this->assertSame($before, $GLOBALS['xoopsConfig']['language']);
+    }
+
+    /** @return iterable<string, array{array<string, string>, ?object, string}> cookie, user, expected source */
+    public static function browserLanguageRequests(): iterable
+    {
+        yield 'new visitor' => [[], null, 'accept-language'];
+        yield 'signed in without a preferred language' => [[], self::makeUser(''), 'accept-language'];
+        yield 'signed in with a preferred language' => [[], self::makeUser('english'), 'user'];
+        yield 'language chosen earlier' => [['xoops_lang' => 'english'], null, 'cookie'];
+    }
+
+    /** @param array<string, string> $cookie */
+    #[Test]
+    #[DataProvider('browserLanguageRequests')]
+    public function browserLanguageDecidesOnlyWhenNothingWasChosen(array $cookie, ?object $user, string $source): void
+    {
+        $enabled = new \Xmf\I18n\Xoops\Negotiation\EnabledLocales();
+        $negotiator = \Xmf\I18n\Xoops\Negotiation\LocaleNegotiator::frontendChain($enabled, false);
+        (new \ReflectionMethod(\SystemI18nPreload::class, 'addBrowserLanguage'))->invoke(null, $negotiator, $enabled);
+
+        $negotiator->negotiate(new \Xmf\I18n\Xoops\Negotiation\RequestContext(
+            [], $cookie, ['HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9'], [], $user, ['language' => 'english'], false, true
+        ));
+
+        $this->assertStringStartsWith($source, $negotiator->lastSource());
+    }
+
+    #[Test]
+    public function browserLanguageIsOffWithoutTheSetting(): void
+    {
+        $this->assertFalse((new \ReflectionMethod(\SystemI18nPreload::class, 'usesBrowserLanguage'))->invoke(null));
     }
 
     #[Test]

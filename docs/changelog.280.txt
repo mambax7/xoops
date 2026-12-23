@@ -1,6 +1,15 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
+2.8.0 Alpha 2                 unreleased
+===================================
+Languages
+- New visitors can start in the language of their browser, if it is enabled on the site. Switch it on under System > Languages. It is off by default.
+
+Installer
+- The two-factor authentication setting listed each choice twice on new sites.
+
+===================================
 2.8.0 Alpha 1                 2026-12-22
 ===================================
 Test release. Do not use it on a live site. Changes since 2.7.5:

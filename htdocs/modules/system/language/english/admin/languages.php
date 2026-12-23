@@ -160,6 +160,8 @@ define('_AM_SYSTEM_LANGUAGES_BLOCK_RESULT', '%d source files updated. Source bac
 define('_AM_SYSTEM_LANGUAGES_BLOCK_CODE', 'Code preview');
 define('_AM_SYSTEM_LANGUAGES_FILTER', 'Filter by language name or code');
 define('_AM_SYSTEM_LANGUAGES_SELECTED', 'Selected (including hidden rows):');
+define('_AM_SYSTEM_LANGUAGES_BROWSER', 'Show new visitors the language of their browser, if it is enabled here');
+define('_AM_SYSTEM_LANGUAGES_BROWSER_HELP', 'Otherwise new visitors see the default language. The Language block and the language in the user profile always take precedence.');
 define('_AM_SYSTEM_LANGUAGES_CACHE_PURGE', 'Purge translation cache');
 define('_AM_SYSTEM_LANGUAGES_CACHE_PURGE_TIPS', 'Refresh translations after manual edits. Also clears all rendered Smarty output cache.');
 define('_AM_SYSTEM_LANGUAGES_CACHE_PURGED', 'Translation and rendered Smarty output caches cleared.');

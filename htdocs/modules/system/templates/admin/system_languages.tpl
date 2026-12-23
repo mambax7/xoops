@@ -126,6 +126,17 @@
 </div>
 <p class="tips"><{$smarty.const._AM_SYSTEM_LANGUAGES_DELETE_TIPS}></p>
 <p><{$smarty.const._AM_SYSTEM_LANGUAGES_CACHE_PURGE_TIPS|escape:'html'}></p>
+<{if $languages_browser !== null}>
+<form method="post" action="admin.php?fct=languages">
+    <{$languages_token}><input type="hidden" name="op" value="browser_language">
+    <p>
+        <input type="checkbox" id="browser-language" name="browser_language" value="1" aria-describedby="browser-language-help"<{if $languages_browser}> checked<{/if}>>
+        <label for="browser-language"><{$smarty.const._AM_SYSTEM_LANGUAGES_BROWSER|escape:'html'}></label>
+        <button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_SAVE|escape:'html'}></button>
+    </p>
+    <p id="browser-language-help"><{$smarty.const._AM_SYSTEM_LANGUAGES_BROWSER_HELP|escape:'html'}></p>
+</form>
+<{/if}>
 
 <details<{if $languages_is_edit}> open<{/if}>>
 <summary><{$smarty.const._AM_SYSTEM_LANGUAGES_ADVANCED}></summary>

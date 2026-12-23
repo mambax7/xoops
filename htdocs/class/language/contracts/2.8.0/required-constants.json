@@ -1,8 +1,8 @@
 {
     "core_version": "2.8.0",
     "source": "Local English release reference",
-    "source_sha256": "606d481497af370407bb6e213fd9eeb356368e132069f36aea8a3fa30d21a2d4",
-    "total": 2933,
+    "source_sha256": "c3a47a88700f11f871bd433bff314c0a44a27c3d795d1afd4e1b0c98d4adec6b",
+    "total": 2936,
     "constants": {
         "MENUS_ACCOUNT": "htdocs/modules/system/language/english/menus/menus.php",
         "MENUS_ACCOUNT_EDIT": "htdocs/modules/system/language/english/menus/menus.php",
@@ -416,6 +416,8 @@
         "_AM_SYSTEM_LANGUAGES_BLOCK_TOTAL": "htdocs/modules/system/language/english/admin/languages.php",
         "_AM_SYSTEM_LANGUAGES_BLOCK_UNAVAILABLE": "htdocs/modules/system/language/english/admin/languages.php",
         "_AM_SYSTEM_LANGUAGES_BLOCK_WEBMASTER": "htdocs/modules/system/language/english/admin/languages.php",
+        "_AM_SYSTEM_LANGUAGES_BROWSER": "htdocs/modules/system/language/english/admin/languages.php",
+        "_AM_SYSTEM_LANGUAGES_BROWSER_HELP": "htdocs/modules/system/language/english/admin/languages.php",
         "_AM_SYSTEM_LANGUAGES_BULK_ALREADY_DISABLED": "htdocs/modules/system/language/english/admin/languages.php",
         "_AM_SYSTEM_LANGUAGES_BULK_ALREADY_ENABLED": "htdocs/modules/system/language/english/admin/languages.php",
         "_AM_SYSTEM_LANGUAGES_BULK_DELETE": "htdocs/modules/system/language/english/admin/languages.php",
@@ -2331,6 +2333,7 @@
         "_MI_SYSTEM_PREFERENCE_BREAK_EDITOR": "htdocs/modules/system/language/english/modinfo.php",
         "_MI_SYSTEM_PREFERENCE_BREAK_GENERAL": "htdocs/modules/system/language/english/modinfo.php",
         "_MI_SYSTEM_PREFERENCE_BREAK_PAGER": "htdocs/modules/system/language/english/modinfo.php",
+        "_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE": "htdocs/modules/system/language/english/modinfo.php",
         "_MI_SYSTEM_PREFERENCE_COMMENTS_EDITOR": "htdocs/modules/system/language/english/modinfo.php",
         "_MI_SYSTEM_PREFERENCE_COMMENTS_EDITOR_DSC": "htdocs/modules/system/language/english/modinfo.php",
         "_MI_SYSTEM_PREFERENCE_COMMENTS_PAGER": "htdocs/modules/system/language/english/modinfo.php",

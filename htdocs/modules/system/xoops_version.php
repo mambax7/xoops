@@ -495,3 +495,11 @@ $modversion['config'][$i]['formtype']    = 'yesno';
 $modversion['config'][$i]['valuetype']   = 'int';
 $modversion['config'][$i]['default']     = 1;
 $modversion['config'][$i]['category']    = 'general';
+// Set under System > Languages
+++$i;
+$modversion['config'][$i]['name']        = 'browser_language';
+$modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE';
+$modversion['config'][$i]['description'] = '';
+$modversion['config'][$i]['formtype']    = 'hidden';
+$modversion['config'][$i]['valuetype']   = 'int';
+$modversion['config'][$i]['default']     = 0;
