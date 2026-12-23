@@ -5,9 +5,10 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
-## [v2.8.0-alpha1] - 2026-12-22
+## [v2.8.0-alpha1] - 2026-12-23
 
 ### Bug Fixes
+- **build**: Lock only production packages for site owners
 - **xmf**: Reject CSV headers that reading would change
 - **xmf**: Hide repeated own-rights switches without scripts
 - **xmf**: Permission page without scripts, JSON rows stay objects
@@ -60,6 +61,7 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 - **composer**: Move the manifest to the repository root and untrack installed libraries
 
 ### Testing
+- TinyMCE 7 only
 - Accept every column of the shared data sets
 - Skip the block label check without a configured site
 
@@ -890,10 +892,6 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 ### Bug Fixes
 - **profile**: Escape with ENT_SUBSTITUTE and correct the comment tense
 - **profile**: Assign redirect_page so the default theme's login form is clean
-
-## [v2.7.3_Beta1] - 2026-07-28
-
-### Bug Fixes
 - **core**: Stop the login redirect accumulating escaped ampersands (#145)
 - **database**: Return the documented failure value for a non-result argument (#143)
 
