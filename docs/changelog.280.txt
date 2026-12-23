@@ -17,6 +17,9 @@ System
 - The report can be copied for a GitHub issue or a forum post, or downloaded as JSON. It leaves out private values such as passwords, keys and server paths. Two reports can be compared to see what changed.
 - The same report on the command line: php class/diagnostics/cli.php
 - The warnings on the Control Panel home page come from the same checks. Their texts and their order did not change. Below them, a link shows how many critical findings and warnings there are.
+- The page is shown in the language of the site as soon as a language pack contains its texts. The exported reports stay in English, so that reports from different sites can be compared.
+- A module that is installed but cannot be read is listed and reported as a finding. It does not empty the module list.
+- The dashboard warning about an old PHP version names 8.4, the minimum of XOOPS 2.8. It named 8.2.
 - Sites on Alpha 3 get the section's on/off setting and the permission for webmasters when they update the System module, now version 2.1.16.
 
 Themes
