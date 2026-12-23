@@ -144,9 +144,12 @@ final class ComponentLanguagePackTest extends TestCase
 
     public function testInstalledPrereleaseUsesItsExplicitShippedReferenceContract(): void
     {
-        self::assertSame('2.8.0-Alpha1', LanguageManager::coreVersion());
-        $result = (new LanguagePackValidator())->validate(XOOPS_ROOT_PATH . '/class/language/contracts', '2.8.0-Alpha1');
-        self::assertTrue($result->failed());
-        self::assertGreaterThan(0, $result->getMissingCount(), 'A known contract must be found before checking missing labels.');
+        $current = LanguageManager::coreVersion();
+        self::assertStringStartsWith('2.8.', $current);
+        foreach (['2.8.0-Alpha1', $current] as $version) {
+            $result = (new LanguagePackValidator())->validate(XOOPS_ROOT_PATH . '/class/language/contracts', $version);
+            self::assertTrue($result->failed(), $version);
+            self::assertGreaterThan(0, $result->getMissingCount(), 'A known contract must be found before checking missing labels.');
+        }
     }
 }
