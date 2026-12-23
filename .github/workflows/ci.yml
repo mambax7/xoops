@@ -99,6 +99,13 @@ jobs:
           XOOPS_2FA_TEST_USER: root
           XOOPS_2FA_TEST_PASSWORD: integration-only
         run: php tests/integration/preload/run.php
+      - name: Run installed-site language selection checks
+        env:
+          XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
+          XOOPS_2FA_TEST_HOST: 127.0.0.1
+          XOOPS_2FA_TEST_USER: root
+          XOOPS_2FA_TEST_PASSWORD: integration-only
+        run: php tests/integration/language/switcher.php
       - name: Run module release check integration tests
         run: php tests/integration/module-releases/run.php
 

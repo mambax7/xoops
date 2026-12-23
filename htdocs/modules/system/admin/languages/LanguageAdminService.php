@@ -976,7 +976,14 @@ final class SystemLanguageAdminService
         return is_array($row) ? '1' === (string) $row['conf_value'] : null;
     }
 
-    /** @throws RuntimeException when the setting is missing or cannot be saved */
+    /**
+     * Let new visitors start in the language of their browser, or in the default language.
+     *
+     * @param bool $enabled true for the language of the browser
+     *
+     * @return void
+     * @throws RuntimeException when the setting is missing or cannot be saved
+     */
     public function setBrowserLanguage(bool $enabled): void
     {
         if (null === $this->browserLanguage()) {

@@ -4,7 +4,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.8.0 Alpha 2                 unreleased
 ===================================
 Languages
-- New visitors can start in the language of their browser, if it is enabled on the site. Switch it on under System > Languages. It is off by default.
+- New visitors can start in the language of their browser, if it is enabled on the site. Switch it on under System > Languages. It is off by default. Sites on Alpha 1 get the setting when they update the System module, now version 2.1.14.
 
 Installer
 - The two-factor authentication setting listed each choice twice on new sites.
