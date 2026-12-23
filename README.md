@@ -11,7 +11,17 @@ One repository, one branch per line: `2.5.x` (security fixes), `2.7.x` (current)
 
 > **Note:** This branch contains the core code of XOOPS 2.8.x. Our next generation is currently under development [See more info here](https://xoops.org/modules/publisher/item.php?itemid=6108).
 
-To install XOOPS, use a package from the [releases page](https://github.com/XOOPS/xoops/releases). It includes all libraries. The source code in this repository does not: run Composer first, as described in [htdocs/xoops_lib/README.md](htdocs/xoops_lib/README.md).
+To install XOOPS, use a package from the [releases page](https://github.com/XOOPS/xoops/releases). It includes all libraries.
+
+The source code in this repository does not. After you download or clone it, install them with [Composer](https://getcomposer.org/), from the root folder:
+
+```
+cp composer.dist.json composer.json
+cp composer.dist.lock composer.lock
+composer install --no-dev
+```
+
+Leave out `--no-dev` if you want to run the tests. Use `composer install`, not `composer update`: it installs the versions that this source code was tested with. For more, see [htdocs/xoops_lib/README.md](htdocs/xoops_lib/README.md).
 
 To install this version of XOOPS 2.8.x follow the instructions in [The XOOPS Install & Upgrade Guide](https://xoops.gitbook.io/xoops-install-upgrade/)
 
