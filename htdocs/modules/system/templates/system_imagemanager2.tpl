@@ -55,25 +55,25 @@
             }
         },
         text: {
-            formatProgress: "<{$smarty.const._FORMATPROGRESS}>",
-            failUpload: "<{$smarty.const._FAILUPLOAD}>",
-            waitingForResponse: "<{$smarty.const._WAITINGFORRESPONSE}>",
-            paused: "<{$smarty.const._PAUSED}>"
+            formatProgress: "<{$smarty.const._FORMATPROGRESS|escape:'javascript'}>",
+            failUpload: "<{$smarty.const._FAILUPLOAD|escape:'javascript'}>",
+            waitingForResponse: "<{$smarty.const._WAITINGFORRESPONSE|escape:'javascript'}>",
+            paused: "<{$smarty.const._PAUSED|escape:'javascript'}>"
         },
         messages: {
-            typeError: "<{$smarty.const._TYPEERROR}>",
-            sizeError: "<{$smarty.const._SIZEERROR}>",
-            minSizeError: "<{$smarty.const._MINSIZEERROR}>",
-            emptyError: "<{$smarty.const._EMPTYERROR}>",
-            noFilesError: "<{$smarty.const._NOFILESERROR}>",
-            tooManyItemsError: "<{$smarty.const._TOOMANYITEMSERROR}>",
-            maxHeightImageError: "<{$smarty.const._MAXHEIGHTIMAGEERROR}>",
-            maxWidthImageError: "<{$smarty.const._MAXWIDTHIMAGEERROR}>",
-            minHeightImageError: "<{$smarty.const._MINHEIGHTIMAGEERROR}>",
-            minWidthImageError: "<{$smarty.const._MINWIDTHIMAGEERROR}>",
-            retryFailTooManyItems: "<{$smarty.const._RETRYFAILTOOMANYITEMS}>",
-            onLeave: "<{$smarty.const._ONLEAVE}>",
-            unsupportedBrowserIos8Safari: "<{$smarty.const._UNSUPPORTEDBROWSERIOS8SAFARI}>"
+            typeError: "<{$smarty.const._TYPEERROR|escape:'javascript'}>",
+            sizeError: "<{$smarty.const._SIZEERROR|escape:'javascript'}>",
+            minSizeError: "<{$smarty.const._MINSIZEERROR|escape:'javascript'}>",
+            emptyError: "<{$smarty.const._EMPTYERROR|escape:'javascript'}>",
+            noFilesError: "<{$smarty.const._NOFILESERROR|escape:'javascript'}>",
+            tooManyItemsError: "<{$smarty.const._TOOMANYITEMSERROR|escape:'javascript'}>",
+            maxHeightImageError: "<{$smarty.const._MAXHEIGHTIMAGEERROR|escape:'javascript'}>",
+            maxWidthImageError: "<{$smarty.const._MAXWIDTHIMAGEERROR|escape:'javascript'}>",
+            minHeightImageError: "<{$smarty.const._MINHEIGHTIMAGEERROR|escape:'javascript'}>",
+            minWidthImageError: "<{$smarty.const._MINWIDTHIMAGEERROR|escape:'javascript'}>",
+            retryFailTooManyItems: "<{$smarty.const._RETRYFAILTOOMANYITEMS|escape:'javascript'}>",
+            onLeave: "<{$smarty.const._ONLEAVE|escape:'javascript'}>",
+            unsupportedBrowserIos8Safari: "<{$smarty.const._UNSUPPORTEDBROWSERIOS8SAFARI|escape:'javascript'}>"
         },
         thumbnails: {
             placeholders: {

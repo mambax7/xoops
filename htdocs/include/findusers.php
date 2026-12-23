@@ -720,12 +720,12 @@ if (!Request::hasVar('user_submit', 'POST')) {
                 }
             }
             if (num == 0) {
-                alert("' . _MA_USER_NOUSERSELECTED . '");
+                alert(' . json_encode(_MA_USER_NOUSERSELECTED, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) . ');
                 return false;
             }
             sel_str = num + ":" + sel_str;
             window.opener.addusers(sel_str);
-            alert("' . _MA_USER_USERADDED . '");
+            alert(' . json_encode(_MA_USER_USERADDED, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) . ');
             if (multiple == 0) {
                 window.close();
                 window.opener.focus();
