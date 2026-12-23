@@ -100,7 +100,7 @@ if (file_exists('language/' . $viewModel['upgradeLanguage'] . '/style.css')) {
                         </ul>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="https://github.com/XOOPS/XoopsCore27" target="_blank" rel="noopener noreferrer" title="<?php echo htmlspecialchars(_XOOPS_SOURCE_CODE, ENT_QUOTES, 'UTF-8'); ?>"><i class="fa-brands fa-lg fa-github"></i></a>
+                        <a class="nav-link" href="https://github.com/XOOPS/xoops" target="_blank" rel="noopener noreferrer" title="<?php echo htmlspecialchars(_XOOPS_SOURCE_CODE, ENT_QUOTES, 'UTF-8'); ?>"><i class="fa-brands fa-lg fa-github"></i></a>
                     </li>
                 </ul>
             </div>

@@ -104,14 +104,14 @@
         <table>
             <tr>
                 <td><a rel="external" href="https://xoops.org"><{$smarty.const._OXYGEN_XOOPSPROJECT}></a></td>
-                <td><a rel="external" href="https://github.com/XOOPS/XoopsCore27/releases"><{$smarty.const._OXYGEN_XOOPSCORE}></a></td>
+                <td><a rel="external" href="https://github.com/XOOPS/xoops/releases"><{$smarty.const._OXYGEN_XOOPSCORE}></a></td>
             </tr>
             <tr>
                 <td><a rel="external" href="https://xoops.org/modules/xoopspartners"><{$smarty.const._OXYGEN_LOCALSUPPORT}></a></td>
-                <td><a rel="external" href="https://github.com/XOOPS/XoopsCore27"><{$smarty.const._OXYGEN_CODESVN}></a></td>
+                <td><a rel="external" href="https://github.com/XOOPS/xoops"><{$smarty.const._OXYGEN_CODESVN}></a></td>
             </tr>
             <tr>
-                <td><a rel="external" href="https://github.com/XOOPS/XoopsCore27/issues"><{$smarty.const._OXYGEN_REPORTBUG}></a></td>
+                <td><a rel="external" href="https://github.com/XOOPS/xoops/issues"><{$smarty.const._OXYGEN_REPORTBUG}></a></td>
                 <td><a rel="external" href="https://github.com/XoopsThemes"><{$smarty.const._OXYGEN_XOOPSTHEME}></a></td>
             </tr>
             <tr>

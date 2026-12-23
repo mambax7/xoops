@@ -1,13 +1,15 @@
 ![alt XOOPS CMS](https://xoops.org/images/logoXoops4GithubRepository.png)
 # XOOPS Core 2.8.x
 
-[![CI](https://github.com/XOOPS/XoopsCore27/actions/workflows/ci.yml/badge.svg)](https://github.com/XOOPS/XoopsCore27/actions/workflows/ci.yml)
+[![CI](https://github.com/XOOPS/xoops/actions/workflows/ci.yml/badge.svg?branch=2.8.x)](https://github.com/XOOPS/xoops/actions/workflows/ci.yml?query=branch%3A2.8.x)
 [![Software License](https://img.shields.io/badge/license-GPL-brightgreen.svg?style=flat)](docs/license.txt)
-[![Coverage Status](https://img.shields.io/scrutinizer/coverage/g/XOOPS/XoopsCore27.svg?style=flat)](https://scrutinizer-ci.com/g/XOOPS/XoopsCore27/code-structure)
-[![Quality Score](https://img.shields.io/scrutinizer/g/XOOPS/XoopsCore27.svg?style=flat)](https://scrutinizer-ci.com/g/XOOPS/XoopsCore27)
-[![Latest Version](https://img.shields.io/github/release/XOOPS/XoopsCore27.svg?style=flat)](https://github.com/XOOPS/XoopsCore27/releases)
+[![Coverage Status](https://img.shields.io/scrutinizer/coverage/g/XOOPS/xoops.svg?style=flat)](https://scrutinizer-ci.com/g/XOOPS/xoops/code-structure)
+[![Quality Score](https://img.shields.io/scrutinizer/g/XOOPS/xoops.svg?style=flat)](https://scrutinizer-ci.com/g/XOOPS/xoops)
+[![Latest Version](https://img.shields.io/github/release/XOOPS/xoops.svg?style=flat)](https://github.com/XOOPS/xoops/releases)
 
-> **Note:** This repository contains the core code of the XOOPS Core 2.8.x. Our next generation is currently under development [See more info here](https://xoops.org/modules/publisher/item.php?itemid=6108).
+One repository, one branch per line: `2.5.x` (security fixes), `2.7.x` (current), `2.8.x` (in development), `4.x` to follow. The history goes back to 2014. Issue and pull request numbers up to #425 in 2.7 commit messages refer to the archived [XOOPS/XoopsCore27](https://github.com/XOOPS/XoopsCore27). The experimental 2.6.0 line is at [XOOPS/XoopsCore26](https://github.com/XOOPS/XoopsCore26).
+
+> **Note:** This branch contains the core code of XOOPS 2.8.x. Our next generation is currently under development [See more info here](https://xoops.org/modules/publisher/item.php?itemid=6108).
 
 To install this version of XOOPS 2.8.x follow the instructions in [The XOOPS Install & Upgrade Guide](https://xoops.gitbook.io/xoops-install-upgrade/)
 
@@ -15,7 +17,7 @@ For more information on building a web site using XOOPS, visit the main [XOOPS W
 
 ## Awesome contributors:
 
-<a href="https://github.com/xoops/XoopsCore27/graphs/contributors"><img src="https://opencollective.com/XoopsCore/contributors.svg?width=890" alt="XOOPS Core contributors" /></a>
+<a href="https://github.com/XOOPS/xoops/graphs/contributors"><img src="https://opencollective.com/XoopsCore/contributors.svg?width=890" alt="XOOPS Core contributors" /></a>
 
 ## Contributing
 

@@ -20,19 +20,14 @@ permissions:
   contents: write          # push the automation branch
   pull-requests: write     # open/update the changelog PR
 
-concurrency:
-  # Fixed group (not keyed by ref): release-tag and manual-dispatch runs
-  # can target the same automation branch / PR. Queue them
-  # (cancel-in-progress: false) so each run finishes and updates the PR
-  # instead of a later run cancelling an in-flight one mid-update.
-  group: changelog
-  cancel-in-progress: false
-
 jobs:
-  generate:
-    name: Generate CHANGELOG.md
+  line:
+    name: Find the line
     runs-on: ubuntu-22.04
-    timeout-minutes: 10
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      branch: ${{ steps.line.outputs.branch }}
 
     steps:
       - name: Find the branch of this line
@@ -60,13 +55,28 @@ jobs:
           fi
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
+  generate:
+    name: Generate CHANGELOG.md
+    needs: line
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    concurrency:
+      # One group per line, not per ref: release-tag and manual-dispatch runs
+      # can target the same automation branch / PR. Queue them
+      # (cancel-in-progress: false) so each run finishes and updates the PR.
+      # GitHub keeps only the newest waiting run of a group, so runs of
+      # different lines must not share one.
+      group: changelog-${{ needs.line.outputs.branch }}
+      cancel-in-progress: false
+
+    steps:
       - name: Checkout (full history + tags)
         # Pinned to a commit SHA (supply-chain hardening); comment tracks the tag.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # On release: published the default ref is the tag (detached HEAD),
           # which cannot be pushed back. Work on the branch of the line.
-          ref: ${{ steps.line.outputs.branch }}
+          ref: ${{ needs.line.outputs.branch }}
           fetch-depth: 0
 
       - name: Generate changelog
@@ -99,14 +109,14 @@ jobs:
           # and merges the changelog PR. Do not swap in a PAT/App token just
           # to run checks — it adds a managed elevated secret for no benefit.
           token: ${{ secrets.GITHUB_TOKEN }}
-          base: ${{ steps.line.outputs.branch }}
-          branch: automation/update-changelog-${{ steps.line.outputs.branch }}
+          base: ${{ needs.line.outputs.branch }}
+          branch: automation/update-changelog-${{ needs.line.outputs.branch }}
           delete-branch: true
           add-paths: CHANGELOG.md
           commit-message: "docs(changelog): regenerate CHANGELOG.md"
           committer: "xoops-ci <ci@xoops.org>"
           author: "xoops-ci <ci@xoops.org>"
-          title: "docs(changelog): regenerate CHANGELOG.md of ${{ steps.line.outputs.branch }}"
+          title: "docs(changelog): regenerate CHANGELOG.md of ${{ needs.line.outputs.branch }}"
           body: |
             Regenerated `CHANGELOG.md` from the commit history via
             `git-cliff` (config: `cliff.toml`).
