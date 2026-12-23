@@ -495,6 +495,14 @@ $modversion['config'][$i]['formtype']    = 'yesno';
 $modversion['config'][$i]['valuetype']   = 'int';
 $modversion['config'][$i]['default']     = 1;
 $modversion['config'][$i]['category']    = 'general';
+++$i;
+$modversion['config'][$i]['name']        = 'active_snapshot';
+$modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT';
+$modversion['config'][$i]['description'] = '_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT_DESC';
+$modversion['config'][$i]['formtype']    = 'yesno';
+$modversion['config'][$i]['valuetype']   = 'int';
+$modversion['config'][$i]['default']     = 1;
+$modversion['config'][$i]['category']    = 'general';
 // Set under System > Languages
 ++$i;
 $modversion['config'][$i]['name']        = 'browser_language';

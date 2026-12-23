@@ -41,6 +41,8 @@ $admin_dir = $GLOBALS['xoops']->path('/modules/system/admin');
 $realAdminDir = realpath($admin_dir);
 $dirlist   = XoopsLists::getDirListAsArray($admin_dir);
 $index     = 0;
+$adminmenuFiles = [];
+$adminmenuAfter = [];
 foreach ($dirlist as $file) {
     $versionFile = $admin_dir . '/' . $file . '/xoops_version.php';
     $realVersionPath = realpath($versionFile);
@@ -53,6 +55,10 @@ foreach ($dirlist as $file) {
                     $adminmenu[$index]['title'] = trim((string) $modversion['name']);
                     $adminmenu[$index]['desc']  = trim((string) $modversion['description']);
                     $adminmenu[$index]['link']  = 'admin.php?fct=' . $file;
+                    $adminmenuFiles[$index]     = $file;
+                    if (!empty($modversion['menu_after']) && is_string($modversion['menu_after'])) {
+                        $adminmenuAfter[$index] = $modversion['menu_after'];
+                    }
                     $adminmenu[$index]['icon']  = 'icons/' . $modversion['image'];
                 }
             }
@@ -62,3 +68,26 @@ foreach ($dirlist as $file) {
     ++$index;
 }
 unset($dirlist);
+
+// A section may ask to be listed right after another one by declaring
+// 'menu_after' => '<section directory>' in its xoops_version.php.
+if (!empty($adminmenuAfter) && !empty($adminmenu)) {
+    foreach ($adminmenuAfter as $movedIndex => $targetFile) {
+        $targetIndex = array_search($targetFile, $adminmenuFiles, true);
+        if (false === $targetIndex || !isset($adminmenu[$movedIndex], $adminmenu[$targetIndex])) {
+            continue;
+        }
+        $reordered = [];
+        foreach ($adminmenu as $menuIndex => $menuItem) {
+            if ($menuIndex === $movedIndex) {
+                continue;
+            }
+            $reordered[$menuIndex] = $menuItem;
+            if ($menuIndex === $targetIndex) {
+                $reordered[$movedIndex] = $adminmenu[$movedIndex];
+            }
+        }
+        $adminmenu = $reordered;
+    }
+}
+unset($adminmenuAfter, $adminmenuFiles, $reordered);

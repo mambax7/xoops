@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xoops.org/schemas/support-snapshot-1.schema.json",
+  "title": "XOOPS Support Snapshot, format version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "format_version", "generated_at", "runtime", "summary", "facts", "modules", "libraries", "findings"],
+  "properties": {
+    "schema": { "const": "xoops-support-snapshot" },
+    "format_version": { "const": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "runtime": { "enum": ["web", "cli"] },
+    "site_url": { "type": ["string", "null"] },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["critical", "warning", "passed", "unknown", "not_applicable"],
+      "properties": {
+        "critical": { "$ref": "#/$defs/count" },
+        "warning": { "$ref": "#/$defs/count" },
+        "passed": { "$ref": "#/$defs/count" },
+        "unknown": { "$ref": "#/$defs/count" },
+        "not_applicable": { "$ref": "#/$defs/count" }
+      }
+    },
+    "facts": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+    "modules": { "type": "array", "items": { "$ref": "#/$defs/module" } },
+    "libraries": { "type": "array", "items": { "$ref": "#/$defs/library" } },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$", "maxLength": 80 },
+    "scalar": { "type": ["string", "number", "boolean", "null"] },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "value"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "value": { "$ref": "#/$defs/scalar" }
+      }
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dirname", "active", "version_db", "version_files", "min_php", "min_xoops", "min_db"],
+      "properties": {
+        "dirname": { "type": "string", "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "active": { "type": "boolean" },
+        "version_db": { "type": "string" },
+        "version_files": { "type": ["string", "null"] },
+        "min_php": { "type": ["string", "null"] },
+        "min_xoops": { "type": ["string", "null"] },
+        "min_db": { "type": ["object", "null"], "additionalProperties": { "type": "string" } }
+      }
+    },
+    "library": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "installed", "expected"],
+      "properties": {
+        "name": { "type": "string" },
+        "installed": { "type": ["string", "null"] },
+        "expected": { "type": ["string", "null"] }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "severity", "message"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "severity": { "enum": ["critical", "warning", "unknown", "passed", "not_applicable"] },
+        "subject": { "type": "string", "maxLength": 120 },
+        "evidence": { "type": "object", "additionalProperties": { "$ref": "#/$defs/scalar" } },
+        "message": { "type": "string", "maxLength": 400 }
+      }
+    }
+  }
+}

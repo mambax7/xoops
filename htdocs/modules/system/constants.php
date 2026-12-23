@@ -49,3 +49,6 @@ define('XOOPS_SYSTEM_MENUS', 19);
 
 //2.8.0 — multilingual administration
 define('XOOPS_SYSTEM_LANGUAGES', 20);
+
+//2.8.0 — Support Snapshot (read-only site diagnostics)
+define('XOOPS_SYSTEM_SNAPSHOT', 21);

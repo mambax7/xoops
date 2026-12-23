@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * XOOPS Support Snapshot
+ *
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
+
+namespace Xoops\Diagnostics\Check;
+
+use Xoops\Diagnostics\Check;
+use Xoops\Diagnostics\Context;
+use Xoops\Diagnostics\Finding;
+use Xoops\Diagnostics\Severity;
+
+/**
+ * Installed library versions against what this core release expects.
+ *
+ * Only caret constraints ("^1.5.0") are evaluated here; anything else is
+ * reported as Unknown so the check needs no Composer classes at run time.
+ */
+final class LibraryVersionCheck implements Check
+{
+    public function id(): string
+    {
+        return 'library.version';
+    }
+
+    public function run(Context $context): array
+    {
+        if ($context->libraries === []) {
+            return [new Finding($this->id(), Severity::Unknown, null, ['reason' => 'library_metadata_unavailable'])];
+        }
+        $findings = [];
+        $unknown  = [];
+        $checked  = 0;
+        foreach ($context->libraries as $library) {
+            if ($library->expected === null) {
+                continue;
+            }
+            if ($library->installed === null) {
+                $findings[] = new Finding($this->id(), Severity::Warning, $library->name, ['installed' => null, 'expected' => $library->expected]);
+                continue;
+            }
+            $satisfied = self::satisfiesCaret($library->installed, $library->expected);
+            if ($satisfied === null) {
+                $unknown[] = $library->name;
+                continue;
+            }
+            ++$checked;
+            if (!$satisfied) {
+                $findings[] = new Finding(
+                    $this->id(),
+                    Severity::Warning,
+                    $library->name,
+                    ['installed' => $library->installed, 'expected' => $library->expected],
+                );
+            }
+        }
+        if ($unknown !== []) {
+            $findings[] = new Finding($this->id(), Severity::Unknown, '*', ['packages' => implode(', ', $unknown), 'reason' => 'constraint_not_evaluated']);
+        }
+        if ($checked > 0 && array_filter($findings, static fn (Finding $f): bool => $f->severity === Severity::Warning) === []) {
+            $findings[] = new Finding($this->id(), Severity::Passed, null, ['checked' => $checked]);
+        }
+
+        return $findings;
+    }
+
+    public static function satisfiesCaret(string $installed, string $constraint): ?bool
+    {
+        if (preg_match('/^\^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/', trim($constraint), $want) !== 1
+            || preg_match('/^v?(\d+)\.(\d+)(?:\.(\d+))?(?:\.\d+)?(?:[-+].*)?$/', trim($installed), $have) !== 1) {
+            return null;
+        }
+        $want = [(int) $want[1], (int) ($want[2] ?? 0), (int) ($want[3] ?? 0)];
+        $have = [(int) $have[1], (int) $have[2], (int) ($have[3] ?? 0)];
+        if ($have[0] !== $want[0]) {
+            return false;
+        }
+        if ($want[0] === 0 && $have[1] !== $want[1]) {
+            return false;
+        }
+
+        return ($have <=> $want) >= 0;
+    }
+}
