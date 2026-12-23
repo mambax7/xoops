@@ -1979,16 +1979,16 @@
         },
         {
             "name": "tecnickcom/tc-lib-pdf",
-            "version": "8.95.0",
+            "version": "8.95.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf.git",
-                "reference": "f2707e98343715eebee6d9c997403db7d7a782d7"
+                "reference": "4c2065f58fed879550d2e4e82b78a81895685e0f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf/zipball/f2707e98343715eebee6d9c997403db7d7a782d7",
-                "reference": "f2707e98343715eebee6d9c997403db7d7a782d7",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf/zipball/4c2065f58fed879550d2e4e82b78a81895685e0f",
+                "reference": "4c2065f58fed879550d2e4e82b78a81895685e0f",
                 "shasum": ""
             },
             "require": {
@@ -2061,8 +2061,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T12:26:36+00:00",
-            "published-time": "2026-12-22T12:38:59+00:00"
+            "time": "2026-12-22T18:21:01+00:00",
+            "published-time": "2026-12-22T18:25:34+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-encrypt",
@@ -2727,22 +2727,22 @@
         },
         {
             "name": "tecnickcom/tcpdf",
-            "version": "7.1.0",
+            "version": "7.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/TCPDF.git",
-                "reference": "4cc3b887b8ab5bc3074fcfbaa161ea7663ced549"
+                "reference": "ba6c76752e396b0532ed97be3f48631778f876ff"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/4cc3b887b8ab5bc3074fcfbaa161ea7663ced549",
-                "reference": "4cc3b887b8ab5bc3074fcfbaa161ea7663ced549",
+                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/ba6c76752e396b0532ed97be3f48631778f876ff",
+                "reference": "ba6c76752e396b0532ed97be3f48631778f876ff",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "php": ">=8.3",
-                "tecnickcom/tc-lib-pdf": "~8.95.0"
+                "tecnickcom/tc-lib-pdf": "~8.95.1"
             },
             "require-dev": {
                 "carthage-software/mago": "1.68.0",
@@ -2793,8 +2793,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T12:40:31+00:00",
-            "published-time": "2026-12-22T12:41:53+00:00"
+            "time": "2026-12-22T18:26:56+00:00",
+            "published-time": "2026-12-22T18:29:01+00:00"
         },
         {
             "name": "webmozart/assert",
