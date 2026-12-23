@@ -3136,16 +3136,16 @@
         },
         {
             "name": "xoops/xmf",
-            "version": "v1.6.0",
+            "version": "v1.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/xmf.git",
-                "reference": "779d826086f4b64482926e43a9a5196311cb4271"
+                "reference": "237c4d9a721fa5a6b78871cd74116dc7ed57ca5d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/779d826086f4b64482926e43a9a5196311cb4271",
-                "reference": "779d826086f4b64482926e43a9a5196311cb4271",
+                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/237c4d9a721fa5a6b78871cd74116dc7ed57ca5d",
+                "reference": "237c4d9a721fa5a6b78871cd74116dc7ed57ca5d",
                 "shasum": ""
             },
             "require": {
@@ -3216,8 +3216,8 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-23T00:49:22+00:00",
-            "published-time": "2026-12-23T00:53:55+00:00"
+            "time": "2026-12-23T05:20:07+00:00",
+            "published-time": "2026-12-23T05:24:11+00:00"
         }
     ],
     "packages-dev": [
