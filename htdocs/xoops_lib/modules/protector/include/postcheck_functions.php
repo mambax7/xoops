@@ -142,6 +142,12 @@ function protector_postcommon()
         $dos_skipping = true;
     }
 
+    // The same for a series of requests that only an administrator can start
+    if (defined('PROTECTOR_SKIP_DOS_CHECK_FOR_ADMIN')
+        && isset($xoopsUser) && is_object($xoopsUser) && $xoopsUser->isAdmin(1)) {
+        $dos_skipping = true;
+    }
+
     // DoS Attack
     if (empty($dos_skipping) && !$protector->check_dos_attack($uid, $can_ban)) {
         $protector->output_log($protector->last_error_type, $uid, true, 16);

@@ -59,7 +59,8 @@
                 setTimeout(() => URL.revokeObjectURL(url), 60000);
                 return {download_only: true, message: form.dataset.downloaded};
             }
-            const data = await response.json();
+            // A page instead of data comes from a firewall or an ended session, not from GitHub.
+            const data = await response.json().catch(() => { throw new Error(form.dataset.error); });
             if (!response.ok || !data.ok) throw new Error(data.message || form.dataset.error);
             return data;
         }

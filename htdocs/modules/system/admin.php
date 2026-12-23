@@ -18,6 +18,13 @@
  */
 use Xmf\Request;
 
+// System > Languages asks for one language pack per request, at the same address. For
+// Protector that looks like an attack after 20 packs. It must know before the header loads it,
+// and it skips the check only for administrators.
+if (isset($_POST['core_pack_action'])) {
+    define('PROTECTOR_SKIP_DOS_CHECK_FOR_ADMIN', 1);
+}
+
 // Include header
 include __DIR__ . '/header.php';
 
