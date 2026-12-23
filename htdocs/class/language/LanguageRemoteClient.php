@@ -60,11 +60,6 @@ final class LanguageRemoteClient
                 return null;
             }
 
-            $resolveEntries = array_map(
-                static fn (string $address): string => $host . ':443:'
-                    . (str_contains($address, ':') ? '[' . $address . ']' : $address),
-                $addresses
-            );
             curl_setopt_array($handle, [
                 CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
                 CURLOPT_FOLLOWLOCATION => false,
@@ -75,7 +70,7 @@ final class LanguageRemoteClient
                     return strlen($line);
                 },
                 CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-                CURLOPT_RESOLVE => $resolveEntries,
+                CURLOPT_RESOLVE => [self::resolveEntry($host, $addresses)],
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_TIMEOUT => $this->timeout,
@@ -99,13 +94,7 @@ final class LanguageRemoteClient
             $error = curl_errno($handle);
             unset($handle);
             if (false === $executed || $overflow) {
-                $this->lastError = $overflow ? 'The response exceeds the permitted download size.' : match ($error) {
-                    CURLE_PEER_FAILED_VERIFICATION, CURLE_SSL_CACERT_BADFILE => 'TLS certificate verification failed. Check curl.cainfo and the CA certificate bundle in the web-server php.ini; do not disable verification.',
-                    CURLE_OPERATION_TIMEDOUT => 'The HTTPS request timed out. Check server connectivity and try again.',
-                    CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_RESOLVE_PROXY => 'DNS lookup failed. Check the server DNS configuration.',
-                    CURLE_COULDNT_CONNECT => 'The HTTPS connection failed. Check the server firewall and outbound HTTPS access.',
-                    default => 'The HTTPS transfer failed (cURL error ' . $error . '). Check the web-server PHP log.',
-                };
+                $this->lastError = $overflow ? 'The response exceeds the permitted download size.' : self::describeTransferError($error);
                 return null;
             }
             if (200 === $status) {
@@ -129,5 +118,49 @@ final class LanguageRemoteClient
         }
 
         return null;
+    }
+
+    /**
+     * Pin a host to all of its checked addresses.
+     *
+     * They must share one entry: for a second entry with the same host and port, cURL
+     * discards the first. Only the last address was left then, usually the IPv6 one, and
+     * a server without IPv6 could not connect at all.
+     *
+     * @param string       $host      host name
+     * @param list<string> $addresses IPv4 and IPv6 addresses
+     *
+     * @return string entry for CURLOPT_RESOLVE
+     */
+    private static function resolveEntry(string $host, array $addresses): string
+    {
+        return $host . ':443:' . implode(',', array_map(
+            static fn (string $address): string => str_contains($address, ':') ? '[' . $address . ']' : $address,
+            $addresses
+        ));
+    }
+
+    /**
+     * Explain a failed transfer.
+     *
+     * PHP calls a rejected certificate CURLE_SSL_CACERT. It does not define libcurl's newer
+     * name for it, CURLE_PEER_FAILED_VERIFICATION. Because a match evaluates its arms in
+     * order, one unknown constant hides every other message.
+     *
+     * @param int $error cURL error number
+     *
+     * @return string message for the administrator
+     */
+    private static function describeTransferError(int $error): string
+    {
+        return match ($error) {
+            CURLE_SSL_CACERT,
+            CURLE_SSL_CACERT_BADFILE => 'TLS certificate verification failed. Check curl.cainfo and the CA certificate bundle in the web-server php.ini; do not disable verification.',
+            CURLE_OPERATION_TIMEDOUT => 'The HTTPS request timed out. Check server connectivity and try again.',
+            CURLE_COULDNT_RESOLVE_HOST,
+            CURLE_COULDNT_RESOLVE_PROXY => 'DNS lookup failed. Check the server DNS configuration.',
+            CURLE_COULDNT_CONNECT => 'The HTTPS connection failed. Check the server firewall and outbound HTTPS access.',
+            default => 'The HTTPS transfer failed (cURL error ' . $error . '). Check the web-server PHP log.',
+        };
     }
 }

@@ -8,6 +8,7 @@ use Xmf\I18n\Direction;
 use Xmf\I18n\Locale\LegacyCodes;
 use Xmf\I18n\Locale\LocaleTag;
 use Xmf\I18n\Security\PathGuard;
+use Xmf\I18n\Xoops\Registry\LocaleRow;
 
 /** Discover installed legacy, bundled-modern, and signed language packs without executing catalogs. */
 final class InstalledLanguagePackDiscovery
@@ -167,11 +168,7 @@ final class InstalledLanguagePackDiscovery
         string $packVersion = '',
         int $coverage = 0,
     ): array {
-        $label = match ($folder) {
-            'schinese' => 'Chinese (Simplified)',
-            'tchinese' => 'Chinese (Traditional)',
-            default => ucwords(str_replace(['_', '-'], ' ', $folder)),
-        };
+        $label = self::label($folder);
         return [
             'tag' => $tag,
             'folder' => $folder,
@@ -182,6 +179,66 @@ final class InstalledLanguagePackDiscovery
             'pack_version' => $packVersion,
             'coverage' => $coverage,
         ];
+    }
+
+    /**
+     * Name of a language made from its folder, for when no pack supplies one.
+     *
+     * @param string $folder legacy language folder
+     *
+     * @return string English name
+     */
+    public static function label(string $folder): string
+    {
+        return match ($folder) {
+            'schinese' => 'Chinese (Simplified)',
+            'tchinese' => 'Chinese (Traditional)',
+            default => ucwords(str_replace(['_', '-'], ' ', $folder)),
+        };
+    }
+
+    /**
+     * Find registry rows whose names are empty or only made from the folder, and name them.
+     *
+     * The upgrade to 2.8.0 Alpha 1 and 2 stored no names. Names that an administrator
+     * entered are kept. A pack that is installed supplies the name in the language itself.
+     *
+     * @param array<LocaleRow>                                                   $rows  registry rows
+     * @param array<array{folder:string,native_name:string,english_name:string}> $packs installed packs
+     *
+     * @return list<LocaleRow> only the rows that change
+     */
+    public static function rowsWithBetterNames(array $rows, array $packs): array
+    {
+        $packs = array_column($packs, null, 'folder');
+        $changed = [];
+        foreach ($rows as $row) {
+            $label = self::label($row->legacyFolder);
+            $pack = $packs[$row->legacyFolder] ?? ['native_name' => $label, 'english_name' => $label];
+            $native = in_array($row->nativeName, ['', $label], true) ? $pack['native_name'] : $row->nativeName;
+            $english = in_array($row->englishName, ['', $label], true) ? $pack['english_name'] : $row->englishName;
+            if ($native === $row->nativeName && $english === $row->englishName) {
+                continue;
+            }
+            $changed[] = new LocaleRow(
+                $row->localeId,
+                $row->tag,
+                $row->legacyFolder,
+                $native,
+                $english,
+                $row->direction,
+                $row->charset,
+                $row->fallbackTag,
+                $row->isEnabled,
+                $row->isDefault,
+                $row->weight,
+                $row->flagImage,
+                $row->packVersion,
+                $row->coverage,
+            );
+        }
+
+        return $changed;
     }
 
     private function text(string $value, int $maxLength): string

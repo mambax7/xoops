@@ -319,6 +319,14 @@ final class LanguagePackInstaller
                     $paths[] = 'class/xoopseditor/' . basename($editor) . "/language/$language.php";
                 }
             }
+            // The admin themes are part of the core as well. A pack for 2.7 was copied there without a receipt.
+            foreach (glob($this->liveRoot . '/modules/system/themes/*', GLOB_ONLYDIR) ?: [] as $theme) {
+                $theme = basename($theme);
+                if ($this->policy->isSafeComponent($theme)) {
+                    $paths[] = "modules/system/themes/$theme/language/$language";
+                    $paths[] = "modules/system/themes/$theme/xotpl/info/$language.tpl";
+                }
+            }
             $receipt = \Xmf\I18n\Security\PathGuard::resolveTarget($this->varRoot, 'language_manager/files/' . $language . '.json');
             $journal = $this->loadJournal($receipt);
             if ($journal !== null && ($journal['language'] ?? '') === $language && ($journal['locale'] ?? '') === $locale) {
@@ -444,6 +452,17 @@ final class LanguagePackInstaller
     }
 
     /**
+     * Is the language itself on this site? Without its main files, its texts in the admin themes are
+     * only leftovers: Alpha 1 and 2 did not remove them with the language. The pack may replace them;
+     * the usual backup is made.
+     */
+    private function isLanguagePresent(LanguagePackInfo $pack): bool
+    {
+        return is_file($this->liveRoot . '/language/' . $pack->getLanguage() . '/global.php')
+            || is_dir($this->liveRoot . '/locale/' . $pack->getCode());
+    }
+
+    /**
      * Texts for the installer or the upgrader, on a site that has removed it. Writing them would bring
      * the folder back, and with it the warning to delete it.
      */
@@ -496,6 +515,7 @@ final class LanguagePackInstaller
             ? $previous['files']
             : [];
         $conflicts = [];
+        $leftoversOnly = $pack->getType() === 'core' && !$this->isLanguagePresent($pack);
         foreach ($sources as $relative => $source) {
             $target = $this->liveRoot . '/' . $relative;
             if (!file_exists($target)) {
@@ -519,6 +539,10 @@ final class LanguagePackInstaller
                 continue;
             }
             if (!isset($managed[$relative]) && $this->isFormerCoreFile($relative, $target)) {
+                continue;
+            }
+            if (!isset($managed[$relative]) && $leftoversOnly && str_starts_with($relative, 'modules/system/themes/')) {
+                $warnings[] = 'Replaced a file left over from a removed language (backup kept): ' . $relative;
                 continue;
             }
             if (!isset($managed[$relative])) {

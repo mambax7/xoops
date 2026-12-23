@@ -15,6 +15,11 @@
         const reports = typeof window !== 'undefined' ? window.XoopsLanguagePackResults : null;
         const scope = 'admin:' + form.dataset.reportScope + ':' + (form.dataset.component || 'core');
         reports?.restore(results, scope);
+        // The report stays in this browser tab until it is closed here.
+        const close = form.querySelector('[data-results-close]');
+        const showClose = () => { if (close) close.hidden = results.hidden || !reports; };
+        close?.addEventListener('click', () => { reports.forget(results, scope); showClose(); });
+        showClose();
         let busy = true;
         const box = row => row.querySelector('input');
         const message = (row, value) => { row.querySelector('[data-field="message"]').textContent = value; };
@@ -59,7 +64,8 @@
                 setTimeout(() => URL.revokeObjectURL(url), 60000);
                 return {download_only: true, message: form.dataset.downloaded};
             }
-            const data = await response.json();
+            // A page instead of data comes from a firewall or an ended session, not from GitHub.
+            const data = await response.json().catch(() => { throw new Error(form.dataset.error); });
             if (!response.ok || !data.ok) throw new Error(data.message || form.dataset.error);
             return data;
         }
@@ -164,6 +170,7 @@
             }
             summary.textContent = Object.entries(totals).map(([status, count]) => `${labels[status]}: ${count}`).join(' · ');
             reports?.remember(results, scope);
+            showClose();
             results.focus();
             confirmation.checked = false;
             acceptOlder.checked = false;

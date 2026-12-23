@@ -158,7 +158,13 @@ final class SystemLanguageAdminService
         }
 
         $added = 0;
-        foreach ($this->installedPacks() as $pack) {
+        $packs = $this->installedPacks();
+        foreach (InstalledLanguagePackDiscovery::rowsWithBetterNames($this->registry->all(), $packs) as $row) {
+            if (!$this->registry->upsert($row)) {
+                throw new RuntimeException('Could not name a registered language.');
+            }
+        }
+        foreach ($packs as $pack) {
             if (isset($knownFolders[$pack['folder']]) || isset($knownTags[$pack['tag']])) {
                 continue;
             }
@@ -885,7 +891,11 @@ final class SystemLanguageAdminService
         $installed = $this->installedFolders();
         $registeredFolders = array_map(static fn (LocaleRow $row): string => $row->legacyFolder, $rows);
         $missingRegistry = array_values(array_diff($installed, $registeredFolders));
-        $missingDisk = array_values(array_diff($registeredFolders, $installed));
+        // Deleting a language keeps its disabled row for a later reinstallation. Only an
+        // enabled language without files is a fault.
+        $enabledFolders = array_map(static fn (LocaleRow $row): string => $row->legacyFolder, $enabled);
+        $missingDisk = array_values(array_diff($enabledFolders, $installed));
+        $keptRows = count(array_diff($registeredFolders, $installed, $missingDisk));
         $defaultMatches = 1 === count($defaults)
             && strtolower($configuredFolder) === $defaults[0]->legacyFolder;
         $cacheDir = rtrim($this->varPath, '/\\') . '/caches/i18n';
@@ -898,7 +908,8 @@ final class SystemLanguageAdminService
             $this->healthRow(1 === count($defaults), 'Default uniqueness', count($defaults) . ' default row(s).'),
             $this->healthRow($defaultMatches, 'XOOPS default agreement', $defaultMatches ? 'Registry and XOOPS configuration agree.' : 'Registry and XOOPS configuration differ.'),
             $this->healthRow([] === $missingRegistry, 'Installed folder registration', [] === $missingRegistry ? 'All installed folders are registered.' : count($missingRegistry) . ' folder(s) need synchronization.'),
-            $this->healthRow([] === $missingDisk, 'Registry folder availability', [] === $missingDisk ? 'All registered folders exist on disk.' : count($missingDisk) . ' registry folder(s) are missing.'),
+            $this->healthRow([] === $missingDisk, 'Registry folder availability', ([] === $missingDisk ? 'All enabled folders exist on disk.' : count($missingDisk) . ' enabled folder(s) are missing: ' . implode(', ', $missingDisk) . '.')
+                . ($keptRows > 0 ? ' ' . $keptRows . ' disabled entries without files are kept for reinstallation.' : '')),
             $this->healthRow($cacheWritable, 'I18n cache', $cacheWritable ? 'Cache location is writable.' : 'Cache location is not writable.'),
         ];
     }

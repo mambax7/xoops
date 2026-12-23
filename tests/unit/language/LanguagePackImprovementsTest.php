@@ -52,6 +52,72 @@ final class LanguagePackImprovementsTest extends TestCase
         }
     }
 
+    private function locale(string $folder, string $native, string $english, bool $enabled = false): \Xmf\I18n\Xoops\Registry\LocaleRow
+    {
+        return new \Xmf\I18n\Xoops\Registry\LocaleRow(7, $folder, $folder, $native, $english, 'ltr', 'UTF-8', 'en_US', $enabled, false, 30, 'xx.svg', '2.8.0', 90);
+    }
+
+    public function testMissingNamesAreFilledAndEnteredNamesAreKept(): void
+    {
+        $changed = InstalledLanguagePackDiscovery::rowsWithBetterNames([
+            $this->locale('german', '', ''),
+            $this->locale('french', 'French', 'French'),
+            $this->locale('tchinese', '', ''),
+            $this->locale('spanish', 'Castellano', 'Spanish'),
+            $this->locale('english', 'English', 'English'),
+        ], [
+            ['folder' => 'german', 'native_name' => 'Deutsch', 'english_name' => 'German'],
+            ['folder' => 'french', 'native_name' => 'Français', 'english_name' => 'French'],
+            ['folder' => 'spanish', 'native_name' => 'Español', 'english_name' => 'Spanish'],
+        ]);
+
+        self::assertSame([
+            ['german', 'Deutsch', 'German'],
+            ['french', 'Français', 'French'],
+            ['tchinese', 'Chinese (Traditional)', 'Chinese (Traditional)'],
+        ], array_map(static fn ($row): array => [$row->legacyFolder, $row->nativeName, $row->englishName], $changed));
+        self::assertEquals($this->locale('german', 'Deutsch', 'German'), $changed[0], 'Everything but the names stays.');
+    }
+
+    /**
+     * cURL keeps only the last entry for a host and port, so one entry has to name every address.
+     */
+    public function testAllAddressesOfAHostShareOneEntry(): void
+    {
+        $entry = new ReflectionMethod(LanguageRemoteClient::class, 'resolveEntry');
+        self::assertSame(
+            'example.com:443:192.0.2.10,192.0.2.11,[2001:db8::1]',
+            $entry->invoke(null, 'example.com', ['192.0.2.10', '192.0.2.11', '2001:db8::1'])
+        );
+    }
+
+    /**
+     * The numbers are fixed by libcurl. They are written out here because a constant that
+     * PHP does not define was the bug: it replaced every message with an engine error.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('transferErrors')]
+    public function testFailedTransferNamesItsCause(int $error, string $expected): void
+    {
+        $describe = new ReflectionMethod(LanguageRemoteClient::class, 'describeTransferError');
+        self::assertStringContainsString($expected, $describe->invoke(null, $error));
+    }
+
+    /**
+     * @return array<string, array{int, string}>
+     */
+    public static function transferErrors(): array
+    {
+        return [
+            'proxy name not resolved'         => [5, 'DNS lookup failed'],
+            'host name not resolved'          => [6, 'DNS lookup failed'],
+            'connection refused'              => [7, 'HTTPS connection failed'],
+            'timeout'                         => [28, 'timed out'],
+            'certificate rejected'            => [60, 'curl.cainfo'],
+            'certificate bundle not readable' => [77, 'curl.cainfo'],
+            'any other error'                 => [56, 'cURL error 56'],
+        ];
+    }
+
     public function testDirectionFailureIsNotAnOverridableCompletenessFailure(): void
     {
         $this->put('stage/htdocs/language/arabic/global.php', "<?php define('_TEXT_DIRECTION', 'ltr');");

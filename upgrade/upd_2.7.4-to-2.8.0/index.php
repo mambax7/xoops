@@ -159,10 +159,19 @@ class Upgrade_280 extends XoopsUpgrade
             $direction = Direction::isRtl($tag) ? 'rtl' : 'ltr';
             $isDefault = ($folder === $currentLanguage) ? 1 : 0;
 
+            // The update of the System module replaces this with the name from the pack.
+            $name = match ($folder) {
+                'schinese' => 'Chinese (Simplified)',
+                'tchinese' => 'Chinese (Traditional)',
+                default    => ucwords(str_replace(['_', '-'], ' ', $folder)),
+            };
+
             $sql = 'INSERT IGNORE INTO `' . $table . '`'
-                 . ' (tag, legacy_folder, direction, is_default, weight)'
+                 . ' (tag, legacy_folder, native_name, english_name, direction, is_default, weight)'
                  . ' VALUES (' . $this->db->quote($tag) . ','
                  . ' ' . $this->db->quote($folder) . ','
+                 . ' ' . $this->db->quote($name) . ','
+                 . ' ' . $this->db->quote($name) . ','
                  . ' ' . $this->db->quote($direction) . ','
                  . ' ' . $isDefault . ', 0)';
 
