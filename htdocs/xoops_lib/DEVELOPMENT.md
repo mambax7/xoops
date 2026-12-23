@@ -20,11 +20,6 @@ Change a dependency with a targeted command, for example
 `composer update vendor/package`, and read the lock diff before keeping it. Do
 not run a bare `composer update`: it moves every package at once.
 
-The WAMP CLI at `C:/wamp64/bin/php/php8.4.0/php.exe` now runs PHP 8.4.27;
-shared dependency platform checks and the xStyles test suite pass with it.
-The directory name is historical. Ensure this directory precedes older PHP
-installations on PATH when running Composer or shared tools.
-
 ## Packages maintained in this tree
 
 `packages/xmf` is the source of the XMF library. Composer copies it into

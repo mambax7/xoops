@@ -21,6 +21,14 @@ final class AcceptLanguageResolverTest extends TestCase
         return new RequestContext([], $cookie, ['HTTP_ACCEPT_LANGUAGE' => $header], $session, $user, [], false, $hasSession);
     }
 
+    /** These cases need a second installed language; the core ships English only. */
+    private function requireGerman(): void
+    {
+        if (!is_dir(XOOPS_ROOT_PATH . '/language/german')) {
+            self::markTestSkipped('The German language pack is not installed.');
+        }
+    }
+
     #[Test]
     public function isOffByDefault(): void
     {
@@ -198,6 +206,7 @@ final class AcceptLanguageResolverTest extends TestCase
     #[Test]
     public function qZeroMeansNotAcceptableAndIsNeverSelected(): void
     {
+        $this->requireGerman();
         // K-04: 'en-US;q=0' must be discarded (explicitly not acceptable),
         // falling through to the next entry rather than winning.
         $resolver = new AcceptLanguageResolver(enabled: true, firstVisitOnly: false);
@@ -219,6 +228,7 @@ final class AcceptLanguageResolverTest extends TestCase
     #[Test]
     public function malformedQValueDiscardsTheEntryRatherThanDefaultingToOne(): void
     {
+        $this->requireGerman();
         // K-04: a malformed q (e.g. 'q=abc', 'q=1.5', 'q=-1') must not
         // silently default to q=1 and win over a well-formed lower-q entry.
         $resolver = new AcceptLanguageResolver(enabled: true, firstVisitOnly: false);
@@ -232,6 +242,7 @@ final class AcceptLanguageResolverTest extends TestCase
     #[Test]
     public function outOfRangeQValueAboveOneIsDiscarded(): void
     {
+        $this->requireGerman();
         $resolver = new AcceptLanguageResolver(enabled: true, firstVisitOnly: false);
 
         $result = $resolver->resolve($this->requestWithHeader('en-US;q=1.5,de;q=0.5'));
