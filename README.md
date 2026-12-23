@@ -1,7 +1,7 @@
 ![alt XOOPS CMS](https://xoops.org/images/logoXoops4GithubRepository.png)
 # XOOPS Core 2.7.x
 
-[![CI](https://github.com/XOOPS/xoops/actions/workflows/ci.yml/badge.svg)](https://github.com/XOOPS/xoops/actions/workflows/ci.yml)
+[![CI](https://github.com/XOOPS/xoops/actions/workflows/ci.yml/badge.svg?branch=2.7.x)](https://github.com/XOOPS/xoops/actions/workflows/ci.yml?query=branch%3A2.7.x)
 [![Software License](https://img.shields.io/badge/license-GPL-brightgreen.svg?style=flat)](docs/license.txt)
 [![Coverage Status](https://img.shields.io/scrutinizer/coverage/g/XOOPS/xoops.svg?style=flat)](https://scrutinizer-ci.com/g/XOOPS/xoops/code-structure)
 [![Quality Score](https://img.shields.io/scrutinizer/g/XOOPS/xoops.svg?style=flat)](https://scrutinizer-ci.com/g/XOOPS/xoops)
