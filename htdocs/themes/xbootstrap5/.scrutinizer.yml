@@ -9,7 +9,7 @@ build:
         after:
         # The following installs the most recent XOOPS CMS version, you might want
         # to install a specific release tag or branch instead.
-        - git clone --depth=1 https://github.com/XOOPS/XoopsCore27
+        - git clone --depth=1 https://github.com/XOOPS/xoops
         - git clone --depth=1 https://github.com/mambax7/tag
       project_setup:
         override: true
@@ -18,5 +18,5 @@ build:
           - php-scrutinizer-run --enable-security-analysis
 filter:
   dependency_paths:
-    - XoopsCore27/*
+    - xoops/*
     - tag/*
