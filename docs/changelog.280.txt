@@ -5,6 +5,16 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 Admin themes
 - The Modern admin theme shows the Blocks page with outlined block positions, a striped content area and a dark-mode background. By @ggoffy.
+- System > Languages has its icon in the menu of the Transition admin theme. It showed a broken image.
+
+Languages
+- The Language block no longer breaks names in the middle when it shows flags with names. The number of columns is now the largest number for this display.
+
+Themes
+- A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.
+
+Documentation
+- docs/multilingual-integration.md names the texts that replacements under System > Languages affect, and explains the theme preference for modules.
 
 ===================================
 2.8.0 Alpha 3                 2026-12-23
