@@ -303,7 +303,7 @@ try {
     mkdir($fixture);
     file_put_contents($fixture . '/xoops_version.php', "<?php\n" . '$modversion = ' . var_export([
         'name' => 'Uninstall fixture', 'dirname' => 'uninstallfixture', 'version' => '1.0.0',
-        'tables' => ['xmf_versions', 'uninstallfixture_items'],
+        'tables' => [...$sharedTables, 'XMF_Versions', 'uninstallfixture_items'],
     ], true) . ';');
     try {
         foreach ([false, true] as $withTables) {

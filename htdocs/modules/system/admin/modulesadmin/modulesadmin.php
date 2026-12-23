@@ -884,8 +884,8 @@ function xoops_module_uninstall($dirname)
                     $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . _AM_SYSTEM_MODULES_FK_DISABLE . ': ' . htmlspecialchars($db->error(), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8') . '</span>';
                 }
                 foreach ($modtables as $table) {
-                    // prevent deletion of reserved core tables!
-                    if (!in_array($table, $reservedTables)) {
+                    // prevent deletion of reserved core tables! Some database servers ignore the case of table names.
+                    if (!in_array(strtolower($table), $reservedTables, true)) {
                         $sql = 'DROP TABLE IF EXISTS ' . $db->prefix($table);
                         if (!$db->exec($sql)) {
                             $msgs[] = '&nbsp;&nbsp;<span style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_TABLE_DROPPED_ERROR, '<strong>' . $db->prefix($table) . '</strong>') . '</span>';
