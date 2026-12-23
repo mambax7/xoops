@@ -39,6 +39,13 @@
 <{/if}>
 
 <h4><{$smarty.const._AM_SYSTEM_LANGUAGES_INSTALLED_TITLE}></h4>
+<{* The same list for every row: built once, the row adds its own flag in front. *}>
+<{capture name=flagOptions}>
+    <option value=""><{$smarty.const._AM_SYSTEM_LANGUAGES_FLAG_NONE}></option>
+    <{foreach key=flagFile item=flagName from=$languages_flags|default:[]}>
+        <option value="<{$flagFile|escape:'html'}>"><{$flagName|escape:'html'}></option>
+    <{/foreach}>
+<{/capture}>
 <table id="installed-languages" class="outer" cellspacing="1" width="100%">
     <thead><tr>
         <th><label><input type="checkbox" form="installed-language-actions" onchange="xoopsCheckGroup(this.form, this, 'folders[]');"> <{$smarty.const._ALL}></label></th>
@@ -56,16 +63,20 @@
                 value="<{$locale.folder|escape:'html'}>" aria-label="<{$locale.native_name|escape:'html'}> (<{$locale.folder|escape:'html'}>)"><{/if}></td>
             <td><{$locale.native_name|escape:'html'}> (<{$locale.folder|escape:'html'}>)</td>
             <td>
-                <{if $locale.flag_url|default:''}><img src="<{$locale.flag_url|escape:'html'}>" alt="" width="24"> <{/if}>
+                <img<{if $locale.flag_url|default:''}> src="<{$locale.flag_url|escape:'html'}>"<{else}> hidden<{/if}> alt="" width="24">
                 <{if !($locale.has_conflict|default:false)}>
                     <form method="post" action="admin.php?fct=languages" style="display:inline">
                         <{$languages_token}><input type="hidden" name="op" value="locale_flag">
                         <input type="hidden" name="tag" value="<{$locale.tag|escape:'html'}>">
                         <input type="hidden" name="folder" value="<{$locale.folder|escape:'html'}>">
-                        <input type="text" name="flag_image" list="language-flag-files" size="18" maxlength="100"
-                               value="<{$locale.flag_image|default:''|escape:'html'}>"
+                        <{assign var=rowFlag value=$locale.flag_image|default:''}>
+                        <select name="flag_image" data-flags="<{$smarty.const.XOOPS_URL|escape:'html'}>/images/flags/"
+                               onchange="var i=this.closest('td').querySelector('img');i.hidden=!this.value;if(this.value)i.src=this.dataset.flags+encodeURIComponent(this.value);"
                                aria-label="<{$smarty.const._AM_SYSTEM_LANGUAGES_FLAG|escape:'html'}>: <{$locale.native_name|escape:'html'}>"
                                title="<{$smarty.const._AM_SYSTEM_LANGUAGES_FLAG_HELP|escape:'html'}>">
+                            <{if $rowFlag != ''}><option value="<{$rowFlag|escape:'html'}>" selected><{$languages_flags[$rowFlag]|default:$rowFlag|escape:'html'}></option><{/if}>
+                            <{$smarty.capture.flagOptions nofilter}>
+                        </select>
                         <button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_SAVE}></button>
                     </form>
                 <{else}>—<{/if}>
@@ -107,11 +118,6 @@
         </tr>
     <{foreachelse}><tr><td colspan="8"><{$smarty.const._AM_SYSTEM_LANGUAGES_SYNC}></td></tr><{/foreach}></tbody>
 </table>
-<datalist id="language-flag-files">
-    <{foreach key=flagFile item=flagName from=$languages_flags|default:[]}>
-        <option value="<{$flagFile|escape:'html'}>"><{$flagName|escape:'html'}></option>
-    <{/foreach}>
-</datalist>
 <div>
 <form method="post" action="admin.php?fct=languages" style="display:inline">
     <{$languages_token}><input type="hidden" name="op" value="cache_purge">
