@@ -5,6 +5,20 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
+## [v2.8.0-alpha3] - 2026-12-23
+
+### Bug Fixes
+- **installer**: Do not show the database password
+- **languages**: Let the installation report be closed
+- **languages**: Reinstall a language after deleting it
+- **languages**: Protector no longer blocks the list of language packs
+- **languages**: Name languages after an upgrade, no warning for deleted ones
+- **languages**: Reach GitHub from servers without IPv6
+- **languages**: Name the reason when a language download fails
+
+### Other
+- XOOPS 2.8.0 Alpha 3
+
 ## [v2.8.0-alpha2] - 2026-12-23
 
 ### Bug Fixes
