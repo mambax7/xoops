@@ -260,6 +260,10 @@ final class LanguagePackInstaller
                     return false;
                 }
                 $target = $this->liveRoot . '/' . $relative;
+                if (!file_exists($target) && !is_link($target) && $this->belongsToRemovedInstaller($relative)) {
+                    unset($files[$relative]);
+                    continue;
+                }
                 if (!is_file($target) || is_link($target)) {
                     return false;
                 }
@@ -439,6 +443,17 @@ final class LanguagePackInstaller
         );
     }
 
+    /**
+     * Texts for the installer or the upgrader, on a site that has removed it. Writing them would bring
+     * the folder back, and with it the warning to delete it.
+     */
+    private function belongsToRemovedInstaller(string $relative): bool
+    {
+        $folder = strstr($relative, '/', true);
+
+        return in_array($folder, ['install', 'upgrade'], true) && !is_file($this->liveRoot . '/' . $folder . '/index.php');
+    }
+
     private function activateStage(
         string $stageDirectory,
         LanguagePackInfo $pack,
@@ -452,6 +467,7 @@ final class LanguagePackInstaller
         }
 
         $sources = [];
+        $skipped = [];
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($payloadRoot, FilesystemIterator::SKIP_DOTS)
         );
@@ -464,6 +480,10 @@ final class LanguagePackInstaller
                 || ($pack->getType() === 'module' && !str_starts_with($relative, 'modules/' . $pack->getComponent() . '/'))
                 || ($pack->getType() === 'core' && !$this->policy->isAllowedCorePath($relative, $pack->getLanguage(), $pack->getCode()))) {
                 return 'Language-pack activation failed and was rolled back.';
+            }
+            if ($this->belongsToRemovedInstaller($relative)) {
+                $skipped[] = $relative;
+                continue;
             }
             $sources[$relative] = $item->getPathname();
         }
@@ -570,6 +590,15 @@ final class LanguagePackInstaller
             $fileHashes[$relative] = $hash;
             if (function_exists('opcache_invalidate')) {
                 opcache_invalidate($target, true);
+            }
+        }
+
+        // What an earlier pack wrote there stays on the receipt, so that it can still be removed.
+        foreach ($skipped as $relative) {
+            $target = $this->liveRoot . '/' . $relative;
+            if (isset($managed[$relative]) && is_file($target) && !is_link($target)
+                && hash_equals($managed[$relative], (string) hash_file('sha256', $target))) {
+                $fileHashes[$relative] = $managed[$relative];
             }
         }
 
