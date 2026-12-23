@@ -124,14 +124,6 @@ class XoopsFormTinymce7 extends XoopsEditor
 //        $this->configs['elements']    = $this->getName();
 		$this->configs['selector'] = '#' . $this->getName();
         $this->configs['language']    = $this->getLanguage();
-        // A form that names a language file of its own keeps it.
-        if (empty($this->configs['language_url'])) {
-            $directory = XOOPS_ROOT_PATH . $this->rootPath . '/js/tinymce/langs';
-            [$this->configs['language'], $file] = self::findLanguageFile($this->configs['language'], $directory);
-            if ($file !== '') {
-                $this->configs['language_url'] = XOOPS_URL . $this->rootPath . '/js/tinymce/langs/' . $file;
-            }
-        }
         $this->configs['rootpath']    = $this->rootPath;
         $this->configs['area_width']  = $this->configs['width'] ?? $this->width;
         $this->configs['area_height'] = $this->configs['height'] ?? $this->height;
@@ -224,34 +216,6 @@ class XoopsFormTinymce7 extends XoopsEditor
         }
 
         return $language . '_' . strtoupper($region);
-    }
-
-    /**
-     * Find the translation of the editor and the code it is registered with.
-     *
-     * The two can differ: langs/fr.js holds the texts for "fr_FR". TinyMCE shows them only
-     * when it is asked for "fr_FR" and is told which file to load.
-     *
-     * @param string $languageCode language of the site or of the language pack, for example "fr"
-     * @param string $directory    folder with the translations of the editor
-     *
-     * @return array{string, string} code for TinyMCE and file name; English needs no file
-     */
-    protected static function findLanguageFile(string $languageCode, string $directory): array
-    {
-        $code = self::normalizeLanguageCode($languageCode);
-        foreach (array_unique([$code, explode('_', $code)[0]]) as $name) {
-            $file = $directory . '/' . $name . '.js';
-            if (!is_file($file)) {
-                continue;
-            }
-            $start = (string) file_get_contents($file, false, null, 0, 4096);
-            if (preg_match('/addI18n\(\s*["\']([A-Za-z]{2,3}(?:[_-][A-Za-z]{2,4})?)["\']/', $start, $match) === 1) {
-                return [$match[1], $name . '.js'];
-            }
-        }
-
-        return ['en', ''];
     }
 
     /**
