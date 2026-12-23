@@ -73,6 +73,9 @@ class XoopsGuiTransition extends XoopsSystemGui
             $show = \Xmf\Request::getCmd('show', '', 'GET');
             if('info' == $show){
                 $tpl->assign('showTransitionInfo', true);
+                // A language without its own text shows the English one.
+                $infoLanguage = basename((string) $xoopsConfig['language']);
+                $tpl->assign('info_language', is_file(__DIR__ . "/xotpl/info/{$infoLanguage}.tpl") ? $infoLanguage : 'english');
             }
         }
 
