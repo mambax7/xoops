@@ -62,7 +62,7 @@ final class InstallerLanguagePacks
         $pack = $this->resolve($language);
         return $pack === null ? null : ['language' => $language, 'name' => $pack->getName(),
             'nativeName' => $pack->getNativeName(), 'code' => $pack->getCode(), 'version' => $pack->getCoreVersion(),
-            'older' => $pack->getCoreVersion() !== $this->version];
+            'older' => !$pack->supportsVersion($this->version)];
     }
 
     /** Re-resolve on submission: the browser never supplies a URL or target version. */
@@ -72,7 +72,7 @@ final class InstallerLanguagePacks
         if ($pack === null) {
             return ValidationResult::fail('No matching, not-yet-installed Core language pack is available.');
         }
-        $older = $pack->getCoreVersion() !== $this->version;
+        $older = !$pack->supportsVersion($this->version);
         if ($older && !$acceptOlder) {
             return ValidationResult::fail('Explicit acceptance of the older testing pack is required.');
         }

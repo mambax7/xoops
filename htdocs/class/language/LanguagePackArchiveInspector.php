@@ -126,6 +126,9 @@ final class LanguagePackArchiveInspector
             if ($language === 'croatian' && str_starts_with($relative, 'install/language/hrvatski/')) {
                 $relative = 'install/language/croatian/' . substr($relative, strlen('install/language/hrvatski/'));
             }
+            if ($this->policy->isBundledCoreFile($relative)) {
+                continue;
+            }
             if (!$this->policy->isAllowedLivePath($relative, $language, $locale)) {
                 return ValidationResult::fail('Language pack archive contains an unapproved destination: ' . $relative);
             }

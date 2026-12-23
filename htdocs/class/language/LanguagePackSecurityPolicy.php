@@ -41,6 +41,13 @@ final class LanguagePackSecurityPolicy
         'xoops.org',
     ];
 
+    /** TinyMCE names some files by country, where XOOPS has one language. @var array<string,list<string>> */
+    private const TINYMCE_COUNTRY_FILES = [
+        'es'      => ['es_ES', 'es_MX'],
+        'zh_Hans' => ['zh_CN'],
+        'zh_Hant' => ['zh_TW'],
+    ];
+
     /** @var list<string> */
     private const ALLOWED_EXTENSIONS = [
         'css', 'gif', 'html', 'jpeg', 'jpg', 'js', 'json', 'md', 'php', 'png', 'svg',
@@ -218,6 +225,19 @@ final class LanguagePackSecurityPolicy
                 || preg_match('#^themes/(?:xbootstrap5|xswatch5|xtailwind2?)/#', $relativePath) === 1);
     }
 
+    /**
+     * Files of the core that published packs also contain in the language folder of an editor: the
+     * index.php that hides the folder, and the English texts. They are left out, never written.
+     *
+     * @param string $relativePath path below htdocs
+     *
+     * @return bool
+     */
+    public function isBundledCoreFile(string $relativePath): bool
+    {
+        return preg_match('#^class/xoopseditor/[A-Za-z0-9][A-Za-z0-9._-]*/language/(?:index|english)\.php$#D', $relativePath) === 1;
+    }
+
     public function isAllowedLivePath(string $relativePath, string $language, string $locale): bool
     {
         if (!$this->isSafeComponent($language) || !$this->isSafeComponent($locale)) {
@@ -239,6 +259,10 @@ final class LanguagePackSecurityPolicy
 
         $lang = preg_quote($language, '#');
         $tag = preg_quote($locale, '#');
+        $tinymce = implode('|', array_map(
+            static fn (string $name): string => preg_quote($name, '#'),
+            [$locale, ...(self::TINYMCE_COUNTRY_FILES[$locale] ?? [])]
+        ));
         $patterns = [
             "#^language/{$lang}/#D",
             "#^locale/{$tag}/#D",
@@ -253,7 +277,7 @@ final class LanguagePackSecurityPolicy
             "#^Frameworks/moduleclasses/moduleadmin/language/{$lang}/#D",
             "#^xoops_lib/modules/protector/language/{$lang}/#D",
             "#^class/xoopseditor/[A-Za-z0-9][A-Za-z0-9._-]*/language/{$lang}\\.php$#D",
-            "#^class/xoopseditor/tinymce[57]/js/tinymce/langs/{$tag}\\.js$#D",
+            "#^class/xoopseditor/tinymce[57]/js/tinymce/langs/(?:{$tinymce})\\.js$#D",
         ];
         foreach ($patterns as $pattern) {
             if (1 === preg_match($pattern, $normalized)) {

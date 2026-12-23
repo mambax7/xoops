@@ -98,6 +98,33 @@ final class ComponentLanguagePackTest extends TestCase
         $manager->downloadCoreLanguagePack('arabic', '2.8.0-Alpha1', false);
     }
 
+    public function testATestReleaseUsesThePackOfItsFinalVersion(): void
+    {
+        $fetcher = $this->createMock(LanguageManifestFetcher::class);
+        $fetcher->method('fetchIndex')->willReturn([
+            ['language' => 'arabic', 'repo' => 'XoopsLanguages/arabic', 'manifest' => 'https://raw.githubusercontent.com/XoopsLanguages/arabic/master/manifest.json'],
+        ]);
+        $core = [];
+        foreach (['2.7.5', '2.8.0', '2.8.1'] as $version) {
+            $core[$version] = ['download' => "https://github.com/XoopsLanguages/arabic/releases/download/latest/arabic-core-$version.zip"];
+        }
+        $fetcher->method('fetchManifest')->willReturn(['language' => 'arabic', 'code' => 'ar', 'core' => $core,
+            'modules' => ['news' => ['1.8.0' => ['download' => 'https://github.com/XoopsLanguages/arabic/releases/download/latest/arabic-module-news-1.8.0.zip']]]]);
+        $validator = new LanguagePackValidator();
+        $manager = new LanguageManager($fetcher, $validator, new LanguagePackInstaller($validator));
+        foreach (['2.8.0-Alpha1', '2.8.0-Beta2', '2.8.0-RC1', '2.8.0'] as $site) {
+            $row = $manager->getCoreLanguagePack('arabic', $site);
+            self::assertSame('2.8.0', $row['target_version'], $site);
+            self::assertSame('available', $row['status'], $site);
+            self::assertFalse($row['requires_override'], $site);
+        }
+        $row = $manager->getCoreLanguagePack('arabic', '2.9.0-Alpha1');
+        self::assertSame('2.8.1', $row['target_version'], 'Without a pack of its own, the newest older one is offered.');
+        self::assertTrue($row['requires_override']);
+        $rows = $manager->getComponentPacks('arabic', [['type' => 'module', 'component' => 'news', 'version' => '1.8.0-RC1']]);
+        self::assertNull($rows[0]['pack'], 'Module packs still need an exact version.');
+    }
+
     public function testModuleSignatureBindsComponentRevisionAndCompatibility(): void
     {
         $entry = ['sha256' => str_repeat('a', 64), 'revision' => 2, 'compatible_versions' => ['2.49']];

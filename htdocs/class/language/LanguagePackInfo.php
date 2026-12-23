@@ -85,10 +85,28 @@ final class LanguagePackInfo
     public function getComponent(): string { return $this->component; }
     public function getRevision(): int { return $this->revision; }
 
-    /** Exact matching, or an official publisher's explicit compatibility declaration. */
+    /**
+     * Exact matching, an official publisher's explicit compatibility declaration, or, for a Core
+     * pack, a test release of its version: the 2.8.0 pack is the one for 2.8.0-Alpha1.
+     */
     public function supportsVersion(string $version): bool
     {
-        return $version === $this->coreVersion || in_array($version, $this->compatibleVersions, true);
+        return $version === $this->coreVersion || in_array($version, $this->compatibleVersions, true)
+            || ($this->type === 'core' && self::finalVersion($version) === $this->coreVersion);
+    }
+
+    /**
+     * The version a test release leads to: 2.8.0 for 2.8.0-Alpha1. Other versions are returned unchanged.
+     *
+     * @param string $version version of a site or pack
+     *
+     * @return string
+     */
+    public static function finalVersion(string $version): string
+    {
+        $isTestRelease = preg_match('/^(\d+\.\d+\.\d+)[-.]?(?:dev|alpha|beta|rc)[-.]?\d*$/iD', $version, $match);
+
+        return $isTestRelease === 1 ? $match[1] : $version;
     }
 
     /** Stable signed identity; the digest binds every archive byte. */

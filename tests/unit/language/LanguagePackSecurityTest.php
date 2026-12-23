@@ -289,6 +289,74 @@ final class LanguagePackSecurityTest extends TestCase
     }
 
     #[Test]
+    public function archiveInspectorLeavesOutFilesThatBelongToTheCore(): void
+    {
+        $zip = $this->archive('bundled.zip', [
+            'htdocs/language/spanish/global.php' => "<?php define('_OK', 'Bien');",
+            'htdocs/class/xoopseditor/sceditor/language/index.php' => '<?php // from the pack',
+            'htdocs/class/xoopseditor/easymde/language/english.php' => '<?php // from the pack',
+            'htdocs/class/xoopseditor/tinymce7/js/tinymce/langs/es_MX.js' => '// Mexico',
+        ]);
+        $policy = new LanguagePackSecurityPolicy(['github.com'], static fn (string $host): array => ['8.8.8.8']);
+        $stage = $this->temporaryRoot . '/stage';
+        $result = (new LanguagePackArchiveInspector($policy))->extract($zip, $stage, 'spanish', 'es');
+
+        self::assertTrue($result->passed(), $result->getMessage());
+        self::assertFileExists($stage . '/htdocs/language/spanish/global.php');
+        self::assertFileExists($stage . '/htdocs/class/xoopseditor/tinymce7/js/tinymce/langs/es_MX.js');
+        self::assertDirectoryDoesNotExist($stage . '/htdocs/class/xoopseditor/sceditor');
+        self::assertDirectoryDoesNotExist($stage . '/htdocs/class/xoopseditor/easymde');
+
+        $langs = 'class/xoopseditor/tinymce7/js/tinymce/langs/';
+        self::assertTrue($policy->isAllowedLivePath($langs . 'zh_CN.js', 'schinese', 'zh_Hans'));
+        self::assertFalse($policy->isAllowedLivePath($langs . 'zh_TW.js', 'schinese', 'zh_Hans'));
+        self::assertFalse($policy->isAllowedLivePath($langs . 'pt_BR.js', 'portuguese', 'pt'));
+
+        foreach (['class/xoopseditor/sceditor/index.php', 'class/xoopseditor/sceditor/language/french.php',
+            'class/xoopseditor/index.php', 'language/english/global.php',
+            'class/xoopseditor/tinymce7/js/tinymce/langs/fr_FR.js'] as $number => $path) {
+            $bad = $this->archive("bad-$number.zip", ['htdocs/' . $path => '<?php']);
+            $result = (new LanguagePackArchiveInspector($policy))->extract($bad, $this->temporaryRoot . "/bad-$number", 'spanish', 'es');
+            self::assertTrue($result->failed(), $path);
+        }
+    }
+
+    #[Test]
+    public function aPackReplacesAnUneditedTranslationOfAnEarlierCore(): void
+    {
+        $path = 'class/xoopseditor/tinymce7/language/french.php';
+        $core = "<?php define('_XOOPS_EDITOR_TINYMCE7_LANGUAGE', 'fr_FR');\n";
+        mkdir($this->temporaryRoot . '/contracts/2.8.0', 0750, true);
+        file_put_contents($this->temporaryRoot . '/contracts/2.8.0/required-constants.json', '{"constants":{"_OK":"global.php"}}');
+        $pack = LanguagePackInfo::fromManifest('french', ['code' => 'fr'], [
+            'download' => 'https://github.com/XoopsLanguages/french/releases/download/latest/french-core-2.8.0.zip',
+        ], '2.8.0');
+        $zip = $this->archive('french.zip', [
+            'htdocs/language/french/global.php' => "<?php define('_OK', 'Oui');",
+            'htdocs/' . $path => "<?php define('_XOOPS_EDITOR_TINYMCE7_LANGUAGE', 'fr');\n",
+        ]);
+        $target = $this->temporaryRoot . '/live/' . $path;
+        mkdir(dirname($target), 0750, true);
+        $known = (new ReflectionClass(LanguagePackInstaller::class))->getConstant('FORMER_CORE_FILES')[$path];
+        self::assertNotContains(hash('sha256', $core), $known);
+
+        // An edited file is still protected.
+        file_put_contents($target, $core);
+        $installer = $this->installer($this->temporaryRoot . '/contracts');
+        $install = fn () => (new ReflectionMethod($installer, 'applyArchive'))->invoke($installer, $pack, '2.8.0', $zip, null, false, hash_file('sha256', $zip));
+        $result = $install();
+        self::assertTrue($result->failed());
+        self::assertStringContainsString('unmanaged existing file: ' . $path, $result->getMessage());
+
+        // The released one is replaced, whatever its line ends.
+        $released = (string) file_get_contents(dirname(__DIR__, 2) . '/fixtures/language/tinymce7-french-2.8.0-alpha1.txt');
+        file_put_contents($target, str_replace("\n", "\r\n", str_replace("\r\n", "\n", $released)));
+        $result = $install();
+        self::assertTrue($result->passed(), $result->getMessage());
+        self::assertStringContainsString("'fr')", (string) file_get_contents($target));
+    }
+
+    #[Test]
     public function installerRejectsUnsafeUninstallComponents(): void
     {
         $policy = new LanguagePackSecurityPolicy(['github.com'], static fn (string $host): array => ['8.8.8.8']);
