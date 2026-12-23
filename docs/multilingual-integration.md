@@ -21,7 +21,7 @@ XOOPS checks the checksum and the signature of a pack if they are published, and
 
 **System > Languages** also has a list of replacements for single texts. They are plain text without HTML and survive an update of the language pack.
 
-A replacement only affects texts that a module translates with the functions of XMF: `trans()` in PHP and `<{xoTrans}>` in templates. Texts from language constants, such as those of the core, do not change.
+A replacement affects texts that a module translates with the functions of XMF: `trans()` in PHP and `<{xoTrans}>` in templates. It also affects the subjects of notification mails if XOOPS can identify their language key, even when the text comes from a language constant. Other texts from language constants, such as those on the pages of the core, do not change.
 
 ### Translate stored names
 
