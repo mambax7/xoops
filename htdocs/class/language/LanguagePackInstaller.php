@@ -260,6 +260,10 @@ final class LanguagePackInstaller
                     return false;
                 }
                 $target = $this->liveRoot . '/' . $relative;
+                if (!file_exists($target) && !is_link($target) && $this->belongsToRemovedInstaller($relative)) {
+                    unset($files[$relative]);
+                    continue;
+                }
                 if (!is_file($target) || is_link($target)) {
                     return false;
                 }
@@ -463,6 +467,7 @@ final class LanguagePackInstaller
         }
 
         $sources = [];
+        $skipped = [];
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($payloadRoot, FilesystemIterator::SKIP_DOTS)
         );
@@ -477,6 +482,7 @@ final class LanguagePackInstaller
                 return 'Language-pack activation failed and was rolled back.';
             }
             if ($this->belongsToRemovedInstaller($relative)) {
+                $skipped[] = $relative;
                 continue;
             }
             $sources[$relative] = $item->getPathname();
@@ -584,6 +590,15 @@ final class LanguagePackInstaller
             $fileHashes[$relative] = $hash;
             if (function_exists('opcache_invalidate')) {
                 opcache_invalidate($target, true);
+            }
+        }
+
+        // What an earlier pack wrote there stays on the receipt, so that it can still be removed.
+        foreach ($skipped as $relative) {
+            $target = $this->liveRoot . '/' . $relative;
+            if (isset($managed[$relative]) && is_file($target) && !is_link($target)
+                && hash_equals($managed[$relative], (string) hash_file('sha256', $target))) {
+                $fileHashes[$relative] = $managed[$relative];
             }
         }
 

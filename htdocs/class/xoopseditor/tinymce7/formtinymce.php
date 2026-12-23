@@ -123,10 +123,14 @@ class XoopsFormTinymce7 extends XoopsEditor
         parent::__construct($configs);
 //        $this->configs['elements']    = $this->getName();
 		$this->configs['selector'] = '#' . $this->getName();
-        $directory = XOOPS_ROOT_PATH . $this->rootPath . '/js/tinymce/langs';
-        [$this->configs['language'], $file] = self::findLanguageFile($this->getLanguage(), $directory);
-        if ($file !== '') {
-            $this->configs['language_url'] = XOOPS_URL . $this->rootPath . '/js/tinymce/langs/' . $file;
+        $this->configs['language']    = $this->getLanguage();
+        // A form that names a language file of its own keeps it.
+        if (empty($this->configs['language_url'])) {
+            $directory = XOOPS_ROOT_PATH . $this->rootPath . '/js/tinymce/langs';
+            [$this->configs['language'], $file] = self::findLanguageFile($this->configs['language'], $directory);
+            if ($file !== '') {
+                $this->configs['language_url'] = XOOPS_URL . $this->rootPath . '/js/tinymce/langs/' . $file;
+            }
         }
         $this->configs['rootpath']    = $this->rootPath;
         $this->configs['area_width']  = $this->configs['width'] ?? $this->width;

@@ -444,6 +444,48 @@ final class LanguagePackSecurityTest extends TestCase
         self::assertTrue($installer->uninstall('czech', 'cs'), 'The receipt lists only the files that were written.');
     }
 
+    /** @return array<string, array{bool}> */
+    public static function removedInstallerProvider(): array
+    {
+        return ['only index.php is gone, then the pack is updated' => [false], 'the whole folder is gone' => [true]];
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('removedInstallerProvider')]
+    public function aPackCanBeUninstalledAfterTheInstallerWasRemoved(bool $wholeFolder): void
+    {
+        $zip = $this->archive('with-installer.zip', [
+            'htdocs/language/czech/global.php' => "<?php define('_OK', 'Ano');",
+            'htdocs/install/language/czech/install.php' => '<?php',
+        ]);
+        mkdir($this->temporaryRoot . '/contracts/2.8.0', 0750, true);
+        file_put_contents($this->temporaryRoot . '/contracts/2.8.0/required-constants.json', '{"constants":{"_OK":"global.php"}}');
+        $install = $this->temporaryRoot . '/live/install';
+        mkdir($install, 0750, true);
+        file_put_contents($install . '/index.php', '<?php');
+        $installer = $this->installer($this->temporaryRoot . '/contracts');
+        $pack = LanguagePackInfo::fromManifest('czech', ['code' => 'cs'], [
+            'download' => 'https://github.com/XoopsLanguages/czech/releases/download/latest/czech-core-2.8.0.zip',
+        ], '2.8.0');
+        $apply = new ReflectionMethod($installer, 'applyArchive');
+        self::assertTrue($apply->invoke($installer, $pack, '2.8.0', $zip, null, true, hash_file('sha256', $zip))->passed());
+        self::assertFileExists($install . '/language/czech/install.php');
+
+        unlink($install . '/index.php');
+        if ($wholeFolder) {
+            unlink($install . '/language/czech/install.php');
+            rmdir($install . '/language/czech');
+            rmdir($install . '/language');
+            rmdir($install);
+        } else {
+            self::assertTrue($apply->invoke($installer, $pack, '2.8.0', $zip, null, true, hash_file('sha256', $zip))->passed());
+        }
+
+        self::assertTrue($installer->uninstall('czech', 'cs'));
+        self::assertFileDoesNotExist($install . '/language/czech/install.php');
+        self::assertFileDoesNotExist($this->temporaryRoot . '/live/language/czech/global.php');
+    }
+
     #[Test]
     public function hyphenatedManifestLocaleInstallsCanonicallyWithoutChangingSignedIdentity(): void
     {
