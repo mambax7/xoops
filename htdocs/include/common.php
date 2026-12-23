@@ -562,12 +562,15 @@ if (file_exists('./xoops_version.php')) {
     }
 
     if ($xoopsModule->getVar('dirname', 'n') !== 'system') {
+        // In the global scope: some modules set variables in this file that their pages use.
         if (file_exists($file = $xoops->path('modules/' . $xoopsModule->getVar('dirname', 'n') . '/language/' . $xoopsConfig['language'] . '/main.php'))) {
             include_once $file;
         } elseif (file_exists($file = $xoops->path('modules/' . $xoopsModule->getVar('dirname', 'n') . '/language/english/main.php'))) {
             include_once $file;
         }
         unset($file);
+        // Fills texts that the translation does not have.
+        xoops_loadLanguage('main', $xoopsModule->getVar('dirname', 'n'));
     }
 
     if ($xoopsModule->getVar('hasconfig') == 1 || $xoopsModule->getVar('hascomments') == 1 || $xoopsModule->getVar('hasnotification') == 1) {

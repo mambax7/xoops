@@ -180,7 +180,7 @@ if ($op === 'editprofile') {
     );
     // RMV-NOTIFY
     // TODO: add this to admin user-edit functions...
-    include_once $GLOBALS['xoops']->path('language/' . $xoopsConfig['language'] . '/notification.php');
+    xoops_loadLanguage('notification');
     include_once $GLOBALS['xoops']->path('include/notification_constants.php');
     $notify_method_select = new XoopsFormSelect(_NOT_NOTIFYMETHOD, 'notify_method', $xoopsUser->getVar('notify_method'));
     $notify_method_select->addOptionArray(

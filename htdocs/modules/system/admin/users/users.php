@@ -125,7 +125,7 @@ function form_user($add_or_edit, $user = '')
     $uid = Request::getInt('uid', 0);
 
     //RMV-NOTIFY
-    include_once XOOPS_ROOT_PATH . '/language/' . $xoopsConfig['language'] . '/notification.php';
+    xoops_loadLanguage('notification');
     include_once XOOPS_ROOT_PATH . '/include/notification_constants.php';
 
     if ($add_or_edit === true) {
