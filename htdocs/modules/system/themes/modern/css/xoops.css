@@ -584,6 +584,34 @@ body.dark-mode #help-template p.even {
     color: #d1d5db;
 }
 
+
+/* block management */
+#xo-block-managment td,
+#xo-block-footer td {
+    border-radius: 5px;
+    border: 1px solid;
+}
+#xo-block-managment td.xo-blockContent {
+    min-height: 50px;
+    background: repeating-linear-gradient(
+            45deg,
+            #999 0,
+            #999 2px,
+            transparent 2px,
+            transparent 10px
+    );
+}
+
+
+body.dark-mode #xo-block-managment td,
+body.dark-mode #xo-block-footer td {
+    background-color: #374151;
+}
+
+#xo-block-dragndrop th:has(#filterform) {
+    padding: 10px;
+}
+
 /* Help section visibility is managed in fixes.css
    (requires !important to override XOOPS core inline styles) */
 
