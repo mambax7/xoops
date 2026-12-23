@@ -307,6 +307,11 @@ final class LanguagePackSecurityTest extends TestCase
         self::assertDirectoryDoesNotExist($stage . '/htdocs/class/xoopseditor/sceditor');
         self::assertDirectoryDoesNotExist($stage . '/htdocs/class/xoopseditor/easymde');
 
+        $langs = 'class/xoopseditor/tinymce7/js/tinymce/langs/';
+        self::assertTrue($policy->isAllowedLivePath($langs . 'zh_CN.js', 'schinese', 'zh_Hans'));
+        self::assertFalse($policy->isAllowedLivePath($langs . 'zh_TW.js', 'schinese', 'zh_Hans'));
+        self::assertFalse($policy->isAllowedLivePath($langs . 'pt_BR.js', 'portuguese', 'pt'));
+
         foreach (['class/xoopseditor/sceditor/index.php', 'class/xoopseditor/sceditor/language/french.php',
             'class/xoopseditor/index.php', 'language/english/global.php',
             'class/xoopseditor/tinymce7/js/tinymce/langs/fr_FR.js'] as $number => $path) {

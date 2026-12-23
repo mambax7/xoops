@@ -95,10 +95,18 @@ final class LanguagePackInfo
             || ($this->type === 'core' && self::finalVersion($version) === $this->coreVersion);
     }
 
-    /** The version a test release leads to: 2.8.0 for 2.8.0-Alpha1. Other versions are returned unchanged. */
+    /**
+     * The version a test release leads to: 2.8.0 for 2.8.0-Alpha1. Other versions are returned unchanged.
+     *
+     * @param string $version version of a site or pack
+     *
+     * @return string
+     */
     public static function finalVersion(string $version): string
     {
-        return preg_match('/^(\d+\.\d+\.\d+)[-.]?(?:dev|alpha|beta|rc)[-.]?\d*$/iD', $version, $match) === 1 ? $match[1] : $version;
+        $isTestRelease = preg_match('/^(\d+\.\d+\.\d+)[-.]?(?:dev|alpha|beta|rc)[-.]?\d*$/iD', $version, $match);
+
+        return $isTestRelease === 1 ? $match[1] : $version;
     }
 
     /** Stable signed identity; the digest binds every archive byte. */

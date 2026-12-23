@@ -41,6 +41,13 @@ final class LanguagePackSecurityPolicy
         'xoops.org',
     ];
 
+    /** TinyMCE names some files by country, where XOOPS has one language. @var array<string,list<string>> */
+    private const TINYMCE_COUNTRY_FILES = [
+        'es'      => ['es_ES', 'es_MX'],
+        'zh_Hans' => ['zh_CN'],
+        'zh_Hant' => ['zh_TW'],
+    ];
+
     /** @var list<string> */
     private const ALLOWED_EXTENSIONS = [
         'css', 'gif', 'html', 'jpeg', 'jpg', 'js', 'json', 'md', 'php', 'png', 'svg',
@@ -221,6 +228,10 @@ final class LanguagePackSecurityPolicy
     /**
      * Files of the core that published packs also contain in the language folder of an editor: the
      * index.php that hides the folder, and the English texts. They are left out, never written.
+     *
+     * @param string $relativePath path below htdocs
+     *
+     * @return bool
      */
     public function isBundledCoreFile(string $relativePath): bool
     {
@@ -248,8 +259,10 @@ final class LanguagePackSecurityPolicy
 
         $lang = preg_quote($language, '#');
         $tag = preg_quote($locale, '#');
-        // TinyMCE names its files by country: zh_CN.js for zh_Hans, es_MX.js for es.
-        $primary = preg_quote((string) strtok($locale, '_-'), '#');
+        $tinymce = implode('|', array_map(
+            static fn (string $name): string => preg_quote($name, '#'),
+            [$locale, ...(self::TINYMCE_COUNTRY_FILES[$locale] ?? [])]
+        ));
         $patterns = [
             "#^language/{$lang}/#D",
             "#^locale/{$tag}/#D",
@@ -264,7 +277,7 @@ final class LanguagePackSecurityPolicy
             "#^Frameworks/moduleclasses/moduleadmin/language/{$lang}/#D",
             "#^xoops_lib/modules/protector/language/{$lang}/#D",
             "#^class/xoopseditor/[A-Za-z0-9][A-Za-z0-9._-]*/language/{$lang}\\.php$#D",
-            "#^class/xoopseditor/tinymce[57]/js/tinymce/langs/(?:{$tag}|{$primary}_[A-Z]{2})\\.js$#D",
+            "#^class/xoopseditor/tinymce[57]/js/tinymce/langs/(?:{$tinymce})\\.js$#D",
         ];
         foreach ($patterns as $pattern) {
             if (1 === preg_match($pattern, $normalized)) {
