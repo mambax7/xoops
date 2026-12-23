@@ -93,6 +93,47 @@ class XoopsFormTinymce7Test extends TestCase
     }
 
     /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function languageFileProvider(): array
+    {
+        return [
+            'same name and code' => ['de', 'de', 'de.js'],
+            'french pack' => ['fr', 'fr_FR', 'fr.js'],
+            'french full code' => ['fr_FR', 'fr_FR', 'fr.js'],
+            'korean pack' => ['ko', 'ko_KR', 'ko.js'],
+            'norwegian site language' => ['no', 'nb_NO', 'nb.js'],
+            'brazilian' => ['pt_BR', 'pt_BR', 'pt_BR.js'],
+            'portuguese' => ['pt', 'pt_PT', 'pt.js'],
+            'country without a file of its own' => ['es_AR', 'es', 'es.js'],
+            'english' => ['en', 'en', ''],
+            'no translation of the editor' => ['ur', 'en', ''],
+            'not a language' => ['../../x', 'en', ''],
+        ];
+    }
+
+    #[DataProvider('languageFileProvider')]
+    public function testTheEditorGetsTheCodeThatItsLanguageFileUses(string $language, string $code, string $file): void
+    {
+        $find = new \ReflectionMethod(\XoopsFormTinymce7::class, 'findLanguageFile');
+        $directory = XOOPS_ROOT_PATH . '/class/xoopseditor/tinymce7/js/tinymce/langs';
+
+        self::assertSame([$code, $file], $find->invoke(null, $language, $directory));
+    }
+
+    public function testEveryLanguageFileOfTheEditorCanBeFound(): void
+    {
+        $find = new \ReflectionMethod(\XoopsFormTinymce7::class, 'findLanguageFile');
+        $directory = XOOPS_ROOT_PATH . '/class/xoopseditor/tinymce7/js/tinymce/langs';
+        $files = glob($directory . '/*.js') ?: [];
+
+        self::assertNotEmpty($files);
+        foreach ($files as $file) {
+            self::assertSame(basename($file), $find->invoke(null, basename($file, '.js'), $directory)[1]);
+        }
+    }
+
+    /**
      * End-to-end guard: getLanguage() must actually run _LANGCODE through
      * the normalizer when _XOOPS_EDITOR_TINYMCE7_LANGUAGE is absent — i.e.
      * proves the wiring of the #76 fix, not just the helper in isolation.
