@@ -39,9 +39,9 @@
 <{/if}>
 
 <h4><{$smarty.const._AM_SYSTEM_LANGUAGES_INSTALLED_TITLE}></h4>
-<{* The same list for every row: built once, the row adds its own flag in front. *}>
+<{* The same list for every row: built once, the row marks its own flag. *}>
 <{capture name=flagOptions}>
-    <option value=""><{$smarty.const._AM_SYSTEM_LANGUAGES_FLAG_NONE}></option>
+    <option value=""><{$smarty.const._AM_SYSTEM_LANGUAGES_FLAG_NONE|escape:'html'}></option>
     <{foreach key=flagFile item=flagName from=$languages_flags|default:[]}>
         <option value="<{$flagFile|escape:'html'}>"><{$flagName|escape:'html'}></option>
     <{/foreach}>
@@ -69,13 +69,12 @@
                         <{$languages_token}><input type="hidden" name="op" value="locale_flag">
                         <input type="hidden" name="tag" value="<{$locale.tag|escape:'html'}>">
                         <input type="hidden" name="folder" value="<{$locale.folder|escape:'html'}>">
-                        <{assign var=rowFlag value=$locale.flag_image|default:''}>
-                        <select name="flag_image" data-flags="<{$smarty.const.XOOPS_URL|escape:'html'}>/images/flags/"
-                               onchange="var i=this.closest('td').querySelector('img');i.hidden=!this.value;if(this.value)i.src=this.dataset.flags+encodeURIComponent(this.value);"
+                        <{assign var=rowFlag value=$locale.flag_stored|default:''|escape:'html'}>
+                        <select name="flag_image" data-flags="<{$smarty.const.XOOPS_URL|escape:'html'}>/images/flags/" data-automatic="<{$locale.flag_auto_url|default:''|escape:'html'}>"
+                               onchange="var i=this.closest('td').querySelector('img'),u=this.value?this.dataset.flags+encodeURIComponent(this.value):this.dataset.automatic;i.hidden=!u;if(u)i.src=u;"
                                aria-label="<{$smarty.const._AM_SYSTEM_LANGUAGES_FLAG|escape:'html'}>: <{$locale.native_name|escape:'html'}>"
                                title="<{$smarty.const._AM_SYSTEM_LANGUAGES_FLAG_HELP|escape:'html'}>">
-                            <{if $rowFlag != ''}><option value="<{$rowFlag|escape:'html'}>" selected><{$languages_flags[$rowFlag]|default:$rowFlag|escape:'html'}></option><{/if}>
-                            <{$smarty.capture.flagOptions nofilter}>
+                            <{$smarty.capture.flagOptions|replace:"value=\"`$rowFlag`\"":"value=\"`$rowFlag`\" selected" nofilter}>
                         </select>
                         <button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_SAVE}></button>
                     </form>

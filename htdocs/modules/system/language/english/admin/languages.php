@@ -2,7 +2,7 @@
 
 define('_AM_SYSTEM_LANGUAGES_FLAG', 'Flag (optional)');
 define('_AM_SYSTEM_LANGUAGES_FLAG_NONE', 'Automatic flag (based on language)');
-define('_AM_SYSTEM_LANGUAGES_FLAG_HELP', 'A flag is assigned automatically. Choose a local PNG from images/flags to override it, or clear the filename to restore the automatic choice.');
+define('_AM_SYSTEM_LANGUAGES_FLAG_HELP', 'A flag is assigned automatically. Choose another one from images/flags, or the automatic flag to go back.');
 define('_AM_SYSTEM_LANGUAGES_RESULTS_TITLE', 'Download results');
 define('_AM_SYSTEM_LANGUAGES_RESULTS_INSTALLED', 'Downloaded and installed');
 define('_AM_SYSTEM_LANGUAGES_RESULTS_DOWNLOADED', 'ZIP sent to browser (not installed)');
