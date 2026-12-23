@@ -21,6 +21,8 @@ XOOPS checks the checksum and the signature of a pack if they are published, and
 
 **System > Languages** also has a list of replacements for single texts. They are plain text without HTML and survive an update of the language pack.
 
+A replacement affects texts that a module translates with the functions of XMF: `trans()` in PHP and `<{xoTrans}>` in templates. It also affects the subjects of notification mails if XOOPS can identify their language key, even when the text comes from a language constant. Other texts from language constants, such as those on the pages of the core, do not change.
+
 ### Translate stored names
 
 Older sites store names of blocks and settings as finished text in one language. The upgrade converts values that were never edited. For the rest, **System > Languages** lists names that XOOPS recognizes. Select them, check the suggested language key and apply. Texts you wrote yourself are not changed, unless one is identical to a text that XOOPS ships.
@@ -47,6 +49,7 @@ Notification mails use the language of the recipient, then the default language 
 - **Texts in PHP and templates:** use `trans()` of the XMF module helper and the template tag `<{xoTrans}>`. Existing language constants keep working. See [Translating a Module](https://github.com/XoopsDocs/xmf-cookbook/blob/master/recipes/translating-a-module.md) in the XMF Cookbook.
 - **Names in `xoops_version.php`:** write the name of the constant as a string, such as `'_MI_MYMODULE_NAME'`. XOOPS then stores the name and translates it for each visitor.
 - **Content in several languages:** keep the language of the content apart from the language of the page. Use the parameter `locale` for content, because `lang` switches the language of the page.
+- **A theme for your module:** add a preference with the name `theme` and the form type `theme` to `xoops_version.php`. XOOPS then shows the public pages of the module in the theme that the site owner chooses. An empty value keeps the theme of the site, and so does a theme that does not exist. The home page always keeps the theme of the site.
 - **Caches:** add the language of the page to the key of everything you cache, as the RSS feed of the core does. For content with a language of its own, add the language of the content as well.
 - **Your own rule for the language:** the preload event `core.i18n.resolvers` receives the negotiator, to which you can add a resolver.
 - **Language menus:** see [Shared language dropdown](language-select.md).
