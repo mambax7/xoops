@@ -5,6 +5,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 Languages
 - The flag of an installed language is chosen from a list of all flags. The former text field showed only the flag that was already set.
+- Catalan and Galician have flags of their own. Before, they had the same one as Spanish.
 - New visitors can start in the language of their browser, if it is enabled on the site. Switch it on under System > Languages. It is off by default. Sites on Alpha 1 get the setting when they update the System module, now version 2.1.14.
 
 Modules

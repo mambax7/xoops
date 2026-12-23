@@ -47,6 +47,8 @@ final class SystemLanguageBlockTest extends TestCase
             ['de', 'german', 'Germany.png'], ['he', 'hebrew', 'Israel.png'],
             ['ja', 'japanese', 'Japan.png'], ['ko', 'korean', 'South-Korea.png'],
             ['fa', 'persian', 'Iran.png'], ['nb', 'norwegian', 'Norway.png'],
+            ['es', 'spanish', 'Spain.png'], ['ca', 'catalan', 'Catalonia.png'], ['gl', 'galician', 'Galicia.png'],
+            ['ca_ES', 'catalan', 'Catalonia.png'], ['gl-ES', 'galician', 'Galicia.png'],
             ['xx', 'unknown', ''],
         ] as [$tag, $folder, $expected]) {
             self::assertSame($expected, \LanguageFlags::resolve($tag, $folder, '', $flags), $tag);
