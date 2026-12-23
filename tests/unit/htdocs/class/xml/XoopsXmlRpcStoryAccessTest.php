@@ -141,7 +141,7 @@ namespace xoopsxml {
 
         #[Test]
         #[DataProvider('storyProvider')]
-        public function getPostAnswersAnAdministratorWithAnyStory(?int $published, ?int $expired): void
+        public function getPostAnswersAnAdministratorWithAnyStory(?int $published, ?int $expired, bool $public): void
         {
             self::setStoryTimes($published, $expired);
             $response = new \XoopsXmlRpcResponse();

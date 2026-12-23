@@ -78,7 +78,7 @@ final class AdminFileContainmentTest extends TestCase
 
     #[Test]
     #[DataProvider('deletePages')]
-    public function noHandRolledContainmentOrRawFileCallsRemain(string $page, string $case): void
+    public function noHandRolledContainmentOrRawFileCallsRemain(string $page, string $case, string $storedName, string $context): void
     {
         $block = self::deleteBlock($page, $case);
 
