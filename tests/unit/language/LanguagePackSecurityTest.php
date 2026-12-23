@@ -672,6 +672,69 @@ final class LanguagePackSecurityTest extends TestCase
         self::assertFileDoesNotExist($this->temporaryRoot . '/var/language_manager/files/german.json');
     }
 
+    /** @return array{LanguagePackInstaller, LanguagePackInfo, string, string} */
+    private function germanWithAdminTheme(): array
+    {
+        $contract = $this->temporaryRoot . '/contracts/2.8.0';
+        mkdir($contract, 0750, true);
+        file_put_contents($contract . '/required-constants.json', '{"constants":{"_ONE":"global.php"}}');
+        $theme = 'modules/system/themes/transition/language/german/admin.php';
+        $zip = $this->archive('admin-theme.zip', [
+            'htdocs/language/german/global.php' => "<?php define('_ONE', 'neu');",
+            'htdocs/' . $theme => "<?php define('_TWO', 'neu');",
+        ]);
+        mkdir($this->temporaryRoot . '/live/' . dirname($theme), 0750, true);
+        file_put_contents($this->temporaryRoot . '/live/' . $theme, "<?php define('_TWO', 'alt');");
+
+        return [$this->installer(dirname($contract)), $this->packInfo(hash_file('sha256', $zip)), $zip, $theme];
+    }
+
+    #[Test]
+    public function leftoversOfARemovedLanguageAreReplacedAndBackedUp(): void
+    {
+        [$installer, $pack, $zip, $theme] = $this->germanWithAdminTheme();
+
+        $result = $installer->installFromArchive($pack, '2.8.0', $zip);
+
+        self::assertTrue($result->passed(), $result->getMessage());
+        self::assertStringContainsString('neu', (string) file_get_contents($this->temporaryRoot . '/live/' . $theme));
+        self::assertStringContainsString($theme, implode("\n", $result->getWarnings()));
+        $backups = glob($this->temporaryRoot . '/var/language_manager/transactions/*/backup/' . $theme) ?: [];
+        self::assertCount(1, $backups);
+        self::assertStringContainsString('alt', (string) file_get_contents($backups[0]));
+    }
+
+    #[Test]
+    public function filesOfALanguageThatIsStillThereAreNotReplaced(): void
+    {
+        [$installer, $pack, $zip, $theme] = $this->germanWithAdminTheme();
+        mkdir($this->temporaryRoot . '/live/language/german', 0750, true);
+        file_put_contents($this->temporaryRoot . '/live/language/german/global.php', "<?php define('_ONE', 'neu');");
+
+        $result = $installer->installFromArchive($pack, '2.8.0', $zip);
+
+        self::assertTrue($result->failed());
+        self::assertStringContainsString('unmanaged existing file: ' . $theme, $result->getMessage());
+        self::assertStringContainsString('alt', (string) file_get_contents($this->temporaryRoot . '/live/' . $theme));
+    }
+
+    #[Test]
+    public function deletingALanguageTakesItsAdminThemeTextsAlong(): void
+    {
+        [$installer, , , $theme] = $this->germanWithAdminTheme();
+        $live = $this->temporaryRoot . '/live/';
+        mkdir($live . 'language/german', 0750, true);
+        file_put_contents($live . 'language/german/global.php', '<?php');
+        mkdir($live . 'modules/system/themes/transition/language/english', 0750, true);
+        file_put_contents($live . 'modules/system/themes/transition/language/english/admin.php', '<?php');
+
+        $backup = $installer->archiveCoreLanguage('german', 'de_DE', $this->temporaryRoot . '/recovery');
+
+        self::assertFileDoesNotExist($live . $theme);
+        self::assertFileExists($backup . '/' . $theme);
+        self::assertFileExists($live . 'modules/system/themes/transition/language/english/admin.php');
+    }
+
     #[Test]
     public function signedUpdateRefusesLocallyEditedManagedFileBeforeReplacingAnything(): void
     {

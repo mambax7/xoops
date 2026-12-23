@@ -6,6 +6,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 Languages
 - Language packs can be downloaded on servers without IPv6. Alpha 2 tried only one address of GitHub there, the IPv6 one.
+- System > Languages lists all language packs when the Protector module is active. Protector took the requests for an attack and blocked them after 20 packs ("Unexpected token '<'").
+- Deleting a language also removes its texts from the admin themes. They stayed before, and the new pack was refused because of them. Packs replace such leftovers now and keep a backup.
 - Languages have names again after an upgrade from 2.7. Sites on Alpha 1 or 2 get them when they update the System module, now version 2.1.15, or with "Synchronize installed folders".
 - The multilingual health check no longer warns about languages that were deleted on purpose.
 - System > Languages names the reason when the language packs on GitHub cannot be reached, for example a missing certificate file in php.ini. Alpha 2 showed only: Undefined constant "CURLE_PEER_FAILED_VERIFICATION".
