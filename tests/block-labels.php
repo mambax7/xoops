@@ -6,7 +6,8 @@ declare(strict_types=1);
 define('XOOPS_ROOT_PATH', dirname(__DIR__) . '/htdocs');
 define('XOOPS_VAR_PATH', XOOPS_ROOT_PATH . '/xoops_data');
 if (!is_file(XOOPS_VAR_PATH . '/configs/textsanitizer/config.php')) {
-    throw new RuntimeException('Run against a configured XOOPS development tree.');
+    echo "SKIP: needs a configured XOOPS development tree.\n";
+    exit(0);
 }
 require XOOPS_ROOT_PATH . '/class/module.textsanitizer.php';
 require XOOPS_ROOT_PATH . '/kernel/object.php';
