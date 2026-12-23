@@ -112,6 +112,7 @@ class LegacyClassLoadTest extends TestCase
         $GLOBALS['xoopsUser']               = null;
         $GLOBALS['xoopsLogger'] ??= \XoopsLogger::getInstance();
         require_once XOOPS_ROOT_PATH . '/language/english/global.php';
+        require_once XOOPS_ROOT_PATH . '/language/english/comment.php';
         require_once XOOPS_ROOT_PATH . '/class/xoopscomments.php';
         // printNavBar() does not use the instance; the constructor would open a database connection.
         $comments = (new \ReflectionClass(\XoopsComments::class))->newInstanceWithoutConstructor();
