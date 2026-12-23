@@ -76,24 +76,8 @@ updates:
       - "github-actions"
     open-pull-requests-limit: 5
 
-  # The one manifest and lock at the repository root. Dependabot leaves the
-  # packages/* path packages alone: they have no registry version to move to.
-  - package-ecosystem: "composer"
-    directory: "/"
-    target-branch: "2.8.x"
-    schedule:
-      interval: "weekly"
-    labels:
-      - "dependencies"
-      - "php"
-    open-pull-requests-limit: 5
-    groups:
-      # Development tools move together; runtime packages get one PR each.
-      composer-dev:
-        dependency-type: "development"
-        update-types:
-          - "minor"
-          - "patch"
+  # No composer entry: 2.8.x tracks composer.dist.json, and Dependabot reads only
+  # composer.json. .github/workflows/libraries.yml updates the PHP libraries instead.
 
   - package-ecosystem: "npm"
     directory: "/htdocs/themes/xtailwind"
