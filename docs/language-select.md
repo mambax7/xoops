@@ -32,9 +32,8 @@ the native select's value, just as they would for other enhanced form controls.
 No-JavaScript, multiple-select and multi-row controls retain the native select.
 Unknown, missing or unsafe images get a neutral icon; language names remain visible.
 
-Coverage: core preferences/Profile language fields, PTT News article/category
-editors and fallback selector, System Languages dropdowns, and the frontend
-language-switcher block's dropdown mode. Third-party custom templates must opt in;
+Coverage: core preferences/Profile language fields, System Languages dropdowns,
+and the frontend language-switcher block's dropdown mode. Third-party custom templates must opt in;
 the pre-installation language picker has no saved registry assignments to use.
 
 ## Checks
