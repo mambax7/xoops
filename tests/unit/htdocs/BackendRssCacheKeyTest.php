@@ -39,7 +39,13 @@ namespace {
     $GLOBALS['xoops'] = new class {
         public function path(string $path): string { return __DIR__ . '/template.php'; }
     };
+    const XOOPS_GROUP_ANONYMOUS = 3;
     $xoopsConfig = ['language' => 'engine' === $argv[2] ? 'english' : $argv[1]];
+    if (isset($argv[3])) {
+        $GLOBALS['xoopsUser'] = new class {
+            public function getGroups(): array { return explode(',', $GLOBALS['argv'][3]); }
+        };
+    }
 }
 PHP;
         $template = <<<'PHP'
@@ -60,7 +66,7 @@ class XoopsTpl {
 PHP;
         $responses = [];
         foreach (['en_US', 'ar', 'custom:a', 'custom_a'] as $locale) {
-            $responses['rss-' . hash('sha256', $locale)] = 'Cached XML for ' . $locale;
+            $responses['rss-' . hash('sha256', $locale) . '-3'] = 'Cached XML for ' . $locale;
         }
         try {
             file_put_contents($directory . '/backend.php', file_get_contents(XOOPS_ROOT_PATH . '/backend.php'));
@@ -83,6 +89,9 @@ PHP;
                 $ids[] = $result['display'];
             }
             self::assertCount(4, array_unique($ids), 'Sanitization must not collapse distinct legacy locales.');
+            exec(escapeshellarg(PHP_BINARY) . ' -n ' . escapeshellarg($directory . '/backend.php') . ' en_US engine 2,1', $member);
+            $member = json_decode(implode('', $member), true, 16, JSON_THROW_ON_ERROR);
+            self::assertSame('rss-' . hash('sha256', 'en_US') . '-1-2', $member['display'], 'Members never share the copy of guests.');
         } finally {
             foreach (['backend.php', 'mainfile.php', 'template.php', 'responses.json'] as $file) {
                 if (is_file($directory . '/' . $file)) {

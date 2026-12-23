@@ -31,7 +31,55 @@ $rssRawLang = (string) ($xoopsConfig['language'] ?? 'english');
 if (\Xmf\I18n\Translation::isInitialized()) {
     $rssRawLang = \Xmf\I18n\Translation::getInstance()->context()->tag;
 }
-$rssCacheId = 'rss-' . hash('sha256', $rssRawLang);
+// The modules return what the reader may see, so readers with other groups get another copy.
+$rssUser   = $GLOBALS['xoopsUser'] ?? null;
+$rssGroups = is_object($rssUser) ? array_map('intval', $rssUser->getGroups()) : [XOOPS_GROUP_ANONYMOUS];
+sort($rssGroups);
+$rssCacheId = 'rss-' . hash('sha256', $rssRawLang) . '-' . implode('-', $rssGroups);
+
+/** @var Closure(int): list<array{title: string, link: string, published: int, description: string}> $newsItems */
+$newsItems = static function (int $limit): array {
+    $file = $GLOBALS['xoops']->path('modules/news/class/class.newsstory.php');
+    if (!xoops_isActiveModule('news') || !file_exists($file)) {
+        return [];
+    }
+    include_once $file;
+    $items = [];
+    foreach (NewsStory::getAllPublished($limit, 0, true) ?: [] as $story) {
+        $items[] = [
+            'title'       => (string) $story->title(),
+            'link'        => XOOPS_URL . '/modules/news/article.php?storyid=' . $story->storyid(),
+            'published'   => (int) $story->published(),
+            'description' => (string) $story->hometext(),
+        ];
+    }
+
+    return $items;
+};
+
+/** @var Closure(int): list<array{title: string, link: string, published: int, description: string}> $publisherItems */
+$publisherItems = static function (int $limit): array {
+    $file = $GLOBALS['xoops']->path('modules/publisher/include/common.php');
+    if (!xoops_isActiveModule('publisher') || !file_exists($file)) {
+        return [];
+    }
+    include_once $file;
+    if (!class_exists(\XoopsModules\Publisher\Helper::class)) {
+        return []; // Publisher before 1.08
+    }
+    $items = [];
+    $published = \XoopsModules\Publisher\Helper::getInstance()->getHandler('Item')->getAllPublished($limit);
+    foreach ($published ?: [] as $article) {
+        $items[] = [
+            'title'       => (string) $article->getVar('title', 'n'),
+            'link'        => (string) $article->getItemUrl(),
+            'published'   => (int) $article->getVar('datesub', 'n'),
+            'description' => (string) $article->getBlockSummary(300, true),
+        ];
+    }
+
+    return $items;
+};
 if (!$tpl->isCached('db:system_rss.tpl', $rssCacheId)) {
     xoops_load('XoopsLocal');
     $tpl->assign('channel_title', XoopsLocal::convert_encoding(htmlspecialchars($xoopsConfig['sitename'], ENT_QUOTES | ENT_HTML5)));
@@ -57,25 +105,20 @@ if (!$tpl->isCached('db:system_rss.tpl', $rssCacheId)) {
     }
     $tpl->assign('image_width', $width);
     $tpl->assign('image_height', $height);
-    if (xoops_isActiveModule('news')
-        && file_exists($fileinc = $GLOBALS['xoops']->path('modules/news/class/class.newsstory.php'))
-    ) {
-        include $fileinc;
-        $sarray = NewsStory::getAllPublished(10, 0, true);
-    }
-    if (!empty($sarray) && \is_array($sarray)) {
-        foreach ($sarray as $story) {
-            $tpl->append(
-                'items',
-                [
-                    'title'       => XoopsLocal::convert_encoding(htmlspecialchars($story->title(), ENT_QUOTES | ENT_HTML5)),
-                    'link'        => XOOPS_URL . '/modules/news/article.php?storyid=' . $story->storyid(),
-                    'guid'        => XOOPS_URL . '/modules/news/article.php?storyid=' . $story->storyid(),
-                    'pubdate'     => formatTimestamp($story->published(), 'rss'),
-                    'description' => XoopsLocal::convert_encoding(htmlspecialchars($story->hometext(), ENT_QUOTES | ENT_HTML5)),
-                ],
-            );
-        }
+    $feedItems = array_merge($newsItems(10), $publisherItems(10));
+    usort($feedItems, static fn(array $a, array $b): int => $b['published'] <=> $a['published']);
+    foreach (array_slice($feedItems, 0, 10) as $item) {
+        $link = htmlspecialchars($item['link'], ENT_QUOTES | ENT_HTML5, 'UTF-8', false);
+        $tpl->append(
+            'items',
+            [
+                'title'       => XoopsLocal::convert_encoding(htmlspecialchars($item['title'], ENT_QUOTES | ENT_HTML5)),
+                'link'        => $link,
+                'guid'        => $link,
+                'pubdate'     => formatTimestamp($item['published'], 'rss'),
+                'description' => XoopsLocal::convert_encoding(htmlspecialchars($item['description'], ENT_QUOTES | ENT_HTML5)),
+            ],
+        );
     }
 }
 $tpl->display('db:system_rss.tpl', $rssCacheId);

@@ -35,7 +35,8 @@ Libraries and source tree
 
 Other changes
 - Protector has two new texts for its XML-RPC settings.
-- The RSS feed loads the News module only when it is active.
+- The site feed (backend.php) lists the newest articles of Publisher and News, whichever is active. Before, it only knew News.
+- The site feed is cached per user group, so articles for members do not reach guests through the cache.
 
 Upgrade
 - Back up files and database, copy the new files, run the upgrade wizard, then update the System module.
