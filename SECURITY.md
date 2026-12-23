@@ -6,15 +6,18 @@ This documentation provides guidelines and standard procedures regarding maintai
 
 ## Supported Versions
 
-| Version  | Status            | Bug fixes until | Security fixes until |
-|----------|-------------------|-----------------|----------------------|
-| 2.7.x    | Current           | Supported       | Supported            |
-| 2.5.11.x | Long-term release | 2027-05-15      | 2028-05-15           |
-| < 2.5.11 | Not supported     | Ended           | Ended                |
+| Version  | Status              | Bug fixes until      | Security fixes until  |
+|----------|---------------------|----------------------|-----------------------|
+| 2.7.x    | Current             | 6 months after 2.8.0 | 12 months after 2.8.0 |
+| 2.5.11.x | Security fixes only | Ended 2026-11-15     | 2027-05-15            |
+| < 2.5.11 | Not supported       | Ended                | Ended                 |
 
-When a new release line ships, the previous line receives bug fixes for 12 months.
-A long-term release also receives security fixes, and fixes needed to run on
-supported PHP versions, for 24 months after the new line ships.
+The first stable release of a new line sets the end dates for the line before it:
+bug fixes end 6 months after that release, and security fixes end 12 months after it.
+Fixes needed to run on supported PHP versions are included until the security fixes end.
+
+XOOPS 2.7.0, released on 2026-05-15, sets the dates for 2.5.11.x. XOOPS 2.8.0 will
+set the dates for 2.7.x. Later releases do not change dates that are already set.
 
 Only the latest release in each line is supported. Please upgrade to it before
 reporting an issue.
