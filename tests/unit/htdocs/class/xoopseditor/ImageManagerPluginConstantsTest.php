@@ -49,7 +49,6 @@ final class ImageManagerPluginConstantsTest extends TestCase
     {
         return [
             'tinymce7' => ['/class/xoopseditor/tinymce7/js/tinymce/plugins/xoopsimagemanager/xoopsimagemanager.php'],
-            'tinymce5' => ['/class/xoopseditor/tinymce5/js/tinymce/plugins/xoopsimagemanager/xoopsimagemanager.php'],
         ];
     }
 

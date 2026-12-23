@@ -28,7 +28,7 @@ return [
      *         $options['editor'] = 'dhtmltextarea';
      */
     //"editor"    => "tinymce7",
-    //"editor"    => "tinymce5",
+    //"editor"    => "tinymce7",
 
     /**
      * XML-RPC endpoint (xmlrpc.php)

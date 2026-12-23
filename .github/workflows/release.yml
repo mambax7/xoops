@@ -61,4 +61,4 @@ jobs:
           } > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "XOOPS ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md" \
-            ./*.zip SHA256SUMS BUILD-MANIFEST.json composer.json composer.lock
+            ./*.zip SHA256SUMS BUILD-MANIFEST.json composer.dist.json composer.dist.lock

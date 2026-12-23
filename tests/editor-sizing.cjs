@@ -119,7 +119,7 @@ const field = execFileSync('php', [path.join(__dirname, 'fixtures/editor-sizing.
             assert.ok(image.width > 0 && image.width <= image.available, `TinyMCE ${version} image must fit its frame`);
             assert.ok(image.source.includes('width="800"'), `TinyMCE ${version} must keep stored image width`);
         }
-        console.log('PASS: form sizing and inline icons with available theme styles; SCEditor and TinyMCE 5/7 image previews preserve stored widths.');
+        console.log('PASS: form sizing and inline icons with available theme styles; SCEditor and TinyMCE 7 image previews preserve stored widths.');
     } finally {
         await browser.close();
     }

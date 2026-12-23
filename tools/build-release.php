@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Builds the XOOPS release archives from a Git ref and the committed composer.lock.
+ * Builds the XOOPS release archives from a Git ref and the committed composer.dist.lock.
  *
  *   php tools/build-release.php --out=<empty or new directory> [--ref=<tree-ish>] [--tag=<tag>]
  *
@@ -11,8 +11,8 @@ declare(strict_types=1);
  *        never the working tree, so uncommitted and ignored files cannot reach a ZIP.
  * --tag  when given, must be the tag that XOOPS_VERSION maps to (see expectedTag()).
  *
- * Writes into --out: xoops-<version>.zip, xoops-<version>-upgrade.zip, composer.json,
- * composer.lock, PACKAGES.txt, BUILD-MANIFEST.json and SHA256SUMS.
+ * Writes into --out: xoops-<version>.zip, xoops-<version>-upgrade.zip, composer.dist.json,
+ * composer.dist.lock, PACKAGES.txt, BUILD-MANIFEST.json and SHA256SUMS.
  * Any failed step or check exits with status 1. The script never publishes anything.
  */
 
@@ -32,6 +32,8 @@ const FORBIDDEN_FILES = [
 const REQUIRED_ENTRIES = [
     'htdocs/Frameworks/moduleclasses/moduleadmin/moduleadmin.php',
     VENDOR . '/autoload.php',
+    'htdocs/xoops_lib/composer.dist.json',
+    'htdocs/xoops_lib/composer.dist.lock',
     VENDOR . '/xoops/xmf/src/Request.php',
     VENDOR . '/ezyang/htmlpurifier/library/HTMLPurifier.auto.php',
     VENDOR . '/smarty/smarty/LICENSE',
@@ -53,7 +55,7 @@ const EXCLUDES = ['upgrade/tests/', 'docs/00/'];
 const UPGRADE_EXCLUDES = ['htdocs/install/', 'htdocs/uploads/', 'htdocs/xoops_data/'];
 
 /** What the ref must have before a build starts. A release without README.md or LICENSE is not built. */
-const SOURCE_FILES = ['composer.json', 'composer.lock', 'htdocs/mainfile.dist.php', 'upgrade/index.php', 'README.md', 'LICENSE'];
+const SOURCE_FILES = ['composer.dist.json', 'composer.dist.lock', 'htdocs/mainfile.dist.php', 'upgrade/index.php', 'README.md', 'LICENSE'];
 
 /** Copied from the repository root into both archives; CHANGELOG.md only when the ref has it. */
 const ROOT_FILES = ['README.md', 'LICENSE', 'CHANGELOG.md'];
@@ -152,6 +154,44 @@ function listFiles(string $staging, string $dir): array
     sort($names);
 
     return $names;
+}
+
+/**
+ * The manifest for site owners who add their own libraries: the production packages of this
+ * release, for use inside xoops_lib. Copied to composer.json there, an upgrade never touches it.
+ */
+function writeSiteManifest(string $staging): void
+{
+    $manifest = json_decode((string) file_get_contents("$staging/composer.json"), true, 512, JSON_THROW_ON_ERROR);
+    $manifest['name'] = 'xoops/libraries';
+    $manifest['description'] = 'Libraries of this XOOPS release. Copy to composer.json before you change it.';
+    $helper = str_replace('htdocs/xoops_lib/', '', $manifest['scripts']['remove-phpmailer-oauth-helper']);
+    $manifest['scripts'] = [
+        'remove-phpmailer-oauth-helper' => $helper,
+        'post-install-cmd' => '@remove-phpmailer-oauth-helper',
+        'post-update-cmd' => '@remove-phpmailer-oauth-helper',
+    ];
+    unset($manifest['require-dev'], $manifest['config']['vendor-dir'], $manifest['config']['allow-plugins']);
+
+    $work = "$staging/site-manifest";
+    mkdir($work) || fail("cannot create $work");
+    $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    (file_put_contents("$work/composer.json", $json . "\n") && copy("$staging/composer.lock", "$work/composer.lock"))
+        || fail('cannot write the site manifest');
+    // Drops the development packages from the lock and renews its hash; no version changes.
+    run('composer update --lock --no-install --no-scripts --no-interaction --no-progress', $work);
+    run('composer validate --strict --no-check-publish', $work);
+    $versions = static function (string $file): array {
+        $lock = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+
+        return array_column($lock['packages'], 'version', 'name');
+    };
+    $versions("$work/composer.lock") === $versions("$staging/composer.lock")
+        || fail('the site manifest locks other versions than the release');
+    foreach (['json', 'lock'] as $type) {
+        rename("$work/composer.$type", "$staging/htdocs/xoops_lib/composer.dist.$type") || fail('cannot place the site manifest');
+    }
+    removeTree($work, $staging);
 }
 
 /** @param list<string> $names */
@@ -268,11 +308,19 @@ function main(): void
         fail(VENDOR . ' is tracked in this ref. Untrack it; Composer does not delete files it does not own.');
     }
 
+    foreach (['json', 'lock'] as $type) {
+        copy("$staging/composer.dist.$type", "$staging/composer.$type") || fail("cannot copy composer.dist.$type");
+    }
+    putenv('COMPOSER'); // the build has its own copy
+
     step('Composer install from the lock, production packages only');
     run('composer install --no-dev --prefer-dist --optimize-autoloader --classmap-authoritative'
         . ' --no-interaction --no-progress', $staging);
     run('composer check-platform-reqs --no-dev', $staging);
     run('composer audit --no-dev', $staging);
+
+    step('Manifest for site owners');
+    writeSiteManifest($staging);
 
     step('Cleanup of files no site needs');
     foreach (['smottt/wideimage/demo', 'smottt/wideimage/test', 'phpmailer/phpmailer/get_oauth_token.php'] as $path) {
@@ -295,8 +343,8 @@ function main(): void
     file_put_contents("$staging/CREDITS.txt", $credits) || fail('cannot write CREDITS.txt');
     file_put_contents("$out/PACKAGES.txt", run('composer show --locked --no-dev', $staging))
         || fail('cannot write PACKAGES.txt');
-    copy("$staging/composer.json", "$out/composer.json") || fail('cannot copy composer.json');
-    copy("$staging/composer.lock", "$out/composer.lock") || fail('cannot copy composer.lock');
+    copy("$staging/composer.dist.json", "$out/composer.dist.json") || fail('cannot copy composer.dist.json');
+    copy("$staging/composer.dist.lock", "$out/composer.dist.lock") || fail('cannot copy composer.dist.lock');
     $lock = json_decode((string) file_get_contents("$staging/composer.lock"), true, 512, JSON_THROW_ON_ERROR);
     $devPackages = array_column($lock['packages-dev'] ?? [], 'name');
     file_put_contents("$out/BUILD-MANIFEST.json", json_encode([
@@ -339,7 +387,7 @@ function main(): void
     }
 
     $sums = '';
-    foreach ([...array_keys($archives), 'composer.json', 'composer.lock', 'PACKAGES.txt', 'BUILD-MANIFEST.json'] as $file) {
+    foreach ([...array_keys($archives), 'composer.dist.json', 'composer.dist.lock', 'PACKAGES.txt', 'BUILD-MANIFEST.json'] as $file) {
         $sums .= hash_file('sha256', "$out/$file") . "  $file\n";
     }
     file_put_contents("$out/SHA256SUMS", $sums) || fail('cannot write SHA256SUMS');

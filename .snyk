@@ -18,7 +18,7 @@ exclude:
     # TCPDF: font-cache paths and output streaming
     - htdocs/xoops_lib/vendor/tecnickcom/**
     # PHPMailer: its OAuth helper get_oauth_token.php is not shipped; the
-    # composer.dist.json post-install/post-update script removes it again
+    # root composer.dist.json post-install/post-update script removes it again
     - htdocs/xoops_lib/vendor/phpmailer/**
     # Holds only composer and firebase (no XOOPS packages)
     - htdocs/class/libraries/vendor/**

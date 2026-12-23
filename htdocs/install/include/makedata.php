@@ -548,12 +548,15 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     $dbm->insert('config', $cfgCols . " VALUES (141, 1, 0, 'active_languages', '_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES', '1', '_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES_DESC', 'yesno', 'int', 146)");
 
     require_once XOOPS_ROOT_PATH . '/class/xoopslists.php';
-    $editors = XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/class/xoopseditor');
+    // A language pack can bring a folder with nothing but texts for an editor that is not installed.
+    $editors = array_filter(
+        XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/class/xoopseditor'),
+        static fn(string $dir): bool => is_file(XOOPS_ROOT_PATH . '/class/xoopseditor/' . $dir . '/editor_registry.php'),
+    );
     $editorKeys = [
         'dhtmltextarea' => '_XOOPS_EDITOR_DHTMLTEXTAREA',
         'easymde'       => '_XOOPS_EDITOR_EASYMDE',
         'textarea'      => '_XOOPS_EDITOR_TEXTAREA',
-        'tinymce5'      => '_XOOPS_EDITOR_TINYMCE5',
         'tinymce7'      => '_XOOPS_EDITOR_TINYMCE7',
     ];
     $conf    = 36;

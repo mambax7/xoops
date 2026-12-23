@@ -45,7 +45,7 @@ final class PhpMailerOauthHelperRemovedTest extends TestCase
     #[Test]
     public function composerRemovesTheHelperAfterInstallAndUpdate(): void
     {
-        $json = file_get_contents(dirname(XOOPS_ROOT_PATH) . '/composer.json');
+        $json = file_get_contents(dirname(XOOPS_ROOT_PATH) . '/composer.dist.json');
         self::assertNotFalse($json);
         $manifest = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         $scripts  = $manifest['scripts'] ?? [];

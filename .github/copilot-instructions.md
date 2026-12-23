@@ -27,8 +27,8 @@ tests/                        # PHPUnit tests
 
 ```bash
 # Run from the repository root; each subshell starts there.
-# Libraries are managed via Composer in htdocs/xoops_lib/ (the copied composer.json/lock are gitignored)
-(cd htdocs/xoops_lib && cp composer.dist.json composer.json && cp composer.dist.lock composer.lock && composer install)
+# Composer installs the libraries into htdocs/xoops_lib/vendor (the copied composer.json/lock are gitignored)
+cp composer.dist.json composer.json && cp composer.dist.lock composer.lock && composer install
 
 # PHPUnit is installed globally; Composer's global bin dir
 # (composer global config bin-dir --absolute) must be on PATH
@@ -37,7 +37,7 @@ composer global require phpunit/phpunit:^11.2
 (cd upgrade/tests && phpunit --configuration phpunit.xml.dist)
 ```
 
-Starting with XOOPS 2.7.0, the external `xoops/base-requires25` metapackage has been dropped; all dependencies are listed directly in `htdocs/xoops_lib/composer.dist.json`.
+Starting with XOOPS 2.7.0, the external `xoops/base-requires25` metapackage has been dropped; all dependencies are listed directly in the root `composer.dist.json`.
 
 ## PHP Compatibility
 

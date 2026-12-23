@@ -1,6 +1,6 @@
 # Merging `2.7.x` up into `2.8.x`
 
-`2.7.x` tracks the installed libraries (`htdocs/xoops_lib/vendor`) and its Composer manifest (`htdocs/xoops_lib/composer.dist.json`, `composer.dist.lock`). `2.8.x` tracks neither: the manifest is `composer.json` at the repository root and the libraries are installed, not committed. A plain `git merge` therefore brings 2.7 library files back into the 2.8 branch. This page is the procedure that keeps them out.
+`2.7.x` tracks the installed libraries (`htdocs/xoops_lib/vendor`) and its Composer manifest (`htdocs/xoops_lib/composer.dist.json`, `composer.dist.lock`). `2.8.x` tracks neither: the manifest is `composer.dist.json` at the repository root and the libraries are installed, not committed. A plain `git merge` therefore brings 2.7 library files back into the 2.8 branch. This page is the procedure that keeps them out.
 
 ## Procedure
 
@@ -40,9 +40,10 @@ git rm -r -f -q --ignore-unmatch htdocs/xoops_lib/vendor htdocs/xoops_lib/compos
 # 3. resolve the remaining conflicts by hand, as in any merge
 
 # 4. repeat the 2.7 dependency changes in the root manifest and lock, one package at a time
+export COMPOSER=composer.dist.json                     # work on the tracked pair
 composer install
 composer update <package> --with-all-dependencies
-git add composer.json composer.lock
+git add composer.dist.json composer.dist.lock
 
 # 5. check, then commit
 git ls-files htdocs/xoops_lib/vendor | wc -l          # must print 0

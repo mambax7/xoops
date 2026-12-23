@@ -9,15 +9,23 @@ Third-party PHP libraries for XOOPS 2.8, installed by [Composer](https://getcomp
 
 You do **not** need Composer to run XOOPS. The release package ships with all libraries pre-built in the `vendor/` directory.
 
+### Adding your own libraries
+
+The release package has `composer.dist.json` and `composer.dist.lock` in this folder. Copy them to `composer.json` and `composer.lock`, add your libraries there and run Composer here. An upgrade replaces only the `.dist` files, so your own `composer.json` stays. A `composer.json` from XOOPS 2.7 asks for Smarty 4: start again from the new `.dist` files and add your libraries to it. If an update replaces `tecnickcom/tc-lib-pdf-font`, copy its `target/fonts` folder back from the release package; PDF output needs it.
+
+### Upgrading
+
 When you upgrade, replace the `vendor` folder with the one from the new release package. Do not copy the new folder over the old one: files that a library removed would stay behind. Leave the rest of `xoops_lib` in place; it holds Protector and module back ends that are not part of `vendor`. If you moved `xoops_lib` out of the document root, the folder to update is the moved one (`XOOPS_PATH`), not a new `xoops_lib` inside the web root.
 
 ## For Developers
 
-There is no Composer manifest in this folder. The manifest is `composer.json` in the root of the source tree, with `composer.lock` next to it, and it installs into `htdocs/xoops_lib/vendor`.
+In the Git repository the libraries are not included, and the manifest is not in this folder: it is `composer.dist.json` in the root of the source tree, with `composer.dist.lock` next to it. It installs into `htdocs/xoops_lib/vendor`. Copy both once; your copies are yours, Git ignores them.
 
 From the root of the source tree:
 
 ```
+cp composer.dist.json composer.json
+cp composer.dist.lock composer.lock
 composer install
 ```
 
@@ -33,7 +41,7 @@ See [Development tools](DEVELOPMENT.md) for the tools, the module commands, how 
 
 ### Managed Libraries
 
-All runtime dependencies are in the `require` block of the root `composer.json`. Key packages include:
+All runtime dependencies are in the `require` block of the root `composer.dist.json`. Key packages include:
 
 | Package | Purpose |
 |---|---|
@@ -53,4 +61,4 @@ All runtime dependencies are in the `require` block of the root `composer.json`.
 | [smarty/smarty](https://github.com/smarty-php/smarty) | Template engine (v5) |
 | [tecnickcom/tcpdf](https://github.com/tecnickcom/TCPDF) | PDF generation |
 
-See the root `composer.json` for the full dependency list.
+See the root `composer.dist.json` for the full dependency list.

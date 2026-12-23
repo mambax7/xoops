@@ -24,13 +24,14 @@ Templates and themes
 - Smarty 5 replaces Smarty 4. Module templates that use removed Smarty features need an update.
 - Themes share one administration menu for site administrators (system_adminmenu.tpl).
 - xBootstrap5 shows the top and full-width footer blocks and has more readable link colors.
-- New theme umami.
 - Several requests that compile the same template at the same time no longer cause an error page on Windows.
 - Pages no longer fail between copying the new files and updating the System module.
 
 Libraries and source tree
 - XMF 1.6.0 with translations, permissions, content versions, import and export.
-- composer.json and composer.lock moved to the root of the repository. The Git repository no longer holds the installed libraries: run "composer install" there. The release packages include them.
+- TinyMCE 5 is no longer included; TinyMCE 7 replaces it. An upgrade leaves the old folder class/xoopseditor/tinymce5 in place. Choose another editor, then delete the folder.
+- The release packages include all libraries. The Git repository no longer does: see htdocs/xoops_lib/README.md.
+- composer.dist.json is in the root of the repository, and in xoops_lib of the release packages. Your own composer.json is never overwritten.
 - The altsys library (xoops_lib/libs/altsys) is included for testing only and will be removed before 2.8.0 final.
 
 Other changes

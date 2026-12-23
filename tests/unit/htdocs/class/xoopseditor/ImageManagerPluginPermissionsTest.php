@@ -46,7 +46,6 @@ final class ImageManagerPluginPermissionsTest extends TestCase
     {
         return [
             'tinymce7' => ['htdocs/class/xoopseditor/tinymce7/js/tinymce/plugins/xoopsimagemanager/xoopsimagemanager.php'],
-            'tinymce5' => ['htdocs/class/xoopseditor/tinymce5/js/tinymce/plugins/xoopsimagemanager/xoopsimagemanager.php'],
         ];
     }
 

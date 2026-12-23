@@ -45,7 +45,7 @@ Changes in Beta 2 (since Beta 1)
   the character set conversion keeps empty-string column defaults.
 - Clearing the caches keeps the .htaccess, .user.ini, php.ini and web.config
   files a site has placed in the cache folders.
-- The TinyMCE 5 and 7 image manager can delete images and categories again,
+- The TinyMCE 7 image manager can delete images and categories again,
   and removes an image's file only when it lies inside the uploads folder.
 - Comments: links keep a module's extra parameters intact, and a new comment
   whose thread cannot be saved shows a message instead of a PHP error.

@@ -9,6 +9,8 @@ Below are language differences from one version to the next.
 The core ships English only. Other languages are in https://github.com/XoopsLanguages
 Sites on 2.7 packs show new texts in English until the 2.8.0 pack is installed.
 
+/htdocs/class/xoopseditor/tinymce5/language/english.php
+- removed with TinyMCE 5
 /htdocs/install/language/english/install.php
 - added define('ERR_LIBRARIES_NOT_INSTALLED', 'The XOOPS libraries are not installed in this folder: vendor/autoload.php or the XMF library is missing. Use the release package, which includes them, or run "composer install" in the root folder of the source code.');
 /htdocs/install/language/english/languagepacks.php (new file)

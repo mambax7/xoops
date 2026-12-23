@@ -43,7 +43,6 @@ final class ImageCategoryDeleteGuardTest extends TestCase
         return [
             'system admin' => ['/modules/system/admin/images/main.php'],
             'tinymce7'     => ['/class/xoopseditor/tinymce7/js/tinymce/plugins/xoopsimagemanager/xoopsimagemanager.php'],
-            'tinymce5'     => ['/class/xoopseditor/tinymce5/js/tinymce/plugins/xoopsimagemanager/xoopsimagemanager.php'],
         ];
     }
 

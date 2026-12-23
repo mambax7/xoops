@@ -1,6 +1,10 @@
 name: CI
 on: [push, pull_request]
 
+env:
+  # The tracked manifest; Composer pairs it with composer.dist.lock.
+  COMPOSER: composer.dist.json
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -121,10 +125,10 @@ jobs:
       - name: Vendor must not be tracked
         run: test "$(git ls-files htdocs/xoops_lib/vendor | wc -l)" -eq 0
 
-      # The second pattern catches composer.dist.json and composer.dist.lock, which a
+      # The second pattern catches the 2.7 manifests in htdocs/xoops_lib, which a
       # merge of 2.7.x brings back (docs/merge-up.md).
-      - name: No stray manifests under htdocs
-        run: test -z "$(git ls-files 'htdocs/**/composer.json' 'htdocs/xoops_lib/composer.*' ':!htdocs/modules/**')"
+      - name: No stray manifests
+        run: test -z "$(git ls-files composer.json composer.lock 'htdocs/**/composer.json' 'htdocs/xoops_lib/composer.*' ':!htdocs/modules/**')"
 
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
@@ -151,7 +155,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ runner.os }}-${{ matrix.php }}-${{ hashFiles('composer.json', 'composer.lock', '.github/workflows/ci.yml') }}
+          key: composer-${{ runner.os }}-${{ matrix.php }}-${{ hashFiles('composer.dist.json', 'composer.dist.lock', '.github/workflows/ci.yml') }}
           restore-keys: |
             composer-${{ runner.os }}-${{ matrix.php }}-
 

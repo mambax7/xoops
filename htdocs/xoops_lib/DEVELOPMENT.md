@@ -6,18 +6,28 @@ from their module directory.
 
 ## Manifest and installation
 
-- There is one manifest: `composer.json` in the root of the source tree, with
-  `composer.lock` next to it. `require` holds the runtime libraries,
-  `require-dev` the shared tools. Nothing in `htdocs/xoops_lib` is a manifest.
+- There is one tracked manifest: `composer.dist.json` in the root of the source
+  tree, with `composer.dist.lock` next to it. `require` holds the runtime libraries,
+  `require-dev` the shared tools. `composer.json` and `composer.lock`
+  are your own copies; Git ignores them and an update never overwrites them.
 - Both install into `htdocs/xoops_lib/vendor`.
 
-From the root of the source tree, run `composer install` to install the locked
-libraries and tools. Use a supported, patched PHP CLI with the required
+From the root of the source tree, copy the pair once and install the locked
+libraries and tools:
+
+```text
+cp composer.dist.json composer.json
+cp composer.dist.lock composer.lock
+composer install
+```
+
+Copy it again after an update that changed `composer.dist.json`. Use a supported, patched PHP CLI with the required
 extensions. Security advisories can reject vulnerable PHP patch releases as well
 as vulnerable packages; update the CLI rather than disabling those checks.
 
-Change a dependency with a targeted command, for example
-`composer update vendor/package`, and read the lock diff before keeping it. Do
+To change a dependency of XOOPS itself, work on the tracked pair with a targeted
+command, for example `COMPOSER=composer.dist.json composer update vendor/package`,
+and read the lock diff before keeping it. Do
 not run a bare `composer update`: it moves every package at once.
 
 ## Included tools
@@ -53,22 +63,10 @@ Run each module's suite separately to avoid collisions between test bootstraps.
 
 ## Local experiments
 
-To try a library or a tool without changing the tracked manifest, work on a
-private copy of the pair. At the root of the source tree:
-
-```text
-cp composer.json composer.local.json
-cp composer.lock composer.local.lock
-COMPOSER=composer.local.json composer require --dev vendor/package
-```
-
-Composer names the lock after the manifest, so only the two `composer.local.*`
-files change; keep them out of version control. The package lands in the same
-`vendor` directory. A plain `composer install` returns `vendor` to the tracked
-set.
-
-After a XOOPS update that changed `composer.json`, copy the pair again and
-repeat the `require` commands. Do not merge the two files by hand.
+Try a library or a tool in your own copy, for example with
+`composer require --dev vendor/package`. The package lands in the shared `vendor`
+directory. To return to the tracked set, copy the pair again and run
+`composer install`.
 
 ## Dependency ownership
 

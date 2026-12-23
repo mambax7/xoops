@@ -62,7 +62,7 @@ final class SourceArchiveTest extends TestCase
         }
 
         $docs = explode("\0", rtrim($this->git('ls-tree', '-rz', '--name-only', 'HEAD', '--', 'docs'), "\0"));
-        self::assertEqualsCanonicalizing(['CHANGELOG.md', 'LICENSE', 'README.md', 'composer.json', 'composer.lock', 'docs/', 'extras/', 'htdocs/', 'packages/', 'upgrade/'], $top);
+        self::assertEqualsCanonicalizing(['CHANGELOG.md', 'LICENSE', 'README.md', 'composer.dist.json', 'composer.dist.lock', 'docs/', 'extras/', 'htdocs/', 'packages/', 'upgrade/'], $top);
         self::assertSame([], array_values(array_diff($directories, array_keys($parents))), 'Empty directories');
         self::assertSame([], array_values(array_diff($docs, $paths)), 'Missing documentation');
         self::assertSame([], $forbidden, 'Development paths');

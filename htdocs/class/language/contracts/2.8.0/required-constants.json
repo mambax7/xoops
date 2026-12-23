@@ -1,8 +1,8 @@
 {
     "core_version": "2.8.0",
     "source": "Local English release reference",
-    "source_sha256": "9b7b8508947283e5c90e1364f76080db21b57f3e915dd86ffb032720703f224c",
-    "total": 2935,
+    "source_sha256": "606d481497af370407bb6e213fd9eeb356368e132069f36aea8a3fa30d21a2d4",
+    "total": 2933,
     "constants": {
         "MENUS_ACCOUNT": "htdocs/modules/system/language/english/menus/menus.php",
         "MENUS_ACCOUNT_EDIT": "htdocs/modules/system/language/english/menus/menus.php",
@@ -2891,8 +2891,6 @@
         "_XOOPS_EDITOR_SCEDITOR_YOUTUBE": "htdocs/class/xoopseditor/sceditor/language/english.php",
         "_XOOPS_EDITOR_SCEDITOR_YOUTUBE_PROMPT": "htdocs/class/xoopseditor/sceditor/language/english.php",
         "_XOOPS_EDITOR_TEXTAREA": "htdocs/class/xoopseditor/textarea/language/english.php",
-        "_XOOPS_EDITOR_TINYMCE5": "htdocs/class/xoopseditor/tinymce5/language/english.php",
-        "_XOOPS_EDITOR_TINYMCE5_LANGUAGE": "htdocs/class/xoopseditor/tinymce5/language/english.php",
         "_XOOPS_EDITOR_TINYMCE7": "htdocs/class/xoopseditor/tinymce7/language/english.php",
         "_XOOPS_EDITOR_TINYMCE7_LANGUAGE": "htdocs/class/xoopseditor/tinymce7/language/english.php",
         "_XOOPS_FORM_ALTFLASH": "htdocs/language/english/formdhtmltextarea.php",

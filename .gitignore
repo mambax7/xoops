@@ -5,11 +5,13 @@
 .idea/
 
 # Composer: the libraries are installed, not tracked.
-# Run "composer install" in this folder to create htdocs/xoops_lib/vendor.
+# See htdocs/xoops_lib/DEVELOPMENT.md.
 /htdocs/xoops_lib/vendor/
-# Private manifest for local experiments (see htdocs/xoops_lib/DEVELOPMENT.md)
-/composer.local.json
-/composer.local.lock
+# Your own manifest; only composer.dist.json and composer.dist.lock are tracked.
+/composer.json
+/composer.lock
+/htdocs/xoops_lib/composer.json
+/htdocs/xoops_lib/composer.lock
 
 # Test artifacts
 /coverage.clover
