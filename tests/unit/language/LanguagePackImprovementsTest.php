@@ -53,6 +53,18 @@ final class LanguagePackImprovementsTest extends TestCase
     }
 
     /**
+     * cURL keeps only the last entry for a host and port, so one entry has to name every address.
+     */
+    public function testAllAddressesOfAHostShareOneEntry(): void
+    {
+        $entry = new ReflectionMethod(LanguageRemoteClient::class, 'resolveEntry');
+        self::assertSame(
+            'example.com:443:192.0.2.10,192.0.2.11,[2001:db8::1]',
+            $entry->invoke(null, 'example.com', ['192.0.2.10', '192.0.2.11', '2001:db8::1'])
+        );
+    }
+
+    /**
      * The numbers are fixed by libcurl. They are written out here because a constant that
      * PHP does not define was the bug: it replaced every message with an engine error.
      */

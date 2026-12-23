@@ -5,6 +5,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 
 Languages
+- Language packs can be downloaded on servers without IPv6. Alpha 2 tried only one address of GitHub there, the IPv6 one.
 - System > Languages names the reason when the language packs on GitHub cannot be reached, for example a missing certificate file in php.ini. Alpha 2 showed only: Undefined constant "CURLE_PEER_FAILED_VERIFICATION".
 
 ===================================

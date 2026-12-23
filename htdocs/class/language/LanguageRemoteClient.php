@@ -60,11 +60,6 @@ final class LanguageRemoteClient
                 return null;
             }
 
-            $resolveEntries = array_map(
-                static fn (string $address): string => $host . ':443:'
-                    . (str_contains($address, ':') ? '[' . $address . ']' : $address),
-                $addresses
-            );
             curl_setopt_array($handle, [
                 CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
                 CURLOPT_FOLLOWLOCATION => false,
@@ -75,7 +70,7 @@ final class LanguageRemoteClient
                     return strlen($line);
                 },
                 CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-                CURLOPT_RESOLVE => $resolveEntries,
+                CURLOPT_RESOLVE => [self::resolveEntry($host, $addresses)],
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_TIMEOUT => $this->timeout,
@@ -123,6 +118,26 @@ final class LanguageRemoteClient
         }
 
         return null;
+    }
+
+    /**
+     * Pin a host to all of its checked addresses.
+     *
+     * They must share one entry: for a second entry with the same host and port, cURL
+     * discards the first. Only the last address was left then, usually the IPv6 one, and
+     * a server without IPv6 could not connect at all.
+     *
+     * @param string       $host      host name
+     * @param list<string> $addresses IPv4 and IPv6 addresses
+     *
+     * @return string entry for CURLOPT_RESOLVE
+     */
+    private static function resolveEntry(string $host, array $addresses): string
+    {
+        return $host . ':443:' . implode(',', array_map(
+            static fn (string $address): string => str_contains($address, ':') ? '[' . $address . ']' : $address,
+            $addresses
+        ));
     }
 
     /**
