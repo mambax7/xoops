@@ -17,6 +17,7 @@ System
 - The report can be copied for a GitHub issue or a forum post, or downloaded as JSON. It leaves out private values such as passwords, keys and server paths. Two reports can be compared to see what changed.
 - The same report on the command line: php class/diagnostics/cli.php
 - The warnings on the Control Panel home page come from the same checks. Their texts and their order did not change. Below them, a link shows how many critical findings and warnings there are.
+- Sites on Alpha 3 get the section's on/off setting and the permission for webmasters when they update the System module, now version 2.1.16.
 
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.

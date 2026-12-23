@@ -70,8 +70,16 @@ final class NativeFilesystemProbe implements FilesystemProbe
         if (!function_exists('disk_free_space') || !function_exists('disk_total_space') || !is_dir($path)) {
             return null;
         }
-        $free  = @disk_free_space($path);
-        $total = @disk_total_space($path);
+        // Both functions warn where the host forbids them (open_basedir, disabled
+        // quota access). The check reports that case as Unknown, so the warning is
+        // swallowed here instead of reaching the page.
+        set_error_handler(static fn (): bool => true);
+        try {
+            $free  = disk_free_space($path);
+            $total = disk_total_space($path);
+        } finally {
+            restore_error_handler();
+        }
 
         return is_float($free) && is_float($total) && $total > 0 ? ['free' => $free, 'total' => $total] : null;
     }
