@@ -344,6 +344,10 @@ final class RobustnessTest extends TestCase
         self::assertSame(['passed'], self::severities($run([], [])));
         self::assertSame(['unknown'], self::severities($run([], null)));
 
+        // More entries than the check reads: it says so, and counts only what it read.
+        $many = $run([], array_fill(0, 5001, ['avatars/savt_gone.png']));
+        self::assertSame(['checked' => 5000, 'missing' => 5000, 'cut_off' => 0, 'complete' => false], $many[0]->evidence);
+
         // What the warning asks for: the two entries without a file are deleted under
         // System > Avatars and the images uploaded again under new names. The warning is gone.
         $repaired = $run(
