@@ -24,6 +24,9 @@ System
 - New sites get the permission for the section from the installer.
 - Sites on Alpha 3 get the section's on/off setting and the permission for webmasters when they update the System module, now version 2.1.16.
 
+Users
+- Uploaded avatars are saved again. The generated file name was too long for the database: MySQL in strict mode refused the avatar, and other servers cut the path off, so the image did not appear. This was broken since 2.7.0. Upload an avatar again if its image is missing.
+
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.
 
