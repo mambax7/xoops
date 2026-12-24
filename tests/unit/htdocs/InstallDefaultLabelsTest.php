@@ -68,7 +68,7 @@ final class InstallDefaultLabelsTest extends TestCase
         }
         // The installer's site-settings page edits these values right after they are seeded.
         $page = (string) file_get_contents(XOOPS_ROOT_PATH . '/install/page_configsite.php');
-        self::assertStringContainsString('/defaults.php', $page, 'installer form shows the keys translated');
+        self::assertStringContainsString("'defaults', \$wizard->language)", $page, 'installer form shows the keys translated');
         self::assertStringContainsString('XoopsLabelResolver::keepKey(', $page, 'installer save keeps unchanged keys');
     }
 

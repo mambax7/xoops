@@ -17,22 +17,12 @@
 $xoopsOption['checkadmin'] = true;
 $xoopsOption['hascommon']  = true;
 require_once __DIR__ . '/include/common.inc.php';
-$adminLangFile = __DIR__ . "/../modules/system/language/{$wizard->language}/admin.php";
-if (file_exists($adminLangFile)) {
-    include_once $adminLangFile;
-} else {
-    include_once __DIR__ . '/../modules/system/language/english/admin.php';
-}
-$adminPrefsLangFile = __DIR__ . "/../modules/system/language/{$wizard->language}/admin/preferences.php";
-if (file_exists($adminPrefsLangFile)) {
-    include_once $adminPrefsLangFile;
-} else {
-    include_once __DIR__ . '/../modules/system/language/english/admin/preferences.php';
-}
+require_once __DIR__ . '/../class/language/LanguageCatalogs.php';
+XoopsLanguageCatalogs::load(__DIR__ . '/../modules/system/language', 'admin', $wizard->language);
+XoopsLanguageCatalogs::load(__DIR__ . '/../modules/system/language', 'admin/preferences', $wizard->language);
 
 // Site name, slogan and meta texts are stored as `_DEFAULT_*` keys; show them in the installer language.
-$defaultsLangFile = __DIR__ . "/../language/{$wizard->language}/defaults.php";
-include_once file_exists($defaultsLangFile) ? $defaultsLangFile : __DIR__ . '/../language/english/defaults.php';
+XoopsLanguageCatalogs::load(__DIR__ . '/../language', 'defaults', $wizard->language);
 require_once __DIR__ . '/../class/language/LabelResolver.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

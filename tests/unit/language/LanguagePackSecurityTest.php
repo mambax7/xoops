@@ -229,6 +229,8 @@ final class LanguagePackSecurityTest extends TestCase
         self::assertTrue($policy->isAllowedLivePath('modules/system/locale/de-DE/admin.php', 'german', 'de-DE'));
         self::assertTrue($policy->isAllowedLivePath('class/xoopseditor/textarea/language/german.php', 'german', 'de-DE'));
         self::assertTrue($policy->isAllowedLivePath('locale/de-DE/global.php', 'german', 'de-DE'));
+        self::assertTrue($policy->isAllowedLivePath('modules/system/locale/de-DE/admin/users.php', 'german', 'de-DE'));
+        self::assertFalse($policy->isAllowedLivePath('modules/system/locale/de-DE/../../include/update.php', 'german', 'de-DE'));
         self::assertFalse($policy->isAllowedLivePath('include/common.php', 'german', 'de-DE'));
         self::assertFalse($policy->isAllowedLivePath('modules/system/locale/fr/admin.php', 'german', 'de-DE'));
         self::assertFalse($policy->isAllowedLivePath('class/xoopseditor/textarea/language/french.php', 'german', 'de-DE'));
@@ -780,6 +782,55 @@ final class LanguagePackSecurityTest extends TestCase
     }
 
     #[Test]
+    public function aPackWithArraysRemovesTheDefineFilesOfTheEarlierPack(): void
+    {
+        $contract = $this->temporaryRoot . '/contracts/2.8.0';
+        mkdir($contract, 0750, true);
+        file_put_contents($contract . '/required-constants.json', json_encode(['constants' => ['_ONE' => 'global.php']], JSON_THROW_ON_ERROR));
+        $first = $this->archive('first.zip', [
+            'htdocs/language/german/global.php' => "<?php define('_ONE', 'eins');",
+            'htdocs/language/german/user.php' => "<?php define('_US_ONE', 'eins');",
+            'htdocs/language/german/xoopsmailerlocal.php' => '<?php // class',
+            'htdocs/language/german/both.php' => "<?php define('_BOTH', 'eins');",
+            'htdocs/locale/de/both.php' => "<?php return ['_BOTH' => 'eins'];",
+            'htdocs/modules/system/language/german/admin/users.php' => "<?php define('_AM_ONE', 'eins');",
+        ]);
+        $second = $this->archive('second.zip', [
+            'htdocs/locale/de/global.php' => "<?php return ['_ONE' => 'eins'];",
+            'htdocs/locale/de/user.php' => "<?php return ['_US_ONE' => 'eins'];",
+            'htdocs/modules/system/locale/de/admin/users.php' => "<?php return ['_AM_ONE' => 'eins'];",
+        ]);
+        $installer = $this->installer($this->temporaryRoot . '/contracts');
+        $live = $this->temporaryRoot . '/live/';
+        $result = $installer->installFromArchive($this->packInfo(hash_file('sha256', $first), 'de'), '2.8.0', $first);
+        self::assertTrue($result->passed(), $result->getMessage());
+        file_put_contents($live . 'language/german/user.php', "<?php define('_US_ONE', 'edited');");
+
+        $result = $installer->installFromArchive($this->packInfo(hash_file('sha256', $second), 'de'), '2.8.0', $second);
+
+        self::assertTrue($result->passed(), $result->getMessage());
+        self::assertFileDoesNotExist($live . 'language/german/global.php');
+        self::assertFileDoesNotExist($live . 'modules/system/language/german/admin/users.php');
+        self::assertStringEqualsFile($live . 'language/german/user.php', "<?php define('_US_ONE', 'edited');", 'an edited file is kept');
+        self::assertFileExists($live . 'language/german/xoopsmailerlocal.php', 'the new pack has no array for it');
+        self::assertStringContainsString('language/german/user.php', implode("\n", $result->getWarnings()));
+        $receipt = json_decode((string) file_get_contents($this->temporaryRoot . '/var/language_manager/files/german.json'), true);
+        self::assertSame([
+            'language/german/both.php', 'language/german/xoopsmailerlocal.php', 'locale/de/both.php', 'locale/de/global.php', 'locale/de/user.php', 'modules/system/locale/de/admin/users.php',
+        ], self::sorted(array_keys($receipt['files'])));
+        $found = (new InstalledLanguagePackDiscovery($live, $this->temporaryRoot . '/no-receipts'))->all();
+        self::assertSame([['german', 'de']], array_map(static fn (array $row): array => [$row['folder'], $row['tag']], $found), 'found by its arrays');
+    }
+
+    /** @param list<string> $values @return list<string> */
+    private static function sorted(array $values): array
+    {
+        sort($values, SORT_STRING);
+
+        return $values;
+    }
+
+    #[Test]
     public function installedPackDiscoveryPrefersSignedRegionalIdentityAndReadsBundledModernManifests(): void
     {
         mkdir($this->temporaryRoot . '/live/locale/de', 0750, true);
@@ -936,6 +987,28 @@ final class LanguagePackSecurityTest extends TestCase
         $result = $this->installerWithShippedContract()->installFromArchive($pack, '2.48', $zip);
         self::assertTrue($result->passed(), $result->getMessage());
         self::assertFileExists($this->temporaryRoot . '/live/modules/marquee/locale/ar/main.php');
+    }
+
+    #[Test]
+    public function anArrayPackFitsAModuleWithDefineFiles(): void
+    {
+        $english = $this->temporaryRoot . '/live/modules/marquee/language/english';
+        mkdir($english . '/admin', 0750, true);
+        file_put_contents($english . '/main.php', "<?php define('_MD_MARQUEE_TEXT', 'Text');");
+        file_put_contents($english . '/admin/edit.php', "<?php define('_AM_MARQUEE_EDIT', 'Edit');");
+        $payload = $this->temporaryRoot . '/pack/htdocs/modules/marquee/locale/ar';
+        mkdir($payload . '/admin', 0750, true);
+        file_put_contents($payload . '/main.php', "<?php return ['_MD_MARQUEE_TEXT' => 'نص'];");
+        $pack = LanguagePackInfo::fromManifest('arabic', ['code' => 'ar'], [], '2.48', 'module', 'marquee');
+        $validator = new LanguagePackValidator();
+
+        $incomplete = $validator->validateModule($this->temporaryRoot . '/pack', $this->temporaryRoot . '/live', $pack);
+        self::assertTrue($incomplete->failed());
+        self::assertSame(1, $incomplete->getMissingCount());
+
+        file_put_contents($payload . '/admin/edit.php', "<?php return ['_AM_MARQUEE_EDIT' => 'تحرير'];");
+        $complete = $validator->validateModule($this->temporaryRoot . '/pack', $this->temporaryRoot . '/live', $pack);
+        self::assertTrue($complete->passed(), $complete->getMessage());
     }
 
     private function packInfo(string $sha256, string $locale = 'de_DE'): LanguagePackInfo

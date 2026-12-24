@@ -5,6 +5,7 @@ declare(strict_types=1);
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 require_once XOOPS_ROOT_PATH . '/class/language/LanguageFlags.php';
+require_once XOOPS_ROOT_PATH . '/class/language/LanguageCatalogs.php';
 require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
 
 use Xmf\I18n\Direction;
@@ -465,8 +466,8 @@ final class SystemLanguageAdminService
      */
     public function originalText(string $locale, string $dirname, string $domain, string $key): ?string
     {
-        foreach ($this->languagePaths($locale, $dirname, $domain) as $path) {
-            $text = $this->languageFile($path)[$key] ?? null;
+        foreach ($this->languagePaths($locale, $dirname, $domain) as $folder => $path) {
+            $text = $this->languageFile($path, (string) $folder)[$key] ?? null;
             if (null !== $text) {
                 return $text;
             }
@@ -487,7 +488,7 @@ final class SystemLanguageAdminService
         return false;
     }
 
-    /** @return list<string> the file of the language and its English original; empty for a name that is not allowed */
+    /** @return array<string,string> by language folder: the file of the language and its English original; empty for a name that is not allowed */
     private function languagePaths(string $locale, string $dirname, string $domain): array
     {
         $row = $this->registry->byTag($locale);
@@ -501,21 +502,22 @@ final class SystemLanguageAdminService
         // "core" is the name XMF uses for global.php of the core; a module can have a core.php.
         $name = '/' . ('' === $dirname && 'core' === $domain ? 'global' : $domain) . '.php';
 
-        return array_map(
-            static fn (string $folder): string => $base . $folder . $name,
-            array_values(array_unique([$row->legacyFolder, 'english'])),
-        );
+        return [$row->legacyFolder => $base . $row->legacyFolder . $name, 'english' => $base . 'english' . $name];
     }
 
-    /** @return array<string,string> */
-    private function languageFile(string $path): array
+    /**
+     * The texts of a language file, from its array and its define() calls. Arrays come first, as on the pages.
+     *
+     * @return array<string,string>
+     */
+    private function languageFile(string $path, string $folder): array
     {
         if (!isset($this->languageFiles[$path])) {
-            $this->languageFiles[$path] = [];
+            $this->languageFiles[$path] = XoopsLanguageCatalogs::texts($path, $folder);
             if (is_file($path) && !is_link($path)) {
                 try {
                     foreach ((new \Xmf\I18n\Parser\LegacyDefineParser())->parseFile($path) as $entry) {
-                        $this->languageFiles[$path][$entry->key] = $entry->value;
+                        $this->languageFiles[$path][$entry->key] ??= $entry->value;
                     }
                 } catch (\Throwable) {
                     // A file that cannot be read has no texts to show.

@@ -19,26 +19,10 @@ $xoopsOption['hascommon']  = true;
 require_once __DIR__ . '/include/common.inc.php';
 defined('XOOPS_INSTALL') || die('XOOPS Installation wizard die');
 
-$adminLangFile = __DIR__ . "/../language/{$wizard->language}/global.php";
-if (file_exists($adminLangFile)) {
-    include_once $adminLangFile;
-} else {
-    include_once __DIR__ . '/../language/english/global.php';
-}
-
-$adminLangFile = __DIR__ . "/../modules/system/language/{$wizard->language}/admin.php";
-if (file_exists($adminLangFile)) {
-    include_once $adminLangFile;
-} else {
-    include_once __DIR__ . '/../modules/system/language/english/admin.php';
-}
-
-$adminPrefsLangFile = __DIR__ . "/../modules/system/language/{$wizard->language}/admin/modulesadmin.php";
-if (file_exists($adminPrefsLangFile)) {
-    include_once $adminPrefsLangFile;
-} else {
-    include_once __DIR__ . '/../modules/system/language/english/admin/modulesadmin.php';
-}
+require_once __DIR__ . '/../class/language/LanguageCatalogs.php';
+XoopsLanguageCatalogs::load(__DIR__ . '/../language', 'global', $wizard->language);
+XoopsLanguageCatalogs::load(__DIR__ . '/../modules/system/language', 'admin', $wizard->language);
+XoopsLanguageCatalogs::load(__DIR__ . '/../modules/system/language', 'admin/modulesadmin', $wizard->language);
 
 require_once __DIR__ . '/../class/xoopsformloader.php';
 require_once __DIR__ . '/../class/xoopslists.php';

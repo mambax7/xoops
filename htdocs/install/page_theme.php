@@ -18,19 +18,9 @@ $xoopsOption['checkadmin'] = true;
 $xoopsOption['hascommon']  = true;
 require_once __DIR__ . '/include/common.inc.php';
 defined('XOOPS_INSTALL') || die('XOOPS Installation wizard die');
-$adminLangFile = __DIR__ . "/../modules/system/language/{$wizard->language}/admin.php";
-if (file_exists($adminLangFile)) {
-    include_once $adminLangFile;
-} else {
-    include_once __DIR__ . '/../modules/system/language/english/admin.php';
-}
-
-$adminPrefLangFile = __DIR__ . "/../modules/system/language/{$wizard->language}/admin/preferences.php";
-if (file_exists($adminPrefLangFile)) {
-    include_once $adminPrefLangFile;
-} else {
-    include_once __DIR__ . '/../modules/system/language/english/admin/preferences.php';
-}
+require_once __DIR__ . '/../class/language/LanguageCatalogs.php';
+XoopsLanguageCatalogs::load(__DIR__ . '/../modules/system/language', 'admin', $wizard->language);
+XoopsLanguageCatalogs::load(__DIR__ . '/../modules/system/language', 'admin/preferences', $wizard->language);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /** @var XoopsConfigHandler $config_handler */
