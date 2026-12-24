@@ -298,7 +298,11 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         . "SET @protector_charset_client = @@SESSION.CHARACTER_SET_CLIENT;\n"
         . "SET @protector_charset_results = @@SESSION.CHARACTER_SET_RESULTS;\n"
         . "SET @protector_collation = @@SESSION.COLLATION_CONNECTION;\n"
-        . "SET NAMES $charset;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n";
+        . "SET NAMES $charset;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n";
+    // All tables go before the first one comes back: an existing child table with
+    // newer column types would refuse the older parent table of this file.
+    $dropString = '';
+    $dumpString = '';
     $rowLimit = 100;
 
     $tables = [];
@@ -328,7 +332,8 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql));
         }
 
-        $exportString .= "\nDROP TABLE IF EXISTS $identifier;\n{$create['Create Table']};\n\n";
+        $dropString .= "DROP TABLE IF EXISTS $identifier;\n";
+        $dumpString .= "\n{$create['Create Table']};\n\n";
         $sql      = "SELECT * FROM $identifier";
         $result = $db->query($sql);
         if (!$db->isResultSet($result) || !($result instanceof \mysqli_result)) {
@@ -392,12 +397,12 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             $insertValues .= ");\n\n";
         }
 
-        $exportString .= $insertValues;
+        $dumpString .= $insertValues;
         if ($db->isResultSet($result) && $result instanceof \mysqli_result) {
             $db->freeRecordSet($result);
         }
     }
-    $exportString .= "SET CHARACTER_SET_CLIENT = @protector_charset_client;\n"
+    $exportString .= $dropString . $dumpString . "SET CHARACTER_SET_CLIENT = @protector_charset_client;\n"
         . "SET CHARACTER_SET_RESULTS = @protector_charset_results;\n"
         . "SET COLLATION_CONNECTION = @protector_collation;\n"
         . "SET SQL_MODE = @protector_sql_mode;\n"
