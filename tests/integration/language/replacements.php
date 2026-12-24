@@ -68,16 +68,17 @@ try {
     $save('', 'user', '_US_NICKNAME', 'Your "member" name');
     $save('system', 'blocks', '_MB_SYSTEM_LPASS', 'Forgot it?');
     $save('system', 'admin/users', '_AM_SYSTEM_USERS_ADDUSER', 'Invite a member');
+    $save('system', 'admin/users', '_AM_SYSTEM_USERS_EMAIL', 'Email onmouseover=alert(1)');
     $save('profile', 'main', '_PROFILE_MA_FOUNDUSER', 'Members found: %s');
     $save('profile', 'admin', '_PROFILE_AM_DELETE_FAILED', 'Not deleted!');
-    replCheck(5 === $stored(), 'five replacements are saved');
+    replCheck(6 === $stored(), 'six replacements are saved');
 
     $refused = $save('', 'user', '_US_LOGGINGU', '%s and %s');
-    replCheck(5 === $stored(), 'a replacement with too many placeholders is refused');
+    replCheck(6 === $stored(), 'a replacement with too many placeholders is refused');
     replCheck(str_contains($refused, 'must fit the placeholders') && str_contains($refused, '>%s and %s</textarea>'), 'the page says why and keeps the text');
 
     $save('pm', 'main', '_MD_PM_EMAIL_DESC', '%s and %s');
-    replCheck(5 === $stored(), 'placeholders are refused for a text that the file calculates');
+    replCheck(6 === $stored(), 'placeholders are refused for a text that the file calculates');
 
     $original = json_decode($site->request(REPL_PAGE . '&original_text=1&locale=en_US&dirname=&domain=user&msg_key=_US_NICKNAME', $admin)['body'], true);
     replCheck('Username' === ($original['text'] ?? null), 'the page gives the original text');
@@ -90,7 +91,9 @@ try {
     replCheck(str_contains($register, "Your \u{201C}member\u{201D} name"), 'the registration form shows the replacement');
     $front = $site->request('/index.php', $guest)['body'] . $site->request('/user.php', $guest)['body'];
     replCheck(str_contains($front, 'Forgot it?'), 'the login block shows the replacement');
-    replCheck(str_contains($site->request('/modules/system/admin.php?fct=users', $admin)['body'], 'Invite a member'), 'a System section shows the replacement');
+    $users = $site->request('/modules/system/admin.php?fct=users', $admin)['body'];
+    replCheck(str_contains($users, 'Invite a member'), 'a System section shows the replacement');
+    replCheck(str_contains($users, 'title="Email onmouseover') && !str_contains($users, 'onmouseover=alert(1)'), 'a replacement cannot add an attribute');
     // Profile takes over the registration page, so it is active only now.
     $site->setModuleActive('profile', true);
     replCheck(str_contains($site->request('/modules/profile/replacement-probe.php', $admin)['body'], 'MAIN=Members found'), 'a module page shows the replacement');

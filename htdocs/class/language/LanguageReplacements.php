@@ -151,7 +151,9 @@ final class XoopsLanguageReplacements
      * Many pages print constants inside HTML attributes and scripts without escaping them,
      * because language files come from the site owner. A replacement comes from a form, so it
      * must not contain a character that ends such a string: straight quotes become typographic
-     * ones, also when they are written as entities, and a backslash becomes a similar sign.
+     * ones, also when they are written as entities, a backslash becomes a similar sign, and a
+     * line break becomes a space. An attribute can also be printed without quotes, so the equals
+     * sign after a word becomes a similar sign too, except inside a web address.
      *
      * @param string $text saved replacement
      *
@@ -161,6 +163,8 @@ final class XoopsLanguageReplacements
     {
         $text = (string) preg_replace(['/&(?:quot|#0*34|#x0*22);?/i', '/&(?:apos|#0*39|#x0*27);?/i'], ['"', "'"], $text);
         $text = preg_replace('/(^|[\s(\[])"/u', '$1' . "\u{201C}", $text) ?? $text;
+        $text = (string) preg_replace('/[ \t]*[\r\n]+[ \t]*/', ' ', trim($text));
+        $text = (string) preg_replace('~(^|[\s/])([^\s/=?&#]+\s*)=~', '$1$2' . "\u{FF1D}", $text);
 
         return strtr($text, ['"' => "\u{201D}", "'" => "\u{2019}", '\\' => "\u{2216}"]);
     }

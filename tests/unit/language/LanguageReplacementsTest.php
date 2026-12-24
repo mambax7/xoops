@@ -168,11 +168,16 @@ final class LanguageReplacementsTest extends KernelTestCase
     /** @return iterable<string, array{string, string}> */
     public static function plainTexts(): iterable
     {
-        yield 'attribute' => ['" onmouseover="alert(1)', "\u{201C} onmouseover=\u{201D}alert(1)"];
+        yield 'attribute' => ['" onmouseover="alert(1)', "\u{201C} onmouseover\u{FF1D}\u{201D}alert(1)"];
         yield 'pair of quotes' => ['The "old" name ("new")', "The \u{201C}old\u{201D} name (\u{201C}new\u{201D})"];
         yield 'apostrophe' => ["L'image", "L\u{2019}image"];
         yield 'entities' => ['&#39;&#x27;&apos;&#0034;&quot;', "\u{2019}\u{2019}\u{2019}\u{201D}\u{201D}"];
         yield 'backslash' => ['a\\', "a\u{2216}"];
+        yield 'attribute without quotes' => ['Email onmouseover=alert(1)', "Email onmouseover\u{FF1D}alert(1)"];
+        yield 'attribute without quotes, spaces' => ["Email onclick \t= alert(1)", "Email onclick \t\u{FF1D} alert(1)"];
+        yield 'attribute after a slash' => ['x /onclick=alert(1)', "x /onclick\u{FF1D}alert(1)"];
+        yield 'web address stays' => ['See https://xoops.org/a.php?b=1&c=2', 'See https://xoops.org/a.php?b=1&c=2'];
+        yield 'line breaks' => ["Please\r\n  enter %s\n", 'Please enter %s'];
         yield 'other entities stay' => ['a&nbsp;b &amp; c', 'a&nbsp;b &amp; c'];
     }
 
