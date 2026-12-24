@@ -33,7 +33,8 @@ $rssUser   = $GLOBALS['xoopsUser'] ?? null;
 $rssGroups = is_object($rssUser) ? array_map('intval', $rssUser->getGroups()) : [XOOPS_GROUP_ANONYMOUS];
 sort($rssGroups);
 $rssNews    = xoops_isActiveModule('news'); // a copy with News articles must not outlive the module
-$rssCacheId = 'rss-' . hash('sha256', (string) ($xoopsConfig['language'] ?? 'english')) . '-' . implode('-', $rssGroups) . ($rssNews ? '-news' : '');
+// Hashed as a whole: the id is part of a file name, and a member can have many groups.
+$rssCacheId = 'rss-' . hash('sha256', implode('|', [$xoopsConfig['language'] ?? 'english', implode(',', $rssGroups), $rssNews ? 'news' : '']));
 if (!$tpl->isCached('db:system_rss.tpl', $rssCacheId)) {
     xoops_load('XoopsLocal');
     $tpl->assign('channel_title', XoopsLocal::convert_encoding(htmlspecialchars($xoopsConfig['sitename'], ENT_QUOTES | ENT_HTML5)));
