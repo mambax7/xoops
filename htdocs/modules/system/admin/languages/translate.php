@@ -34,7 +34,11 @@ if (Request::hasVar('translation_action', 'POST')) {
     header('Cache-Control: no-store');
     $GLOBALS['xoopsLogger']->activated = false;
     $answer = ['ok' => false, 'message' => _AM_SYSTEM_LANGUAGES_OPERATION_FAILED];
-    if (!$GLOBALS['xoopsSecurity']->check(false, Request::getString('XOOPS_TOKEN_REQUEST', '', 'POST'))) {
+    $action = Request::getString('translation_action', '', 'POST');
+    if (!in_array($action, ['save', 'reset'], true)) {
+        http_response_code(400);
+        $answer['message'] = _AM_SYSTEM_LANGUAGES_INVALID_ACTION;
+    } elseif (!$GLOBALS['xoopsSecurity']->check(false, Request::getString('XOOPS_TOKEN_REQUEST', '', 'POST'))) {
         http_response_code(403);
         $answer['message'] = _AM_SYSTEM_LANGUAGES_CSRF_FAILED;
     } else {
@@ -44,7 +48,7 @@ if (Request::hasVar('translation_action', 'POST')) {
                 'dirname' => Request::getString('dirname', '', 'POST'),
                 'domain'  => Request::getString('domain', '', 'POST'),
                 'msg_key' => Request::getString('msg_key', '', 'POST'),
-                'value'   => 'save' === Request::getString('translation_action', '', 'POST') ? Request::getText('value', '', 'POST') : '',
+                'value'   => 'save' === $action ? Request::getText('value', '', 'POST') : '',
             ], (int) $GLOBALS['xoopsUser']->getVar('uid'));
             $answer = [
                 'ok'       => true,
@@ -83,7 +87,8 @@ $GLOBALS['xoTheme']->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
 $GLOBALS['xoTheme']->addScript(XOOPS_URL . '/modules/system/js/language-translate.js');
 $xoBreadCrumb->addLink(_AM_SYSTEM_CONFIG, XOOPS_URL . '/modules/system/admin.php');
 $xoBreadCrumb->addLink(_AM_SYSTEM_LANGUAGES, 'admin.php?fct=languages');
-$xoBreadCrumb->addLink(sprintf(_AM_SYSTEM_LANGUAGES_TRANSLATE_TITLE, $translateLocale['native_name'] ?: $translateLocale['folder']));
+// The breadcrumb prints its titles as they are.
+$xoBreadCrumb->addLink(htmlspecialchars(sprintf(_AM_SYSTEM_LANGUAGES_TRANSLATE_TITLE, $translateLocale['native_name'] ?: $translateLocale['folder']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
 $xoBreadCrumb->addTips(_AM_SYSTEM_LANGUAGES_TRANSLATE_TIPS);
 $xoBreadCrumb->render();
 

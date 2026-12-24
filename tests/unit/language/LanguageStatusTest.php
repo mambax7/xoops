@@ -87,10 +87,12 @@ final class LanguageStatusTest extends TestCase
     {
         $this->put('language/english/global.php', "<?php define('_CHARSET', 'UTF-8'); define('_YES', 'Yes'); define('_NO', 'No');");
         $this->put('language/german/global.php', "<?php define('_YES', 'Ja');");
-        $this->put('locale/de/sources.json', 'broken');
-        $status = new \XoopsLanguageStatus($this->root, 'german', 'de', ['' => ['core' => ['_NO' => 'Nein']]]);
+        foreach ([null, 'broken'] as $sources) {
+            null === $sources || $this->put('locale/de/sources.json', $sources);
+            $status = new \XoopsLanguageStatus($this->root, 'german', 'de', ['' => ['core' => ['_NO' => 'Nein']]]);
 
-        self::assertSame(['total' => 2, 'missing' => 0, 'outdated' => 0, 'translated' => 2, 'percent' => 100], $status->counts(''));
+            self::assertSame(['total' => 2, 'missing' => 0, 'outdated' => 0, 'translated' => 2, 'percent' => 100], $status->counts(''));
+        }
     }
 
     /** @return iterable<string, array{string, string, bool}> */

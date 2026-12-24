@@ -11,14 +11,16 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!table || !window.fetch) {
         return;
     }
-    var queue = Promise.resolve(); // one after another, each answer brings the next token
+    var pending = 0;
+    var queues = new Map(); // the changes of one text are sent one after another
 
     function send(row, action) {
         var field = row.querySelector('textarea');
         var message = row.querySelector('[data-message]');
         var value = field.value;
         message.textContent = table.dataset.saving;
-        queue = queue.then(function () {
+        ++pending;
+        queues.set(row, (queues.get(row) || Promise.resolve()).then(function () {
             return fetch('admin.php?fct=languages', {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -51,8 +53,17 @@ document.addEventListener('DOMContentLoaded', function () {
             message.textContent = table.dataset.saved;
         }).catch(function () {
             message.textContent = table.dataset.failed;
-        });
+        }).then(function () {
+            --pending;
+        }));
     }
+
+    // Leaving the page would drop a change that is not sent yet.
+    window.addEventListener('beforeunload', function (event) {
+        if (pending > 0) {
+            event.preventDefault();
+        }
+    });
 
     table.addEventListener('change', function (event) {
         if (event.target.matches('textarea')) {

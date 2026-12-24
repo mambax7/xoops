@@ -533,12 +533,17 @@ final class SystemLanguageAdminService
      * The core and the active modules, for the translation page.
      *
      * @return array<string, string> name by dirname; the core has an empty dirname
+     *
+     * @throws RuntimeException if the database does not answer
      */
     public function translationComponents(): array
     {
         $components = ['' => 'XOOPS'];
         $result = $this->db->query('SELECT dirname, name FROM ' . $this->db->prefix('modules') . ' WHERE isactive = 1 ORDER BY dirname');
-        while ($this->db->isResultSet($result) && is_array($row = $this->db->fetchArray($result))) {
+        if (!$this->db->isResultSet($result)) {
+            throw new RuntimeException('The active modules are unavailable.');
+        }
+        while (is_array($row = $this->db->fetchArray($result))) {
             $dirname = (string) $row['dirname'];
             if (PathGuard::isSafeComponent($dirname)) {
                 $components[$dirname] = XoopsLabelResolver::resolve((string) $row['name'], $dirname) . ' (' . $dirname . ')';
@@ -625,7 +630,10 @@ final class SystemLanguageAdminService
         if (1 === preg_match('/[<>]/', $input['value'])) {
             throw new InvalidArgumentException(_AM_SYSTEM_LANGUAGES_TRANSLATE_NO_HTML);
         }
-        if ('' === $input['value'] || $input['value'] === $row['text']) {
+        if (1 === preg_match('/[<>\\\\]/', $input['value'])) {
+            throw new InvalidArgumentException(_AM_SYSTEM_LANGUAGES_TRANSLATE_NO_HTML);
+        }
+        if ('' === $input['value'] || $input['value'] === trim((string) $row['text'])) {
             // The core file "global" can have a replacement under the name "core" too.
             foreach ('' === $dirname && 'global' === $input['domain'] ? ['global', 'core'] : [$input['domain']] as $domain) {
                 if (!$this->overrides->delete($dirname, $domain, $input['msg_key'], $input['locale'])) {
