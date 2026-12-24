@@ -12,7 +12,6 @@ final class BackendRssCacheKeyTest extends TestCase
     {
         $source = file_get_contents(XOOPS_ROOT_PATH . '/backend.php');
         self::assertStringContainsString("->context()->tag", $source);
-        self::assertStringContainsString("hash('sha256', \$rssRawLang)", $source);
         self::assertStringContainsString("isCached('db:system_rss.tpl', \$rssCacheId)", $source);
         self::assertStringContainsString("display('db:system_rss.tpl', \$rssCacheId)", $source);
         self::assertStringContainsString('Vary: Accept-Language, Cookie', $source);
@@ -40,6 +39,7 @@ namespace {
         public function path(string $path): string { return __DIR__ . '/template.php'; }
     };
     const XOOPS_GROUP_ANONYMOUS = 3;
+    function xoops_isActiveModule(string $dirname): bool { return $dirname === getenv('RSS_TEST_ACTIVE'); }
     $xoopsConfig = ['language' => 'engine' === $argv[2] ? 'english' : $argv[1]];
     if (isset($argv[3])) {
         $GLOBALS['xoopsUser'] = new class {
@@ -66,7 +66,7 @@ class XoopsTpl {
 PHP;
         $responses = [];
         foreach (['en_US', 'ar', 'custom:a', 'custom_a'] as $locale) {
-            $responses['rss-' . hash('sha256', $locale) . '-3'] = 'Cached XML for ' . $locale;
+            $responses['rss-' . hash('sha256', $locale . '|3|')] = 'Cached XML for ' . $locale;
         }
         try {
             file_put_contents($directory . '/backend.php', file_get_contents(XOOPS_ROOT_PATH . '/backend.php'));
@@ -91,8 +91,13 @@ PHP;
             self::assertCount(4, array_unique($ids), 'Sanitization must not collapse distinct legacy locales.');
             exec(escapeshellarg(PHP_BINARY) . ' -n ' . escapeshellarg($directory . '/backend.php') . ' en_US engine 2,1', $member);
             $member = json_decode(implode('', $member), true, 16, JSON_THROW_ON_ERROR);
-            self::assertSame('rss-' . hash('sha256', 'en_US') . '-1-2', $member['display'], 'Members never share the copy of guests.');
+            self::assertSame('rss-' . hash('sha256', 'en_US|1,2|'), $member['display'], 'Members never share the copy of guests.');
+            putenv('RSS_TEST_ACTIVE=publisher');
+            exec(escapeshellarg(PHP_BINARY) . ' -n ' . escapeshellarg($directory . '/backend.php') . ' en_US engine 2,1', $active);
+            $active = json_decode(implode('', $active), true, 16, JSON_THROW_ON_ERROR);
+            self::assertSame('rss-' . hash('sha256', 'en_US|1,2|publisher'), $active['display'], 'A copy does not outlive a module that is switched off.');
         } finally {
+            putenv('RSS_TEST_ACTIVE');
             foreach (['backend.php', 'mainfile.php', 'template.php', 'responses.json'] as $file) {
                 if (is_file($directory . '/' . $file)) {
                     unlink($directory . '/' . $file);
