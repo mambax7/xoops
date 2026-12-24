@@ -322,6 +322,59 @@ final class RobustnessTest extends TestCase
         self::assertSame(['passed'], self::severities((new LibraryVersionCheck())->run(Contexts::make(['libraries' => $compared]))));
     }
 
+    public function testAvatarsWithoutTheirFileAreCounted(): void
+    {
+        $uploads = Contexts::ROOT . '/uploads/';
+        $cut     = 'avatars/cavt_6769d8a1b2c3d4e5.'; // 30 characters: the end of the name was lost
+        self::assertSame(\Xoops\Diagnostics\Check\AvatarFilesCheck::COLUMN_LENGTH, strlen($cut));
+        $rows = [['avatars/savt_ok.png'], [$cut], ['avatars/deleted.gif'], ['blank.gif'], ['../mainfile.php'], ['']];
+        $run  = static fn (array $files, ?array $answer): array => (new \Xoops\Diagnostics\Check\AvatarFilesCheck())->run(Contexts::make([
+            'files' => new FakeFilesystem([], [], $files),
+            'db'    => new FakeDatabase(['avatar ORDER BY' => $answer]),
+        ]));
+
+        $findings = $run([$uploads . 'avatars/savt_ok.png'], $rows);
+        self::assertSame(['warning'], self::severities($findings));
+        self::assertSame(['checked' => 3, 'missing' => 2, 'cut_off' => 1, 'complete' => true], $findings[0]->evidence);
+        // Counts only: no file name leaves the site.
+        self::assertStringNotContainsString('cavt_', json_encode($findings[0]->evidence, JSON_THROW_ON_ERROR));
+
+        $allThere = $run([$uploads . 'avatars/savt_ok.png', $uploads . $cut, $uploads . 'avatars/deleted.gif'], $rows);
+        self::assertSame(['passed'], self::severities($allThere));
+        self::assertSame(['passed'], self::severities($run([], [])));
+        self::assertSame(['unknown'], self::severities($run([], null)));
+
+        // An upload folder that cannot be seen says nothing about the avatars.
+        $unseen = (new \Xoops\Diagnostics\Check\AvatarFilesCheck())->run(Contexts::make([
+            'files' => $this->createStub(\Xoops\Diagnostics\Probe\FilesystemProbe::class), // isDir() is false
+            'db'    => new FakeDatabase(['avatar ORDER BY' => $rows]),
+        ]));
+        self::assertSame(['unknown'], self::severities($unseen));
+
+        // Names of older uploads can contain other characters. Only paths that lead out of uploads are skipped.
+        $names = $run([$uploads . 'avatars/my photo (1).png'], [
+            ['avatars/my photo (1).png'], ['avatars/é+a..b.png'], ['avatars/../../mainfile.php'], ['..\\mainfile.php'], ['/etc/passwd'], ['C:/x.png'],
+        ]);
+        self::assertSame(['checked' => 2, 'missing' => 1, 'cut_off' => 0, 'complete' => true], $names[0]->evidence);
+
+        // More entries than the check reads: it says so, and counts only what it read.
+        $many = $run([], array_fill(0, 5001, ['avatars/savt_gone.png']));
+        self::assertSame(['checked' => 5000, 'missing' => 5000, 'cut_off' => 0, 'complete' => false], $many[0]->evidence);
+
+        // What the warning asks for: the two entries without a file are deleted under
+        // System > Avatars and the images uploaded again under new names. The warning is gone.
+        $repaired = $run(
+            [$uploads . 'avatars/savt_ok.png', $uploads . 'avatars/savt_new1.png', $uploads . 'avatars/savt_new2.gif'],
+            [['avatars/savt_ok.png'], ['avatars/savt_new1.png'], ['avatars/savt_new2.gif'], ['blank.gif']],
+        );
+        self::assertSame(['passed'], self::severities($repaired));
+        self::assertSame(['checked' => 3, 'missing' => 0, 'cut_off' => 0, 'complete' => true], $repaired[0]->evidence);
+        self::assertStringContainsString(
+            'Delete these entries under System > Avatars. The members concerned get the blank avatar and can upload their image again.',
+            \Xoops\Diagnostics\Messages::message($findings[0]),
+        );
+    }
+
     public function testIniValuesAreReadAsPhpReadsThem(): void
     {
         foreach (['1', 'On', 'yes', 'TRUE', '2', ' on '] as $on) {

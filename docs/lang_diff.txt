@@ -335,6 +335,10 @@ Unreleased: after Version 2.8.0 Alpha 3
 - added define('_AM_SYSTEM_SNAPSHOT_R_NO_EXPECTED_VERSIONS', 'The {count} installed libraries are listed, but not compared: xoops_lib has no composer.dist.json with the expected versions. The release packages contain that file.');
 - added define('_AM_SYSTEM_SNAPSHOT_R_CONSTRAINT_NOT_EVALUATED', 'Version constraint not evaluated for {count} packages: {packages}.');
 - added define('_AM_SYSTEM_SNAPSHOT_R_UNDECIDED', 'Not enough information to decide.');
+- added define('_AM_SYSTEM_SNAPSHOT_T_STORAGE_AVATAR_FILES', 'Avatar files');
+- added define('_AM_SYSTEM_SNAPSHOT_W_STORAGE_AVATAR_FILES', 'An avatar without its file shows as a broken image. XOOPS 2.7.0 to 2.7.5 and the 2.8.0 alphas up to Alpha 3 created avatar file names that were too long for the database; where the name was cut off, the entry has to be deleted and the image uploaded again.');
+- added define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_WARNING', '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was probably cut off. Delete these entries under System > Avatars. The members concerned get the blank avatar and can upload their image again.');
+- added define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_PASSED', 'All {checked} checked avatars have their file. The check reads the newest 5,000 entries.');
 /htdocs/modules/system/language/english/help/snapshot.html (new file)
 /htdocs/modules/system/language/english/admin/languages.php
 - added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_HOWTO', 'The domain is the name of the language file without .php: for the core, leave the module empty and enter for example global or user. For a section of the System module, enter system and for example admin/users.');
