@@ -36,7 +36,7 @@ final class LibraryVersionCheck implements Check
             return [new Finding($this->id(), Severity::Unknown, null, ['reason' => 'library_metadata_unavailable'])];
         }
         if (array_filter($context->libraries, static fn (LibraryInfo $library): bool => $library->expected !== null) === []) {
-            // A release package: nothing is wrong, there is only nothing to compare with.
+            // No composer.dist.json on this site: nothing is wrong, there is only nothing to compare with.
             return [new Finding($this->id(), Severity::NotApplicable, null, ['count' => count($context->libraries), 'reason' => 'no_expected_versions'])];
         }
         $findings = [];

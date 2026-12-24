@@ -286,7 +286,7 @@ final class RobustnessTest extends TestCase
         self::assertStringNotContainsString('>Matches<', $html);
     }
 
-    public function testAReleasePackageListsItsLibrariesWithoutComparingThem(): void
+    public function testASiteWithoutComposerDistJsonListsItsLibrariesWithoutComparingThem(): void
     {
         mkdir($this->root . '/lib/vendor/composer', 0777, true);
         file_put_contents($this->root . '/lib/vendor/composer/installed.json', json_encode([

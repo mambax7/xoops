@@ -39,7 +39,8 @@ final class LibraryReader
         }
         $libraries = [];
         if ($expected === null) {
-            // A release package has no composer.dist.json. The installed libraries are
+            // No composer.dist.json: the file was removed, or the site was not built from a
+            // release package, which has it in xoops_lib. The installed libraries are
             // still listed, without an expected version; development tools are left out.
             $development = array_flip(array_filter((array) ($installed['dev-package-names'] ?? []), 'is_string'));
             foreach ($versions as $name => $version) {
