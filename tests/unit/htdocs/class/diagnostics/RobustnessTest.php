@@ -322,6 +322,29 @@ final class RobustnessTest extends TestCase
         self::assertSame(['passed'], self::severities((new LibraryVersionCheck())->run(Contexts::make(['libraries' => $compared]))));
     }
 
+    public function testAvatarsWithoutTheirFileAreCounted(): void
+    {
+        $uploads = Contexts::ROOT . '/uploads/';
+        $cut     = 'avatars/cavt_6769d8a1b2c3d4e5.'; // 30 characters: the end of the name was lost
+        self::assertSame(\Xoops\Diagnostics\Check\AvatarFilesCheck::COLUMN_LENGTH, strlen($cut));
+        $rows = [['avatars/savt_ok.png'], [$cut], ['avatars/deleted.gif'], ['blank.gif'], ['../mainfile.php'], ['']];
+        $run  = static fn (array $files, ?array $answer): array => (new \Xoops\Diagnostics\Check\AvatarFilesCheck())->run(Contexts::make([
+            'files' => new FakeFilesystem([], [], $files),
+            'db'    => new FakeDatabase(['avatar ORDER BY' => $answer]),
+        ]));
+
+        $findings = $run([$uploads . 'avatars/savt_ok.png'], $rows);
+        self::assertSame(['warning'], self::severities($findings));
+        self::assertSame(['checked' => 3, 'missing' => 2, 'cut_off' => 1, 'complete' => true], $findings[0]->evidence);
+        // Counts only: no file name leaves the site.
+        self::assertStringNotContainsString('cavt_', json_encode($findings[0]->evidence, JSON_THROW_ON_ERROR));
+
+        $allThere = $run([$uploads . 'avatars/savt_ok.png', $uploads . $cut, $uploads . 'avatars/deleted.gif'], $rows);
+        self::assertSame(['passed'], self::severities($allThere));
+        self::assertSame(['passed'], self::severities($run([], [])));
+        self::assertSame(['unknown'], self::severities($run([], null)));
+    }
+
     public function testIniValuesAreReadAsPhpReadsThem(): void
     {
         foreach (['1', 'On', 'yes', 'TRUE', '2', ' on '] as $on) {
