@@ -104,7 +104,13 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             continue;
         }
         $row_create = $db->fetchArray($crs);
-        $create_sql = preg_replace("/^CREATE TABLE `$old_table`/", "CREATE TABLE `$new_table`", $row_create['Create Table'], 1);
+        $create_old = "CREATE TABLE `$old_table`";
+        $create_sql = (string) ($row_create['Create Table'] ?? '');
+        if (!str_starts_with($create_sql, $create_old)) {
+            echo 'error: SHOW CREATE TABLE (' . htmlspecialchars($old_table, ENT_QUOTES | ENT_HTML5) . ")<br>\n";
+            continue;
+        }
+        $create_sql = "CREATE TABLE `$new_table`" . substr($create_sql, strlen($create_old));
 
         $crs = $db->exec($create_sql);
         if (!$crs) {
