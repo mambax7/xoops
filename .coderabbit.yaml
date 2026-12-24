@@ -35,8 +35,9 @@ reviews:
         Check for proper PSR-12 code style. Flag any direct superglobal access
         ($_GET, $_POST, $_REQUEST) that should use Xmf\Request instead.
         Check for SQL injection risks: every value from a request, a file or the
-        database must be cast, quoted with the XOOPS database handler, or bound
-        as a parameter. Do not flag queries without such values.
+        database must be quoted with the XOOPS database handler or bound as a
+        parameter. A cast to int or float is enough for a number; a cast to
+        string protects nothing. Do not flag queries without such values.
     - path: "htdocs/kernel/**/*.php"
       instructions: >-
         Core kernel classes. Pay special attention to security: input
