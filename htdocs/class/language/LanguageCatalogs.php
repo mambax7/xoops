@@ -81,7 +81,9 @@ final class XoopsLanguageCatalogs
         $texts = [];
         foreach (self::locales($language) as $locale) {
             $texts += self::read($base, $locale . '/' . $name);
-            $texts += self::combined($base, $locale)[substr($name, 0, -4)] ?? [];
+            if ('modinfo.php' !== $name) { // needed on every page, so it must not load everything else
+                $texts += self::combined($base, $locale)[substr($name, 0, -4)] ?? [];
+            }
         }
 
         return $texts;
@@ -96,7 +98,7 @@ final class XoopsLanguageCatalogs
      *
      * @return array{source: string, files: list<string>} PHP code, and the files that it replaces, relative to the folder
      *
-     * @throws RuntimeException if a file does not return an array
+     * @throws RuntimeException if a file does not return an array, or is a link out of the folder
      */
     public static function combine(string $folder): array
     {
@@ -107,7 +109,11 @@ final class XoopsLanguageCatalogs
             if (in_array(basename($name), ['index.php', 'modinfo.php', self::COMBINED], true)) {
                 continue;
             }
-            $data = (static fn (string $file): mixed => require $file)($path);
+            $real = (string) realpath($path);
+            if (!str_starts_with($real, realpath($folder) . DIRECTORY_SEPARATOR)) {
+                throw new RuntimeException($name . ' is a link out of the folder.');
+            }
+            $data = (static fn (string $file): mixed => require $file)($real);
             if (!is_array($data)) {
                 throw new RuntimeException($name . ' does not return an array.');
             }

@@ -1206,27 +1206,25 @@ final class DatabaseLabelMigrator
             $modernRoot = dirname($root) . '/locale';
             foreach ((array) glob($modernRoot . '/*', GLOB_ONLYDIR) as $folder) {
                 foreach ($filenames as $filename) {
-                    $domain = explode('/', str_replace('\\', '/', $filename), 2)[0];
-                    $path = $folder . '/' . $domain;
-                    if (!str_ends_with($path, '.php')) {
-                        $path .= '.php';
+                    $filename = str_replace('\\', '/', $filename);
+                    $path     = $folder . '/' . $filename;
+                    if (!is_file($path) && str_contains($filename, '/')) {
+                        $path = $folder . '/' . explode('/', $filename, 2)[0] . '.php';
                     }
-                    $group = '';
-                    if (!is_file($path)) {
-                        // All texts of a module can be in one file, grouped by language file.
-                        $group = basename($path, '.php');
-                        $path  = $folder . '/texts.php';
-                    }
-                    if (!is_file($path)) {
-                        continue;
-                    }
-                    try {
-                        $entries = self::$parsedCatalogs['array:' . $path] ??= $parser->parseFile($path);
-                        $entries = '' === $group ? $entries : $entries[$group] ?? [];
-                        if (is_string($entries[$key] ?? null)) {
-                            $values[] = $entries[$key];
+                    // All texts of a module can be in one file, grouped by language file.
+                    foreach ([$path => null, $folder . '/texts.php' => substr($filename, 0, -4)] as $file => $group) {
+                        if (!is_file($file)) {
+                            continue;
                         }
-                    } catch (Throwable) {
+                        try {
+                            $entries = self::$parsedCatalogs['array:' . $file] ??= $parser->parseFile($file);
+                            $entries = null === $group ? $entries : ($entries[$group] ?? []);
+                            if (is_string($entries[$key] ?? null)) {
+                                $values[] = $entries[$key];
+                            }
+                        } catch (Throwable) {
+                            // A file that cannot be read has no texts.
+                        }
                     }
                 }
             }

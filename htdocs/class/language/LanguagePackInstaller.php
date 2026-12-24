@@ -679,7 +679,7 @@ final class LanguagePackInstaller
      * Does the new pack have the texts of this file in another file?
      *
      * language/german/user.php belongs to locale/de/user.php. In a module, both belong to the group
-     * "user" of the one file locale/de/texts.php, which a pack with single files replaces in turn.
+     * "user" of the one file locale/de/texts.php. A pack can also change back in each direction.
      *
      * @param array<string,string> $written files of the new pack by path
      */
@@ -690,12 +690,16 @@ final class LanguagePackInstaller
             return false;
         }
         $folder   = $match[1] . 'locale/' . $pack->getCode() . '/';
+        $legacy   = $match[1] . 'language/' . $pack->getLanguage() . '/';
         $combined = $folder . XoopsLanguageCatalogs::COMBINED;
-        if (isset($written[$folder . $match[2] . '.php'])) {
+        if (isset($written[$folder . $match[2] . '.php']) || isset($written[$legacy . $match[2] . '.php'])) {
             return true;
         }
         if ($relative === $combined) {
-            return [] !== array_filter(array_keys($written), static fn (string $path): bool => str_starts_with($path, $folder) && str_ends_with($path, '.php'));
+            // Any other language file means that the pack has single files again.
+            return [] !== array_filter(array_keys($written), static fn (string $path): bool => str_ends_with($path, '.php')
+                && (str_starts_with($path, $folder) || str_starts_with($path, $legacy))
+                && !in_array(basename($path), ['index.php', 'modinfo.php'], true));
         }
 
         return isset($written[$combined]) && in_array($match[2], $this->validator->combinedNames($this->liveRoot . '/' . $combined), true);

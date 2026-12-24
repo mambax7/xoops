@@ -999,20 +999,23 @@ final class LanguagePackSecurityTest extends TestCase
         $small  = ['htdocs/' . $folder . 'main.php' => "<?php return ['_ONE' => 'eins'];", 'htdocs/' . $folder . 'admin.php' => "<?php return ['_TWO' => 'zwei'];",
             'htdocs/' . $folder . 'extra.php' => "<?php return ['_EXTRA' => 'x'];"];
         $one    = ['htdocs/' . $folder . 'texts.php' => "<?php return ['main' => ['_ONE' => 'eins'], 'admin' => ['_TWO' => 'zwei']];"];
+        $legacy = ['htdocs/modules/profile/language/german/main.php' => "<?php define('_ONE', 'eins'); define('_TWO', 'zwei');"];
         $installer = $this->installer($this->temporaryRoot . '/contracts');
         $live = $this->temporaryRoot . '/live/' . $folder;
         foreach ([
-            [['htdocs/modules/profile/language/german/main.php' => "<?php define('_ONE', 'eins'); define('_TWO', 'zwei');"], []],
+            [$legacy, []],
             [$small, ['admin.php', 'extra.php', 'main.php']],
             [$one, ['extra.php', 'texts.php']],
             [$small, ['admin.php', 'extra.php', 'main.php']],
+            [$one, ['extra.php', 'texts.php']],
+            [$legacy, ['extra.php']],
         ] as $number => [$files, $expected]) {
             $zip = $this->archive("pack$number.zip", $files);
             $result = $installer->installFromArchive($this->packInfo(hash_file('sha256', $zip), 'de'), '2.8.0', $zip);
             self::assertTrue($result->passed(), $number . ': ' . $result->getMessage());
             self::assertSame($expected, self::sorted(array_map('basename', glob($live . '*.php') ?: [])), "pack $number");
         }
-        self::assertFileDoesNotExist($this->temporaryRoot . '/live/modules/profile/language/german/main.php');
+        self::assertFileExists($this->temporaryRoot . '/live/modules/profile/language/german/main.php');
     }
 
     #[Test]
