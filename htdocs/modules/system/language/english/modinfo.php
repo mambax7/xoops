@@ -95,5 +95,7 @@ define('_MI_SYSTEM_MENUS_ACTIVE_DESC', 'Enable the built-in menu management syst
 //2.8.0
 define('_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES', 'Enable Languages administration');
 define('_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES_DESC', 'Manage the locale registry, language packs, health checks, and site translation overrides.');
+define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT', 'Enable the Support Snapshot');
+define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT_DESC', 'Show the read-only site report under System. The dashboard warnings do not depend on this setting.');
 define('_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE', 'Start in the language of the browser');
 define('_MI_SYSTEM_BNAME14', 'Language Switcher');

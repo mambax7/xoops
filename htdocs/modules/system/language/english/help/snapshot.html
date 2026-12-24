@@ -1,0 +1,31 @@
+<div id="help-template" class="outer">
+
+    <h1 class="head">Help: Support Snapshot</h1>
+    <h4 class="odd">Description</h4>
+
+    <p class="even">
+        The Support Snapshot is a read-only report of this site. It changes no setting, stores nothing and contacts no other server.<br><br>
+
+        - <strong>Findings</strong> are checks with a result: Critical, Warning, Unknown or Passed. Unknown means the check could not decide; it is never counted as Passed.<br>
+        - <strong>Environment</strong> lists facts such as versions and active themes. Facts are not counted.<br>
+        - <strong>Modules</strong> compares each module's installed version with its files and shows the minimums it declares.<br><br>
+
+        The warnings on the Control Panel home page come from the same checks.</p>
+
+    <h4 class="odd">Sharing the report</h4>
+
+    <p class="even">
+        The three boxes under "Share this report" show exactly what will be copied or downloaded: Markdown for GitHub, BBCode for the XOOPS forums, and JSON.
+        Server paths, host names, the database name and prefix, and user data are never included. Paths shown on this page are marked "on screen only".</p>
+
+    <h4 class="odd">Comparing two snapshots</h4>
+
+    <p class="even">
+        Download the JSON before an upgrade. Afterwards, paste it into "Compare with an earlier snapshot" to see what changed, most significant first.
+        The pasted text is not stored.</p>
+
+    <h4 class="odd">When the Control Panel does not load</h4>
+
+    <p class="even">
+        Run <code>php class/diagnostics/cli.php</code> from the XOOPS root on the command line. It prints the same shareable report without starting XOOPS.</p>
+</div>
