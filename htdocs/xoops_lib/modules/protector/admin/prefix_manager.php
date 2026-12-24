@@ -90,7 +90,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
 
         $new_table = $new_prefix . substr($old_table, strlen($old_prefix));
 
-        $sql = 'SHOW CREATE TABLE ' . $old_table;
+        $sql = "SHOW CREATE TABLE `$old_table`";
         $crs = $db->query($sql);
         if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result)) {
             throw new RuntimeException(
@@ -104,7 +104,13 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             continue;
         }
         $row_create = $db->fetchArray($crs);
-        $create_sql = preg_replace("/^CREATE TABLE `$old_table`/", "CREATE TABLE `$new_table`", $row_create['Create Table'], 1);
+        $create_old = "CREATE TABLE `$old_table`";
+        $create_sql = (string) ($row_create['Create Table'] ?? '');
+        if (!str_starts_with($create_sql, $create_old)) {
+            echo 'error: SHOW CREATE TABLE (' . htmlspecialchars($old_table, ENT_QUOTES | ENT_HTML5) . ")<br>\n";
+            continue;
+        }
+        $create_sql = "CREATE TABLE `$new_table`" . substr($create_sql, strlen($create_old));
 
         $crs = $db->exec($create_sql);
         if (!$crs) {
@@ -240,7 +246,11 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         }
     }
 
-    header('Content-Type: Application/octet-stream');
+    $GLOBALS['xoopsLogger']->activated = false;
+    while (ob_get_level() > 0 && ob_end_clean()) {
+        // Discard debug output before sending the SQL.
+    }
+    header('Content-Type: application/octet-stream');
     header('Content-Disposition: attachment; filename="' . $prefix . '_' . date('YmdHis') . '.sql"');
     header('Content-Length: ' . strlen($exportString));
     set_time_limit(0);

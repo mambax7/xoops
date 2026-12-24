@@ -3,10 +3,17 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.7.6                         2026-12-24
 ===================================
+- Profile > Fields saves the order of the fields again, and the Required buttons work on their own. Update the Profile module to get the new page.
+- Profile > Users: the Edit button opens the selected user.
+- The visibility page of Profile uses one form token instead of one for each row.
+- Deleting a member no longer shows a database warning in debug mode.
+- Protector copies tables whose names contain a hyphen, and the SQL backup no longer contains debug output.
 - The TinyMCE 7 editor speaks the language of the site also in Bulgarian, French, Hebrew, Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai. Before, it stayed English there.
+- The Modern admin theme has Chart.js 4.6.3 (before: 4.5.1).
 - The installer page "Save Configuration" no longer shows the database password.
 - The RSS feed (backend.php) keeps a separate copy for each combination of user groups and language. Before, all readers got the same copy for an hour, so guests could see News articles that only members may read. The feed also no longer lists articles of a News module that is switched off.
 - Uploaded avatars are saved again. The generated file name was too long for the database: MySQL in strict mode refused the avatar, and other servers cut the path off, so the image did not appear. This was broken since 2.7.0. Upload an avatar again if its image is missing.
+- Forms keep working in long sessions. XOOPS keeps the newest 150 form tokens of each name, and 250 in total. Before, the session record could fill up, so forms were refused or the member was signed out. A form that stays open while more than 150 newer ones are created has to be reloaded.
 
 ===================================
 2.7.5                         2026-12-21
