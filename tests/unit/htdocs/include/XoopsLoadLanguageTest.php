@@ -296,6 +296,39 @@ final class XoopsLoadLanguageTest extends TestCase
     }
 
     #[Test]
+    public function oneFileCanHaveAllTextsOfAModule(): void
+    {
+        [$a, $b, $c, $d] = [self::key(), self::key(), self::key(), self::key()];
+        $this->put('modules/news/locale/fr/texts.php', "<?php return ['main' => ['$a' => 'one file', '$b' => 'one file'], 'admin/edit' => ['$c' => 'edit'], 'modinfo' => 'x'];");
+        $this->put('modules/news/locale/fr/main.php', "<?php return ['$a' => 'single file'];");
+        $this->put('modules/news/language/english/main.php', "<?php define('$b', 'en'); define('$d', 'en');");
+
+        self::assertNotFalse(self::load('main', 'news'));
+        self::assertSame(['single file', 'one file', 'en'], [constant($a), constant($b), constant($d)]);
+        self::assertFalse(defined($c), 'only the group of the requested file');
+        self::assertTrue(self::load('admin/edit', 'news'));
+        self::assertSame('edit', constant($c));
+        self::assertFalse(self::load('modinfo', 'news'));
+    }
+
+    #[Test]
+    public function theOneFileIsMadeFromTheSmallFiles(): void
+    {
+        [$a, $b] = [self::key(), self::key()];
+        $this->put('modules/news/locale/fr/main.php', "<?php return ['$a' => 'L\\'été \\\\ \$x'];");
+        $this->put('modules/news/locale/fr/admin/edit.php', "<?php return ['$b' => \"a\\nb\"];");
+        $this->put('modules/news/locale/fr/modinfo.php', "<?php return ['x' => 'y'];");
+        $this->put('modules/news/locale/fr/index.php', '<?php');
+        $this->put('modules/news/locale/fr/plural.php', "<?php return ['n' => ['one' => '1', 'other' => 'n']];");
+        $folder = $this->root . '/modules/news/locale/fr';
+
+        $result = \XoopsLanguageCatalogs::combine($folder);
+        self::assertSame(['main.php', 'admin/edit.php'], $result['files']);
+        $this->put('modules/news/locale/fr/texts.php', $result['source']);
+        self::assertSame(['admin/edit' => [$b => "a\nb"], 'main' => [$a => "L'été \\ \$x"]], require $folder . '/texts.php');
+    }
+
+    #[Test]
     public function codeWithoutTheLoaderGetsBothFormats(): void
     {
         [$a, $b, $c] = [self::key(), self::key(), self::key()];

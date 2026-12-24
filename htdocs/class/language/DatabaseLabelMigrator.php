@@ -1211,11 +1211,18 @@ final class DatabaseLabelMigrator
                     if (!str_ends_with($path, '.php')) {
                         $path .= '.php';
                     }
+                    $group = '';
+                    if (!is_file($path)) {
+                        // All texts of a module can be in one file, grouped by language file.
+                        $group = basename($path, '.php');
+                        $path  = $folder . '/texts.php';
+                    }
                     if (!is_file($path)) {
                         continue;
                     }
                     try {
                         $entries = self::$parsedCatalogs['array:' . $path] ??= $parser->parseFile($path);
+                        $entries = '' === $group ? $entries : $entries[$group] ?? [];
                         if (is_string($entries[$key] ?? null)) {
                             $values[] = $entries[$key];
                         }

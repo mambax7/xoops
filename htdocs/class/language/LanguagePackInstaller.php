@@ -632,7 +632,7 @@ final class LanguagePackInstaller
                 continue;
             }
             $unchanged = hash_equals($hash, (string) hash_file('sha256', $target));
-            if (!$this->isReplacedByArray($relative, $pack, $written)) {
+            if (!$this->isReplaced($relative, $pack, $written)) {
                 // What an earlier pack wrote there stays on the receipt, so that it can still be removed.
                 if ($unchanged) {
                     $fileHashes[$relative] = $hash;
@@ -640,7 +640,7 @@ final class LanguagePackInstaller
                 continue;
             }
             if (!$unchanged) {
-                $warnings[] = 'Kept an edited file whose texts now come from the array file of the pack: ' . $relative;
+                $warnings[] = 'Kept an edited file whose texts the pack now has in another file: ' . $relative;
                 continue;
             }
             $backup = $transaction . '/backup/' . $relative;
@@ -676,18 +676,29 @@ final class LanguagePackInstaller
     }
 
     /**
-     * Does the new pack have the texts of this define() file in an array file?
-     * language/german/user.php belongs to locale/de/user.php.
+     * Does the new pack have the texts of this file in another file?
      *
-     * @param array<string,string> $installed files of the new pack by path
+     * language/german/user.php belongs to locale/de/user.php. In a module, both belong to the group
+     * "user" of the one file locale/de/texts.php, which a pack with single files replaces in turn.
+     *
+     * @param array<string,string> $written files of the new pack by path
      */
-    private function isReplacedByArray(string $relative, LanguagePackInfo $pack, array $installed): bool
+    private function isReplaced(string $relative, LanguagePackInfo $pack, array $written): bool
     {
-        $folder = 'language/' . $pack->getLanguage() . '/';
-        $start  = strpos('/' . $relative, '/' . $folder);
+        $pattern = '#^((?:.*/)?)(?:language/' . preg_quote($pack->getLanguage(), '#') . '|locale/' . preg_quote($pack->getCode(), '#') . ')/(.+)\.php$#D';
+        if (1 !== preg_match($pattern, $relative, $match)) {
+            return false;
+        }
+        $folder   = $match[1] . 'locale/' . $pack->getCode() . '/';
+        $combined = $folder . XoopsLanguageCatalogs::COMBINED;
+        if (isset($written[$folder . $match[2] . '.php'])) {
+            return true;
+        }
+        if ($relative === $combined) {
+            return [] !== array_filter(array_keys($written), static fn (string $path): bool => str_starts_with($path, $folder) && str_ends_with($path, '.php'));
+        }
 
-        return false !== $start && str_ends_with($relative, '.php')
-            && isset($installed[substr($relative, 0, $start) . 'locale/' . $pack->getCode() . '/' . substr($relative, $start + strlen($folder))]);
+        return isset($written[$combined]) && in_array($match[2], $this->validator->combinedNames($this->liveRoot . '/' . $combined), true);
     }
 
     /** @param list<array{target:string,backup:?string}> $changes */

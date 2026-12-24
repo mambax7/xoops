@@ -18,6 +18,8 @@
 
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
+require_once __DIR__ . '/LanguageCatalogs.php';
+
 /**
  * Validates language packs against the required-constants contract.
  */
@@ -288,6 +290,11 @@ class LanguagePackValidator
                     foreach ($targets as $prefix) {
                         $translated = $payload . $prefix . $relative;
                         $provided = is_file($translated) ? array_merge($provided, $this->extractConstants($translated)) : $provided;
+                        $combined = $payload . $prefix . XoopsLanguageCatalogs::COMBINED;
+                        if (str_contains($prefix, '/locale/') && is_file($combined)) {
+                            $group    = (new \Xmf\I18n\Parser\ArrayCatalogParser())->parseFile($combined)[substr($relative, 0, -4)] ?? [];
+                            $provided = array_merge($provided, is_array($group) ? array_keys($group) : []);
+                        }
                     }
                     $required = array_merge($required, $keys);
                     $missing = array_merge($missing, array_diff($keys, $provided));
@@ -304,6 +311,22 @@ class LanguagePackValidator
             : ValidationResult::fail('Module language pack is missing required constants.', $missing);
     }
 
+    /**
+     * Names of the language files that the one file of a module contains.
+     *
+     * @param string $path path of the file
+     *
+     * @return list<string> such as "main" or "admin/edit"; empty for a file that cannot be read
+     */
+    public function combinedNames(string $path): array
+    {
+        try {
+            return array_map(strval(...), array_keys(array_filter((new \Xmf\I18n\Parser\ArrayCatalogParser())->parseFile($path), is_array(...))));
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     /** Extract catalog keys without executing downloaded PHP. @return string[] */
     private function extractConstants(string $dir): array
     {
@@ -318,7 +341,11 @@ class LanguagePackValidator
             }
             $path = str_replace('\\', '/', $file->getPathname());
             if (str_contains($path, '/locale/')) {
-                $constants = array_merge($constants, array_keys($arrays->parseFile($path)));
+                $texts = $arrays->parseFile($path);
+                if (XoopsLanguageCatalogs::COMBINED === basename($path)) {
+                    $texts = array_merge(...array_values(array_filter($texts, is_array(...))));
+                }
+                $constants = array_merge($constants, array_keys($texts));
             } else {
                 foreach ($legacy->parseFile($path) as $entry) {
                     $constants[] = $entry->key;
