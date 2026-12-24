@@ -1,6 +1,13 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
+2.7.x after 2.7.6             unreleased
+===================================
+- Protector: a backup of the prefix manager can be imported on MySQL 8 and over an existing site. It keeps accents, emoji, rows with the ID 0 and old dates.
+- Protector: copying the tables to a new prefix includes all tables with their foreign keys. If one table fails, the copy leaves nothing behind, and the page names the table.
+- Protector: copy, backup and delete of a prefix such as "old" leave the tables of another site with a longer prefix such as "old_test" alone. A delete is refused if other tables refer to the prefix, and can be repeated if it failed.
+
+===================================
 2.7.6                         2026-12-24
 ===================================
 - Profile > Fields saves the order of the fields again, and the Required buttons work on their own. Update the Profile module to get the new page.
