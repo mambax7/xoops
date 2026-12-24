@@ -336,6 +336,11 @@ Unreleased: after Version 2.8.0 Alpha 3
 - added define('_AM_SYSTEM_SNAPSHOT_R_CONSTRAINT_NOT_EVALUATED', 'Version constraint not evaluated for {count} packages: {packages}.');
 - added define('_AM_SYSTEM_SNAPSHOT_R_UNDECIDED', 'Not enough information to decide.');
 /htdocs/modules/system/language/english/help/snapshot.html (new file)
+/htdocs/modules/system/language/english/admin/languages.php
+- added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_HOWTO', 'The domain is the name of the language file without .php: for the core, leave the module empty and enter for example global or user. For a section of the System module, enter system and for example admin/users.');
+- added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_ORIGINAL', 'Original text');
+- added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL', 'The language file does not contain this key.');
+- added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_PLACEHOLDERS', 'The replacement must fit the placeholders of the original text, for example %%s or %%1$s. Original text: %s');
 
 ================================
 2026-12-23: Version 2.8.0 Alpha 3

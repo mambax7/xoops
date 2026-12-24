@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cddf9ec569390a675d0c8171611ce8b4",
+    "content-hash": "5d49c2446bccda609200a270995adc40",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
@@ -3136,16 +3136,16 @@
         },
         {
             "name": "xoops/xmf",
-            "version": "v1.6.1",
+            "version": "v1.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/xmf.git",
-                "reference": "237c4d9a721fa5a6b78871cd74116dc7ed57ca5d"
+                "reference": "359648ca3eaa254be7e6adc95e4647893ed6eebe"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/237c4d9a721fa5a6b78871cd74116dc7ed57ca5d",
-                "reference": "237c4d9a721fa5a6b78871cd74116dc7ed57ca5d",
+                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/359648ca3eaa254be7e6adc95e4647893ed6eebe",
+                "reference": "359648ca3eaa254be7e6adc95e4647893ed6eebe",
                 "shasum": ""
             },
             "require": {
@@ -3216,8 +3216,8 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-23T05:20:07+00:00",
-            "published-time": "2026-12-23T05:24:11+00:00"
+            "time": "2026-12-23T23:29:46+00:00",
+            "published-time": "2026-12-24T01:10:44+00:00"
         }
     ],
     "packages-dev": [

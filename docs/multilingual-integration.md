@@ -21,7 +21,11 @@ XOOPS checks the checksum and the signature of a pack if they are published, and
 
 **System > Languages** also has a list of replacements for single texts. They are plain text without HTML and survive an update of the language pack.
 
-A replacement affects texts that a module translates with the functions of XMF: `trans()` in PHP and `<{xoTrans}>` in templates. It also affects the subjects of notification mails if XOOPS can identify their language key, even when the text comes from a language constant. Other texts from language constants, such as those on the pages of the core, do not change.
+A replacement affects texts from language constants, on the pages of the core and of modules, and texts that a module translates with the functions of XMF (`trans()` in PHP and `<{xoTrans}>` in templates). Enter the module (empty for the core), the name of the language file without `.php` as the domain (for example `global`, `user`, or `admin/users` in the module `system`), and the key. The page then shows the original text.
+
+Some signs in a replacement of a constant change, because many pages print these texts inside HTML attributes and scripts: straight quotes appear as typographic quotes, a line break as a space, and a backslash or an equals sign as a similar sign. Web addresses keep their equals signs.
+
+If the original text contains placeholders such as `%s`, the replacement must fit them. XOOPS checks this when you save, and again when it uses the replacement: if an update of the language pack changes the placeholders, the original text appears. `_CHARSET` and `_LANGCODE` cannot be replaced. Texts of a module that includes its language files itself, and texts of themes, do not change.
 
 ### Translate stored names
 

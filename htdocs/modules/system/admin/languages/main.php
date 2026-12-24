@@ -39,6 +39,20 @@ $service = new SystemLanguageAdminService(
     XOOPS_VAR_PATH,
 );
 
+// The original text for the replacement form. Reads language files only.
+if (Request::getInt('original_text', 0, 'GET') === 1) {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store');
+    $GLOBALS['xoopsLogger']->activated = false;
+    echo json_encode(['text' => $service->originalText(
+        Request::getString('locale', '', 'GET'),
+        trim(Request::getString('dirname', '', 'GET')),
+        trim(Request::getString('domain', 'main', 'GET')),
+        trim(Request::getString('msg_key', '', 'GET')),
+    )], JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
 // Each request checks/installs one language; the browser owns the bounded sequential queue.
 $corePackAction = Request::getString('core_pack_action', '', 'POST');
 if ($corePackAction !== '') {
@@ -110,6 +124,8 @@ $operations = [
 ];
 $blockError = '';
 $labelError = '';
+$overrideError = '';
+$overrideForm = ['locale' => '', 'dirname' => '', 'domain' => 'main', 'msg_key' => '', 'value' => ''];
 $packageResults = [];
 $bulkResults = $bulkDeletePreview = [];
 $bulkError = '';
@@ -239,13 +255,14 @@ if ('' !== $op) {
                 $message = _AM_SYSTEM_LANGUAGES_LOCALE_DELETED;
                 break;
             case 'override_save':
-                $service->saveOverride([
+                $overrideForm = [
                     'locale'  => Request::getString('locale', '', 'POST'),
                     'dirname' => Request::getString('dirname', '', 'POST'),
                     'domain'  => Request::getString('domain', 'main', 'POST'),
                     'msg_key' => Request::getString('msg_key', '', 'POST'),
                     'value'   => Request::getText('value', '', 'POST'),
-                ], (int) $xoopsUser->getVar('uid'));
+                ];
+                $service->saveOverride($overrideForm, (int) $xoopsUser->getVar('uid'));
                 $message = _AM_SYSTEM_LANGUAGES_OVERRIDE_SAVED;
                 break;
             case 'override_delete':
@@ -273,6 +290,9 @@ if ('' !== $op) {
             $blockError = $exception->getMessage();
         } elseif ($op === 'relink_apply') {
             $labelError = $exception->getMessage();
+        } elseif ($op === 'override_save') {
+            // Stay on the page: the form keeps the text and says what is wrong with it.
+            $overrideError = $exception->getMessage();
         } else {
             error_log('Languages admin rejected input: ' . $exception->getMessage());
             redirect_header('admin.php?fct=languages', 3, _AM_SYSTEM_LANGUAGES_INVALID_INPUT);
@@ -294,6 +314,7 @@ xoops_cp_header();
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
 $xoTheme->addScript(XOOPS_URL . '/include/language-pack-results.js');
 $xoTheme->addScript(XOOPS_URL . '/modules/system/js/core-language-packs.js');
+$xoTheme->addScript(XOOPS_URL . '/modules/system/js/language-original-text.js');
 $xoBreadCrumb->addLink(_AM_SYSTEM_CONFIG, XOOPS_URL . '/modules/system/admin.php');
 $xoBreadCrumb->addLink(_AM_SYSTEM_LANGUAGES);
 $xoBreadCrumb->addTips(_AM_SYSTEM_LANGUAGES_TIPS);
@@ -363,6 +384,8 @@ $xoopsTpl->assign('languages_edit', $editLocale ?? [
 ]);
 $xoopsTpl->assign('languages_is_edit', null !== $editLocale);
 $xoopsTpl->assign('languages_overrides', $service->overrides());
+$xoopsTpl->assign('languages_override_error', $overrideError);
+$xoopsTpl->assign('languages_override_form', $overrideForm);
 $xoopsTpl->assign('languages_browser', $service->browserLanguage());
 $xoopsTpl->assign('languages_health', $service->health($configuredFolder));
 $xoopsTpl->assign('languages_available', $availablePacks);

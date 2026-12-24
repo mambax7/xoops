@@ -514,23 +514,25 @@ function xoopsUpdateBlockLabelPreview(input) {
 </script>
 
 <h4><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDES_TITLE}></h4>
-<p class="tips"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_TIPS}></p>
+<p class="tips"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_TIPS}><br><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_HOWTO}></p>
 <{if $languages_overrides|count > 0}>
 <table class="outer" cellspacing="1" width="100%">
-    <thead><tr><th><{$smarty.const._AM_SYSTEM_LANGUAGES_LOCALE}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_DIRNAME}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_DOMAIN}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_KEY}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_VALUE}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_ACTION}></th></tr></thead>
-    <tbody><{foreach item=override from=$languages_overrides}><tr class="<{cycle values='even,odd'}>"><td><{$override.locale|escape:'html'}></td><td><{$override.dirname|escape:'html'}></td><td><{$override.domain|escape:'html'}></td><td><code><{$override.msgKey|escape:'html'}></code></td><td><{$override.value|escape:'html'|truncate:120}></td><td><form method="post" action="admin.php?fct=languages"><{$languages_token}><input type="hidden" name="op" value="override_delete"><input type="hidden" name="override_id" value="<{$override.overrideId|escape:'html'}>"><button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_DELETE}></button></form></td></tr><{/foreach}></tbody>
+    <thead><tr><th><{$smarty.const._AM_SYSTEM_LANGUAGES_LOCALE}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_DIRNAME}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_DOMAIN}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_KEY}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ORIGINAL}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_VALUE}></th><th><{$smarty.const._AM_SYSTEM_LANGUAGES_ACTION}></th></tr></thead>
+    <tbody><{foreach item=override from=$languages_overrides}><tr class="<{cycle values='even,odd'}>"><td><{$override.locale|escape:'html'}></td><td><{$override.dirname|escape:'html'}></td><td><{$override.domain|escape:'html'}></td><td><code><{$override.msgKey|escape:'html'}></code></td><td><{if $override.original === null}><em><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL}></em><{else}><{$override.original|truncate:120|escape:'html'}><{/if}></td><td><{$override.value|truncate:120|escape:'html'}></td><td><form method="post" action="admin.php?fct=languages"><{$languages_token}><input type="hidden" name="op" value="override_delete"><input type="hidden" name="override_id" value="<{$override.overrideId|escape:'html'}>"><button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_DELETE}></button></form></td></tr><{/foreach}></tbody>
 </table>
 <{else}><p><em><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDES_EMPTY}></em></p><{/if}>
 
-<h5><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ADD}></h5>
-<form method="post" action="admin.php?fct=languages" class="outer">
+<h5 id="text-replacement"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ADD}></h5>
+<{if $languages_override_error}><p class="errorMsg" role="alert"><{$languages_override_error|escape:'html'}></p><{/if}>
+<form method="post" action="admin.php?fct=languages#text-replacement" class="outer" data-original-text data-original-none="<{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL|escape:'html'}>">
     <{$languages_token}><input type="hidden" name="op" value="override_save">
     <table class="outer" cellspacing="1" width="100%">
-        <tr><td class="head"><label for="override-locale"><{$smarty.const._AM_SYSTEM_LANGUAGES_LOCALE}></label></td><td class="even"><select id="override-locale" name="locale" required data-xoops-language-select><{foreach item=locale from=$languages_locales}><option value="<{$locale.tag|escape:'html'}>" data-flag="<{$locale.flag_url|escape:'html'}>"><{$locale.native_name|escape:'html'}> (<{$locale.tag|escape:'html'}>)</option><{/foreach}></select></td></tr>
-        <tr><td class="head"><label for="override-dirname"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_DIRNAME}></label></td><td class="even"><input id="override-dirname" type="text" name="dirname" maxlength="50"></td></tr>
-        <tr><td class="head"><label for="override-domain"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_DOMAIN}></label></td><td class="even"><input id="override-domain" type="text" name="domain" maxlength="32" value="main" required></td></tr>
-        <tr><td class="head"><label for="override-key"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_KEY}></label></td><td class="even"><input id="override-key" type="text" name="msg_key" maxlength="191" required></td></tr>
-        <tr><td class="head"><label for="override-value"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_VALUE}></label></td><td class="even"><textarea id="override-value" name="value" rows="4" cols="80" maxlength="65535" required></textarea></td></tr>
+        <tr><td class="head"><label for="override-locale"><{$smarty.const._AM_SYSTEM_LANGUAGES_LOCALE}></label></td><td class="even"><select id="override-locale" name="locale" required data-xoops-language-select><{foreach item=locale from=$languages_locales}><option value="<{$locale.tag|escape:'html'}>" data-flag="<{$locale.flag_url|escape:'html'}>"<{if $locale.tag == $languages_override_form.locale}> selected<{/if}>><{$locale.native_name|escape:'html'}> (<{$locale.tag|escape:'html'}>)</option><{/foreach}></select></td></tr>
+        <tr><td class="head"><label for="override-dirname"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_DIRNAME}></label></td><td class="even"><input id="override-dirname" type="text" name="dirname" maxlength="50" value="<{$languages_override_form.dirname|escape:'html'}>"></td></tr>
+        <tr><td class="head"><label for="override-domain"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_DOMAIN}></label></td><td class="even"><input id="override-domain" type="text" name="domain" maxlength="32" value="<{$languages_override_form.domain|escape:'html'}>" required></td></tr>
+        <tr><td class="head"><label for="override-key"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_KEY}></label></td><td class="even"><input id="override-key" type="text" name="msg_key" maxlength="191" value="<{$languages_override_form.msg_key|escape:'html'}>" required></td></tr>
+        <tr hidden data-original-row><td class="head"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ORIGINAL}></td><td class="even"><output data-original-output for="override-locale override-dirname override-domain override-key" style="white-space:pre-wrap"></output></td></tr>
+        <tr><td class="head"><label for="override-value"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_VALUE}></label></td><td class="even"><textarea id="override-value" name="value" rows="4" cols="80" maxlength="65535" required><{$languages_override_form.value|escape:'html'}></textarea></td></tr>
         <tr><td class="head"></td><td class="even"><button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_SAVE}></button></td></tr>
     </table>
 </form>

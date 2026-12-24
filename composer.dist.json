@@ -35,7 +35,7 @@
     "xoops/moduletools": "^1.10.0",
     "xoops/regdom": "^2.1.0",
     "xoops/smartyextensions": "^2.0.0",
-    "xoops/xmf": "^1.6"
+    "xoops/xmf": "^1.6.2"
   },
   "suggest": {
     "ext-sodium": "Required for two-factor enrolment and authenticator-code verification"

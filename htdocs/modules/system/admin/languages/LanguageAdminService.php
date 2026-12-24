@@ -5,6 +5,7 @@ declare(strict_types=1);
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 require_once XOOPS_ROOT_PATH . '/class/language/LanguageFlags.php';
+require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
 
 use Xmf\I18n\Direction;
 use Xmf\I18n\Locale\LocaleTag;
@@ -401,7 +402,10 @@ final class SystemLanguageAdminService
     /** @return list<array<string,mixed>> */
     public function overrides(): array
     {
-        return $this->overrides->findAll(limit: 100);
+        return array_map(
+            fn (array $row): array => $row + ['original' => $this->originalText($row['locale'], $row['dirname'], $row['domain'], $row['msgKey'])],
+            $this->overrides->findAll(limit: 100),
+        );
     }
 
     /** @param array<string,mixed> $input */
@@ -416,7 +420,8 @@ final class SystemLanguageAdminService
             throw new InvalidArgumentException('Invalid module dirname.');
         }
         $domain = trim((string) ($input['domain'] ?? 'main'));
-        if (1 !== preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$/D', $domain)) {
+        // The texts of a System section are in a subfolder, such as "admin/users".
+        if (strlen($domain) > 32 || 1 !== preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-]+)?$/D', $domain)) {
             throw new InvalidArgumentException('Invalid translation domain.');
         }
         $key = trim((string) ($input['msg_key'] ?? ''));
@@ -432,10 +437,93 @@ final class SystemLanguageAdminService
             || 1 === preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value)) {
             throw new InvalidArgumentException('Override value is empty or too long.');
         }
+        $original = $this->originalText($locale, $dirname, $domain, $key);
+        // Without an original, the key belongs to trans() or the file calculates the text.
+        // Only the calculated text can go through sprintf().
+        if ((null !== $original || $this->isConstant($locale, $dirname, $domain, $key))
+            && !XoopsLanguageReplacements::placeholdersFit($original, XoopsLanguageReplacements::plain($value))) {
+            throw new InvalidArgumentException(sprintf(_AM_SYSTEM_LANGUAGES_OVERRIDE_PLACEHOLDERS, $original ?? $key));
+        }
         if (!$this->overrides->save($dirname, $domain, $key, $locale, $value, max(0, $userId))) {
             throw new RuntimeException('Could not save the translation override.');
         }
         $this->clearRenderedTranslations();
+    }
+
+    /** @var array<string,array<string,string>> texts by key of the language files read so far */
+    private array $languageFiles = [];
+
+    /**
+     * The text of a language file that a replacement stands for.
+     *
+     * @param string $locale  tag of a registered language
+     * @param string $dirname module dirname, or an empty string for the core
+     * @param string $domain  name of the language file without extension
+     * @param string $key     name of the constant
+     *
+     * @return string|null null when neither the language nor English has the text
+     */
+    public function originalText(string $locale, string $dirname, string $domain, string $key): ?string
+    {
+        foreach ($this->languagePaths($locale, $dirname, $domain) as $path) {
+            $text = $this->languageFile($path)[$key] ?? null;
+            if (null !== $text) {
+                return $text;
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether the language file defines the key, also with a text that it calculates. */
+    private function isConstant(string $locale, string $dirname, string $domain, string $key): bool
+    {
+        foreach ($this->languagePaths($locale, $dirname, $domain) as $path) {
+            if (is_file($path) && !is_link($path) && XoopsLanguageReplacements::defines((string) file_get_contents($path), $key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<string> the file of the language and its English original; empty for a name that is not allowed */
+    private function languagePaths(string $locale, string $dirname, string $domain): array
+    {
+        $row = $this->registry->byTag($locale);
+        if (null === $row
+            || ('' !== $dirname && !PathGuard::isSafeComponent($dirname))
+            || 1 !== preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-]+)?$/D', $domain)
+            || !PathGuard::isSafeComponent($row->legacyFolder)) {
+            return [];
+        }
+        $base = rtrim($this->rootPath, '/\\') . ('' === $dirname ? '' : '/modules/' . $dirname) . '/language/';
+        // "core" is the name XMF uses for global.php of the core; a module can have a core.php.
+        $name = '/' . ('' === $dirname && 'core' === $domain ? 'global' : $domain) . '.php';
+
+        return array_map(
+            static fn (string $folder): string => $base . $folder . $name,
+            array_values(array_unique([$row->legacyFolder, 'english'])),
+        );
+    }
+
+    /** @return array<string,string> */
+    private function languageFile(string $path): array
+    {
+        if (!isset($this->languageFiles[$path])) {
+            $this->languageFiles[$path] = [];
+            if (is_file($path) && !is_link($path)) {
+                try {
+                    foreach ((new \Xmf\I18n\Parser\LegacyDefineParser())->parseFile($path) as $entry) {
+                        $this->languageFiles[$path][$entry->key] = $entry->value;
+                    }
+                } catch (\Throwable) {
+                    // A file that cannot be read has no texts to show.
+                }
+            }
+        }
+
+        return $this->languageFiles[$path];
     }
 
     public function deleteOverride(int $overrideId): void
