@@ -72,30 +72,35 @@
             toolbar_block_edits = true;
         }
     }
-    function xswatchToolbarIndOn() {
-        document.getElementById('xswatch-toolbar-ind').className = 'fa-solid fa-toggle-on';
-        document.getElementById('xswatch-toolbar').style.display = '';
+    // The switch belongs to the "Toolbar" entry of the site menu. The menu keeps only
+    // the class attribute of stored markup, so the theme adds the switch itself.
+    // There is none if the menu does not show the entry.
+    function xswatchToolbarSwitch() {
+        let indicator = document.getElementById('xswatch-toolbar-ind');
+        const entry = document.querySelector('a[href="#xswatch-toolbar-toggle"]');
+        if (!indicator && entry) {
+            indicator = document.createElement('span');
+            indicator.id = 'xswatch-toolbar-ind';
+            entry.append(' ', indicator);
+        }
+        return indicator;
     }
-    function xswatchToolbarIndOff() {
-        document.getElementById('xswatch-toolbar-ind').className = 'fa-solid fa-toggle-off';
-        document.getElementById('xswatch-toolbar').style.display = 'none';
+    function xswatchToolbarShow(visible) {
+        const indicator = xswatchToolbarSwitch();
+        if (indicator) {
+            indicator.className = visible ? 'fa-solid fa-toggle-on' : 'fa-solid fa-toggle-off';
+        }
+        document.getElementById('xswatch-toolbar').style.display = visible ? '' : 'none';
     }
     function xswatchToolbarToggle() {
-        let toolbar_cookie = Cookies.get('xswatch-toolbar');
-        if (toolbar_cookie == 'off') {
-            toolbar_cookie = 'on';
-            xswatchToolbarIndOn();
-        } else {
-            toolbar_cookie = 'off';
-            xswatchToolbarIndOff();
+        const visible = document.getElementById('xswatch-toolbar').style.display === 'none';
+        xswatchToolbarShow(visible);
+        // Without the switch nothing could open the toolbar again, so closing it
+        // then counts for the current page only.
+        if (xswatchToolbarSwitch()) {
+            Cookies.set('xswatch-toolbar', visible ? 'on' : 'off', { expires: 365, sameSite: 'Lax' });
         }
-        Cookies.set('xswatch-toolbar', toolbar_cookie, { expires: 365, sameSite: 'Lax' });
     }
     // set initial conditions based on cookie
-    const toolbar_cookie = Cookies.get('xswatch-toolbar');
-    if (toolbar_cookie == 'off') {
-        xswatchToolbarIndOff();
-    } else {
-        xswatchToolbarIndOn();
-    }
+    xswatchToolbarShow(!xswatchToolbarSwitch() || Cookies.get('xswatch-toolbar') !== 'off');
 </script>
