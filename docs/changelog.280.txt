@@ -29,6 +29,7 @@ System
 - Sites on Alpha 3 get the section's on/off setting and the permission for webmasters when they update the System module, now version 2.1.16.
 
 Users
+- Forms keep working in long sessions. XOOPS keeps the newest 150 form tokens of each name, and 250 in total. Before, the session record could fill up, so forms were refused or the member was signed out. A form that stays open while more than 150 newer ones are created has to be reloaded.
 - Uploaded avatars are saved again. The generated file name was too long for the database: MySQL in strict mode refused the avatar, and other servers cut the path off, so the image did not appear. This was broken since 2.7.0. Upload an avatar again if its image is missing.
 
 Themes
