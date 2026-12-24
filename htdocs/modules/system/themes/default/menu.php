@@ -40,6 +40,8 @@ include_once $GLOBALS['xoops']->path('/modules/system/constants.php');
 $admin_dir = $GLOBALS['xoops']->path('/modules/system/admin');
 $dirlist   = XoopsLists::getDirListAsArray($admin_dir);
 $index     = 0;
+$adminmenuFiles = [];
+$adminmenuAfter = [];
 foreach ($dirlist as $file) {
     if (file_exists($admin_dir . '/' . $file . '/xoops_version.php')) {
         include $admin_dir . '/' . $file . '/xoops_version.php';
@@ -50,6 +52,10 @@ foreach ($dirlist as $file) {
                     $adminmenu[$index]['title'] = trim((string) $modversion['name']);
                     $adminmenu[$index]['desc']  = trim((string) $modversion['description']);
                     $adminmenu[$index]['link']  = 'admin.php?fct=' . $file;
+                    $adminmenuFiles[$index]     = $file;
+                    if (!empty($modversion['menu_after']) && is_string($modversion['menu_after'])) {
+                        $adminmenuAfter[$index] = $modversion['menu_after'];
+                    }
                     $adminmenu[$index]['icon']  = 'icons/' . $modversion['image'];
                 }
             }
@@ -59,3 +65,10 @@ foreach ($dirlist as $file) {
     ++$index;
 }
 unset($dirlist);
+
+// A section may ask to be listed right after another one: see include/adminmenu.php.
+if (!empty($adminmenuAfter) && !empty($adminmenu)) {
+    require_once XOOPS_ROOT_PATH . '/modules/system/include/adminmenu.php';
+    $adminmenu = system_adminmenu_apply_menu_after($adminmenu, $adminmenuFiles, $adminmenuAfter);
+}
+unset($adminmenuAfter, $adminmenuFiles);

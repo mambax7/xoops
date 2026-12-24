@@ -17,7 +17,7 @@
 xoops_loadLanguage('modinfo', 'system');
 
 $modversion['name']        = _MI_SYSTEM_NAME;
-$modversion['version']     = '2.1.15-Beta';
+$modversion['version']     = '2.1.16-Beta';
 $modversion['description'] = _MI_SYSTEM_DESC;
 $modversion['author']      = '';
 $modversion['credits']     = 'The XOOPS Project; MusS, Kraven30, Mage';
@@ -491,6 +491,14 @@ $modversion['config'][$i]['category']    = 'general';
 $modversion['config'][$i]['name']        = 'active_languages';
 $modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES';
 $modversion['config'][$i]['description'] = '_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES_DESC';
+$modversion['config'][$i]['formtype']    = 'yesno';
+$modversion['config'][$i]['valuetype']   = 'int';
+$modversion['config'][$i]['default']     = 1;
+$modversion['config'][$i]['category']    = 'general';
+++$i;
+$modversion['config'][$i]['name']        = 'active_snapshot';
+$modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT';
+$modversion['config'][$i]['description'] = '_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT_DESC';
 $modversion['config'][$i]['formtype']    = 'yesno';
 $modversion['config'][$i]['valuetype']   = 'int';
 $modversion['config'][$i]['default']     = 1;

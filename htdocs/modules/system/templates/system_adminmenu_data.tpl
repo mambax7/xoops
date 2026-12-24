@@ -58,7 +58,9 @@
         ['label' => $smarty.const.THEME_TOOLBAR_MENUS|default:'Menus',
          'icon' => 'fa-bars',           'path' => 'modules/system/admin.php?fct=menus'],
         ['label' => $smarty.const.THEME_TOOLBAR_LANGUAGES|default:'Languages',
-         'icon' => 'fa-language',       'path' => 'modules/system/admin.php?fct=languages']
+         'icon' => 'fa-language',       'path' => 'modules/system/admin.php?fct=languages'],
+        ['label' => $smarty.const._AM_SYSTEM_SNAPSHOT|default:'Support Snapshot',
+         'icon' => 'fa-stethoscope',    'path' => 'modules/system/admin.php?fct=snapshot']
      ]],
     ['label' => $smarty.const.THEME_TOOLBAR_TOOLS|default:'Tools',
      'icon'  => 'fa-screwdriver-wrench',
