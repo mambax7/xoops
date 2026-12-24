@@ -172,6 +172,25 @@ for (\$i = 0; \$i < 150; ++\$i) {
 \$r['latest'] = \$s->validateToken(\$latest);
 \$r['other'] = \$s->validateToken(\$other, true, 'OTHER');
 
+\$count = static fn (): int => array_sum(array_map(static fn (\$list): int => is_array(\$list) ? count(\$list) : 0, \$_SESSION));
+\$_SESSION = ['MODULE_SESSION' => ['a' => 1, 'b' => 2]];
+foreach (['ONE', 'TWO', 'THREE'] as \$name) {
+    \$tokens = [];
+    for (\$i = 0; \$i < 150; ++\$i) {
+        \$tokens[] = \$s->createToken(300, \$name);
+    }
+}
+\$r['threeNames'] = [\$count(), strlen(session_encode()) < 50000];
+\$r['firstOfCurrentName'] = \$s->validateToken(\$tokens[0], true, 'THREE');
+\$r['newestOfOtherName'] = count(\$_SESSION['ONE_SESSION'] ?? []) > 0 && count(\$_SESSION['TWO_SESSION'] ?? []) > 0;
+\$r['moduleData'] = \$_SESSION['MODULE_SESSION'];
+
+\$_SESSION = [];
+for (\$i = 0; \$i < 400; ++\$i) {
+    \$newest = \$s->createToken(300, 'SCOPE' . \$i);
+}
+\$r['manyNames'] = [\$count(), count(\$_SESSION), \$s->validateToken(\$newest, true, 'SCOPE399')];
+
 echo json_encode(\$r);
 PHP;
         file_put_contents($directory . '/run.php', $script);
@@ -217,5 +236,10 @@ PHP;
         self::assertFalse($r['oldest']);
         self::assertTrue($r['latest']);
         self::assertTrue($r['other']);
+        self::assertSame([252, true], $r['threeNames'], 'all names together stay below the limit; two values belong to a module');
+        self::assertTrue($r['firstOfCurrentName'], 'a page with 150 forms keeps them all');
+        self::assertTrue($r['newestOfOtherName'], 'the other names share the rest');
+        self::assertSame(['a' => 1, 'b' => 2], $r['moduleData'], 'other session data is left alone');
+        self::assertSame([250, 250, true], $r['manyNames'], 'names with a single token are limited too');
     }
 }
