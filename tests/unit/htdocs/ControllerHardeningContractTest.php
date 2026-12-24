@@ -286,7 +286,7 @@ final class ControllerHardeningContractTest extends TestCase
         $this->assertStringContainsString("\$fold = (false !== \$row && 0 === (int) \$row[0]) ? 'strval' : 'strtolower';", $src);
         $skip = strpos($src, "if (str_starts_with(\$fold(\$table), \$fold(XOOPS_DB_PREFIX . '_'))) { continue; }");
         $this->assertNotFalse($skip);
-        $drop = strpos($src, '$drs = $db->exec("DROP TABLE `$table`");');
+        $drop = strpos($src, 'if (!$db->exec(\'DROP TABLE \' . prefixManagerQuoteIdentifier($table))) {');
         $this->assertNotFalse($drop);
         $this->assertLessThan($drop, $skip);
     }
@@ -308,7 +308,9 @@ final class ControllerHardeningContractTest extends TestCase
         $this->assertLessThan(strpos($src, '$crs = $db->exec($create_sql);'), $copyGuard);
         $deleteGuard = strpos($src, 'if (prefixOverlapsWorkingPrefix($prefix, $fold)) { die(');
         $this->assertNotFalse($deleteGuard);
-        $this->assertLessThan(strpos($src, '$drs = $db->exec("DROP TABLE `$table`");'), $deleteGuard);
+        $drop = strpos($src, 'if (!$db->exec(\'DROP TABLE \' . prefixManagerQuoteIdentifier($table))) {');
+        $this->assertNotFalse($drop);
+        $this->assertLessThan($drop, $deleteGuard);
         $this->assertStringContainsString("if (\$prefix['name'] == XOOPS_DB_PREFIX || prefixOverlapsWorkingPrefix(\$prefix['name'], \$fold)) { \$del_button = '';", $src);
     }
 

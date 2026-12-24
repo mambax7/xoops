@@ -41,6 +41,9 @@ Profile and Protector
 - The visibility page of Profile uses one form token instead of one for each row.
 - Deleting a member no longer shows a database warning in debug mode.
 - Protector copies tables whose names contain a hyphen, and the SQL backup no longer contains debug output.
+- Protector copies foreign keys with their tables, skips views silently, quotes backup column names, and keeps query logs out of the session.
+- Protector skips views, reports failed prefix copies and deletions, and restores backups over existing tables while preserving foreign keys, text, zero IDs, and legacy dates.
+- Protector: copy, backup and delete of a prefix such as "old" leave the tables of another site with a longer prefix such as "old_test" alone. A delete is refused if other tables refer to the prefix, and can be repeated if it failed.
 
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.
