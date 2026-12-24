@@ -8,8 +8,8 @@ Changes in 2.7.6 (since 2.7.5)
 -----------------------------------
 - Uploaded avatars are saved again, both in the account of a user and under
   System > Avatars. Upload an avatar again if its image is missing.
-- The RSS feed (backend.php) no longer shows guests the News articles that only
-  members may read. It skips a News module that is switched off.
+- The RSS feed (backend.php) follows the permissions of each group and skips a
+  News module that is switched off.
 - Forms keep working in long sessions. The session record no longer fills up
   with form tokens.
 - Profile: saving the order of the fields, the Required buttons and the Edit
@@ -23,8 +23,7 @@ Changes in 2.7.6 (since 2.7.5)
   authors. The Modern admin theme has Chart.js 4.6.3.
 - The TinyMCE 7 editor speaks ten more languages: Bulgarian, French, Hebrew,
   Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai.
-- The installer no longer shows the database password on the page
-  "Save Configuration".
+- The installer page "Save Configuration" shows less internal information.
 
 Known limitations
 -----------------------------------
