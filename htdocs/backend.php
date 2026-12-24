@@ -35,7 +35,10 @@ if (\Xmf\I18n\Translation::isInitialized()) {
 $rssUser   = $GLOBALS['xoopsUser'] ?? null;
 $rssGroups = is_object($rssUser) ? array_map('intval', $rssUser->getGroups()) : [XOOPS_GROUP_ANONYMOUS];
 sort($rssGroups);
-$rssCacheId = 'rss-' . hash('sha256', $rssRawLang) . '-' . implode('-', $rssGroups);
+// A copy must not outlive a module that is switched off.
+$rssModules = array_filter(['news', 'publisher'], 'xoops_isActiveModule');
+// Hashed as a whole: the id is part of a file name, and a member can have many groups.
+$rssCacheId = 'rss-' . hash('sha256', implode('|', [$rssRawLang, implode(',', $rssGroups), implode(',', $rssModules)]));
 
 /** @var Closure(int): list<array{title: string, link: string, published: int, description: string}> $newsItems */
 $newsItems = static function (int $limit): array {
