@@ -1,11 +1,35 @@
-XOOPS 2.7.5
+XOOPS 2.7.6
 
-XOOPS 2.7.5 runs on PHP 8.2 through 8.6. This maintenance release includes
-updates to the upgrade wizard, group permissions and support for sites that
-display text in more than one language. See docs/changelog.270.txt for all
-changes since the betas and release candidates.
+XOOPS 2.7.6 runs on PHP 8.2 through 8.6. It is a small maintenance release for
+XOOPS 2.7.5. It repairs the upload of avatars and closes a gap in the RSS feed.
 
-The final bundle includes Smarty 4.6.5, ModuleTools 1.10.0, PHPMailer 7.5.0,
+Changes in 2.7.6 (since 2.7.5)
+-----------------------------------
+- Uploaded avatars are saved again, both in the account of a user and under
+  System > Avatars. Upload an avatar again if its image is missing.
+- The RSS feed (backend.php) no longer shows guests the News articles that only
+  members may read. It skips a News module that is switched off.
+- The TinyMCE 7 editor speaks ten more languages: Bulgarian, French, Hebrew,
+  Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai.
+- The installer no longer shows the database password on the page
+  "Save Configuration".
+
+Upgrading from 2.7.5
+-----------------------------------
+The database and the bundled libraries did not change. Back up your site, copy
+the files of htdocs over your site without the install folder, and clear the
+caches under System > Maintenance. Keep your mainfile.php, uploads and
+xoops_data. The upgrade wizard is not needed.
+
+Coming from an older version, follow the section "Upgrading from 2.7.4.x".
+
+About XOOPS 2.7.5
+-----------------------------------
+XOOPS 2.7.5 brought updates to the upgrade wizard, group permissions and support
+for sites that display text in more than one language. See
+docs/changelog.270.txt for all changes.
+
+The bundle includes Smarty 4.6.5, ModuleTools 1.10.0, PHPMailer 7.5.0,
 and TCPDF 7.0.34 with the fourteen standard PDF fonts and DejaVu Sans.
 It also includes Composer Semver 3.6.2, PHP-JWT 7.3.1, Monolog 3.14.0,
 Symfony Polyfill Mbstring 1.44.1, and Webmozart Assert 2.6.0.
@@ -15,7 +39,7 @@ your choice. Default adds dark styling for module panels, permission grids and
 SCEditor. The standalone Dark theme is removed; a site that had selected it
 loads Transition, where the header toggle switches dark mode on.
 
-Download XOOPS 2.7.5 from https://github.com/XOOPS/xoops/releases/tag/v2.7.5
+Download XOOPS 2.7.6 from https://github.com/XOOPS/xoops/releases/tag/v2.7.6
 
 For full documentation on installing or upgrading XOOPS please see:
 https://xoops.github.io/xoops-docs/

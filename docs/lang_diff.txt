@@ -4,6 +4,11 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
+2026-12-24: Version 2.7.6
+================================
+No changes. The language packs for 2.7.5 fit.
+
+================================
 2026-12-21: Version 2.7.5
 ================================
 /htdocs/modules/system/language/english/admin/menus.php
