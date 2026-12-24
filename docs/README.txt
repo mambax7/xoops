@@ -35,6 +35,8 @@ are also in 2.7.5.
 - A backup cannot be imported over an existing site, because its tables refer to
   each other. Import it into an empty database.
 - Copying the tables to a new prefix leaves out the table "menusitems".
+- Deleting the tables of a prefix also deletes those of longer prefixes that start
+  with it: "old" also deletes "old_test". The tables your site runs on are safe.
 
 Back up your database with mysqldump, phpMyAdmin or the tool of your host.
 
