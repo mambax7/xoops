@@ -53,6 +53,12 @@ if (Request::getInt('original_text', 0, 'GET') === 1) {
     exit;
 }
 
+if (Request::hasVar('translation_action', 'POST') || (Request::hasVar('translate', 'GET') && !Request::hasVar('op', 'POST'))) {
+    require __DIR__ . '/translate.php';
+
+    return;
+}
+
 // Each request checks/installs one language; the browser owns the bounded sequential queue.
 $corePackAction = Request::getString('core_pack_action', '', 'POST');
 if ($corePackAction !== '') {
@@ -342,6 +348,7 @@ try {
 }
 
 $xoopsTpl->assign('languages_locales', $locales);
+$xoopsTpl->assign('languages_checklist', $service->checklist());
 $xoopsTpl->assign('languages_flags_by_folder', array_column($locales, 'flag_url', 'folder'));
 $xoopsTpl->assign('languages_bulk_results', $bulkResults);
 $xoopsTpl->assign('languages_bulk_error', $bulkError);

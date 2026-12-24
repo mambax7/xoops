@@ -38,6 +38,10 @@
     </section>
 <{/if}>
 
+<ul id="language-checklist"><{foreach item=check from=$languages_checklist|default:[]}>
+    <li><span aria-hidden="true"><{if $check.ok}>✓<{else}>○<{/if}></span> <{$check.label|escape:'html'}>: <{if $check.ok}><{$smarty.const._YES}><{else}><strong><{$smarty.const._NO}></strong><{/if}></li>
+<{/foreach}></ul>
+
 <h4><{$smarty.const._AM_SYSTEM_LANGUAGES_INSTALLED_TITLE}></h4>
 <{* The same list for every row: built once, the row marks its own flag. *}>
 <{capture name=flagOptions}>
@@ -87,7 +91,7 @@
             </td>
             <td><{if $locale.is_default}><img src="<{$smarty.const.XOOPS_URL|escape:'html'}>/Frameworks/moduleclasses/icons/16/1.png" alt="<{$smarty.const._YES|escape:'html'}>" title="<{$smarty.const._AM_SYSTEM_LANGUAGES_DEFAULT|escape:'html'}>"><{else}>—<{/if}></td>
             <td>
-                <{if !($locale.has_conflict|default:false) && ($locale.is_registered|default:true)}><a href="admin.php?fct=languages&amp;edit=<{$locale.tag|escape:'url'}>#locale-form"><{$smarty.const._AM_SYSTEM_LANGUAGES_EDIT}></a> <{/if}>
+                <{if !($locale.has_conflict|default:false) && ($locale.is_registered|default:true)}><{if $locale.folder != 'english'}><a href="admin.php?fct=languages&amp;translate=<{$locale.tag|escape:'url'}>"><{$smarty.const._AM_SYSTEM_LANGUAGES_TRANSLATE}></a> <{/if}><a href="admin.php?fct=languages&amp;edit=<{$locale.tag|escape:'url'}>#locale-form"><{$smarty.const._AM_SYSTEM_LANGUAGES_EDIT}></a> <{/if}>
                 <{if $locale.has_conflict|default:false}><{$smarty.const._AM_SYSTEM_LANGUAGES_LOCALE_CONFLICT}>
                 <{else}>
                 <{if !$locale.is_default && (!$locale.is_enabled || !$locale.is_protected)}>

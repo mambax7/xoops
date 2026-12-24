@@ -42,7 +42,7 @@ use Xmf\I18n\Xoops\Registry\LocaleRegistry;
 final class XoopsLanguageReplacements
 {
     /** Values for programs, not for readers. */
-    private const TECHNICAL = ['_CHARSET', '_LANGCODE'];
+    public const TECHNICAL = ['_CHARSET', '_LANGCODE'];
 
     /** @var array<string, DbOverrideProvider> provider by locale tag */
     private static array $providers = [];

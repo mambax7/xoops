@@ -17,7 +17,7 @@
 xoops_loadLanguage('modinfo', 'system');
 
 $modversion['name']        = _MI_SYSTEM_NAME;
-$modversion['version']     = '2.1.16-Beta';
+$modversion['version']     = '2.1.17-Beta';
 $modversion['description'] = _MI_SYSTEM_DESC;
 $modversion['author']      = '';
 $modversion['credits']     = 'The XOOPS Project; MusS, Kraven30, Mage';
@@ -98,6 +98,7 @@ $modversion['templates'][] = ['file' => 'system_maintenance.tpl', 'description' 
 $modversion['templates'][] = ['file' => 'system_help.tpl', 'description' => '', 'type' => 'admin'];
 $modversion['templates'][] = ['file' => 'system_menus.tpl', 'description' => 'Manage front-end navigation menus.', 'type' => 'admin'];
 $modversion['templates'][] = ['file' => 'system_languages.tpl', 'description' => 'Manage locales, language packs, and translation overrides.', 'type' => 'admin'];
+$modversion['templates'][] = ['file' => 'system_languages_translate.tpl', 'description' => 'Progress and texts of a language.', 'type' => 'admin'];
 
 // Blocks
 $modversion['blocks'][] = [
