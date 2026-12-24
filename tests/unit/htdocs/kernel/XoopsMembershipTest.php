@@ -448,7 +448,7 @@ class XoopsMembershipTest extends KernelTestCase
     public function testDeleteAllReturnsTrueOnSuccess(): void
     {
         $this->setUpHandler();
-        $this->db->method('query')->willReturn(true);
+        $this->db->method('exec')->willReturn(true);
 
         $result = $this->handler->deleteAll();
         $this->assertTrue($result);
@@ -457,7 +457,7 @@ class XoopsMembershipTest extends KernelTestCase
     public function testDeleteAllReturnsFalseOnFailure(): void
     {
         $this->setUpHandler();
-        $this->db->method('query')->willReturn(false);
+        $this->db->method('exec')->willReturn(false);
 
         $result = $this->handler->deleteAll();
         $this->assertFalse($result);
@@ -470,7 +470,7 @@ class XoopsMembershipTest extends KernelTestCase
 
         $sqlCaptured = null;
         $this->db->expects($this->once())
-                 ->method('query')
+                 ->method('exec')
                  ->willReturnCallback(function ($sql) use (&$sqlCaptured) {
                      $sqlCaptured = $sql;
                      return true;
@@ -660,7 +660,7 @@ class XoopsMembershipTest extends KernelTestCase
         $this->setUpHandler();
         $sqlCaptured = null;
         $this->db->expects($this->once())
-                 ->method('query')
+                 ->method('exec')
                  ->willReturnCallback(function ($sql) use (&$sqlCaptured) {
                      $sqlCaptured = $sql;
                      return true;

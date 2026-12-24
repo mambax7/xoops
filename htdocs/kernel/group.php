@@ -485,7 +485,7 @@ class XoopsMembershipHandler extends XoopsObjectHandler
         if (isset($criteria) && \method_exists($criteria, 'renderWhere')) {
             $sql .= ' ' . $criteria->renderWhere();
         }
-        $result = $this->db->query($sql);
+        $result = $this->db->exec($sql);
         if (!$result) {
             return false;
         }

@@ -27,15 +27,9 @@
                     </td>
                     <td align="center">
                         <{if !empty($field.canEdit)}>
-                            <form action="field.php" method="post" style="display:inline">
-                                <input type="hidden" name="op" value="toggle"/>
-                                <input type="hidden" name="field_id" value="<{$field.field_id}>"/>
-                                <input type="hidden" name="field_required" value="<{$field.field_required}>"/>
-                                <{$token}>
-                                <button type="submit" style="border:none;background:none;cursor:pointer;padding:0"><img
-                                        src="<{xoModuleIcons16}><{$field.field_required}>.png" title="<{$smarty.const._PROFILE_AM_REQUIRED_TOGGLE}>"
-                                        alt="<{$smarty.const._PROFILE_AM_REQUIRED_TOGGLE}>"/></button>
-                            </form>
+                            <button type="submit" form="field-required-<{$field.field_id}>" style="border:none;background:none;cursor:pointer;padding:0"><img
+                                    src="<{xoModuleIcons16}><{$field.field_required}>.png" title="<{$smarty.const._PROFILE_AM_REQUIRED_TOGGLE}>"
+                                    alt="<{$smarty.const._PROFILE_AM_REQUIRED_TOGGLE}>"/></button>
                         <{/if}>
                     </td>
                     <td align="center">
@@ -50,7 +44,7 @@
                         <{if !empty($field.canDelete)}>
                             &nbsp;
                             <a href="field.php?op=delete&amp;id=<{$field.field_id}>" title="<{$smarty.const._DELETE}>"><img
-                                        src="<{xoModuleIcons16 'delete.png'}>" alt="<{$smarty.const._DELETE}>" title="<{$smarty.const._DELETE}>"</a>
+                                        src="<{xoModuleIcons16 'delete.png'}>" alt="<{$smarty.const._DELETE}>" title="<{$smarty.const._DELETE}>"/></a>
                         <{/if}>
                     </td>
                 </tr>
@@ -69,3 +63,15 @@
         </tr>
     </table>
 </form>
+<{foreach item=category from=$fieldcategories|default:null}>
+    <{foreach item=field from=$category|default:null}>
+        <{if !empty($field.canEdit)}>
+            <form action="field.php" method="post" id="field-required-<{$field.field_id}>">
+                <input type="hidden" name="op" value="toggle"/>
+                <input type="hidden" name="field_id" value="<{$field.field_id}>"/>
+                <input type="hidden" name="field_required" value="<{$field.field_required}>"/>
+                <input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$fieldToken}>"/>
+            </form>
+        <{/if}>
+    <{/foreach}>
+<{/foreach}>
