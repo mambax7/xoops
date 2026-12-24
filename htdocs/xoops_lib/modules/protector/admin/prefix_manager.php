@@ -36,8 +36,37 @@ function prefixOverlapsWorkingPrefix(string $prefix, string $fold): bool
     return str_starts_with($candidate, $working) || str_starts_with($working, $candidate);
 }
 
+function prefixManagerQuoteIdentifier(string $identifier): string
+{
+    return '`' . str_replace('`', '``', $identifier) . '`';
+}
+
+function prefixManagerRewriteForeignKeys(string $sql, string $oldPrefix, string $newPrefix): string
+{
+    // Match the foreign-key clauses emitted by SHOW CREATE TABLE, including quoted names.
+    $identifier = '`(?:``|[^`])+`';
+    $pattern = '/^(\h*CONSTRAINT\h+)(' . $identifier . ')(\h+FOREIGN KEY\h+.*?\h+REFERENCES\h+)'
+        . '(?:(' . $identifier . ')\.)?(' . $identifier . ')(?=\h*\()/im';
+    $rename = static function (string $quoted) use ($oldPrefix, $newPrefix): string {
+        $name = str_replace('``', '`', substr($quoted, 1, -1));
+        return str_starts_with($name, $oldPrefix . '_')
+            ? prefixManagerQuoteIdentifier($newPrefix . substr($name, strlen($oldPrefix)))
+            : $quoted;
+    };
+
+    return preg_replace_callback($pattern, static function (array $match) use ($rename): string {
+        $schema = $match[4];
+        $table = $schema === '' || $schema === prefixManagerQuoteIdentifier(XOOPS_DB_NAME)
+            ? $rename($match[5])
+            : $match[5];
+
+        return $match[1] . $rename($match[2]) . $match[3] . ($schema === '' ? '' : $schema . '.') . $table;
+    }, $sql) ?? $sql;
+}
+
 include XOOPS_ROOT_PATH . '/include/cp_header.php';
 include __DIR__ . '/admin_header.php';
+unset($_SESSION['protector_logger']);
 /** @var XoopsMySQLDatabase $db */
 $db = XoopsDatabaseFactory::getDatabaseConnection();
 
@@ -80,52 +109,67 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         die('You are not allowed to copy tables');
     }
 
-    $count = 0;
-    while (false !== ($row_table = $db->fetchArray($srs))) {
-        ++$count;
-        $old_table = $row_table['Name'];
-        if (substr($old_table, 0, strlen($old_prefix) + 1) !== $old_prefix . '_') {
-            continue;
-        }
-
-        $new_table = $new_prefix . substr($old_table, strlen($old_prefix));
-
-        $sql = "SHOW CREATE TABLE `$old_table`";
-        $crs = $db->query($sql);
-        if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result)) {
-            throw new RuntimeException(
-                \sprintf(_DB_QUERY_ERROR, $sql) . $db->error(),
-                E_USER_ERROR,
-            );
-        }
-
-        if (!$db->getRowsNum($crs)) {
-            echo "error: SHOW CREATE TABLE ($old_table)<br>\n";
-            continue;
-        }
-        $row_create = $db->fetchArray($crs);
-        $create_old = "CREATE TABLE `$old_table`";
-        $create_sql = (string) ($row_create['Create Table'] ?? '');
-        if (!str_starts_with($create_sql, $create_old)) {
-            echo 'error: SHOW CREATE TABLE (' . htmlspecialchars($old_table, ENT_QUOTES | ENT_HTML5) . ")<br>\n";
-            continue;
-        }
-        $create_sql = "CREATE TABLE `$new_table`" . substr($create_sql, strlen($create_old));
-
-        $crs = $db->exec($create_sql);
-        if (!$crs) {
-            echo "error: CREATE TABLE ($new_table)<br>\n";
-            continue;
-        }
-
-        $irs = $db->exec("INSERT INTO `$new_table` SELECT * FROM `$old_table`");
-        if (!$irs) {
-            echo "error: INSERT INTO ($new_table)<br>\n";
-            continue;
-        }
+    // A child table can appear before its parent in the table list.
+    $sql = 'SET @protector_fk_checks = @@SESSION.FOREIGN_KEY_CHECKS, SESSION FOREIGN_KEY_CHECKS = 0';
+    if (!$db->exec($sql)) {
+        throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
     }
 
-    $_SESSION['protector_logger'] = $xoopsLogger->dump('queries');
+    try {
+        while (false !== ($row_table = $db->fetchArray($srs))) {
+            $old_table = $row_table['Name'];
+            if (substr($old_table, 0, strlen($old_prefix) + 1) !== $old_prefix . '_') {
+                continue;
+            }
+
+            $new_table = $new_prefix . substr($old_table, strlen($old_prefix));
+
+            $oldIdentifier = prefixManagerQuoteIdentifier($old_table);
+            $newIdentifier = prefixManagerQuoteIdentifier($new_table);
+            $sql = "SHOW CREATE TABLE $oldIdentifier";
+            $crs = $db->query($sql);
+            if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result)) {
+                throw new RuntimeException(
+                    \sprintf(_DB_QUERY_ERROR, $sql) . $db->error(),
+                    E_USER_ERROR,
+                );
+            }
+
+            if (!$db->getRowsNum($crs)) {
+                echo "error: SHOW CREATE TABLE ($old_table)<br>\n";
+                continue;
+            }
+            $row_create = $db->fetchArray($crs);
+            if (isset($row_create['Create View'])) {
+                continue;
+            }
+            $create_old = "CREATE TABLE $oldIdentifier";
+            $create_sql = (string) ($row_create['Create Table'] ?? '');
+            if (!str_starts_with($create_sql, $create_old)) {
+                echo 'error: SHOW CREATE TABLE (' . htmlspecialchars($old_table, ENT_QUOTES | ENT_HTML5) . ")<br>\n";
+                continue;
+            }
+            $create_sql = "CREATE TABLE $newIdentifier" . substr($create_sql, strlen($create_old));
+            $create_sql = prefixManagerRewriteForeignKeys($create_sql, $old_prefix, $new_prefix);
+
+            $crs = $db->exec($create_sql);
+            if (!$crs) {
+                echo "error: CREATE TABLE ($new_table)<br>\n";
+                continue;
+            }
+
+            $irs = $db->exec("INSERT INTO $newIdentifier SELECT * FROM $oldIdentifier");
+            if (!$irs) {
+                echo "error: INSERT INTO ($new_table)<br>\n";
+                continue;
+            }
+        }
+    } finally {
+        $sql = 'SET SESSION FOREIGN_KEY_CHECKS = @protector_fk_checks';
+        if (!$db->exec($sql)) {
+            throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
+        }
+    }
 
     redirect_header('index.php?page=prefix_manager', 1, _AM_MSG_DBUPDATED);
     exit;
@@ -195,7 +239,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             for ($j = 0; $j < $fieldCount; ++$j) {
                 $field = $result->fetch_field_direct($j);
                 $fieldInfo[$field->name] = $field;
-                $insertNames .= ((0 === $j) ? '' : ', ') . $field->name;
+                $insertNames .= ((0 === $j) ? '' : ', ') . prefixManagerQuoteIdentifier($field->name);
             }
             $insertNames .= ")\nVALUES\n";
 
@@ -311,8 +355,6 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         $drs = $db->exec("DROP TABLE `$table`");
     }
 
-    $_SESSION['protector_logger'] = $xoopsLogger->dump('queries');
-
     redirect_header('index.php?page=prefix_manager', 1, _AM_MSG_DBUPDATED);
     exit;
 }
@@ -421,12 +463,5 @@ echo '
 <p>' . sprintf(_AM_TXT_HOWTOCHANGEDB, XOOPS_VAR_PATH, XOOPS_DB_PREFIX) . '</p>
 
 ';
-
-// Display Log if exists
-if (!empty($_SESSION['protector_logger'])) {
-    echo $_SESSION['protector_logger'];
-    $_SESSION['protector_logger'] = '';
-    unset($_SESSION['protector_logger']);
-}
 
 xoops_cp_footer();

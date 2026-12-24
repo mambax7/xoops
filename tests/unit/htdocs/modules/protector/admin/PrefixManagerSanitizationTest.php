@@ -149,6 +149,26 @@ class PrefixManagerSanitizationTest extends TestCase
     }
 
     #[Test]
+    public function copySkipsViewDefinitionsBeforeCheckingTableDdl(): void
+    {
+        $source = file_get_contents(XOOPS_PATH . '/modules/protector/admin/prefix_manager.php');
+        $this->assertNotFalse($source);
+        $this->assertMatchesRegularExpression(
+            '/if \(isset\(\$row_create\[\'Create View\'\]\)\) \{\s+continue;\s+\}\s+\$create_old/',
+            $source
+        );
+    }
+
+    #[Test]
+    public function prefixActionsDoNotWriteQueryLogsToTheSession(): void
+    {
+        $source = file_get_contents(XOOPS_PATH . '/modules/protector/admin/prefix_manager.php');
+        $this->assertNotFalse($source);
+        $this->assertStringNotContainsString("->dump('queries')", $source);
+        $this->assertStringNotContainsString("\$_SESSION['protector_logger'] =", $source);
+    }
+
+    #[Test]
     public function getCmdWouldLowercaseButValidateDoesNot(): void
     {
         // Demonstrate the problem: strtolower (what getCmd does) loses case
