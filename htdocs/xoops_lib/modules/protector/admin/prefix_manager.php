@@ -203,50 +203,61 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     $tables     = array_column($rows, 'Name');
     $copyTables = array_values(array_filter($tables, static fn(string $table): bool => prefixManagerOwnsTable($table, $old_prefix, $tables, $fold)));
     $copyErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $copyTables, $old_prefix, $new_prefix, $fold): array {
-        $errors = [];
-        foreach ($copyTables as $old_table) {
+        $errors  = [];
+        $created = [];
+        $done    = false;
+        try {
+            foreach ($copyTables as $old_table) {
+                $new_table = $new_prefix . substr($old_table, strlen($old_prefix));
 
-            $new_table = $new_prefix . substr($old_table, strlen($old_prefix));
+                $oldIdentifier = prefixManagerQuoteIdentifier($old_table);
+                $newIdentifier = prefixManagerQuoteIdentifier($new_table);
+                $sql = "SHOW CREATE TABLE $oldIdentifier";
+                $crs = $db->query($sql);
+                if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result)) {
+                    throw new RuntimeException(
+                        \sprintf(_DB_QUERY_ERROR, $sql) . $db->error(),
+                        E_USER_ERROR,
+                    );
+                }
 
-            $oldIdentifier = prefixManagerQuoteIdentifier($old_table);
-            $newIdentifier = prefixManagerQuoteIdentifier($new_table);
-            $sql = "SHOW CREATE TABLE $oldIdentifier";
-            $crs = $db->query($sql);
-            if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result)) {
-                throw new RuntimeException(
-                    \sprintf(_DB_QUERY_ERROR, $sql) . $db->error(),
-                    E_USER_ERROR,
-                );
-            }
+                if (!$db->getRowsNum($crs)) {
+                    $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    continue;
+                }
+                $row_create = $db->fetchArray($crs);
+                if (isset($row_create['Create View'])) {
+                    continue;
+                }
+                $create_old = "CREATE TABLE $oldIdentifier";
+                $create_sql = (string) ($row_create['Create Table'] ?? '');
+                if (!str_starts_with($create_sql, $create_old)) {
+                    $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    continue;
+                }
+                $create_sql = "CREATE TABLE $newIdentifier" . substr($create_sql, strlen($create_old));
+                $create_sql = prefixManagerRewriteForeignKeys($create_sql, $old_prefix, $new_prefix, $copyTables, $fold);
 
-            if (!$db->getRowsNum($crs)) {
-                $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                continue;
-            }
-            $row_create = $db->fetchArray($crs);
-            if (isset($row_create['Create View'])) {
-                continue;
-            }
-            $create_old = "CREATE TABLE $oldIdentifier";
-            $create_sql = (string) ($row_create['Create Table'] ?? '');
-            if (!str_starts_with($create_sql, $create_old)) {
-                $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                continue;
-            }
-            $create_sql = "CREATE TABLE $newIdentifier" . substr($create_sql, strlen($create_old));
-            $create_sql = prefixManagerRewriteForeignKeys($create_sql, $old_prefix, $new_prefix, $copyTables, $fold);
+                $crs = $db->exec($create_sql);
+                if (!$crs) {
+                    $errors[] = htmlspecialchars("error: CREATE TABLE ($new_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    continue;
+                }
 
-            $crs = $db->exec($create_sql);
-            if (!$crs) {
-                $errors[] = htmlspecialchars("error: CREATE TABLE ($new_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                continue;
-            }
+                $created[] = $newIdentifier;
 
-            $irs = $db->exec("INSERT INTO $newIdentifier SELECT * FROM $oldIdentifier");
-            if (!$irs) {
-                $errors[] = htmlspecialchars("error: INSERT INTO ($new_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                // Created above, so it is ours: leave no empty table behind that blocks the next try.
-                $db->exec("DROP TABLE $newIdentifier");
+                $irs = $db->exec("INSERT INTO $newIdentifier SELECT * FROM $oldIdentifier");
+                if (!$irs) {
+                    $errors[] = htmlspecialchars("error: INSERT INTO ($new_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                }
+            }
+            $done = !$errors;
+        } finally {
+            // All or nothing: a part of a site is of no use, and its keys could point to missing tables.
+            if (!$done) {
+                foreach ($created as $newIdentifier) {
+                    $db->exec("DROP TABLE $newIdentifier");
+                }
             }
         }
 
@@ -489,33 +500,46 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         $dropTables[] = $table;
     }
 
-    // Without the foreign key checks, the server would not protect these tables.
+    // Say so before the first table is gone.
     $outside = prefixManagerOutsideReferences($db, $dropTables, $fold);
     if ($outside) {
         $message = 'error: nothing was deleted, because other tables refer to this prefix: ' . implode(', ', $outside);
         redirect_header('index.php?page=prefix_manager', 10, htmlspecialchars($message, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
-    // These two go last, and only if all others are gone. The very last one is the
-    // table by which the page finds a prefix, so a delete that failed can be repeated.
-    $marks      = [$fold($prefix . '_users'), $fold($prefix . '_xoopscomments')];
-    $isMark     = static fn(string $table): bool => in_array($fold($table), $marks, true);
-    $order      = static fn(string $table): int => (int) array_search($fold($table), ['', ...$marks], true);
-    usort($dropTables, static fn(string $a, string $b): int => $order($a) <=> $order($b));
-
-    $dropErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $dropTables, $isMark): array {
-        $errors = [];
-        foreach ($dropTables as $table) {
-            if ($errors && $isMark($table)) {
-                continue;
+    // The server keeps checking the foreign keys, also those of other databases that
+    // this account cannot see. A table goes only after the tables that refer to it,
+    // so try again as long as something goes.
+    $dropAll = static function (array $names) use ($db): array {
+        do {
+            $errors = [];
+            $failed = [];
+            foreach ($names as $table) {
+                if (!$db->exec('DROP TABLE ' . prefixManagerQuoteIdentifier($table))) {
+                    $errors[] = htmlspecialchars("error: DROP TABLE ($table) " . $db->error(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    $failed[] = $table;
+                }
             }
-            if (!$db->exec('DROP TABLE ' . prefixManagerQuoteIdentifier($table))) {
-                $errors[] = htmlspecialchars("error: DROP TABLE ($table) " . $db->error(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            }
-        }
+            $progress = count($failed) < count($names);
+            $names    = $failed;
+        } while ($failed && $progress);
 
         return $errors;
-    });
+    };
+
+    // The tables of users and of comments go last, and only if all others are gone.
+    // The page finds a prefix by its comments, so a delete that failed can be repeated.
+    $users      = [];
+    $comments   = [];
+    $others     = [];
+    foreach ($dropTables as $table) {
+        match ($fold($table)) {
+            $fold($prefix . '_users')         => $users[]    = $table,
+            $fold($prefix . '_xoopscomments') => $comments[] = $table,
+            default                           => $others[]   = $table,
+        };
+    }
+    $dropErrors = $dropAll($others) ?: $dropAll($users) ?: $dropAll($comments);
 
     redirect_header('index.php?page=prefix_manager', $dropErrors ? 10 : 1, $dropErrors ? implode('<br>', $dropErrors) : _AM_MSG_DBUPDATED);
     exit;

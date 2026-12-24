@@ -169,11 +169,12 @@ class PrefixManagerSanitizationTest extends TestCase
     }
 
     #[Test]
-    public function copyAndDeleteUseTheSameScopedForeignKeyChecks(): void
+    public function onlyTheCopyRunsWithoutForeignKeyChecks(): void
     {
         $source = file_get_contents(XOOPS_PATH . '/modules/protector/admin/prefix_manager.php');
         $this->assertNotFalse($source);
-        $this->assertSame(2, substr_count($source, 'prefixManagerWithoutForeignKeyChecks($db,'));
+        // The delete leaves the checks to the server.
+        $this->assertSame(1, substr_count($source, 'prefixManagerWithoutForeignKeyChecks($db,'));
         $this->assertMatchesRegularExpression(
             '/finally\s*\{\s*\$sql = \'SET SESSION FOREIGN_KEY_CHECKS = @protector_fk_checks, SESSION SQL_MODE = @protector_sql_mode\'/',
             $source
