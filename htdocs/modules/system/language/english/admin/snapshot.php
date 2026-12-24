@@ -315,8 +315,8 @@ define('_AM_SYSTEM_SNAPSHOT_M_ACCESS_ANONYMOUS_ADMIN_CRITICAL', 'The Anonymous g
 define('_AM_SYSTEM_SNAPSHOT_M_ACCESS_ANONYMOUS_ADMIN_PASSED', 'The Anonymous group holds no administration right.');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_UPLOADS_INDEX_WARNING', '{without_index} of {folders_checked} upload folders have no index file.');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_UPLOADS_INDEX_PASSED', 'All {folders_checked} upload folders have an index file.');
-define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_WARNING', '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was probably cut off. Delete these entries under System > Avatars, then upload the images again.');
-define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_PASSED', 'All {checked} checked avatars have their file.');
+define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_WARNING', '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was probably cut off. Delete these entries under System > Avatars. The members concerned get the blank avatar and can upload their image again.');
+define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_PASSED', 'All {checked} checked avatars have their file. The check reads the newest 5,000 entries.');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_DISK_SPACE_CRITICAL', 'The disk is {used_percent}% full ({free_gb} GB free).');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_DISK_SPACE_WARNING', 'The disk is {used_percent}% full ({free_gb} GB free).');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_DISK_SPACE_PASSED', 'The disk is {used_percent}% full ({free_gb} GB free).');

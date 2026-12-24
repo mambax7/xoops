@@ -370,7 +370,7 @@ final class RobustnessTest extends TestCase
         self::assertSame(['passed'], self::severities($repaired));
         self::assertSame(['checked' => 3, 'missing' => 0, 'cut_off' => 0, 'complete' => true], $repaired[0]->evidence);
         self::assertStringContainsString(
-            'Delete these entries under System > Avatars, then upload the images again.',
+            'Delete these entries under System > Avatars. The members concerned get the blank avatar and can upload their image again.',
             \Xoops\Diagnostics\Messages::message($findings[0]),
         );
     }

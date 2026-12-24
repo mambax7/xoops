@@ -235,8 +235,8 @@ final class Messages
             'passed'  => 'All {folders_checked} upload folders have an index file.',
         ],
         'storage.avatar_files' => [
-            'warning' => '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was probably cut off. Delete these entries under System > Avatars, then upload the images again.',
-            'passed'  => 'All {checked} checked avatars have their file.',
+            'warning' => '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was probably cut off. Delete these entries under System > Avatars. The members concerned get the blank avatar and can upload their image again.',
+            'passed'  => 'All {checked} checked avatars have their file. The check reads the newest 5,000 entries.',
         ],
         'storage.disk_space' => [
             'critical' => 'The disk is {used_percent}% full ({free_gb} GB free).',
