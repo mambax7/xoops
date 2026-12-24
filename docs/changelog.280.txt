@@ -8,10 +8,21 @@ Admin themes
 - System > Languages has its icon in the menu of the Transition admin theme. It showed a broken image.
 
 Languages
+- The text replacements under System > Languages also work for the texts of the core and of older modules, such as the login form, blocks and the administration area. The page shows the original text, and refuses a replacement whose placeholders (%s) do not fit.
 - The Language block no longer breaks names in the middle when it shows flags with names. The number of columns is now the largest number for this display.
 - The core loads its language files in one way, with xoops_loadLanguage(). A missing file or text in a translation falls back to English everywhere, for example in the notification settings of a user.
-- The text replacements under System > Languages also work for the texts of the core and of older modules, such as the login form, blocks and the administration area. The page shows the original text, and refuses a replacement whose placeholders (%s) do not fit.
 - A quote in a translated text no longer breaks the scripts of the upload forms, the user search and the dashboard of the Modern theme.
+
+System
+- New section System > Support Snapshot. One page shows what needs attention on the site and brings together information that was spread over the admin area: XOOPS, PHP, server and database, modules and libraries, themes, mail, users and storage. Every finding says why it matters and what to do. The page only reads. It changes no setting and contacts no other server.
+- The report can be copied for a GitHub issue or a forum post, or downloaded as JSON. It leaves out private values such as passwords, keys and server paths. Two reports can be compared to see what changed.
+- The same report on the command line: php class/diagnostics/cli.php
+- The warnings on the Control Panel home page come from the same checks. Their texts and their order did not change. Below them, a link shows how many critical findings and warnings there are.
+- The page is shown in the language of the site as soon as a language pack contains its texts. The exported reports stay in English, so that reports from different sites can be compared.
+- A module that is installed but cannot be read is listed and reported as a finding. It does not empty the module list.
+- The dashboard warning about an old PHP version names 8.4, the minimum of XOOPS 2.8. It named 8.2.
+- New sites get the permission for the section from the installer.
+- Sites on Alpha 3 get the section's on/off setting and the permission for webmasters when they update the System module, now version 2.1.16.
 
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.

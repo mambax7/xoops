@@ -66,48 +66,55 @@ xoops_cp_header();
 // Define Stylesheet
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
 if (!isset($xoopsConfig['admin_warnings_enable']) || $xoopsConfig['admin_warnings_enable']) {
-    // recommend the lowest security supported version at time of XOOPS release
-    // see: https://php.net/supported-versions.php
-    $minRecommendedPHP = '8.2.0';
-    if (version_compare(PHP_VERSION, $minRecommendedPHP) < 0) {
-        xoops_error(sprintf(_AD_WARNING_OLD_PHP, $minRecommendedPHP));
-        echo '<br>';
-    }
-
-    $installDirs = glob(XOOPS_ROOT_PATH . '/install*', GLOB_ONLYDIR);
-    if (!empty($installDirs)) {
-        foreach ($installDirs as $installDir) {
-            xoops_error(sprintf(_AD_WARNINGINSTALL, $installDir));
-            echo '<br>';
+    // The warnings are findings of the diagnostics collector (class/diagnostics),
+    // printed with the same texts and in the same order as before. The checks
+    // themselves, and many more, are on the Support Snapshot page.
+    try {
+        require_once XOOPS_ROOT_PATH . '/class/diagnostics/autoload.php';
+        $diagnosticsContext  = \Xoops\Diagnostics\ContextFactory::fromXoops(false);
+        // No time budget here: a slow file system must not make a warning disappear
+        // that the dashboard has always shown.
+        $diagnosticsFindings = (new \Xoops\Diagnostics\Collector(0.0))->run(
+            $diagnosticsContext,
+            \Xoops\Diagnostics\CheckRegistry::legacyBannerChecks($diagnosticsContext)
+        );
+        echo (new \Xoops\Diagnostics\Render\LegacyBannerRenderer())->render($diagnosticsFindings);
+        $diagnosticsCritical = 0;
+        $diagnosticsWarning  = 0;
+        foreach ($diagnosticsFindings as $diagnosticsFinding) {
+            if (\Xoops\Diagnostics\Severity::Critical === $diagnosticsFinding->severity) {
+                ++$diagnosticsCritical;
+            } elseif (\Xoops\Diagnostics\Severity::Warning === $diagnosticsFinding->severity) {
+                ++$diagnosticsWarning;
+            }
         }
-    }
-
-    if (is_writable(XOOPS_ROOT_PATH . '/mainfile.php')) {
-        xoops_error(sprintf(_AD_WARNINGWRITEABLE, XOOPS_ROOT_PATH . '/mainfile.php'));
-        echo '<br>';
-    }
-    // ###### Output warn messages for correct functionality  ######
-    if (!is_writable(XOOPS_CACHE_PATH)) {
-        xoops_error(sprintf(_AD_WARNINGNOTWRITEABLE, XOOPS_CACHE_PATH));
-        echo '<br>';
-    }
-    if (!is_writable(XOOPS_UPLOAD_PATH)) {
-        xoops_error(sprintf(_AD_WARNINGNOTWRITEABLE, XOOPS_UPLOAD_PATH));
-        echo '<br>';
-    }
-    if (!is_writable(XOOPS_COMPILE_PATH)) {
-        xoops_error(sprintf(_AD_WARNINGNOTWRITEABLE, XOOPS_COMPILE_PATH));
-        echo '<br>';
-    }
-
-    //www fits inside www_private, lets add a trailing slash to make sure it doesn't
-    if (strpos(XOOPS_PATH . '/', XOOPS_ROOT_PATH . '/') !== false || strpos(XOOPS_PATH . '/', $_SERVER['DOCUMENT_ROOT'] . '/') !== false) {
-        xoops_error(sprintf(_AD_WARNINGXOOPSLIBINSIDE, XOOPS_PATH));
-        echo '<br>';
-    }
-
-    if (strpos(XOOPS_VAR_PATH . '/', XOOPS_ROOT_PATH . '/') !== false || strpos(XOOPS_VAR_PATH . '/', $_SERVER['DOCUMENT_ROOT'] . '/') !== false) {
-        xoops_error(sprintf(_AD_WARNINGXOOPSLIBINSIDE, XOOPS_VAR_PATH));
+        // The link only where it leads somewhere: the section is switched on and
+        // this administrator may open it. The warnings above do not depend on either.
+        $diagnosticsActive = xoops_getModuleOption('active_snapshot', 'system');
+        $diagnosticsLink   = (false === $diagnosticsActive || (bool) $diagnosticsActive) && is_object($xoopsUser);
+        if ($diagnosticsLink) {
+            $diagnosticsSystem = xoops_getHandler('module')->getByDirname('system');
+            $diagnosticsLink   = is_object($diagnosticsSystem) && xoops_getHandler('groupperm')->checkRight(
+                'system_admin',
+                21, // XOOPS_SYSTEM_SNAPSHOT, defined in modules/system/constants.php
+                $xoopsUser->getGroups(),
+                (int) $diagnosticsSystem->getVar('mid')
+            );
+        }
+        if ($diagnosticsLink && $diagnosticsCritical + $diagnosticsWarning > 0) {
+            xoops_loadLanguage('admin/snapshot', 'system');
+            echo '<p><a href="' . XOOPS_URL . '/modules/system/admin.php?fct=snapshot">'
+                . htmlspecialchars(sprintf(
+                    defined('_AM_SYSTEM_SNAPSHOT_DASHBOARD') ? _AM_SYSTEM_SNAPSHOT_DASHBOARD : 'Critical: %1$d, warnings: %2$d. Open the Support Snapshot',
+                    $diagnosticsCritical,
+                    $diagnosticsWarning
+                ), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . '</a></p>';
+        }
+        unset($diagnosticsContext, $diagnosticsFindings, $diagnosticsFinding, $diagnosticsCritical, $diagnosticsWarning, $diagnosticsActive, $diagnosticsLink, $diagnosticsSystem);
+    } catch (\Throwable $diagnosticsError) {
+        // Never let the report take the dashboard down, and never fail silently.
+        xoops_error('The site checks could not run (' . htmlspecialchars($diagnosticsError::class, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ').');
         echo '<br>';
     }
 }

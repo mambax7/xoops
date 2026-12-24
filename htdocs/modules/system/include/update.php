@@ -39,6 +39,7 @@ function xoops_module_install_system(XoopsModule $module)
     return system_menu_update($module)
         && system_languages_update_schema($module)
         && system_languages_seed_admin_permission($module)
+        && system_snapshot_seed_admin_permission($module)
         && system_language_label_keys_update($module);
 }
 
@@ -72,6 +73,9 @@ function xoops_module_update_system(XoopsModule $module, $prev_version = null)
         $ret = false;
     }
     if (!system_languages_seed_admin_permission($module)) {
+        $ret = false;
+    }
+    if (!system_snapshot_seed_admin_permission($module)) {
         $ret = false;
     }
     if (!system_language_label_keys_update($module)) {
@@ -217,6 +221,32 @@ function system_languages_update_schema(XoopsModule $module): bool
 }
 
 /**
+ * Ensure the built-in webmaster group can reach the 2.8 Support Snapshot section.
+ * Other groups remain opt-in through the normal System Rights form.
+ */
+function system_snapshot_seed_admin_permission(XoopsModule $module): bool
+{
+    $handler  = xoops_getHandler('groupperm');
+    $groupId  = defined('XOOPS_GROUP_ADMIN') ? (int) XOOPS_GROUP_ADMIN : 1;
+    $moduleId = (int) $module->getVar('mid');
+    $category = defined('XOOPS_SYSTEM_SNAPSHOT') ? (int) XOOPS_SYSTEM_SNAPSHOT : 21;
+
+    // false: look at the stored row. By default checkRight() answers "yes" for the
+    // webmasters group without reading the table, and the row would never be written.
+    if ($handler->checkRight('system_admin', $category, $groupId, $moduleId, false)) {
+        return true;
+    }
+
+    $permission = $handler->create();
+    $permission->setVar('gperm_groupid', $groupId);
+    $permission->setVar('gperm_itemid', $category);
+    $permission->setVar('gperm_name', 'system_admin');
+    $permission->setVar('gperm_modid', $moduleId);
+
+    return false !== $handler->insert($permission);
+}
+
+/**
  * Ensure the built-in webmaster group can reach the 2.8 Languages section.
  * Other groups remain opt-in through the normal System Rights form.
  */
@@ -227,7 +257,9 @@ function system_languages_seed_admin_permission(XoopsModule $module): bool
     $moduleId = (int) $module->getVar('mid');
     $category = defined('XOOPS_SYSTEM_LANGUAGES') ? (int) XOOPS_SYSTEM_LANGUAGES : 20;
 
-    if ($handler->checkRight('system_admin', $category, $groupId, $moduleId)) {
+    // false: look at the stored row. By default checkRight() answers "yes" for the
+    // webmasters group without reading the table, and the row would never be written.
+    if ($handler->checkRight('system_admin', $category, $groupId, $moduleId, false)) {
         return true;
     }
 
