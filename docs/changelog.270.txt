@@ -4,6 +4,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.7.x after 2.7.5             unreleased
 ===================================
 - The TinyMCE 7 editor speaks the language of the site also in Bulgarian, French, Hebrew, Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai. Before, it stayed English there.
+- The Modern admin theme has Chart.js 4.6.3 (before: 4.5.1).
 - The installer page "Save Configuration" no longer shows the database password.
 - The RSS feed (backend.php) keeps a separate copy for each combination of user groups and language. Before, all readers got the same copy for an hour, so guests could see News articles that only members may read. The feed also no longer lists articles of a News module that is switched off.
 - Uploaded avatars are saved again. The generated file name was too long for the database: MySQL in strict mode refused the avatar, and other servers cut the path off, so the image did not appear. This was broken since 2.7.0. Upload an avatar again if its image is missing.
