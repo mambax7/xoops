@@ -51,6 +51,7 @@ Unreleased: after Version 2.8.0 Alpha 3
 - added define('_AM_SYSTEM_SNAPSHOT_L_EXPECTED', 'Expected');
 - added define('_AM_SYSTEM_SNAPSHOT_L_MATCHES', 'Matches');
 - added define('_AM_SYSTEM_SNAPSHOT_L_MISMATCH', 'Does not match');
+- added define('_AM_SYSTEM_SNAPSHOT_L_NOT_COMPARED', 'Not compared');
 - added define('_AM_SYSTEM_SNAPSHOT_L_SHARE_INTRO', 'The boxes show exactly what will be copied or downloaded. Paths, host names, the database name and prefix, and user data are never included.');
 - added define('_AM_SYSTEM_SNAPSHOT_L_COPY', 'Copy');
 - added define('_AM_SYSTEM_SNAPSHOT_L_COPIED', 'Copied');
@@ -331,6 +332,7 @@ Unreleased: after Version 2.8.0 Alpha 3
 - added define('_AM_SYSTEM_SNAPSHOT_R_FOLDER_MISSING', 'The files of the Protector module are missing.');
 - added define('_AM_SYSTEM_SNAPSHOT_R_METADATA_ERROR', 'The Protector module could not be read.');
 - added define('_AM_SYSTEM_SNAPSHOT_R_LIBRARY_METADATA_UNAVAILABLE', 'Library metadata could not be read.');
+- added define('_AM_SYSTEM_SNAPSHOT_R_NO_EXPECTED_VERSIONS', 'The {count} installed libraries are listed, but not compared: this site has no composer.dist.json with the expected versions. Release packages do not contain that file.');
 - added define('_AM_SYSTEM_SNAPSHOT_R_CONSTRAINT_NOT_EVALUATED', 'Version constraint not evaluated for {count} packages: {packages}.');
 - added define('_AM_SYSTEM_SNAPSHOT_R_UNDECIDED', 'Not enough information to decide.');
 /htdocs/modules/system/language/english/help/snapshot.html (new file)
