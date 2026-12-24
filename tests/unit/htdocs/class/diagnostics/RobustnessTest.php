@@ -286,6 +286,42 @@ final class RobustnessTest extends TestCase
         self::assertStringNotContainsString('>Matches<', $html);
     }
 
+    public function testAReleasePackageListsItsLibrariesWithoutComparingThem(): void
+    {
+        mkdir($this->root . '/lib/vendor/composer', 0777, true);
+        file_put_contents($this->root . '/lib/vendor/composer/installed.json', json_encode([
+            'packages' => [
+                ['name' => 'xoops/xmf', 'version' => 'v1.6.2'],
+                ['name' => 'smarty/smarty', 'version' => '5.4.1'],
+                ['name' => 'phpunit/phpunit', 'version' => '12.0.0'],
+            ],
+            'dev-package-names' => ['phpunit/phpunit'],
+        ]));
+
+        // No composer.dist.json anywhere: the installed libraries, without the development tools.
+        $libraries = \Xoops\Diagnostics\LibraryReader::read($this->root . '/lib', [$this->root . '/nowhere']);
+        self::assertSame(['smarty/smarty', 'xoops/xmf'], array_map(static fn (LibraryInfo $l): string => $l->name, $libraries));
+        self::assertSame('1.6.2', $libraries[1]->installed);
+        self::assertNull($libraries[1]->expected);
+
+        $findings = (new LibraryVersionCheck())->run(Contexts::make(['libraries' => $libraries]));
+        self::assertSame(['not_applicable'], self::severities($findings));
+        self::assertSame('no_expected_versions', $findings[0]->evidence['reason']);
+        self::assertSame(2, $findings[0]->evidence['count']);
+        $html = self::page((new Collector())->snapshot(Contexts::make(['libraries' => $libraries])));
+        self::assertStringContainsString('>Not compared<', $html);
+        self::assertStringNotContainsString('>Matches<', $html);
+
+        // A Git checkout keeps composer.dist.json in another folder: then the versions are compared.
+        mkdir($this->root . '/checkout');
+        file_put_contents($this->root . '/checkout/composer.dist.json', json_encode(['require' => ['php' => '^8.4', 'xoops/xmf' => '^1.6']]));
+        $compared = \Xoops\Diagnostics\LibraryReader::read($this->root . '/lib', [$this->root . '/checkout']);
+        self::assertSame(['xoops/xmf'], array_map(static fn (LibraryInfo $l): string => $l->name, $compared));
+        self::assertSame('^1.6', $compared[0]->expected);
+        self::assertSame('^8.4', \Xoops\Diagnostics\LibraryReader::platformPhp($this->root . '/lib', [$this->root . '/checkout']));
+        self::assertSame(['passed'], self::severities((new LibraryVersionCheck())->run(Contexts::make(['libraries' => $compared]))));
+    }
+
     public function testIniValuesAreReadAsPhpReadsThem(): void
     {
         foreach (['1', 'On', 'yes', 'TRUE', '2', ' on '] as $on) {

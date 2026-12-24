@@ -69,4 +69,16 @@ final class SystemAdminMenuOrderTest extends TestCase
         // Without the fifth argument checkRight() says yes for webmasters and the row is never written.
         self::assertStringContainsString("checkRight('system_admin', \$category, \$groupId, \$moduleId, false)", substr($source, $start, 900));
     }
+
+    #[Test]
+    public function theInstallerGrantsWebmastersEverySystemSection(): void
+    {
+        preg_match_all("/define\\('XOOPS_SYSTEM_[A-Z_]+',\\s*(\\d+)\\);/", (string) file_get_contents(XOOPS_ROOT_PATH . '/modules/system/constants.php'), $sections);
+        $highest = max(array_map('intval', $sections[1]));
+        self::assertGreaterThanOrEqual(21, $highest);
+
+        // A new site is not installed through the System module's install hook: the installer writes the rows itself.
+        $installer = (string) file_get_contents(XOOPS_ROOT_PATH . '/install/include/makedata.php');
+        self::assertStringContainsString('$sysAdminItem <= ' . $highest . ';', $installer);
+    }
 }
