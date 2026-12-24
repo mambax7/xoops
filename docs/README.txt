@@ -1,11 +1,67 @@
-XOOPS 2.7.5
+XOOPS 2.7.6
 
-XOOPS 2.7.5 runs on PHP 8.2 through 8.6. This maintenance release includes
-updates to the upgrade wizard, group permissions and support for sites that
-display text in more than one language. See docs/changelog.270.txt for all
-changes since the betas and release candidates.
+XOOPS 2.7.6 runs on PHP 8.2 through 8.6. It is a small maintenance release for
+XOOPS 2.7.5. It repairs the upload of avatars, several administration pages and
+forms in long sessions, and closes a gap in the RSS feed.
 
-The final bundle includes Smarty 4.6.5, ModuleTools 1.10.0, PHPMailer 7.5.0,
+Changes in 2.7.6 (since 2.7.5)
+-----------------------------------
+- Uploaded avatars are saved again, both in the account of a user and under
+  System > Avatars. Upload an avatar again if its image is missing.
+- The RSS feed (backend.php) follows the permissions of each group and skips a
+  News module that is switched off.
+- Forms keep working in long sessions. The session record no longer fills up
+  with form tokens.
+- Profile: saving the order of the fields, the Required buttons and the Edit
+  button for users work again.
+- Protector: the SQL backup of the prefix manager no longer contains debug
+  output, and tables whose names contain a hyphen can be copied.
+- xswatch5: the Close link of the admin toolbar and the "Toolbar" entry of the
+  site menu work again.
+- Deleting a member no longer shows a database warning in debug mode.
+- jQuery Form 4.6.1 and Alpine.js 3.17.6 contain security fixes of their
+  authors. The Modern admin theme has Chart.js 4.6.3.
+- The TinyMCE 7 editor speaks ten more languages: Bulgarian, French, Hebrew,
+  Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai.
+- The installer page "Save Configuration" shows less internal information.
+
+Known limitations
+-----------------------------------
+Do not use the prefix manager of Protector as your only backup. The faults below
+are also in 2.7.5.
+
+- A backup made on MySQL 8 stops with an error when you import it.
+- A backup cannot be imported over an existing site, because its tables refer to
+  each other. Import it into an empty database.
+- Copying the tables to a new prefix leaves out the table "menusitems".
+- Deleting the tables of a prefix also deletes those of longer prefixes that start
+  with it: "old" also deletes "old_test". The tables your site runs on are safe.
+
+Back up your database with mysqldump, phpMyAdmin or the tool of your host.
+
+Upgrading from 2.7.5
+-----------------------------------
+The database did not change, and the upgrade wizard is not needed.
+
+1. Back up your files and your database (see "Known limitations").
+2. Copy the files of htdocs over your site, without the install folder. Keep
+   your mainfile.php, uploads and xoops_data.
+3. Update the Profile module under System > Modules, if you use it.
+4. Clear the caches under System > Maintenance.
+
+Leave out the folder xoops_lib/vendor, above all if you updated ModuleTools or
+XMF yourself: the copy in this package is the one of XOOPS 2.7.5. If your
+xoops_lib is outside the web root, copy its other files to that place.
+
+Coming from an older version, follow the section "Upgrading from 2.7.4.x".
+
+About XOOPS 2.7.5
+-----------------------------------
+XOOPS 2.7.5 brought updates to the upgrade wizard, group permissions and support
+for sites that display text in more than one language. See
+docs/changelog.270.txt for all changes.
+
+The bundle includes Smarty 4.6.5, ModuleTools 1.10.0, PHPMailer 7.5.0,
 and TCPDF 7.0.34 with the fourteen standard PDF fonts and DejaVu Sans.
 It also includes Composer Semver 3.6.2, PHP-JWT 7.3.1, Monolog 3.14.0,
 Symfony Polyfill Mbstring 1.44.1, and Webmozart Assert 2.6.0.
@@ -15,7 +71,7 @@ your choice. Default adds dark styling for module panels, permission grids and
 SCEditor. The standalone Dark theme is removed; a site that had selected it
 loads Transition, where the header toggle switches dark mode on.
 
-Download XOOPS 2.7.5 from https://github.com/XOOPS/xoops/releases/tag/v2.7.5
+Download XOOPS 2.7.6 from https://github.com/XOOPS/xoops/releases/tag/v2.7.6
 
 For full documentation on installing or upgrading XOOPS please see:
 https://xoops.github.io/xoops-docs/
