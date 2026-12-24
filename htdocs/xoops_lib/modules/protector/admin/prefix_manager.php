@@ -41,8 +41,16 @@ function prefixManagerQuoteIdentifier(string $identifier): string
     return '`' . str_replace('`', '``', $identifier) . '`';
 }
 
-function prefixManagerRewriteForeignKeys(string $sql, string $oldPrefix, string $newPrefix): string
+/**
+ * Point the foreign keys of a CREATE TABLE statement to the copied tables. A key to
+ * a table that is not copied keeps its target.
+ *
+ * @param list<string> $copied names of the tables that are copied, with the old prefix
+ * @param string       $fold   'strval' or 'strtolower', as the server compares names
+ */
+function prefixManagerRewriteForeignKeys(string $sql, string $oldPrefix, string $newPrefix, array $copied, string $fold): string
 {
+    $copied = array_map($fold, $copied);
     // Match the foreign-key clauses emitted by SHOW CREATE TABLE, including quoted names.
     $identifier = '`(?:``|[^`])+`';
     $pattern = '/^(\h*CONSTRAINT\h+)(' . $identifier . ')(\h+FOREIGN KEY\h+.*?\h+REFERENCES\h+)'
@@ -54,9 +62,10 @@ function prefixManagerRewriteForeignKeys(string $sql, string $oldPrefix, string 
             : $quoted;
     };
 
-    return preg_replace_callback($pattern, static function (array $match) use ($rename): string {
+    return preg_replace_callback($pattern, static function (array $match) use ($rename, $copied, $fold): string {
         $schema = $match[4];
-        $table = $schema === '' || $schema === prefixManagerQuoteIdentifier(XOOPS_DB_NAME)
+        $target = str_replace('``', '`', substr($match[5], 1, -1));
+        $table  = ($schema === '' || $schema === prefixManagerQuoteIdentifier(XOOPS_DB_NAME)) && in_array($fold($target), $copied, true)
             ? $rename($match[5])
             : $match[5];
 
@@ -110,7 +119,7 @@ function prefixManagerOutsideReferences(XoopsMySQLDatabase $db, array $tables, s
     $own     = array_map($fold, $tables);
     $outside = [];
     while (false !== ($row = $db->fetchArray($result))) {
-        $sameSchema = 0 === strcasecmp($row['child_schema'], XOOPS_DB_NAME);
+        $sameSchema = $fold($row['child_schema']) === $fold(XOOPS_DB_NAME);
         if (in_array($fold($row['parent']), $own, true) && !($sameSchema && in_array($fold($row['child']), $own, true))) {
             $outside[] = $row['child'] . ' -> ' . $row['parent'];
         }
@@ -192,12 +201,10 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         $rows[] = $row_table;
     }
     $tables     = array_column($rows, 'Name');
-    $copyErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $tables, $old_prefix, $new_prefix, $fold): array {
+    $copyTables = array_values(array_filter($tables, static fn(string $table): bool => prefixManagerOwnsTable($table, $old_prefix, $tables, $fold)));
+    $copyErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $copyTables, $old_prefix, $new_prefix, $fold): array {
         $errors = [];
-        foreach ($tables as $old_table) {
-            if (!prefixManagerOwnsTable($old_table, $old_prefix, $tables, $fold)) {
-                continue;
-            }
+        foreach ($copyTables as $old_table) {
 
             $new_table = $new_prefix . substr($old_table, strlen($old_prefix));
 
@@ -227,7 +234,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
                 continue;
             }
             $create_sql = "CREATE TABLE $newIdentifier" . substr($create_sql, strlen($create_old));
-            $create_sql = prefixManagerRewriteForeignKeys($create_sql, $old_prefix, $new_prefix);
+            $create_sql = prefixManagerRewriteForeignKeys($create_sql, $old_prefix, $new_prefix, $copyTables, $fold);
 
             $crs = $db->exec($create_sql);
             if (!$crs) {
@@ -489,11 +496,12 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         redirect_header('index.php?page=prefix_manager', 10, htmlspecialchars($message, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
-    // The page finds a prefix by these two tables. They go last, and only if
-    // all others are gone, so that a delete that failed can be repeated.
+    // These two go last, and only if all others are gone. The very last one is the
+    // table by which the page finds a prefix, so a delete that failed can be repeated.
     $marks      = [$fold($prefix . '_users'), $fold($prefix . '_xoopscomments')];
     $isMark     = static fn(string $table): bool => in_array($fold($table), $marks, true);
-    $dropTables = [...array_filter($dropTables, static fn(string $table): bool => !$isMark($table)), ...array_filter($dropTables, $isMark)];
+    $order      = static fn(string $table): int => (int) array_search($fold($table), ['', ...$marks], true);
+    usort($dropTables, static fn(string $a, string $b): int => $order($a) <=> $order($b));
 
     $dropErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $dropTables, $isMark): array {
         $errors = [];
@@ -535,12 +543,16 @@ if (!$db->getRowsNum($srs)) {
 // search prefixes
 $tables   = [];
 $prefixes = [];
+$updated  = [];
 while (false !== ($row_table = $db->fetchArray($srs))) {
-    if (substr($row_table['Name'], -6) === '_users') {
+    if (str_ends_with($row_table['Name'], '_xoopscomments')) {
         $prefixes[] = [
-            'name'    => substr($row_table['Name'], 0, -6),
+            'name'    => substr($row_table['Name'], 0, -strlen('_xoopscomments')),
             'updated' => $row_table['Update_time'],
         ];
+    }
+    if (str_ends_with($row_table['Name'], '_users')) {
+        $updated[substr($row_table['Name'], 0, -strlen('_users'))] = $row_table['Update_time'];
     }
     $tables[] = $row_table['Name'];
 }
@@ -577,6 +589,7 @@ foreach ($prefixes as $prefix) {
         continue;
     }
 
+    $prefix['updated'] = $updated[$prefix['name']] ?? $prefix['updated'];
     $prefix4disp  = htmlspecialchars($prefix['name'], ENT_QUOTES | ENT_HTML5);
     $ticket_input = $GLOBALS['xoopsSecurity']->getTokenHTML();
 

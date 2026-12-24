@@ -225,11 +225,13 @@ class PrefixManagerSanitizationTest extends TestCase
         $rewrite = self::helper('prefixManagerRewriteForeignKeys');
         $sql     = "CREATE TABLE `new_items` (\n  `cid` int COMMENT 'REFERENCES `old_x`',\n"
             . "  CONSTRAINT `old_fk` FOREIGN KEY (`cid`) REFERENCES `old_category` (`id`) ON DELETE CASCADE,\n"
+            . "  CONSTRAINT `old_fk2` FOREIGN KEY (`cid`) REFERENCES `old_test_users` (`id`),\n"
             . "  CONSTRAINT `other_fk` FOREIGN KEY (`cid`) REFERENCES `shared` (`id`)\n) ENGINE=InnoDB";
 
         $this->assertSame(
-            str_replace(['`old_fk`', '`old_category`'], ['`new_fk`', '`new_category`'], $sql),
-            $rewrite($sql, 'old', 'new')
+            // old_test is another site: its table is not copied, so the key still points to it.
+            str_replace(['`old_fk`', '`old_fk2`', '`old_category`'], ['`new_fk`', '`new_fk2`', '`new_category`'], $sql),
+            $rewrite($sql, 'old', 'new', ['old_items', 'old_category'], 'strval')
         );
     }
 
