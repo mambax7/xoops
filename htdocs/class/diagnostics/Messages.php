@@ -82,7 +82,7 @@ final class Messages
         'php.security_support'       => 'A PHP branch past its support date no longer receives fixes for newly found vulnerabilities.',
         'access.anonymous_admin'     => 'An administration right for the Anonymous group gives every visitor that right without logging in.',
         'storage.uploads_index'      => 'Where the web server lists directories, visitors can browse every uploaded file.',
-        'storage.avatar_files'       => 'An avatar without its file shows as a broken image. XOOPS 2.7.0 to 2.7.5 and the 2.8.0 alphas up to Alpha 3 created avatar file names that were too long for the database; where the name was cut off, the avatar has to be uploaded again.',
+        'storage.avatar_files'       => 'An avatar without its file shows as a broken image. XOOPS 2.7.0 to 2.7.5 and the 2.8.0 alphas up to Alpha 3 created avatar file names that were too long for the database; where the name was cut off, the entry has to be deleted and the image uploaded again.',
         'storage.disk_space'         => 'A full disk stops sessions, caches, uploads and database writes at once.',
         'db.strict_mode'             => 'Outside strict mode an oversized value is cut off silently. For the session table this ends in lost logins.',
         'db.charset'                 => 'Older character sets cannot store every character, such as emoji, and can corrupt text on conversion.',
@@ -235,7 +235,7 @@ final class Messages
             'passed'  => 'All {folders_checked} upload folders have an index file.',
         ],
         'storage.avatar_files' => [
-            'warning' => '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was cut off. Upload these avatars again.',
+            'warning' => '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was cut off. Delete these entries under System > Avatars, then upload the images again.',
             'passed'  => 'All {checked} avatars have their file.',
         ],
         'storage.disk_space' => [

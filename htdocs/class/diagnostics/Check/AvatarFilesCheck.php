@@ -23,7 +23,8 @@ use Xoops\Diagnostics\Severity;
  * XOOPS 2.7.0 to 2.7.5 and the 2.8.0 alphas up to Alpha 3 created avatar file
  * names that were longer than the 30 characters of the column. With MySQL
  * strict mode off the name was cut, so the saved name points to no file. Such
- * an avatar has to be uploaded again. Reports counts only, never a file name.
+ * an entry has to be deleted under System > Avatars and the image uploaded
+ * again. Reports counts only, never a file name.
  */
 final class AvatarFilesCheck implements Check
 {

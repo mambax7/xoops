@@ -343,6 +343,19 @@ final class RobustnessTest extends TestCase
         self::assertSame(['passed'], self::severities($allThere));
         self::assertSame(['passed'], self::severities($run([], [])));
         self::assertSame(['unknown'], self::severities($run([], null)));
+
+        // What the warning asks for: the two entries without a file are deleted under
+        // System > Avatars and the images uploaded again under new names. The warning is gone.
+        $repaired = $run(
+            [$uploads . 'avatars/savt_ok.png', $uploads . 'avatars/savt_new1.png', $uploads . 'avatars/savt_new2.gif'],
+            [['avatars/savt_ok.png'], ['avatars/savt_new1.png'], ['avatars/savt_new2.gif'], ['blank.gif']],
+        );
+        self::assertSame(['passed'], self::severities($repaired));
+        self::assertSame(['checked' => 3, 'missing' => 0, 'cut_off' => 0, 'complete' => true], $repaired[0]->evidence);
+        self::assertStringContainsString(
+            'Delete these entries under System > Avatars, then upload the images again.',
+            \Xoops\Diagnostics\Messages::message($findings[0]),
+        );
     }
 
     public function testIniValuesAreReadAsPhpReadsThem(): void

@@ -29,7 +29,7 @@ System
 - A module that is installed but cannot be read is listed and reported as a finding. It does not empty the module list.
 - The dashboard warning about an old PHP version names 8.4, the minimum of XOOPS 2.8. It named 8.2.
 - New sites get the permission for the section from the installer.
-- The Support Snapshot reports avatars that have no file in uploads, and how many of them have a file name that was cut off. Those came from the avatar uploads of 2.7.0 to 2.7.5 and of the alphas up to Alpha 3, and have to be uploaded again.
+- The Support Snapshot reports avatars that have no file in uploads, and how many of them have a file name that was cut off. Those came from the avatar uploads of 2.7.0 to 2.7.5 and of the alphas up to Alpha 3. Delete these entries under System > Avatars, then upload the images again.
 - Sites on Alpha 3 get the section's on/off setting and the permission for webmasters when they update the System module, now version 2.1.16.
 
 Users

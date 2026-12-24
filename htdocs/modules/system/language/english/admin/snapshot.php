@@ -224,7 +224,7 @@ define('_AM_SYSTEM_SNAPSHOT_W_PHP_LOG_ERRORS', 'Without a log, errors on a produ
 define('_AM_SYSTEM_SNAPSHOT_W_PHP_SECURITY_SUPPORT', 'A PHP branch past its support date no longer receives fixes for newly found vulnerabilities.');
 define('_AM_SYSTEM_SNAPSHOT_W_ACCESS_ANONYMOUS_ADMIN', 'An administration right for the Anonymous group gives every visitor that right without logging in.');
 define('_AM_SYSTEM_SNAPSHOT_W_STORAGE_UPLOADS_INDEX', 'Where the web server lists directories, visitors can browse every uploaded file.');
-define('_AM_SYSTEM_SNAPSHOT_W_STORAGE_AVATAR_FILES', 'An avatar without its file shows as a broken image. XOOPS 2.7.0 to 2.7.5 and the 2.8.0 alphas up to Alpha 3 created avatar file names that were too long for the database; where the name was cut off, the avatar has to be uploaded again.');
+define('_AM_SYSTEM_SNAPSHOT_W_STORAGE_AVATAR_FILES', 'An avatar without its file shows as a broken image. XOOPS 2.7.0 to 2.7.5 and the 2.8.0 alphas up to Alpha 3 created avatar file names that were too long for the database; where the name was cut off, the entry has to be deleted and the image uploaded again.');
 define('_AM_SYSTEM_SNAPSHOT_W_STORAGE_DISK_SPACE', 'A full disk stops sessions, caches, uploads and database writes at once.');
 define('_AM_SYSTEM_SNAPSHOT_W_DB_STRICT_MODE', 'Outside strict mode an oversized value is cut off silently. For the session table this ends in lost logins.');
 define('_AM_SYSTEM_SNAPSHOT_W_DB_CHARSET', 'Older character sets cannot store every character, such as emoji, and can corrupt text on conversion.');
@@ -315,7 +315,7 @@ define('_AM_SYSTEM_SNAPSHOT_M_ACCESS_ANONYMOUS_ADMIN_CRITICAL', 'The Anonymous g
 define('_AM_SYSTEM_SNAPSHOT_M_ACCESS_ANONYMOUS_ADMIN_PASSED', 'The Anonymous group holds no administration right.');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_UPLOADS_INDEX_WARNING', '{without_index} of {folders_checked} upload folders have no index file.');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_UPLOADS_INDEX_PASSED', 'All {folders_checked} upload folders have an index file.');
-define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_WARNING', '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was cut off. Upload these avatars again.');
+define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_WARNING', '{missing} of {checked} avatars have no file in uploads; {cut_off} of them have a name that was cut off. Delete these entries under System > Avatars, then upload the images again.');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_AVATAR_FILES_PASSED', 'All {checked} avatars have their file.');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_DISK_SPACE_CRITICAL', 'The disk is {used_percent}% full ({free_gb} GB free).');
 define('_AM_SYSTEM_SNAPSHOT_M_STORAGE_DISK_SPACE_WARNING', 'The disk is {used_percent}% full ({free_gb} GB free).');
