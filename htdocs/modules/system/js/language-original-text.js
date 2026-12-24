@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
     fields.forEach(function (name) {
         ['input', 'change'].forEach(function (type) {
             form.elements[name].addEventListener(type, function () {
+                ++latest; // an answer for the earlier values is no longer wanted
                 clearTimeout(timer);
                 timer = setTimeout(show, 300);
             });

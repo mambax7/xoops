@@ -14,7 +14,9 @@ declare(strict_types=1);
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 use Xmf\I18n\Locale\LegacyCodes;
+use Xmf\I18n\Parser\LegacyDefineParser;
 use Xmf\I18n\Xoops\Catalog\DbOverrideProvider;
+use Xmf\I18n\Xoops\Registry\LocaleRegistry;
 
 /**
  * Applies the text replacements of System > Languages to texts from language constants.
@@ -45,6 +47,9 @@ final class XoopsLanguageReplacements
     /** @var array<string, DbOverrideProvider> provider by locale tag */
     private static array $providers = [];
 
+    /** @var array<string, string> locale tag by language folder */
+    private static array $tags = [];
+
     /** @var list<bool> whether the matching begin() installed an error handler */
     private static array $open = [];
 
@@ -62,14 +67,14 @@ final class XoopsLanguageReplacements
     {
         $texts = self::texts($name, $dirname, $language);
         if ([] !== $texts) {
+            $files  = array_values(array_unique($files));
             $source = '';
-            foreach (array_unique($files) as $file) {
+            foreach ($files as $file) {
                 $source .= is_file($file) ? (string) file_get_contents($file) : '';
             }
-            $texts = array_filter(
-                $texts,
-                static fn (string $key): bool => 1 === preg_match('/([\'"])' . $key . '\1/', $source),
-                ARRAY_FILTER_USE_KEY,
+            $texts = self::fitting(
+                array_filter($texts, static fn (string $key): bool => self::defines($source, $key), ARRAY_FILTER_USE_KEY),
+                $files,
             );
         }
         foreach ($texts as $key => $text) {
@@ -121,8 +126,9 @@ final class XoopsLanguageReplacements
         if (!$database instanceof \XoopsMySQLDatabase || !method_exists(DbOverrideProvider::class, 'forDomain')) {
             return [];
         }
+        $name = ltrim($name, '/'); // some callers write "/admin/images"
         try {
-            $tag      = LegacyCodes::toTag($language) ?? LegacyCodes::syntheticTag($language);
+            $tag      = self::tag($database, $language);
             $provider = self::$providers[$tag] ??= new DbOverrideProvider($database, $tag);
             $texts    = $provider->forDomain($dirname, $name);
             if ('' === $dirname && 'global' === $name) {
@@ -132,46 +138,167 @@ final class XoopsLanguageReplacements
             return []; // a site must work without its replacements
         }
 
-        return array_filter(
+        return array_map(self::plain(...), array_filter(
             $texts,
             static fn (string $key): bool => 1 === preg_match('/^[A-Za-z_]\w*$/D', $key) && !in_array($key, self::TECHNICAL, true),
             ARRAY_FILTER_USE_KEY,
-        );
+        ));
+    }
+
+    /**
+     * A replacement as plain text that is safe wherever a page prints the constant.
+     *
+     * Many pages print constants inside HTML attributes and scripts without escaping them,
+     * because language files come from the site owner. A replacement comes from a form, so it
+     * must not contain a character that ends such a string: straight quotes become typographic
+     * ones, also when they are written as entities, and a backslash becomes a similar sign.
+     *
+     * @param string $text saved replacement
+     *
+     * @return string
+     */
+    public static function plain(string $text): string
+    {
+        $text = (string) preg_replace(['/&(?:quot|#0*34|#x0*22);?/i', '/&(?:apos|#0*39|#x0*27);?/i'], ['"', "'"], $text);
+        $text = preg_replace('/(^|[\s(\[])"/u', '$1' . "\u{201C}", $text) ?? $text;
+
+        return strtr($text, ['"' => "\u{201D}", "'" => "\u{2019}", '\\' => "\u{2216}"]);
+    }
+
+    /**
+     * Whether a language file defines a constant.
+     *
+     * @param string $source PHP code of the language file
+     * @param string $key    name of the constant
+     *
+     * @return bool
+     */
+    public static function defines(string $source, string $key): bool
+    {
+        return 1 === preg_match('/\bdefine\s*\(\s*([\'"])' . preg_quote($key, '/') . '\1/', $source);
     }
 
     /**
      * Whether a replacement can take the values that the original text takes.
      *
      * sprintf() stops the page with an error if a text asks for more values than it gets,
-     * or contains a placeholder that PHP does not know.
+     * for a value of another type, or contains a placeholder that PHP does not know.
      *
-     * @param string $original    text of the language file
-     * @param string $replacement new text
+     * @param string|null $original    text of the language file; null if the file calculates it
+     * @param string      $replacement new text
      *
      * @return bool
      */
-    public static function placeholdersFit(string $original, string $replacement): bool
+    public static function placeholdersFit(?string $original, string $replacement): bool
     {
-        if (1 !== preg_match('/%(?:\d+\$)?[-+]?0?\d*(?:\.\d+)?[bcdeEfFgGosuxX]/', $original)) {
-            return true; // not a text for sprintf()
+        $old = self::format($original ?? '');
+        $new = self::format($replacement);
+        if ([] === $old['values'] && !$old['escaped']) {
+            return [] === $new['values']; // the original is not a text for sprintf()
         }
-        for ($count = 1; $count <= 20; ++$count) {
-            if (self::formats($original, $count)) {
-                return self::formats($replacement, $count);
+        if ($new['invalid'] && !$old['invalid']) {
+            return false;
+        }
+        foreach ($new['values'] as $position => $type) {
+            $expected = $old['values'][$position] ?? null;
+            // Every value can be shown as text, but a text is no number.
+            if ($type !== $expected && !('text' === $type && 'number' === $expected)) {
+                return false;
             }
         }
 
-        return true; // the percent signs of the original are no placeholders
+        return true;
     }
 
-    private static function formats(string $text, int $count): bool
+    /**
+     * Reads a text the way sprintf() does, without formatting it.
+     *
+     * @param string $text text with or without placeholders
+     *
+     * @return array{values: array<int, string>, escaped: bool, invalid: bool} type of each value
+     *         by position, whether "%%" occurs, and whether a percent sign is no usable placeholder
+     */
+    private static function format(string $text): array
     {
-        try {
-            vsprintf($text, array_fill(0, $count, 1));
-
-            return true;
-        } catch (\ValueError) {
-            return false;
+        $values  = [];
+        $escaped = false;
+        $invalid = false;
+        $next    = 1;
+        preg_match_all(
+            '/%(?:%|(?:(\d+)\$)?((?:[-+ 0]|\'.)*)(\*(?:\d+\$)?|\d+)?(?:\.(\*(?:\d+\$)?|\d+)?)?([bcdeEfFgGhHosuxX])|)/s',
+            $text,
+            $found,
+            PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL,
+        );
+        foreach ($found as $match) {
+            if ('%%' === $match[0]) {
+                $escaped = true;
+                continue;
+            }
+            // "50% discount" is a sentence, although PHP reads "% d" as a placeholder.
+            if (null === ($match[5] ?? null) || str_contains((string) $match[2], ' ')) {
+                $invalid = true;
+                continue;
+            }
+            foreach ([$match[3], $match[4]] as $size) {
+                if (null !== $size && '*' === $size[0]) {
+                    $values['*' === $size ? $next++ : (int) substr($size, 1, -1)] = 'width';
+                } elseif (strlen((string) $size) > 3) {
+                    $invalid = true; // a line of thousands of characters
+                }
+            }
+            $position = null === $match[1] ? $next++ : (int) $match[1];
+            $invalid  = $invalid || 0 === $position;
+            $values[$position] ??= 's' === $match[5] ? 'text' : 'number';
         }
+
+        return ['values' => $values, 'escaped' => $escaped, 'invalid' => $invalid];
+    }
+
+    /**
+     * Drops the replacements that no longer fit, for example after an update of the language pack.
+     *
+     * @param array<string, string> $texts text by key
+     * @param list<string>          $files language files, the most important one first
+     *
+     * @return array<string, string>
+     */
+    private static function fitting(array $texts, array $files): array
+    {
+        $originals = null;
+        foreach ($texts as $key => $text) {
+            if (!str_contains($text, '%')) {
+                continue;
+            }
+            if (null === $originals) {
+                $originals = [];
+                foreach ($files as $file) {
+                    foreach (is_file($file) ? (new LegacyDefineParser())->parseFile($file) : [] as $entry) {
+                        $originals[$entry->key] ??= $entry->value;
+                    }
+                }
+            }
+            if (!self::placeholdersFit($originals[$key] ?? null, $text)) {
+                unset($texts[$key]);
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * Locale tag of a language folder, the one that System > Languages saves replacements under.
+     *
+     * @param \XoopsMySQLDatabase $database connection of the site
+     * @param string              $language language folder
+     *
+     * @return string
+     */
+    private static function tag(\XoopsMySQLDatabase $database, string $language): string
+    {
+        // Only a folder that XMF does not know can have a tag of its own in the registry.
+        return self::$tags[$language] ??= LegacyCodes::toTag($language)
+            ?? (new LocaleRegistry($database))->byFolder($language)?->tag
+            ?? LegacyCodes::syntheticTag($language);
     }
 }

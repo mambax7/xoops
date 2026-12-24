@@ -76,6 +76,9 @@ try {
     replCheck(5 === $stored(), 'a replacement with too many placeholders is refused');
     replCheck(str_contains($refused, 'must fit the placeholders') && str_contains($refused, '>%s and %s</textarea>'), 'the page says why and keeps the text');
 
+    $save('pm', 'main', '_MD_PM_EMAIL_DESC', '%s and %s');
+    replCheck(5 === $stored(), 'placeholders are refused for a text that the file calculates');
+
     $original = json_decode($site->request(REPL_PAGE . '&original_text=1&locale=en_US&dirname=&domain=user&msg_key=_US_NICKNAME', $admin)['body'], true);
     replCheck('Username' === ($original['text'] ?? null), 'the page gives the original text');
     $missing = json_decode($site->request(REPL_PAGE . '&original_text=1&locale=en_US&dirname=..&domain=user&msg_key=_US_NICKNAME', $admin)['body'], true);
@@ -84,7 +87,7 @@ try {
 
     $guest    = [];
     $register = html_entity_decode($site->request('/register.php', $guest)['body'], ENT_QUOTES);
-    replCheck(str_contains($register, 'Your "member" name'), 'the registration form shows the replacement');
+    replCheck(str_contains($register, "Your \u{201C}member\u{201D} name"), 'the registration form shows the replacement');
     $front = $site->request('/index.php', $guest)['body'] . $site->request('/user.php', $guest)['body'];
     replCheck(str_contains($front, 'Forgot it?'), 'the login block shows the replacement');
     replCheck(str_contains($site->request('/modules/system/admin.php?fct=users', $admin)['body'], 'Invite a member'), 'a System section shows the replacement');
@@ -93,13 +96,20 @@ try {
     replCheck(str_contains($site->request('/modules/profile/replacement-probe.php', $admin)['body'], 'MAIN=Members found'), 'a module page shows the replacement');
     replCheck(str_contains($site->request('/modules/profile/admin/replacement-probe.php', $admin)['body'], 'ADMIN=Not deleted!'), 'a module administration page shows the replacement');
 
+    // A language that XMF does not know has its tag only in the registry.
+    $db->query("INSERT INTO `{$site->prefix}_i18n_locales` (tag, legacy_folder, native_name, english_name, is_enabled, is_default) VALUES ('tlh', 'klingon', 'Klingon', 'Klingon', 1, 0)");
+    $db->query("INSERT INTO `{$site->prefix}_i18n_overrides` (dirname, domain, msg_key, locale, value) VALUES ('', 'user', '_US_NICKNAME', 'tlh', 'pong')");
+    file_put_contents($site->docroot . '/replacement-probe.php', "<?php\nrequire __DIR__ . '/mainfile.php';\necho 'CUSTOM=', XoopsLanguageReplacements::texts('user', '', 'klingon')['_US_NICKNAME'] ?? 'none';\n");
+    replCheck(str_contains($site->request('/replacement-probe.php', $admin)['body'], 'CUSTOM=pong'), 'a language with a tag of its own gets its replacements');
+
     $problems = $site->newProblems();
     replCheck([] === $problems, 'no page reported a PHP error' . ([] === $problems ? '' : ":\n" . implode("\n", $problems)));
 
     $id   = (int) $db->query("SELECT override_id FROM `{$site->prefix}_i18n_overrides` WHERE msg_key='_MB_SYSTEM_LPASS'")->fetch_row()[0];
     $page = $site->request(REPL_PAGE, $admin);
     $site->request(REPL_PAGE, $admin, $site->token($page) + ['op' => 'override_delete', 'override_id' => (string) $id]);
-    replCheck(!str_contains($site->request('/index.php', $guest)['body'] . $site->request('/user.php', $guest)['body'], 'Forgot it?'), 'after deleting it, the original text is back');
+    $front = $site->request('/index.php', $guest)['body'] . $site->request('/user.php', $guest)['body'];
+    replCheck(!str_contains($front, 'Forgot it?') && str_contains($front, 'Lost Password?'), 'after deleting it, the original text is back');
 } catch (Throwable $exception) {
     fwrite(STDERR, 'FAILED ' . $exception->getMessage() . "\n");
     $status = 1;

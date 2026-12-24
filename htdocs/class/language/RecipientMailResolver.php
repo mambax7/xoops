@@ -209,13 +209,16 @@ final class XoopsRecipientMailResolver
                     }
                 }
             }
-            // A replaced text no longer equals the one in the catalog.
+            $legacy = $this->legacyCatalog($dirname, 'modinfo', $candidate->legacyFolder);
+            // A replaced text no longer equals the one in the language file. Only constants of
+            // the file are replaced, so a mistyped key cannot make the subject ambiguous.
+            $known = $legacy + $this->legacyCatalog($dirname, 'modinfo', 'english');
             foreach ($this->replacements($candidate->tag, $dirname, 'modinfo') as $key => $value) {
-                if ($value === $literal && 1 === preg_match('/^_?[A-Z][A-Z0-9_]*$/D', $key)) {
+                if (isset($known[$key]) && $value === $literal && 1 === preg_match('/^_?[A-Z][A-Z0-9_]*$/D', $key)) {
                     $matches[$key] = true;
                 }
             }
-            foreach ($this->legacyCatalog($dirname, 'modinfo', $candidate->legacyFolder) as $key => $value) {
+            foreach ($legacy as $key => $value) {
                 if ($value === $literal && 1 === preg_match('/^_?[A-Z][A-Z0-9_]*$/D', $key)) {
                     $matches[$key] = true;
                 }
@@ -333,7 +336,7 @@ final class XoopsRecipientMailResolver
         }
     }
 
-    /** @return array<string,string> saved replacements of one language file */
+    /** @return array<string,string> saved replacements of one language file, as the pages show them */
     private function replacements(string $tag, string $dirname, string $domain): array
     {
         if (null === $this->database || !method_exists(DbOverrideProvider::class, 'forDomain')) {
@@ -341,7 +344,9 @@ final class XoopsRecipientMailResolver
         }
 
         try {
-            return $this->provider($tag)->forDomain($dirname, $domain);
+            require_once __DIR__ . '/LanguageReplacements.php';
+
+            return array_map(\XoopsLanguageReplacements::plain(...), $this->provider($tag)->forDomain($dirname, $domain));
         } catch (\Throwable) {
             return [];
         }

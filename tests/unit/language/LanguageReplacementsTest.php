@@ -158,6 +158,57 @@ final class LanguageReplacementsTest extends KernelTestCase
     }
 
     #[Test]
+    public function aLeadingSlashInTheNameDoesNotMatter(): void
+    {
+        $this->save(['_DEMO_SEARCH' => 'Find'], 'admin/images');
+
+        self::assertSame(['_DEMO_SEARCH' => 'Find'], \XoopsLanguageReplacements::texts('/admin/images', '', $this->language));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function plainTexts(): iterable
+    {
+        yield 'attribute' => ['" onmouseover="alert(1)', "\u{201C} onmouseover=\u{201D}alert(1)"];
+        yield 'pair of quotes' => ['The "old" name ("new")', "The \u{201C}old\u{201D} name (\u{201C}new\u{201D})"];
+        yield 'apostrophe' => ["L'image", "L\u{2019}image"];
+        yield 'entities' => ['&#39;&#x27;&apos;&#0034;&quot;', "\u{2019}\u{2019}\u{2019}\u{201D}\u{201D}"];
+        yield 'backslash' => ['a\\', "a\u{2216}"];
+        yield 'other entities stay' => ['a&nbsp;b &amp; c', 'a&nbsp;b &amp; c'];
+    }
+
+    #[Test]
+    #[DataProvider('plainTexts')]
+    public function aReplacementCannotEndTheStringAroundIt(string $saved, string $shown): void
+    {
+        self::assertSame($shown, \XoopsLanguageReplacements::plain($saved));
+    }
+
+    #[Test]
+    #[RunInSeparateProcess]
+    public function aReplacementThatNoLongerFitsIsNotUsed(): void
+    {
+        file_put_contents($this->file, "<?php define('_DEMO_COUNT', '%s posts'); define('_DEMO_SUM', 'a' . '%s');");
+        $this->save(['_DEMO_COUNT' => '%s of %s', '_DEMO_SUM' => '%s %s']);
+        $this->load();
+
+        self::assertSame('%s posts', constant('_DEMO_COUNT'));
+        self::assertSame('a%s', constant('_DEMO_SUM'));
+    }
+
+    #[Test]
+    #[RunInSeparateProcess]
+    public function aKeyThatTheFileOnlyMentionsIsNotDefined(): void
+    {
+        file_put_contents($this->file, "<?php define('_DEMO_NAME', '_DEMO_MENTIONED'); // '_DEMO_COMMENT'");
+        $this->save(['_DEMO_MENTIONED' => 'x', '_DEMO_COMMENT' => 'x', '_DEMO_NAME' => 'b']);
+        $this->load();
+
+        self::assertSame('b', constant('_DEMO_NAME'));
+        self::assertFalse(defined('_DEMO_MENTIONED'));
+        self::assertFalse(defined('_DEMO_COMMENT'));
+    }
+
+    #[Test]
     public function withoutADatabaseNothingIsReplaced(): void
     {
         unset($GLOBALS['xoopsDB']);
@@ -165,7 +216,7 @@ final class LanguageReplacementsTest extends KernelTestCase
         self::assertSame([], \XoopsLanguageReplacements::texts('global', '', $this->language));
     }
 
-    /** @return iterable<string, array{string, string, bool}> */
+    /** @return iterable<string, array{string|null, string, bool}> */
     public static function placeholders(): iterable
     {
         yield 'no placeholders' => ['Username', '100% name', true];
@@ -178,11 +229,25 @@ final class LanguageReplacementsTest extends KernelTestCase
         yield 'unknown placeholder' => ['%s new', '100% y %s', false];
         yield 'escaped percent sign' => ['%s new', '100%% %s', true];
         yield 'original with a percent sign' => ['Sale: 20%', 'Offer: 30%', true];
+        yield 'sentence with a percent sign' => ['20% off', '20% discount', true];
+        yield 'calculated original' => [null, '%s', false];
+        yield 'calculated original, no placeholder' => [null, 'Text', true];
+        yield 'text as number' => ['Hello %s', 'Hello %d', false];
+        yield 'number as text' => ['%d posts', '%s posts', true];
+        yield 'other number format' => ['%d posts', '%05.1f posts', true];
+        yield 'width from a value' => ['%s took %s seconds', '%*s', false];
+        yield 'width from a value in both' => ['%*s', '%*s!', true];
+        yield 'precision from a value' => ['%s took %s seconds', '%.*s', false];
+        yield 'huge width' => ['Hello %s', '%999999999s', false];
+        yield 'only an escaped percent sign' => ['100%% %%s', '%s', false];
+        yield 'rare placeholder' => ['%h', '%s %s', false];
+        yield 'more than twenty values' => [str_repeat('%s ', 21), str_repeat('%s ', 22), false];
+        yield 'position zero' => ['%s', '%0$s', false];
     }
 
     #[Test]
     #[DataProvider('placeholders')]
-    public function placeholdersMustFit(string $original, string $replacement, bool $fits): void
+    public function placeholdersMustFit(?string $original, string $replacement, bool $fits): void
     {
         self::assertSame($fits, \XoopsLanguageReplacements::placeholdersFit($original, $replacement));
     }
