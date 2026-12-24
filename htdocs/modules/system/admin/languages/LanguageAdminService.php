@@ -7,6 +7,7 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 require_once XOOPS_ROOT_PATH . '/class/language/LanguageFlags.php';
 require_once XOOPS_ROOT_PATH . '/class/language/LanguageCatalogs.php';
 require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
+require_once XOOPS_ROOT_PATH . '/class/language/LanguageStatus.php';
 
 use Xmf\I18n\Direction;
 use Xmf\I18n\Locale\LocaleTag;
@@ -526,6 +527,168 @@ final class SystemLanguageAdminService
         }
 
         return $this->languageFiles[$path];
+    }
+
+    /**
+     * The core and the active modules, for the translation page.
+     *
+     * @return array<string, string> name by dirname; the core has an empty dirname
+     */
+    public function translationComponents(): array
+    {
+        $components = ['' => 'XOOPS'];
+        $result = $this->db->query('SELECT dirname, name FROM ' . $this->db->prefix('modules') . ' WHERE isactive = 1 ORDER BY dirname');
+        while ($this->db->isResultSet($result) && is_array($row = $this->db->fetchArray($result))) {
+            $dirname = (string) $row['dirname'];
+            if (PathGuard::isSafeComponent($dirname)) {
+                $components[$dirname] = XoopsLabelResolver::resolve((string) $row['name'], $dirname) . ' (' . $dirname . ')';
+            }
+        }
+
+        return $components;
+    }
+
+    /**
+     * Progress of a language, by component.
+     *
+     * @param string $tag tag of a registered language
+     *
+     * @return list<array{dirname: string, name: string, total: int, missing: int, outdated: int, translated: int, percent: int}>
+     */
+    public function translationProgress(string $tag): array
+    {
+        $status = $this->translationStatus($tag);
+        $rows   = [];
+        foreach ($this->translationComponents() as $dirname => $name) {
+            $counts = $status->counts((string) $dirname);
+            if ($counts['total'] > 0) {
+                $rows[] = ['dirname' => (string) $dirname, 'name' => $name] + $counts;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * One page of texts next to their English originals.
+     *
+     * @param string $tag     tag of a registered language
+     * @param string $dirname module dirname, or an empty string for the core
+     * @param string $file    only this language file, or an empty string
+     * @param string $filter  only this status, or an empty string
+     * @param string $search  part of the constant, the English text or the translation
+     * @param int    $page    page, from 1
+     *
+     * @return array{files: list<string>, rows: list<array<string, mixed>>, total: int, page: int, pages: int}
+     */
+    public function translationRows(string $tag, string $dirname, string $file, string $filter, string $search, int $page): array
+    {
+        $status = $this->translationStatus($tag);
+        $files  = $status->files($dirname);
+        $rows   = [];
+        foreach ($files as $name) {
+            if ('' !== $file && $file !== $name) {
+                continue;
+            }
+            foreach ($status->rows($dirname, $name) as $row) {
+                $text = $row['key'] . "\n" . $row['english'] . "\n" . $row['text'] . "\n" . $row['replacement'];
+                if (('' === $filter || $filter === $row['status']) && ('' === $search || false !== mb_stripos($text, $search, 0, 'UTF-8'))) {
+                    $rows[] = $row;
+                }
+            }
+        }
+        $pages = max(1, (int) ceil(count($rows) / 50));
+        $page  = max(1, min($pages, $page));
+
+        return ['files' => $files, 'rows' => array_slice($rows, ($page - 1) * 50, 50), 'total' => count($rows), 'page' => $page, 'pages' => $pages];
+    }
+
+    /**
+     * Saves one text of the translation page. An empty text, or the text of the language pack, removes the replacement.
+     *
+     * @param array<string, string> $input  locale, dirname, domain, msg_key and value
+     * @param int                   $userId administrator
+     *
+     * @return array<string, mixed> the row as it is now
+     *
+     * @throws InvalidArgumentException if the text does not exist or the value is not allowed
+     * @throws RuntimeException         if the database refuses the change
+     */
+    public function saveTranslation(array $input, int $userId): array
+    {
+        $dirname = $input['dirname'];
+        $row     = $this->translationRow($input);
+        if (!isset($this->translationComponents()[$dirname]) || null === $row || !$row['editable']) {
+            throw new InvalidArgumentException(_AM_SYSTEM_LANGUAGES_INVALID_INPUT);
+        }
+        $input['value'] = trim($input['value']);
+        if (1 === preg_match('/[<>]/', $input['value'])) {
+            throw new InvalidArgumentException(_AM_SYSTEM_LANGUAGES_TRANSLATE_NO_HTML);
+        }
+        if ('' === $input['value'] || $input['value'] === $row['text']) {
+            // The core file "global" can have a replacement under the name "core" too.
+            foreach ('' === $dirname && 'global' === $input['domain'] ? ['global', 'core'] : [$input['domain']] as $domain) {
+                if (!$this->overrides->delete($dirname, $domain, $input['msg_key'], $input['locale'])) {
+                    throw new RuntimeException('Could not remove the translation override.');
+                }
+            }
+            $this->clearRenderedTranslations();
+        } else {
+            $this->saveOverride($input, $userId);
+        }
+
+        return $this->translationRow($input) ?? $row;
+    }
+
+    /**
+     * @param array<string, string> $input
+     *
+     * @return array<string, mixed>|null
+     */
+    private function translationRow(array $input): ?array
+    {
+        $status = $this->translationStatus($input['locale']);
+        if (!in_array($input['domain'], '' === $input['dirname'] || PathGuard::isSafeComponent($input['dirname']) ? $status->files($input['dirname']) : [], true)) {
+            return null;
+        }
+        $rows = array_column($status->rows($input['dirname'], $input['domain']), null, 'key');
+
+        return $rows[$input['msg_key']] ?? null;
+    }
+
+    private function translationStatus(string $tag): XoopsLanguageStatus
+    {
+        $row = $this->registry->byTag($tag);
+        if (null === $row || !PathGuard::isSafeComponent($row->legacyFolder)) {
+            throw new InvalidArgumentException('Override locale is not registered.');
+        }
+        $replacements = [];
+        foreach ($this->overrides->findAll($tag, limit: 100000) as $override) {
+            $replacements[$override['dirname']][$override['domain']][$override['msgKey']] = $override['value'];
+        }
+
+        return new XoopsLanguageStatus($this->rootPath, $row->legacyFolder, $row->tag, $replacements);
+    }
+
+    /**
+     * What a site with more than one language needs.
+     *
+     * @return list<array{ok: bool, label: string}>
+     */
+    public function checklist(): array
+    {
+        $installed = $this->installedFolders();
+        $enabled   = array_filter($this->registry->all(), static fn (LocaleRow $row): bool => $row->isEnabled && in_array($row->legacyFolder, $installed, true));
+        $result    = $this->db->query('SELECT COUNT(*) AS number FROM ' . $this->db->prefix('newblocks')
+            . " WHERE show_func = 'b_system_language_show' AND visible = 1 AND isactive = 1");
+        $block     = $this->db->isResultSet($result) ? $this->db->fetchArray($result) : [];
+
+        return [
+            ['ok' => count($installed) > 1, 'label' => _AM_SYSTEM_LANGUAGES_CHECK_INSTALLED],
+            ['ok' => count($enabled) > 1, 'label' => _AM_SYSTEM_LANGUAGES_CHECK_ENABLED],
+            ['ok' => [] !== array_filter($enabled, static fn (LocaleRow $row): bool => $row->isDefault), 'label' => _AM_SYSTEM_LANGUAGES_CHECK_DEFAULT],
+            ['ok' => (int) ($block['number'] ?? 0) > 0, 'label' => _AM_SYSTEM_LANGUAGES_CHECK_BLOCK],
+        ];
     }
 
     public function deleteOverride(int $overrideId): void

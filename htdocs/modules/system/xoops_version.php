@@ -98,6 +98,7 @@ $modversion['templates'][] = ['file' => 'system_maintenance.tpl', 'description' 
 $modversion['templates'][] = ['file' => 'system_help.tpl', 'description' => '', 'type' => 'admin'];
 $modversion['templates'][] = ['file' => 'system_menus.tpl', 'description' => 'Manage front-end navigation menus.', 'type' => 'admin'];
 $modversion['templates'][] = ['file' => 'system_languages.tpl', 'description' => 'Manage locales, language packs, and translation overrides.', 'type' => 'admin'];
+$modversion['templates'][] = ['file' => 'system_languages_translate.tpl', 'description' => 'Progress and texts of a language.', 'type' => 'admin'];
 
 // Blocks
 $modversion['blocks'][] = [

@@ -454,6 +454,50 @@ ul.jqueryFileTree a:hover {
 #installed-languages tr > :nth-child(n+6):nth-child(-n+7) img {
     vertical-align: middle;
 }
+/* Languages: checklist, progress and texts. */
+#language-checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+#language-translate-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+}
+
+#language-translate th {
+    text-align: start;
+}
+
+#language-translate td {
+    width: 42%;
+    vertical-align: top;
+}
+
+#language-translate td:last-child {
+    width: 16%;
+}
+
+#language-translate textarea {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+#language-translate .language-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+#language-translate small {
+    overflow-wrap: anywhere;
+}
+
 /* Preserve diagnostic paragraphs and keep long file paths inside the report. */
 #core-language-packs [data-field="message"],
 #core-language-packs [data-results] {
