@@ -791,6 +791,8 @@ final class LanguagePackSecurityTest extends TestCase
             'htdocs/language/german/global.php' => "<?php define('_ONE', 'eins');",
             'htdocs/language/german/user.php' => "<?php define('_US_ONE', 'eins');",
             'htdocs/language/german/xoopsmailerlocal.php' => '<?php // class',
+            'htdocs/language/german/both.php' => "<?php define('_BOTH', 'eins');",
+            'htdocs/locale/de/both.php' => "<?php return ['_BOTH' => 'eins'];",
             'htdocs/modules/system/language/german/admin/users.php' => "<?php define('_AM_ONE', 'eins');",
         ]);
         $second = $this->archive('second.zip', [
@@ -814,7 +816,7 @@ final class LanguagePackSecurityTest extends TestCase
         self::assertStringContainsString('language/german/user.php', implode("\n", $result->getWarnings()));
         $receipt = json_decode((string) file_get_contents($this->temporaryRoot . '/var/language_manager/files/german.json'), true);
         self::assertSame([
-            'language/german/xoopsmailerlocal.php', 'locale/de/global.php', 'locale/de/user.php', 'modules/system/locale/de/admin/users.php',
+            'language/german/both.php', 'language/german/xoopsmailerlocal.php', 'locale/de/both.php', 'locale/de/global.php', 'locale/de/user.php', 'modules/system/locale/de/admin/users.php',
         ], self::sorted(array_keys($receipt['files'])));
         $found = (new InstalledLanguagePackDiscovery($live, $this->temporaryRoot . '/no-receipts'))->all();
         self::assertSame([['german', 'de']], array_map(static fn (array $row): array => [$row['folder'], $row['tag']], $found), 'found by its arrays');

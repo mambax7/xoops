@@ -620,14 +620,19 @@ final class LanguagePackInstaller
         }
 
         $replaced = [];
-        foreach (array_diff_key($managed, $fileHashes) as $relative => $hash) {
+        $written  = $fileHashes;
+        $root     = str_replace('\\', '/', (string) realpath($this->liveRoot)) . '/';
+        foreach (array_diff_key($managed, $written) as $relative => $hash) {
             $target = $this->liveRoot . '/' . $relative;
-            if (!$this->policy->isAllowedLivePath($relative, $pack->getLanguage(), $pack->getCode())
-                || !is_file($target) || is_link($target)) {
+            if (
+                !$this->policy->isAllowedLivePath($relative, $pack->getLanguage(), $pack->getCode())
+                || !is_file($target) || is_link($target)
+                || !str_starts_with(str_replace('\\', '/', (string) realpath($target)), $root) // behind a linked folder
+            ) {
                 continue;
             }
             $unchanged = hash_equals($hash, (string) hash_file('sha256', $target));
-            if (!$this->isReplacedByArray($relative, $pack, $fileHashes)) {
+            if (!$this->isReplacedByArray($relative, $pack, $written)) {
                 // What an earlier pack wrote there stays on the receipt, so that it can still be removed.
                 if ($unchanged) {
                     $fileHashes[$relative] = $hash;
@@ -653,13 +658,18 @@ final class LanguagePackInstaller
             return 'Language-pack activation failed and was rolled back.';
         }
         // After the receipt: a file that is left here by an interruption is not used, its array comes first.
+        $left = [];
         foreach ($replaced as $relative => $target) {
             if (function_exists('opcache_invalidate')) {
                 opcache_invalidate($target, true);
             }
             if (!unlink($target)) {
                 $warnings[] = 'Could not remove a file that the array file of the pack replaces: ' . $relative;
+                $left[$relative] = $managed[$relative];
             }
+        }
+        if ([] !== $left) {
+            $this->saveJournal($pack, $fileHashes + $left, $transaction, $archiveChecksum); // the next update tries again
         }
         // Retain successful-update backups for administrator recovery, never under the public root.
         return null;

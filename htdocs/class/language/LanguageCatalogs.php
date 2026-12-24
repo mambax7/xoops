@@ -101,9 +101,11 @@ final class XoopsLanguageCatalogs
         $previous = null;
         $previous = set_error_handler(
             static function (int $type, string $message, string $source = '', int $line = 0) use ($texts, &$previous): bool {
-                if (E_WARNING === $type
+                if (
+                    E_WARNING === $type
                     && 1 === preg_match('/^Constant (\w+) already defined/', $message, $match)
-                    && isset($texts[$match[1]])) {
+                    && isset($texts[$match[1]])
+                ) {
                     return true;
                 }
 
