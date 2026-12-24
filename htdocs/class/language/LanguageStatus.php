@@ -129,7 +129,8 @@ final class XoopsLanguageStatus
             $text   = $texts[$key] ?? null;
             $status = self::TRANSLATED;
             // A replacement whose placeholders no longer fit is not used on the pages.
-            if (!isset($replacements[$key])
+            if (
+                !isset($replacements[$key])
                 || (str_contains($replacements[$key], '%') && !XoopsLanguageReplacements::placeholdersFit($text ?? $english, $replacements[$key]))
             ) {
                 if (null === $text) {
