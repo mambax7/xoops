@@ -68,7 +68,7 @@ PHP;
     private const NEWS = <<<'PHP'
 <?php
 class NewsStory {
-    public static function getAllPublished($limit, $start, $checkRight) { return [new self()]; }
+    public static function getAllPublished($limit, $start, $checkRight) { return $checkRight ? [new self()] : []; }
     public function title(): string { return 'Article'; }
     public function storyid(): int { return 1; }
     public function published(): int { return 1; }
@@ -146,6 +146,11 @@ PHP;
         unlink($this->directory . '/class.newsstory.php');
 
         self::assertSame([], $this->feed('english')[2]);
+    }
+
+    public function testManyGroupsGiveAShortFileName(): void
+    {
+        self::assertLessThan(100, strlen($this->cacheId('english', implode(',', range(100, 200)))));
     }
 
     public function testReadersWithTheSameGroupsShareACopy(): void
