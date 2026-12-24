@@ -17,7 +17,8 @@ Changes in 2.7.6 (since 2.7.5)
 - Protector: the SQL backup of the prefix manager is correct in debug mode, and
   tables whose names contain a hyphen can be copied.
 - Deleting a member no longer shows a database warning in debug mode.
-- The Modern admin theme has Chart.js 4.6.3.
+- jQuery Form 4.6.1 and Alpine.js 3.17.6 contain security fixes of their
+  authors. The Modern admin theme has Chart.js 4.6.3.
 - The TinyMCE 7 editor speaks ten more languages: Bulgarian, French, Hebrew,
   Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai.
 - The installer no longer shows the database password on the page
