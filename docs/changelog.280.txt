@@ -10,6 +10,9 @@ Admin themes
 - The Modern admin theme shows the Blocks page with outlined block positions, a striped content area and a dark-mode background. By @ggoffy.
 - System > Languages has its icon in the menu of the Transition admin theme. It showed a broken image.
 
+Themes
+- xswatch5: the Close link of the admin toolbar works again, and so does the "Toolbar" entry of the site menu, which shows its switch again. Both stopped with a script error on every page.
+
 Languages
 - The text replacements under System > Languages also work for the texts of the core and of older modules, such as the login form, blocks and the administration area. The page shows the original text, and refuses a replacement whose placeholders (%s) do not fit.
 - The Language block no longer breaks names in the middle when it shows flags with names. The number of columns is now the largest number for this display.
