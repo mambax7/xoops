@@ -276,6 +276,8 @@ class LanguagePackValidator
             }
             $required = [];
             $missing = [];
+            $combined = $payload . $targets[1] . XoopsLanguageCatalogs::COMBINED;
+            $combined = is_file($combined) ? (new \Xmf\I18n\Parser\ArrayCatalogParser())->parseFile($combined) : [];
             foreach ($references as $english) {
                 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($english, FilesystemIterator::SKIP_DOTS)) as $reference) {
                     if (!$reference->isFile() || $reference->isLink() || $reference->getExtension() !== 'php' || $reference->getFilename() === 'index.php') {
@@ -290,12 +292,9 @@ class LanguagePackValidator
                     foreach ($targets as $prefix) {
                         $translated = $payload . $prefix . $relative;
                         $provided = is_file($translated) ? array_merge($provided, $this->extractConstants($translated)) : $provided;
-                        $combined = $payload . $prefix . XoopsLanguageCatalogs::COMBINED;
-                        if (str_contains($prefix, '/locale/') && is_file($combined)) {
-                            $group    = (new \Xmf\I18n\Parser\ArrayCatalogParser())->parseFile($combined)[substr($relative, 0, -4)] ?? [];
-                            $provided = array_merge($provided, is_array($group) ? array_keys($group) : []);
-                        }
                     }
+                    $group    = 'modinfo.php' === $relative ? [] : ($combined[substr($relative, 0, -4)] ?? []);
+                    $provided = array_merge($provided, is_array($group) ? array_keys($group) : []);
                     $required = array_merge($required, $keys);
                     $missing = array_merge($missing, array_diff($keys, $provided));
                 }
@@ -316,12 +315,15 @@ class LanguagePackValidator
      *
      * @param string $path path of the file
      *
-     * @return list<string> such as "main" or "admin/edit"; empty for a file that cannot be read
+     * @return list<string> such as "main" or "admin/edit", without "modinfo"; empty for a file that cannot be read
      */
     public function combinedNames(string $path): array
     {
         try {
-            return array_map(strval(...), array_keys(array_filter((new \Xmf\I18n\Parser\ArrayCatalogParser())->parseFile($path), is_array(...))));
+            $groups = array_filter((new \Xmf\I18n\Parser\ArrayCatalogParser())->parseFile($path), is_array(...));
+            unset($groups['modinfo']); // the pages never read it from there
+
+            return array_map(strval(...), array_keys($groups));
         } catch (Throwable) {
             return [];
         }
@@ -343,7 +345,9 @@ class LanguagePackValidator
             if (str_contains($path, '/locale/')) {
                 $texts = $arrays->parseFile($path);
                 if (XoopsLanguageCatalogs::COMBINED === basename($path)) {
-                    $texts = array_merge(...array_values(array_filter($texts, is_array(...))));
+                    // The pages read it only in a module, and never for modinfo.php.
+                    unset($texts['modinfo']);
+                    $texts = str_contains($path, '/modules/') ? array_merge(...array_values(array_filter($texts, is_array(...)))) : [];
                 }
                 $constants = array_merge($constants, array_keys($texts));
             } else {

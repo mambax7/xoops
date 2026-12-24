@@ -999,6 +999,8 @@ final class LanguagePackSecurityTest extends TestCase
         $small  = ['htdocs/' . $folder . 'main.php' => "<?php return ['_ONE' => 'eins'];", 'htdocs/' . $folder . 'admin.php' => "<?php return ['_TWO' => 'zwei'];",
             'htdocs/' . $folder . 'extra.php' => "<?php return ['_EXTRA' => 'x'];"];
         $one    = ['htdocs/' . $folder . 'texts.php' => "<?php return ['main' => ['_ONE' => 'eins'], 'admin' => ['_TWO' => 'zwei']];"];
+        // It has no file for the group "admin", so the one file stays.
+        $part   = ['htdocs/' . $folder . 'main.php' => "<?php return ['_ONE' => 'eins', '_TWO' => 'zwei'];"];
         $legacy = ['htdocs/modules/profile/language/german/main.php' => "<?php define('_ONE', 'eins'); define('_TWO', 'zwei');"];
         $installer = $this->installer($this->temporaryRoot . '/contracts');
         $live = $this->temporaryRoot . '/live/' . $folder;
@@ -1008,6 +1010,7 @@ final class LanguagePackSecurityTest extends TestCase
             [$one, ['extra.php', 'texts.php']],
             [$small, ['admin.php', 'extra.php', 'main.php']],
             [$one, ['extra.php', 'texts.php']],
+            [$part, ['extra.php', 'main.php', 'texts.php']],
             [$legacy, ['extra.php']],
         ] as $number => [$files, $expected]) {
             $zip = $this->archive("pack$number.zip", $files);
@@ -1025,14 +1028,20 @@ final class LanguagePackSecurityTest extends TestCase
         mkdir($english . '/admin', 0750, true);
         file_put_contents($english . '/main.php', "<?php define('_MD_MARQUEE_TEXT', 'Text');");
         file_put_contents($english . '/admin/edit.php', "<?php define('_AM_MARQUEE_EDIT', 'Edit');");
+        file_put_contents($english . '/modinfo.php', "<?php define('_MI_MARQUEE_NAME', 'Marquee');");
         $payload = $this->temporaryRoot . '/pack/htdocs/modules/marquee/locale/ar';
         mkdir($payload, 0750, true);
+        file_put_contents($payload . '/modinfo.php', "<?php return ['_MI_MARQUEE_NAME' => 'x'];");
         $pack = LanguagePackInfo::fromManifest('arabic', ['code' => 'ar'], [], '2.48', 'module', 'marquee');
         foreach (["'main' => ['_MD_MARQUEE_TEXT' => 'x', '_AM_MARQUEE_EDIT' => 'x']" => 1, "'main' => ['_MD_MARQUEE_TEXT' => 'x'], 'admin/edit' => ['_AM_MARQUEE_EDIT' => 'x']" => 0] as $groups => $missing) {
             file_put_contents($payload . '/texts.php', '<?php return [' . $groups . '];');
             $result = (new LanguagePackValidator())->validateModule($this->temporaryRoot . '/pack', $this->temporaryRoot . '/live', $pack);
             self::assertSame([0 === $missing, $missing], [$result->passed(), $result->getMissingCount()], $groups);
         }
+        unlink($payload . '/modinfo.php');
+        file_put_contents($payload . '/texts.php', "<?php return ['main' => ['_MD_MARQUEE_TEXT' => 'x'], 'admin/edit' => ['_AM_MARQUEE_EDIT' => 'x'], 'modinfo' => ['_MI_MARQUEE_NAME' => 'x']];");
+        $result = (new LanguagePackValidator())->validateModule($this->temporaryRoot . '/pack', $this->temporaryRoot . '/live', $pack);
+        self::assertSame(1, $result->getMissingCount(), 'modinfo.php stays separate');
     }
 
     #[Test]

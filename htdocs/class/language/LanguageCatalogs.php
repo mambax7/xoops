@@ -81,7 +81,8 @@ final class XoopsLanguageCatalogs
         $texts = [];
         foreach (self::locales($language) as $locale) {
             $texts += self::read($base, $locale . '/' . $name);
-            if ('modinfo.php' !== $name) { // needed on every page, so it must not load everything else
+            // modinfo.php is needed on every page, so it must not load everything else. The core has single files.
+            if ('modinfo.php' !== $name && 1 === preg_match('#/modules/[^/]+/locale/$#D', $base)) {
                 $texts += self::combined($base, $locale)[substr($name, 0, -4)] ?? [];
             }
         }

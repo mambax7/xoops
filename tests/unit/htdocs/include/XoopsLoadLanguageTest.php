@@ -298,8 +298,9 @@ final class XoopsLoadLanguageTest extends TestCase
     #[Test]
     public function oneFileCanHaveAllTextsOfAModule(): void
     {
-        [$a, $b, $c, $d] = [self::key(), self::key(), self::key(), self::key()];
-        $this->put('modules/news/locale/fr/texts.php', "<?php return ['main' => ['$a' => 'one file', '$b' => 'one file'], 'admin/edit' => ['$c' => 'edit'], 'modinfo' => 'x'];");
+        [$a, $b, $c, $d, $e] = [self::key(), self::key(), self::key(), self::key(), self::key()];
+        $this->put('modules/news/locale/fr/texts.php', "<?php return ['main' => ['$a' => 'one file', '$b' => 'one file'], 'admin/edit' => ['$c' => 'edit'], 'modinfo' => ['$e' => 'x']];");
+        $this->put('locale/fr/texts.php', "<?php return ['main' => ['$e' => 'x']];");
         $this->put('modules/news/locale/fr/main.php', "<?php return ['$a' => 'single file'];");
         $this->put('modules/news/language/english/main.php', "<?php define('$b', 'en'); define('$d', 'en');");
 
@@ -308,7 +309,9 @@ final class XoopsLoadLanguageTest extends TestCase
         self::assertFalse(defined($c), 'only the group of the requested file');
         self::assertTrue(self::load('admin/edit', 'news'));
         self::assertSame('edit', constant($c));
-        self::assertFalse(self::load('modinfo', 'news'));
+        self::assertFalse(self::load('modinfo', 'news'), 'modinfo.php stays separate');
+        self::assertFalse(self::load('main'), 'the core has single files');
+        self::assertFalse(defined($e));
     }
 
     #[Test]

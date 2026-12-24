@@ -696,10 +696,13 @@ final class LanguagePackInstaller
             return true;
         }
         if ($relative === $combined) {
-            // Any other language file means that the pack has single files again.
-            return [] !== array_filter(array_keys($written), static fn (string $path): bool => str_ends_with($path, '.php')
-                && (str_starts_with($path, $folder) || str_starts_with($path, $legacy))
-                && !in_array(basename($path), ['index.php', 'modinfo.php'], true));
+            // A single array file comes before its group, so the file can stay for the other groups.
+            // A define() file comes after it, so the old texts would win.
+            $names  = $this->validator->combinedNames($this->liveRoot . '/' . $combined);
+            $arrays = array_filter($names, static fn (string $name): bool => isset($written[$folder . $name . '.php']));
+            $files  = array_filter($names, static fn (string $name): bool => isset($written[$legacy . $name . '.php']));
+
+            return [] !== $files || ([] !== $names && count($arrays) === count($names));
         }
 
         return isset($written[$combined]) && in_array($match[2], $this->validator->combinedNames($this->liveRoot . '/' . $combined), true);
