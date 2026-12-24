@@ -3,6 +3,13 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.8.0 after Alpha 3           unreleased
 ===================================
+- Profile field order and Required buttons submit separate forms, and the delete icon renders correctly.
+- Profile user editing reads the selected user from the form or the edit link.
+- Profile visibility shares one security token across its forms.
+- Group membership deletion uses the database write method.
+- Protector quotes table names when copying a prefix.
+- Protector SQL downloads exclude debug output.
+
 Admin themes
 - The Modern admin theme shows the Blocks page with outlined block positions, a striped content area and a dark-mode background. By @ggoffy.
 - System > Languages has its icon in the menu of the Transition admin theme. It showed a broken image.
