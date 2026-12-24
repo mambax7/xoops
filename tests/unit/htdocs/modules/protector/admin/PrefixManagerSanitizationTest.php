@@ -169,6 +169,44 @@ class PrefixManagerSanitizationTest extends TestCase
     }
 
     #[Test]
+    public function copyAndDeleteUseTheSameScopedForeignKeyChecks(): void
+    {
+        $source = file_get_contents(XOOPS_PATH . '/modules/protector/admin/prefix_manager.php');
+        $this->assertNotFalse($source);
+        $this->assertSame(2, substr_count($source, 'prefixManagerWithoutForeignKeyChecks($db,'));
+        $this->assertMatchesRegularExpression(
+            '/finally\s*\{\s*\$sql = \'SET SESSION FOREIGN_KEY_CHECKS = @protector_fk_checks\'/',
+            $source
+        );
+    }
+
+    #[Test]
+    public function backupsSkipViewsAndRestoreTheImportConnectionSetting(): void
+    {
+        $source = file_get_contents(XOOPS_PATH . '/modules/protector/admin/prefix_manager.php');
+        $this->assertNotFalse($source);
+        $this->assertMatchesRegularExpression(
+            '/isset\(\$create\[\'Create View\'\]\)\)\s*\{\s*continue;/',
+            $source
+        );
+        $this->assertStringContainsString('SET @protector_fk_checks = @@SESSION.FOREIGN_KEY_CHECKS;', $source);
+        $this->assertStringContainsString('SET FOREIGN_KEY_CHECKS = @protector_fk_checks;', $source);
+        $this->assertStringContainsString("SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';", $source);
+        $this->assertStringContainsString('SET SQL_MODE = @protector_sql_mode;', $source);
+        $this->assertStringContainsString('SET NAMES $charset;', $source);
+    }
+
+    #[Test]
+    public function failedPrefixWritesUseAnErrorInsteadOfTheSuccessMessage(): void
+    {
+        $source = file_get_contents(XOOPS_PATH . '/modules/protector/admin/prefix_manager.php');
+        $this->assertNotFalse($source);
+        foreach (['copyErrors', 'dropErrors'] as $errors) {
+            $this->assertStringContainsString('$' . $errors . " ? implode('<br>', $" . $errors . ') : _AM_MSG_DBUPDATED', $source);
+        }
+    }
+
+    #[Test]
     public function getCmdWouldLowercaseButValidateDoesNot(): void
     {
         // Demonstrate the problem: strtolower (what getCmd does) loses case
