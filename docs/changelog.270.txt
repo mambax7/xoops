@@ -5,6 +5,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 - The TinyMCE 7 editor speaks the language of the site also in Bulgarian, French, Hebrew, Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai. Before, it stayed English there.
 - The installer page "Save Configuration" no longer shows the database password.
+- Uploaded avatars are saved again. The generated file name was too long for the database: MySQL in strict mode refused the avatar, and other servers cut the path off, so the image did not appear. This was broken since 2.7.0. Upload an avatar again if its image is missing.
 
 ===================================
 2.7.5                         2026-12-21
