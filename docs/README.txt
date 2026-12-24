@@ -21,6 +21,10 @@ the files of htdocs over your site without the install folder, and clear the
 caches under System > Maintenance. Keep your mainfile.php, uploads and
 xoops_data. The upgrade wizard is not needed.
 
+Leave out the folder xoops_lib/vendor, above all if you updated ModuleTools or
+XMF yourself: the copy in this package has the versions of XOOPS 2.7.5. If your
+xoops_lib is outside the web root, copy its other files to that place.
+
 Coming from an older version, follow the section "Upgrading from 2.7.4.x".
 
 About XOOPS 2.7.5
