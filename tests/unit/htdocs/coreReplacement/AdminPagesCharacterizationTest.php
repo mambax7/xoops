@@ -281,8 +281,7 @@ final class AdminPagesCharacterizationTest extends TestCase
 
     /**
      * A form with a real image uploads it under the page's prefix and saves the record
-     * with the uploaded file. The avatar column holds 30 characters, so the stored avatar
-     * path is cut there.
+     * with the complete path of the uploaded file.
      *
      * @param array<string, string> $fields
      */
@@ -301,8 +300,7 @@ final class AdminPagesCharacterizationTest extends TestCase
         $this->assertCount(1, $added, 'one file uploaded');
         $prefix = ['avatars' => 'savt', 'smilies' => 'smil', 'ranks' => 'rank'][$folder];
         $this->assertMatchesRegularExpression('~^' . $prefix . '[0-9a-f.]+\.gif$~', $added[0]);
-        $width = ['avatar' => 30, 'smiles' => 100, 'ranks' => 255][$table];
-        $this->assertSame(substr("$folder/{$added[0]}", 0, $width), self::lastImage($table));
+        $this->assertSame("$folder/{$added[0]}", self::lastImage($table));
         $this->assertStringNotContainsString('errorMsg', $response['body']);
     }
 

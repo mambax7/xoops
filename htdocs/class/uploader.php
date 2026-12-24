@@ -480,7 +480,9 @@ class XoopsMediaUploader
         if (isset($this->targetFileName)) {
             $this->savedFileName = $this->targetFileName;
         } elseif (isset($this->prefix)) {
-            $this->savedFileName = uniqid($this->prefix, true) . '.' . strtolower($matched[1]);
+            // 12 characters: "avatars/savt" + 12 + ".jpeg" has to fit the 30 characters
+            // of the columns avatar_file and user_avatar.
+            $this->savedFileName = $this->prefix . bin2hex(random_bytes(6)) . '.' . strtolower($matched[1]);
         } else {
             $this->savedFileName = strtolower($this->mediaName);
         }

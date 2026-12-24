@@ -11,6 +11,7 @@ Languages
 - The text replacements under System > Languages also work for the texts of the core and of older modules, such as the login form, blocks and the administration area. The page shows the original text, and refuses a replacement whose placeholders (%s) do not fit.
 - The Language block no longer breaks names in the middle when it shows flags with names. The number of columns is now the largest number for this display.
 - The core loads its language files in one way, with xoops_loadLanguage(). A missing file or text in a translation falls back to English everywhere, for example in the notification settings of a user.
+- An update of the System module now stores the right of the webmasters group for System > Languages. Groups showed it as not set on updated sites.
 - A quote in a translated text no longer breaks the scripts of the upload forms, the user search and the dashboard of the Modern theme.
 
 System
@@ -23,6 +24,9 @@ System
 - The dashboard warning about an old PHP version names 8.4, the minimum of XOOPS 2.8. It named 8.2.
 - New sites get the permission for the section from the installer.
 - Sites on Alpha 3 get the section's on/off setting and the permission for webmasters when they update the System module, now version 2.1.16.
+
+Users
+- Uploaded avatars are saved again. The generated file name was too long for the database: MySQL in strict mode refused the avatar, and other servers cut the path off, so the image did not appear. This was broken since 2.7.0. Upload an avatar again if its image is missing.
 
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.
