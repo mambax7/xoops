@@ -64,9 +64,69 @@ function prefixManagerRewriteForeignKeys(string $sql, string $oldPrefix, string 
     }, $sql) ?? $sql;
 }
 
+/**
+ * Whether a table belongs to a prefix. The tables of foo_bar start with foo_ as
+ * well: they belong to foo_bar if that is a site of its own, with its own table
+ * of users and of comments.
+ *
+ * @param list<string> $tables all table names of the database
+ * @param string       $fold   'strval' or 'strtolower', as the server compares names
+ */
+function prefixManagerOwnsTable(string $table, string $prefix, array $tables, string $fold): bool
+{
+    $table = $fold($table);
+    $start = $fold($prefix . '_');
+    if (!str_starts_with($table, $start)) {
+        return false;
+    }
+    $names = array_map($fold, $tables);
+    foreach ($names as $name) {
+        if (!str_starts_with($name, $start) || !str_ends_with($name, '_xoopscomments')) {
+            continue;
+        }
+        $other = substr($name, 0, -strlen('xoopscomments'));
+        if (strlen($other) > strlen($start) && str_starts_with($table, $other) && in_array($other . 'users', $names, true)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Tables that point to one of the given tables but are not among them.
+ *
+ * @param list<string> $tables
+ * @return list<string> descriptions for the message
+ */
+function prefixManagerOutsideReferences(XoopsMySQLDatabase $db, array $tables, string $fold): array
+{
+    $sql = 'SELECT DISTINCT TABLE_SCHEMA AS child_schema, TABLE_NAME AS child, REFERENCED_TABLE_NAME AS parent'
+        . ' FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_SCHEMA = ' . $db->quote(XOOPS_DB_NAME);
+    $result = $db->query($sql);
+    if (!$result instanceof \mysqli_result) {
+        throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
+    }
+    $own     = array_map($fold, $tables);
+    $outside = [];
+    while (false !== ($row = $db->fetchArray($result))) {
+        $sameSchema = 0 === strcasecmp($row['child_schema'], XOOPS_DB_NAME);
+        if (in_array($fold($row['parent']), $own, true) && !($sameSchema && in_array($fold($row['child']), $own, true))) {
+            $outside[] = $row['child'] . ' -> ' . $row['parent'];
+        }
+    }
+
+    return $outside;
+}
+
+/**
+ * Run an operation without foreign key checks and with a mode that keeps rows
+ * with the ID 0 and dates of the form 0000-00-00. Restores both settings.
+ */
 function prefixManagerWithoutForeignKeyChecks(XoopsMySQLDatabase $db, callable $operation): mixed
 {
-    $sql = 'SET @protector_fk_checks = @@SESSION.FOREIGN_KEY_CHECKS, SESSION FOREIGN_KEY_CHECKS = 0';
+    $sql = 'SET @protector_fk_checks = @@SESSION.FOREIGN_KEY_CHECKS, @protector_sql_mode = @@SESSION.SQL_MODE,'
+        . " SESSION FOREIGN_KEY_CHECKS = 0, SESSION SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'";
     if (!$db->exec($sql)) {
         throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
     }
@@ -74,7 +134,7 @@ function prefixManagerWithoutForeignKeyChecks(XoopsMySQLDatabase $db, callable $
     try {
         return $operation();
     } finally {
-        $sql = 'SET SESSION FOREIGN_KEY_CHECKS = @protector_fk_checks';
+        $sql = 'SET SESSION FOREIGN_KEY_CHECKS = @protector_fk_checks, SESSION SQL_MODE = @protector_sql_mode';
         if (!$db->exec($sql)) {
             throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
         }
@@ -127,11 +187,15 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     }
 
     // A child table can appear before its parent in the table list.
-    $copyErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $srs, $old_prefix, $new_prefix): array {
+    $rows = [];
+    while (false !== ($row_table = $db->fetchArray($srs))) {
+        $rows[] = $row_table;
+    }
+    $tables     = array_column($rows, 'Name');
+    $copyErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $tables, $old_prefix, $new_prefix, $fold): array {
         $errors = [];
-        while (false !== ($row_table = $db->fetchArray($srs))) {
-            $old_table = $row_table['Name'];
-            if (substr($old_table, 0, strlen($old_prefix) + 1) !== $old_prefix . '_') {
+        foreach ($tables as $old_table) {
+            if (!prefixManagerOwnsTable($old_table, $old_prefix, $tables, $fold)) {
                 continue;
             }
 
@@ -149,7 +213,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             }
 
             if (!$db->getRowsNum($crs)) {
-                $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5);
+                $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 continue;
             }
             $row_create = $db->fetchArray($crs);
@@ -159,7 +223,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             $create_old = "CREATE TABLE $oldIdentifier";
             $create_sql = (string) ($row_create['Create Table'] ?? '');
             if (!str_starts_with($create_sql, $create_old)) {
-                $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5);
+                $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 continue;
             }
             $create_sql = "CREATE TABLE $newIdentifier" . substr($create_sql, strlen($create_old));
@@ -167,21 +231,22 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
 
             $crs = $db->exec($create_sql);
             if (!$crs) {
-                $errors[] = htmlspecialchars("error: CREATE TABLE ($new_table)", ENT_QUOTES | ENT_HTML5);
+                $errors[] = htmlspecialchars("error: CREATE TABLE ($new_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 continue;
             }
 
             $irs = $db->exec("INSERT INTO $newIdentifier SELECT * FROM $oldIdentifier");
             if (!$irs) {
-                $errors[] = htmlspecialchars("error: INSERT INTO ($new_table)", ENT_QUOTES | ENT_HTML5);
-                continue;
+                $errors[] = htmlspecialchars("error: INSERT INTO ($new_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                // Created above, so it is ours: leave no empty table behind that blocks the next try.
+                $db->exec("DROP TABLE $newIdentifier");
             }
         }
 
         return $errors;
     });
 
-    redirect_header('index.php?page=prefix_manager', 1, $copyErrors ? implode('<br>', $copyErrors) : _AM_MSG_DBUPDATED);
+    redirect_header('index.php?page=prefix_manager', $copyErrors ? 10 : 1, $copyErrors ? implode('<br>', $copyErrors) : _AM_MSG_DBUPDATED);
     exit;
 
     // DUMP INTO A LOCAL FILE
@@ -210,6 +275,13 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         die('You are not allowed to delete tables');
     }
 
+    // Read the tables in the mode in which the file is imported, so that
+    // names and backslashes are quoted the way the import expects. This
+    // request ends with the download.
+    $sql = "SET SESSION SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'";
+    if (!$db->exec($sql)) {
+        throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
+    }
     $sql = 'SELECT @@SESSION.character_set_connection';
     $charsetResult = $db->query($sql);
     if (!$charsetResult instanceof \mysqli_result) {
@@ -229,9 +301,12 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         . "SET NAMES $charset;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n";
     $rowLimit = 100;
 
+    $tables = [];
     while (false !== ($row_table = $db->fetchArray($srs))) {
-        $table = $row_table['Name'];
-        if (substr($table, 0, strlen($prefix) + 1) !== $prefix . '_') {
+        $tables[] = $row_table['Name'];
+    }
+    foreach ($tables as $table) {
+        if (!prefixManagerOwnsTable($table, $prefix, $tables, $fold)) {
             continue;
         }
         $identifier = prefixManagerQuoteIdentifier($table);
@@ -380,30 +455,56 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         die('You are not allowed to delete tables');
     }
 
-    $dropErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $srs, $prefix, $fold): array {
+    $rows = [];
+    while (false !== ($row_table = $db->fetchArray($srs))) {
+        $rows[] = $row_table;
+    }
+    $tables     = array_column($rows, 'Name');
+    $dropTables = [];
+    foreach ($rows as $row_table) {
+        $table = $row_table['Name'];
+        if (!prefixManagerOwnsTable($table, $prefix, $tables, $fold)) {
+            continue;
+        }
+        // A shorter prefix can still match the working tables (prefix "xoops"
+        // against working prefix "xoops_test"): never drop one of those.
+        if (str_starts_with($fold($table), $fold(XOOPS_DB_PREFIX . '_'))) {
+            continue;
+        }
+        if ($row_table['Engine'] === null && $row_table['Comment'] === 'VIEW') {
+            continue;
+        }
+        $dropTables[] = $table;
+    }
+
+    // Without the foreign key checks, the server would not protect these tables.
+    $outside = prefixManagerOutsideReferences($db, $dropTables, $fold);
+    if ($outside) {
+        $message = 'error: nothing was deleted, because other tables refer to this prefix: ' . implode(', ', $outside);
+        redirect_header('index.php?page=prefix_manager', 10, htmlspecialchars($message, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    // The page finds a prefix by these two tables. They go last, and only if
+    // all others are gone, so that a delete that failed can be repeated.
+    $marks      = [$fold($prefix . '_users'), $fold($prefix . '_xoopscomments')];
+    $isMark     = static fn(string $table): bool => in_array($fold($table), $marks, true);
+    $dropTables = [...array_filter($dropTables, static fn(string $table): bool => !$isMark($table)), ...array_filter($dropTables, $isMark)];
+
+    $dropErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $dropTables, $isMark): array {
         $errors = [];
-        while (false !== ($row_table = $db->fetchArray($srs))) {
-            $table = $row_table['Name'];
-            if (substr($table, 0, strlen($prefix) + 1) !== $prefix . '_') {
-                continue;
-            }
-            // A shorter prefix can still match the working tables (prefix "xoops"
-            // against working prefix "xoops_test"): never drop one of those.
-            if (str_starts_with($fold($table), $fold(XOOPS_DB_PREFIX . '_'))) {
-                continue;
-            }
-            if ($row_table['Engine'] === null && $row_table['Comment'] === 'VIEW') {
+        foreach ($dropTables as $table) {
+            if ($errors && $isMark($table)) {
                 continue;
             }
             if (!$db->exec('DROP TABLE ' . prefixManagerQuoteIdentifier($table))) {
-                $errors[] = htmlspecialchars("error: DROP TABLE ($table) " . $db->error(), ENT_QUOTES | ENT_HTML5);
+                $errors[] = htmlspecialchars("error: DROP TABLE ($table) " . $db->error(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             }
         }
 
         return $errors;
     });
 
-    redirect_header('index.php?page=prefix_manager', 1, $dropErrors ? implode('<br>', $dropErrors) : _AM_MSG_DBUPDATED);
+    redirect_header('index.php?page=prefix_manager', $dropErrors ? 10 : 1, $dropErrors ? implode('<br>', $dropErrors) : _AM_MSG_DBUPDATED);
     exit;
 }
 
@@ -461,7 +562,7 @@ foreach ($prefixes as $prefix) {
         if ($table == $prefix['name'] . '_xoopscomments') {
             $has_xoopscomments = true;
         }
-        if (substr($table, 0, strlen($prefix['name']) + 1) === $prefix['name'] . '_') {
+        if (prefixManagerOwnsTable($table, $prefix['name'], $tables, $fold)) {
             ++$table_count;
         }
     }

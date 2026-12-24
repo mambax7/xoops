@@ -175,7 +175,7 @@ class PrefixManagerSanitizationTest extends TestCase
         $this->assertNotFalse($source);
         $this->assertSame(2, substr_count($source, 'prefixManagerWithoutForeignKeyChecks($db,'));
         $this->assertMatchesRegularExpression(
-            '/finally\s*\{\s*\$sql = \'SET SESSION FOREIGN_KEY_CHECKS = @protector_fk_checks\'/',
+            '/finally\s*\{\s*\$sql = \'SET SESSION FOREIGN_KEY_CHECKS = @protector_fk_checks, SESSION SQL_MODE = @protector_sql_mode\'/',
             $source
         );
     }
@@ -204,6 +204,79 @@ class PrefixManagerSanitizationTest extends TestCase
         foreach (['copyErrors', 'dropErrors'] as $errors) {
             $this->assertStringContainsString('$' . $errors . " ? implode('<br>', $" . $errors . ') : _AM_MSG_DBUPDATED', $source);
         }
+    }
+
+    /** Load one helper of the page, which cannot be included in a test. */
+    private static function helper(string $name): callable
+    {
+        if (!function_exists($name)) {
+            $source = str_replace("\r\n", "\n", (string) file_get_contents(XOOPS_PATH . '/modules/protector/admin/prefix_manager.php'));
+            self::assertSame(1, preg_match('/^function ' . $name . '\(.*?^\}$/ms', $source, $match));
+            eval($match[0]);
+        }
+
+        return $name(...);
+    }
+
+    #[Test]
+    public function foreignKeysPointToTheCopiedTables(): void
+    {
+        self::helper('prefixManagerQuoteIdentifier');
+        $rewrite = self::helper('prefixManagerRewriteForeignKeys');
+        $sql     = "CREATE TABLE `new_items` (\n  `cid` int COMMENT 'REFERENCES `old_x`',\n"
+            . "  CONSTRAINT `old_fk` FOREIGN KEY (`cid`) REFERENCES `old_category` (`id`) ON DELETE CASCADE,\n"
+            . "  CONSTRAINT `other_fk` FOREIGN KEY (`cid`) REFERENCES `shared` (`id`)\n) ENGINE=InnoDB";
+
+        $this->assertSame(
+            str_replace(['`old_fk`', '`old_category`'], ['`new_fk`', '`new_category`'], $sql),
+            $rewrite($sql, 'old', 'new')
+        );
+    }
+
+    #[Test]
+    public function aLongerPrefixKeepsItsTables(): void
+    {
+        $owns   = self::helper('prefixManagerOwnsTable');
+        $tables = [
+            'foo_users', 'foo_xoopscomments', 'foo_bar_items', 'foo_bar_users', 'foo_bar_xoopscomments',
+            'foo_shop_users', 'foobar_users', 'FOO_CASE_users', 'FOO_CASE_xoopscomments',
+        ];
+
+        $this->assertTrue($owns('foo_users', 'foo', $tables, 'strval'));
+        $this->assertFalse($owns('foo_bar_items', 'foo', $tables, 'strval'), 'foo_bar is a site of its own');
+        $this->assertFalse($owns('foo_bar_xoopscomments', 'foo', $tables, 'strval'));
+        $this->assertTrue($owns('foo_bar_items', 'foo_bar', $tables, 'strval'));
+        $this->assertTrue($owns('foo_shop_users', 'foo', $tables, 'strval'), 'a module table, not a site');
+        $this->assertFalse($owns('foobar_users', 'foo', $tables, 'strval'));
+        $this->assertFalse($owns('foo_case_users', 'foo', $tables, 'strtolower'));
+        $this->assertTrue($owns('foo_case_users', 'foo', $tables, 'strval'), 'the server tells the names apart');
+    }
+
+    #[Test]
+    public function settingsAreRestoredWhenTheOperationFails(): void
+    {
+        $without = self::helper('prefixManagerWithoutForeignKeyChecks');
+        $sent    = [];
+        $db      = $this->createStub(\XoopsMySQLDatabase::class);
+        $db->method('exec')->willReturnCallback(static function (string $sql) use (&$sent): bool {
+            $sent[] = $sql;
+
+            return true;
+        });
+
+        try {
+            $without($db, static function () use (&$sent): never {
+                $sent[] = 'work';
+                throw new \DomainException('stop');
+            });
+            $this->fail('The exception must reach the caller.');
+        } catch (\DomainException) {
+        }
+
+        $this->assertCount(3, $sent);
+        $this->assertStringContainsString('SESSION FOREIGN_KEY_CHECKS = 0', $sent[0]);
+        $this->assertSame('work', $sent[1]);
+        $this->assertSame('SET SESSION FOREIGN_KEY_CHECKS = @protector_fk_checks, SESSION SQL_MODE = @protector_sql_mode', $sent[2]);
     }
 
     #[Test]
