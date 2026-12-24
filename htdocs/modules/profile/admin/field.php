@@ -104,7 +104,10 @@ switch ($op) {
         }
         ksort($categories);
         $GLOBALS['xoopsTpl']->assign('fieldcategories', $categories);
-        $GLOBALS['xoopsTpl']->assign('token', $GLOBALS['xoopsSecurity']->getTokenHTML());
+        require_once $GLOBALS['xoops']->path('class/xoopsformloader.php');
+        $token = new XoopsFormHiddenToken();
+        $GLOBALS['xoopsTpl']->assign('token', $token->render());
+        $GLOBALS['xoopsTpl']->assign('fieldToken', $token->getValue());
         $template_main = 'profile_admin_fieldlist.tpl';
         break;
 

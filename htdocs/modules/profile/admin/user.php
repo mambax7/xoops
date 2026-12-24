@@ -61,7 +61,8 @@ switch ($op) {
 
     case 'edit':
         xoops_loadLanguage('main', $GLOBALS['xoopsModule']->getVar('dirname', 'n'));
-        $obj = $handler->getUser(Request::getInt('id', 0, 'GET'));
+        $editId = Request::hasVar('id', 'POST') ? Request::getInt('id', 0, 'POST') : Request::getInt('id', 0, 'GET');
+        $obj = $handler->getUser($editId);
         if (!is_object($obj)) {
             redirect_header('user.php', 3, _US_NOEDITRIGHT);
         }

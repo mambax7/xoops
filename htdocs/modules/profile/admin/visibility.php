@@ -86,7 +86,10 @@ $GLOBALS['xoopsTpl']->assign('fields', $fields);
 $GLOBALS['xoopsTpl']->assign('visibilities', $visibilities);
 $GLOBALS['xoopsTpl']->assign('groups', $groups);
 
-$add_form = new XoopsSimpleForm('', 'addform', 'visibility.php');
+$add_form = new XoopsSimpleForm('', 'addform', 'visibility.php', 'post', false);
+$token = new XoopsFormHiddenToken();
+$add_form->addElement($token);
+$GLOBALS['xoopsTpl']->assign('visibilityToken', $token->getValue());
 
 $sel_field = new XoopsFormSelect(_PROFILE_AM_FIELDVISIBLE, 'field_id');
 $sel_field->setExtra("style='width: 200px;'");

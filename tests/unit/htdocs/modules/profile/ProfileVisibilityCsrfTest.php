@@ -301,9 +301,9 @@ class ProfileVisibilityCsrfTest extends TestCase
         );
         // Must include CSRF security token
         $this->assertStringContainsString(
-            '{securityToken}',
+            'name="XOOPS_TOKEN_REQUEST" value="<{$visibilityToken}>"',
             $tplSource,
-            'Template must include securityToken in delete form'
+            'Delete form must submit the shared visibility token'
         );
     }
 }

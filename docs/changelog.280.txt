@@ -32,6 +32,13 @@ Users
 - Forms keep working in long sessions. XOOPS keeps the newest 150 form tokens of each name, and 250 in total. Before, the session record could fill up, so forms were refused or the member was signed out. A form that stays open while more than 150 newer ones are created has to be reloaded.
 - Uploaded avatars are saved again. The generated file name was too long for the database: MySQL in strict mode refused the avatar, and other servers cut the path off, so the image did not appear. This was broken since 2.7.0. Upload an avatar again if its image is missing.
 
+Profile and Protector
+- Profile > Fields saves the order of the fields again, and the Required buttons work on their own. Update the Profile module to get the new page.
+- Profile > Users: the Edit button opens the selected user.
+- The visibility page of Profile uses one form token instead of one for each row.
+- Deleting a member no longer shows a database warning in debug mode.
+- Protector copies tables whose names contain a hyphen, and the SQL backup no longer contains debug output.
+
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.
 

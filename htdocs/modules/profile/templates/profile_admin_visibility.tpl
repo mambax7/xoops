@@ -25,7 +25,7 @@
                                     <input type="hidden" name="field_id" value="<{$field_id}>">
                                     <input type="hidden" name="ug" value="<{$user_gid}>">
                                     <input type="hidden" name="pg" value="<{$profile_gid}>">
-                                    <{securityToken}>
+                                    <input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$visibilityToken}>">
                                     <button type="submit" title="<{$smarty.const._DELETE}>" style="border:none;background:none;cursor:pointer;padding:0;">
                                         <img src="<{$xoops_url}>/modules/profile/assets/images/no.png" alt="<{$smarty.const._DELETE}>"/>
                                     </button>
