@@ -31,6 +31,9 @@ class XoopsSecurity
 {
     private const MAX_TOKENS_PER_NAME = 150;
 
+    /** All names together: about 45 KB of the 64 KB that a session record can hold. */
+    private const MAX_TOKENS = 250;
+
     public $errors = [];
 
     /**
@@ -85,8 +88,59 @@ class XoopsSecurity
         if (count($_SESSION[$sessionName]) > self::MAX_TOKENS_PER_NAME) {
             $_SESSION[$sessionName] = array_slice($_SESSION[$sessionName], -self::MAX_TOKENS_PER_NAME);
         }
+        $this->limitTokensOfAllNames($sessionName);
 
         return $token;
+    }
+
+    /**
+     * Drop the oldest tokens of the longest other lists until all names together fit.
+     *
+     * The list that just got a token stays as it is, so a page with many forms keeps them all.
+     *
+     * @param string $current session key of the list that just got a token
+     *
+     * @return void
+     */
+    private function limitTokensOfAllNames(string $current): void
+    {
+        $counts = $this->countTokens();
+        if (array_sum($counts) <= self::MAX_TOKENS) {
+            return;
+        }
+        foreach (array_keys($counts) as $key) {
+            $this->garbageCollection(substr($key, 0, -strlen('_SESSION')));
+        }
+        $counts = $this->countTokens();
+        unset($counts[$current]);
+        $allowed = self::MAX_TOKENS - count($_SESSION[$current]);
+        while (array_sum($counts) > $allowed) {
+            $longest = (string) array_search(max($counts), $counts, true);
+            array_shift($_SESSION[$longest]);
+            if (0 === --$counts[$longest]) {
+                unset($counts[$longest], $_SESSION[$longest]);
+            }
+        }
+    }
+
+    /**
+     * Number of tokens by session key.
+     *
+     * @return array<string, int>
+     */
+    private function countTokens(): array
+    {
+        $counts = [];
+        foreach ($_SESSION as $key => $tokens) {
+            if (is_array($tokens) && str_ends_with((string) $key, '_SESSION')) {
+                $first = reset($tokens);
+                if (is_array($first) && isset($first['expire'])) {
+                    $counts[(string) $key] = count($tokens);
+                }
+            }
+        }
+
+        return $counts;
     }
 
     /**
