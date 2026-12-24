@@ -705,7 +705,8 @@ final class LanguagePackInstaller
             return [] !== $files || ([] !== $names && count($arrays) === count($names));
         }
 
-        return isset($written[$combined]) && in_array($match[2], $this->validator->combinedNames($this->liveRoot . '/' . $combined), true);
+        // The pages read the one file only in a module.
+        return str_starts_with($folder, 'modules/') && isset($written[$combined]) && in_array($match[2], $this->validator->combinedNames($this->liveRoot . '/' . $combined), true);
     }
 
     /** @param list<array{target:string,backup:?string}> $changes */
