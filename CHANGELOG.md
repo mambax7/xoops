@@ -5,6 +5,62 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
+## [v2.7.6] - 2026-12-24
+
+### Bug Fixes
+- **xswatch5**: Make the admin toolbar close and open again
+- **feed**: Short cache names for members of many groups
+- **security**: Limit the form tokens of all names together
+- **security**: Bound form tokens per session name
+- **protector**: Copy tables with any name and skip views
+- **core**: Restore Profile and Protector admin operations
+- **feed**: A copy with News articles is not used after News is switched off
+- **feed**: Readers get only the articles they may see
+- **uploader**: Generated names fit the avatar columns
+- **installer**: Do not show the database password
+- Look up the TinyMCE 7 language file after the options of render()
+- TinyMCE 7 uses the language file of ten more languages
+- TinyMCE 7 uses the language file of ten more languages
+
+### Documentation
+- Shorter release texts
+- One more known limitation of the prefix manager
+- Known limitations of the prefix manager in 2.7.6
+- List the script libraries of 2.7.6
+- List the fixes of 2.7.6 and the steps from 2.7.5
+- Keep the libraries when updating from 2.7.5
+- **security**: Set support periods to 6 and 12 months
+- Point to the consolidated repository XOOPS/xoops
+- **security**: Report vulnerabilities through one form for all versions
+
+### Miscellaneous
+- **deps**: Update jQuery Form and Alpine.js with security fixes
+- **deps**: Update Chart.js to 4.6.3
+- **sonar**: Leave coverage to Codecov
+- US Eastern dates in the changelog, correct hint in library updates
+- **sonar**: Report to the SonarCloud project of XOOPS/xoops
+- Keep the reviewed lock file and stop when 2.8.x has moved on
+- Split the library update into a read-only and a writing job
+- Update the PHP libraries of 2.8.x with a workflow instead of Dependabot
+- **deps**: Bump postcss-selector-parser in /htdocs/themes/xtailwind
+- **deps**: Bump postcss-selector-parser in /htdocs/themes/xtailwind2
+- **deps**: Bump JetBrains/qodana-action from 2026.3.2 to 2026.3.4
+- **deps**: Bump SonarSource/sonarqube-scan-action from 8.5.1 to 9.0.0
+- **deps**: Bump shivammathur/setup-php from 2.40.0 to 2.41.0
+- One changelog queue per release line, badge of 2.7.x
+- **dependabot**: Add the updates of 2.8.x
+- **changelog**: Update the branch of the released line
+
+### Other
+- XOOPS 2.7.6: release date and version
+
+### Styling
+- PSR-12 for the added TinyMCE 7 code
+
+### Testing
+- **feed**: A new copy with and without the News module
+- Name the TinyMCE 7 language file test in its header
+
 ## [v2.7.5] - 2026-12-21
 
 ### Bug Fixes
@@ -62,7 +118,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - Document notification category guard coverage
 - **system**: Cover unchecked permission trees with and without a completion marker
 
-## [v2.7.5-RC2] - 2026-12-18
+## [v2.7.5-RC2] - 2026-12-17
 
 ### Bug Fixes
 - **system**: Continue saving permission items after a failed save
@@ -237,7 +293,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - **upgrade**: Mark and document the menu button test
 - **profile**: Prove the delete listener through XoopsPreload
 
-## [v2.7.5-Beta2] - 2026-11-21
+## [v2.7.5-Beta2] - 2026-11-20
 
 ### Bug Fixes
 - **xmlrpc**: Return a story that is not public to a News administrator only
@@ -866,7 +922,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 - JQuery UI  1.14.2 (2026-01-29)
 - Removing Debugbar module from Core (#121)
 
-## [v2.7.1-RC1] - 2026-07-04
+## [v2.7.1-RC1] - 2026-07-03
 
 ### Other
 - Improvements and hardening (#114)
@@ -1000,7 +1056,7 @@ release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 ### Other
 - Revise note in README for XOOPS Core 2.7.x
 
-## [v2.7.0-RC1] - 2026-04-12
+## [v2.7.0-RC1] - 2026-04-11
 
 ### Bug Fixes
 - **system-menus**: Create and seed menu tables during fresh install (#8)
