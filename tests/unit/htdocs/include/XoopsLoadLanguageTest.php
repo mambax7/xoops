@@ -184,6 +184,115 @@ final class XoopsLoadLanguageTest extends TestCase
         self::assertSame('pt-greet4', self::load('greet4', '', 'pt-br.utf8'));
     }
 
+    // ---------------------------------------------------------------- files that return an array
+
+    /** A key that no other test defines: constants live as long as the process. */
+    private static function key(): string
+    {
+        return '_XLL_' . strtoupper(bin2hex(random_bytes(6)));
+    }
+
+    #[Test]
+    public function anArrayFileDefinesItsTextsAsConstants(): void
+    {
+        [$a, $b] = [self::key(), self::key()];
+        $this->put('modules/news/locale/fr/main.php', "<?php return ['$a' => 'Titre', '$b' => 'L\\'auteur'];");
+
+        self::assertTrue(self::load('main', 'news'));
+        self::assertSame(['Titre', "L'auteur"], [constant($a), constant($b)]);
+    }
+
+    #[Test]
+    public function aSubFolderOfTheCoreCanHaveArrayFiles(): void
+    {
+        $a = self::key();
+        $this->put('locale/fr/admin/users.php', "<?php return ['$a' => 'Membres'];");
+
+        self::assertTrue(self::load('/admin/users'));
+        self::assertSame('Membres', constant($a));
+    }
+
+    #[Test]
+    public function missingTextsComeFromEnglishInBothFormats(): void
+    {
+        [$a, $b, $c] = [self::key(), self::key(), self::key()];
+        $this->put('modules/news/locale/fr/main.php', "<?php return ['$a' => 'fr'];");
+        $this->put('modules/news/locale/en_US/main.php', "<?php return ['$a' => 'en', '$b' => 'en array'];");
+        $this->put('modules/news/language/english/main.php', "<?php define('$a', 'old'); define('$b', 'old'); define('$c', 'en define');");
+        $warnings = [];
+        set_error_handler(static function (int $type, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            self::load('main', 'news');
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame(['fr', 'en array', 'en define'], [constant($a), constant($b), constant($c)]);
+        self::assertSame([], $warnings);
+    }
+
+    #[Test]
+    public function aTranslationWithDefineComesBeforeEnglishArrays(): void
+    {
+        [$a, $b] = [self::key(), self::key()];
+        $this->put('modules/news/language/french/main.php', "<?php define('$a', 'fr');");
+        $this->put('modules/news/locale/en/main.php', "<?php return ['$a' => 'en', '$b' => 'en'];");
+
+        self::load('main', 'news');
+        self::assertSame(['fr', 'en'], [constant($a), constant($b)]);
+    }
+
+    #[Test]
+    public function aRegionReadsItsLanguageToo(): void
+    {
+        [$a, $b] = [self::key(), self::key()];
+        $this->put('modules/news/locale/pt_BR/main.php', "<?php return ['$a' => 'br'];");
+        $this->put('modules/news/locale/pt/main.php', "<?php return ['$a' => 'pt', '$b' => 'pt'];");
+
+        self::load('main', 'news', 'portuguesebr');
+        self::assertSame(['br', 'pt'], [constant($a), constant($b)]);
+    }
+
+    #[Test]
+    public function aBrokenArrayFileFallsBackToEnglish(): void
+    {
+        $a = self::key();
+        $this->put('modules/news/locale/fr/main.php', "<?php echo 'noise'; no_such_debug_function(); return ['$a' => 'fr'];");
+        $this->put('modules/news/language/english/main.php', "<?php define('$a', 'en');");
+        $warnings = [];
+        set_error_handler(static function (int $type, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        ob_start();
+        try {
+            self::load('main', 'news');
+        } finally {
+            $output = ob_get_clean();
+            restore_error_handler();
+        }
+
+        self::assertSame('en', constant($a));
+        self::assertSame('', $output);
+        self::assertCount(1, $warnings);
+        self::assertStringContainsString('fr/main.php was skipped', $warnings[0]);
+    }
+
+    #[Test]
+    public function keysThatCannotBeConstantsAndPluralFormsAreLeftToTheTranslator(): void
+    {
+        $a = self::key();
+        $this->put('modules/news/locale/fr/main.php', "<?php return ['news.title' => 'x', '$a' => ['one' => '1', 'other' => 'n'], 5 => 'y'];");
+
+        self::assertFalse(self::load('main', 'news'));
+        self::assertFalse(defined($a));
+    }
+
     // ---------------------------------------------------------------- arguments that are not plain names
 
     #[Test]
