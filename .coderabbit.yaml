@@ -18,7 +18,7 @@ reviews:
     # Without this, only pull requests to the default branch are reviewed.
     # For a pull request from a fork, the file on the target branch counts.
     base_branches:
-      - '^\d+\.\d+\.x$'
+      - '^\d+(\.\d+)?\.x$'
   path_filters:
     # Skip vendored third-party code and generated/lock files (e.g. the
     # xoops/smartyextensions package under htdocs/xoops_lib/vendor).
