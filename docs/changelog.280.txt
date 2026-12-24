@@ -16,6 +16,7 @@ Themes
 Languages
 - Language files can return an array instead of calling define(), for example modules/news/locale/de/main.php. Older code and templates that use the constants see the same texts. Language files with define() keep working, and both can be mixed.
 - Language packs can contain only array files. The installer of XOOPS, the installation of a pack and System > Languages read them. A pack with arrays removes the define() files of the earlier pack that it replaces; edited files are kept.
+- Pilot: a language pack can have all texts of a module in one file, for example modules/profile/locale/de/texts.php, with a group for each language file. Only modinfo.php stays separate. Developers keep their small files.
 - System > Languages > Translate shows the progress of a language for the core and each module, and its texts next to the English ones. Missing, outdated and wrong texts can be corrected on the page, for this site only; the files of the language pack stay as they are. A short checklist shows what a multilingual site still needs. The System module, now version 2.1.17, needs an update for this page.
 - The text replacements under System > Languages also work for the texts of the core and of older modules, such as the login form, blocks and the administration area. The page shows the original text, and refuses a replacement whose placeholders (%s) do not fit.
 - The Language block no longer breaks names in the middle when it shows flags with names. The number of columns is now the largest number for this display.

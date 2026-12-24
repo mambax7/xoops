@@ -791,6 +791,7 @@ final class LanguagePackSecurityTest extends TestCase
             'htdocs/language/german/global.php' => "<?php define('_ONE', 'eins');",
             'htdocs/language/german/user.php' => "<?php define('_US_ONE', 'eins');",
             'htdocs/language/german/xoopsmailerlocal.php' => '<?php // class',
+            'htdocs/language/german/misc.php' => "<?php define('_MISC', 'eins');",
             'htdocs/language/german/both.php' => "<?php define('_BOTH', 'eins');",
             'htdocs/locale/de/both.php' => "<?php return ['_BOTH' => 'eins'];",
             'htdocs/modules/system/language/german/admin/users.php' => "<?php define('_AM_ONE', 'eins');",
@@ -798,6 +799,7 @@ final class LanguagePackSecurityTest extends TestCase
         $second = $this->archive('second.zip', [
             'htdocs/locale/de/global.php' => "<?php return ['_ONE' => 'eins'];",
             'htdocs/locale/de/user.php' => "<?php return ['_US_ONE' => 'eins'];",
+            'htdocs/locale/de/texts.php' => "<?php return ['misc' => ['_MISC' => 'eins']];",
             'htdocs/modules/system/locale/de/admin/users.php' => "<?php return ['_AM_ONE' => 'eins'];",
         ]);
         $installer = $this->installer($this->temporaryRoot . '/contracts');
@@ -813,10 +815,11 @@ final class LanguagePackSecurityTest extends TestCase
         self::assertFileDoesNotExist($live . 'modules/system/language/german/admin/users.php');
         self::assertStringEqualsFile($live . 'language/german/user.php', "<?php define('_US_ONE', 'edited');", 'an edited file is kept');
         self::assertFileExists($live . 'language/german/xoopsmailerlocal.php', 'the new pack has no array for it');
+        self::assertFileExists($live . 'language/german/misc.php', 'the core does not read the one file');
         self::assertStringContainsString('language/german/user.php', implode("\n", $result->getWarnings()));
         $receipt = json_decode((string) file_get_contents($this->temporaryRoot . '/var/language_manager/files/german.json'), true);
         self::assertSame([
-            'language/german/both.php', 'language/german/xoopsmailerlocal.php', 'locale/de/both.php', 'locale/de/global.php', 'locale/de/user.php', 'modules/system/locale/de/admin/users.php',
+            'language/german/both.php', 'language/german/misc.php', 'language/german/xoopsmailerlocal.php', 'locale/de/both.php', 'locale/de/global.php', 'locale/de/texts.php', 'locale/de/user.php', 'modules/system/locale/de/admin/users.php',
         ], self::sorted(array_keys($receipt['files'])));
         $found = (new InstalledLanguagePackDiscovery($live, $this->temporaryRoot . '/no-receipts'))->all();
         self::assertSame([['german', 'de']], array_map(static fn (array $row): array => [$row['folder'], $row['tag']], $found), 'found by its arrays');
@@ -987,6 +990,61 @@ final class LanguagePackSecurityTest extends TestCase
         $result = $this->installerWithShippedContract()->installFromArchive($pack, '2.48', $zip);
         self::assertTrue($result->passed(), $result->getMessage());
         self::assertFileExists($this->temporaryRoot . '/live/modules/marquee/locale/ar/main.php');
+    }
+
+    #[Test]
+    public function thePackCanChangeBetweenSmallFilesAndOneFile(): void
+    {
+        $contract = $this->temporaryRoot . '/contracts/2.8.0';
+        mkdir($contract, 0750, true);
+        file_put_contents($contract . '/required-constants.json', json_encode(['constants' => ['_ONE' => 'x', '_TWO' => 'x']], JSON_THROW_ON_ERROR));
+        $folder = 'modules/profile/locale/de/';
+        $small  = ['htdocs/' . $folder . 'main.php' => "<?php return ['_ONE' => 'eins'];", 'htdocs/' . $folder . 'admin.php' => "<?php return ['_TWO' => 'zwei'];",
+            'htdocs/' . $folder . 'extra.php' => "<?php return ['_EXTRA' => 'x'];"];
+        $one    = ['htdocs/' . $folder . 'texts.php' => "<?php return ['main' => ['_ONE' => 'eins'], 'admin' => ['_TWO' => 'zwei']];"];
+        // It has no file for the group "admin", so the one file stays.
+        $part   = ['htdocs/' . $folder . 'main.php' => "<?php return ['_ONE' => 'eins', '_TWO' => 'zwei'];"];
+        $legacy = ['htdocs/modules/profile/language/german/main.php' => "<?php define('_ONE', 'eins'); define('_TWO', 'zwei');"];
+        $installer = $this->installer($this->temporaryRoot . '/contracts');
+        $live = $this->temporaryRoot . '/live/' . $folder;
+        foreach ([
+            [$legacy, []],
+            [$small, ['admin.php', 'extra.php', 'main.php']],
+            [$one, ['extra.php', 'texts.php']],
+            [$small, ['admin.php', 'extra.php', 'main.php']],
+            [$one, ['extra.php', 'texts.php']],
+            [$part, ['extra.php', 'main.php', 'texts.php']],
+            [$legacy, ['extra.php']],
+        ] as $number => [$files, $expected]) {
+            $zip = $this->archive("pack$number.zip", $files);
+            $result = $installer->installFromArchive($this->packInfo(hash_file('sha256', $zip), 'de'), '2.8.0', $zip);
+            self::assertTrue($result->passed(), $number . ': ' . $result->getMessage());
+            self::assertSame($expected, self::sorted(array_map('basename', glob($live . '*.php') ?: [])), "pack $number");
+        }
+        self::assertFileExists($this->temporaryRoot . '/live/modules/profile/language/german/main.php');
+    }
+
+    #[Test]
+    public function oneFileFitsAModuleWithSmallFiles(): void
+    {
+        $english = $this->temporaryRoot . '/live/modules/marquee/language/english';
+        mkdir($english . '/admin', 0750, true);
+        file_put_contents($english . '/main.php', "<?php define('_MD_MARQUEE_TEXT', 'Text');");
+        file_put_contents($english . '/admin/edit.php', "<?php define('_AM_MARQUEE_EDIT', 'Edit');");
+        file_put_contents($english . '/modinfo.php', "<?php define('_MI_MARQUEE_NAME', 'Marquee');");
+        $payload = $this->temporaryRoot . '/pack/htdocs/modules/marquee/locale/ar';
+        mkdir($payload, 0750, true);
+        file_put_contents($payload . '/modinfo.php', "<?php return ['_MI_MARQUEE_NAME' => 'x'];");
+        $pack = LanguagePackInfo::fromManifest('arabic', ['code' => 'ar'], [], '2.48', 'module', 'marquee');
+        foreach (["'main' => ['_MD_MARQUEE_TEXT' => 'x', '_AM_MARQUEE_EDIT' => 'x']" => 1, "'main' => ['_MD_MARQUEE_TEXT' => 'x'], 'admin/edit' => ['_AM_MARQUEE_EDIT' => 'x']" => 0] as $groups => $missing) {
+            file_put_contents($payload . '/texts.php', '<?php return [' . $groups . '];');
+            $result = (new LanguagePackValidator())->validateModule($this->temporaryRoot . '/pack', $this->temporaryRoot . '/live', $pack);
+            self::assertSame([0 === $missing, $missing], [$result->passed(), $result->getMissingCount()], $groups);
+        }
+        unlink($payload . '/modinfo.php');
+        file_put_contents($payload . '/texts.php', "<?php return ['main' => ['_MD_MARQUEE_TEXT' => 'x'], 'admin/edit' => ['_AM_MARQUEE_EDIT' => 'x'], 'modinfo' => ['_MI_MARQUEE_NAME' => 'x']];");
+        $result = (new LanguagePackValidator())->validateModule($this->temporaryRoot . '/pack', $this->temporaryRoot . '/live', $pack);
+        self::assertSame(1, $result->getMissingCount(), 'modinfo.php stays separate');
     }
 
     #[Test]

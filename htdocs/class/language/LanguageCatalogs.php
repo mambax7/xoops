@@ -28,6 +28,13 @@ use Xmf\I18n\Xoops\Registry\LocaleRegistry;
  * code and templates that use constants. Keys that cannot be constants, such as "news.title",
  * and plural forms are only for the translator.
  *
+ * A module can have all texts of a language in one file, grouped by the name of the language
+ * file. Only modinfo.php stays separate, because its names are needed on every page:
+ *
+ *     modules/news/locale/de/texts.php         return ['main' => ['_MD_NEWS_TITLE' => 'Titel'], 'admin/edit' => [...]];
+ *
+ * A single file for the same name comes first. combine() makes the one file for a language pack.
+ *
  * @category  Xoops
  * @package   Language
  * @author    XOOPS Development Team
@@ -37,6 +44,12 @@ use Xmf\I18n\Xoops\Registry\LocaleRegistry;
  */
 final class XoopsLanguageCatalogs
 {
+    /** The file with all texts of a module, except those of modinfo.php. */
+    public const COMBINED = 'texts.php';
+
+    /** @var array<string, array<string, array<string, string>>> texts by path of the combined file and language file */
+    private static array $combined = [];
+
     /** @var array<string, array<string, string>> texts by path of the file */
     private static array $files = [];
 
@@ -68,9 +81,59 @@ final class XoopsLanguageCatalogs
         $texts = [];
         foreach (self::locales($language) as $locale) {
             $texts += self::read($base, $locale . '/' . $name);
+            // modinfo.php is needed on every page, so it must not load everything else. The core has single files.
+            if ('modinfo.php' !== $name && 1 === preg_match('#/modules/[^/]+/locale/$#D', $base)) {
+                $texts += self::combined($base, $locale)[substr($name, 0, -4)] ?? [];
+            }
         }
 
         return $texts;
+    }
+
+    /**
+     * The content of the one file for the array files of a module.
+     *
+     * Plural forms are not supported there yet, so a file that has them stays separate.
+     *
+     * @param string $folder folder with the array files of one language, such as modules/news/locale/de
+     *
+     * @return array{source: string, files: list<string>} PHP code, and the files that it replaces, relative to the folder
+     *
+     * @throws RuntimeException if a file does not return an array, or is a link out of the folder
+     */
+    public static function combine(string $folder): array
+    {
+        $texts = [];
+        $files = [];
+        foreach (array_merge(glob($folder . '/*.php') ?: [], glob($folder . '/*/*.php') ?: []) as $path) {
+            $name = substr($path, strlen($folder) + 1);
+            if (in_array(basename($name), ['index.php', 'modinfo.php', self::COMBINED], true)) {
+                continue;
+            }
+            $real = (string) realpath($path);
+            if (!str_starts_with($real, realpath($folder) . DIRECTORY_SEPARATOR)) {
+                throw new RuntimeException($name . ' is a link out of the folder.');
+            }
+            $data = (static fn (string $file): mixed => require $file)($real);
+            if (!is_array($data)) {
+                throw new RuntimeException($name . ' does not return an array.');
+            }
+            if ($data === array_filter($data, 'is_string')) {
+                $texts[substr($name, 0, -4)] = $data;
+                $files[] = $name;
+            }
+        }
+        ksort($texts, SORT_STRING);
+        $source = "<?php\n\nreturn [\n";
+        foreach ($texts as $name => $data) {
+            $source .= '    ' . var_export($name, true) . " => [\n";
+            foreach ($data as $key => $text) {
+                $source .= '        ' . var_export((string) $key, true) . ' => ' . var_export($text, true) . ",\n";
+            }
+            $source .= "    ],\n";
+        }
+
+        return ['source' => $source . "];\n", 'files' => $files];
     }
 
     /**
@@ -188,10 +251,34 @@ final class XoopsLanguageCatalogs
      */
     private static function read(string $base, string $name): array
     {
+        return self::$files[$base . $name] ??= self::constants(self::loadFile($base, $name));
+    }
+
+    /**
+     * Texts of the one file of a module, by language file.
+     *
+     * @param string $base   folder "locale" with a slash at the end
+     * @param string $locale folder of the language
+     *
+     * @return array<string, array<string, string>>
+     */
+    private static function combined(string $base, string $locale): array
+    {
+        return self::$combined[$base . $locale] ??= array_map(
+            self::constants(...),
+            array_filter(self::loadFile($base, $locale . '/' . self::COMBINED), is_array(...)),
+        );
+    }
+
+    /**
+     * @param string $base folder "locale" with a slash at the end
+     * @param string $name path of the file in this folder
+     *
+     * @return array<mixed>
+     */
+    private static function loadFile(string $base, string $name): array
+    {
         $path = $base . $name;
-        if (isset(self::$files[$path])) {
-            return self::$files[$path];
-        }
         $data = [];
         $real = realpath($path);
         $root = realpath(dirname($base)) . DIRECTORY_SEPARATOR . 'locale' . DIRECTORY_SEPARATOR;
@@ -209,8 +296,20 @@ final class XoopsLanguageCatalogs
             }
         }
 
-        return self::$files[$path] = array_filter(
-            is_array($data) ? $data : [],
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * The texts that can be constants.
+     *
+     * @param array<mixed> $data
+     *
+     * @return array<string, string>
+     */
+    private static function constants(array $data): array
+    {
+        return array_filter(
+            $data,
             static fn (mixed $text, int|string $key): bool => is_string($text) && 1 === preg_match('/^[A-Za-z_]\w*$/D', (string) $key),
             ARRAY_FILTER_USE_BOTH,
         );
