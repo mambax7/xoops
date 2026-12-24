@@ -14,8 +14,10 @@ Changes in 2.7.6 (since 2.7.5)
   with form tokens.
 - Profile: saving the order of the fields, the Required buttons and the Edit
   button for users work again.
-- Protector: the SQL backup of the prefix manager is correct in debug mode, and
-  tables whose names contain a hyphen can be copied.
+- Protector: the SQL backup of the prefix manager no longer contains debug
+  output, and tables whose names contain a hyphen can be copied.
+- xswatch5: the Close link of the admin toolbar and the "Toolbar" entry of the
+  site menu work again.
 - Deleting a member no longer shows a database warning in debug mode.
 - jQuery Form 4.6.1 and Alpine.js 3.17.6 contain security fixes of their
   authors. The Modern admin theme has Chart.js 4.6.3.
@@ -24,11 +26,23 @@ Changes in 2.7.6 (since 2.7.5)
 - The installer no longer shows the database password on the page
   "Save Configuration".
 
+Known limitations
+-----------------------------------
+Do not use the prefix manager of Protector as your only backup. The faults below
+are also in 2.7.5.
+
+- A backup made on MySQL 8 stops with an error when you import it.
+- A backup cannot be imported over an existing site, because its tables refer to
+  each other. Import it into an empty database.
+- Copying the tables to a new prefix leaves out the table "menusitems".
+
+Back up your database with mysqldump, phpMyAdmin or the tool of your host.
+
 Upgrading from 2.7.5
 -----------------------------------
 The database did not change, and the upgrade wizard is not needed.
 
-1. Back up your site.
+1. Back up your files and your database (see "Known limitations").
 2. Copy the files of htdocs over your site, without the install folder. Keep
    your mainfile.php, uploads and xoops_data.
 3. Update the Profile module under System > Modules, if you use it.
