@@ -48,17 +48,23 @@ final class AvatarFilesCheck implements Check
         if ($rows === null) {
             return [new Finding($this->id(), Severity::Unknown, null, ['reason' => 'database_unavailable'])];
         }
+        // A folder that cannot be seen (missing, no rights, storage not mounted) says
+        // nothing about the files in it. Do not advise to delete avatars then.
+        $uploads = $context->rootPath . '/uploads';
+        if (!$context->files->isDir($uploads)) {
+            return [new Finding($this->id(), Severity::Unknown, null, ['reason' => 'file_not_found'])];
+        }
         $checked = 0;
         $missing = 0;
         $cutOff  = 0;
         foreach (array_slice($rows, 0, self::MAX_ROWS) as $row) {
             $file = (string) ($row[0] ?? '');
-            // The bundled blank avatar and anything that is not a plain path below uploads are skipped.
-            if ($file === '' || $file === 'blank.gif' || str_contains($file, '..') || preg_match('~^[A-Za-z0-9_./-]+$~', $file) !== 1) {
+            // The bundled blank avatar and anything that leads out of uploads are skipped.
+            if ($file === '' || $file === 'blank.gif' || preg_match('~[\x00:]|^[/\\\\]|(^|[/\\\\])\.\.([/\\\\]|$)~', $file) === 1) {
                 continue;
             }
             ++$checked;
-            if (!$context->files->isFile($context->rootPath . '/uploads/' . $file)) {
+            if (!$context->files->isFile($uploads . '/' . $file)) {
                 ++$missing;
                 if (strlen($file) >= self::COLUMN_LENGTH) {
                     ++$cutOff;

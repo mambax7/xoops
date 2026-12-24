@@ -344,6 +344,19 @@ final class RobustnessTest extends TestCase
         self::assertSame(['passed'], self::severities($run([], [])));
         self::assertSame(['unknown'], self::severities($run([], null)));
 
+        // An upload folder that cannot be seen says nothing about the avatars.
+        $unseen = (new \Xoops\Diagnostics\Check\AvatarFilesCheck())->run(Contexts::make([
+            'files' => $this->createStub(\Xoops\Diagnostics\Probe\FilesystemProbe::class), // isDir() is false
+            'db'    => new FakeDatabase(['avatar ORDER BY' => $rows]),
+        ]));
+        self::assertSame(['unknown'], self::severities($unseen));
+
+        // Names of older uploads can contain other characters. Only paths that lead out of uploads are skipped.
+        $names = $run([$uploads . 'avatars/my photo (1).png'], [
+            ['avatars/my photo (1).png'], ['avatars/é+a..b.png'], ['avatars/../../mainfile.php'], ['..\\mainfile.php'], ['/etc/passwd'], ['C:/x.png'],
+        ]);
+        self::assertSame(['checked' => 2, 'missing' => 1, 'cut_off' => 0, 'complete' => true], $names[0]->evidence);
+
         // More entries than the check reads: it says so, and counts only what it read.
         $many = $run([], array_fill(0, 5001, ['avatars/savt_gone.png']));
         self::assertSame(['checked' => 5000, 'missing' => 5000, 'cut_off' => 0, 'complete' => false], $many[0]->evidence);
