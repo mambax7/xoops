@@ -42,8 +42,23 @@ function prefixManagerQuoteIdentifier(string $identifier): string
 }
 
 /**
+ * Copying or deleting a large site takes longer than a normal page, and must not
+ * stop halfway because the browser was closed.
+ */
+function prefixManagerAllowLongRequest(): void
+{
+    if (function_exists('set_time_limit')) {
+        set_time_limit(0);
+    }
+    if (function_exists('ignore_user_abort')) {
+        ignore_user_abort(true);
+    }
+}
+
+/**
  * Point the foreign keys of a CREATE TABLE statement to the copied tables. A key to
- * a table that is not copied keeps its target.
+ * a table that is not copied keeps its target. The names of the keys are unique in
+ * the database, so every copied key gets a new one.
  *
  * @param list<string> $copied names of the tables that are copied, with the old prefix
  * @param string       $fold   'strval' or 'strtolower', as the server compares names
@@ -55,21 +70,24 @@ function prefixManagerRewriteForeignKeys(string $sql, string $oldPrefix, string 
     $identifier = '`(?:``|[^`])+`';
     $pattern = '/^(\h*CONSTRAINT\h+)(' . $identifier . ')(\h+FOREIGN KEY\h+.*?\h+REFERENCES\h+)'
         . '(?:(' . $identifier . ')\.)?(' . $identifier . ')(?=\h*\()/im';
-    $rename = static function (string $quoted) use ($oldPrefix, $newPrefix): string {
-        $name = str_replace('``', '`', substr($quoted, 1, -1));
-        return str_starts_with($name, $oldPrefix . '_')
-            ? prefixManagerQuoteIdentifier($newPrefix . substr($name, strlen($oldPrefix)))
-            : $quoted;
+    $unquote = static fn(string $quoted): string => str_replace('``', '`', substr($quoted, 1, -1));
+    $newKey  = static function (string $name) use ($oldPrefix, $newPrefix, $fold): string {
+        $new = str_starts_with($fold($name), $fold($oldPrefix . '_'))
+            ? $newPrefix . substr($name, strlen($oldPrefix))
+            // old_fk and fk may exist side by side, so both cannot become new_fk.
+            : $newPrefix . '_' . $name . '_' . substr(hash('sha256', $name), 0, 8);
+        // The server allows 64 characters.
+        return mb_strlen($new, 'UTF-8') <= 64 ? $new : mb_substr($new, 0, 47, 'UTF-8') . '_' . substr(hash('sha256', $new), 0, 16);
     };
 
-    return preg_replace_callback($pattern, static function (array $match) use ($rename, $copied, $fold): string {
+    return preg_replace_callback($pattern, static function (array $match) use ($unquote, $newKey, $oldPrefix, $newPrefix, $copied, $fold): string {
         $schema = $match[4];
-        $target = str_replace('``', '`', substr($match[5], 1, -1));
-        $table  = ($schema === '' || $schema === prefixManagerQuoteIdentifier(XOOPS_DB_NAME)) && in_array($fold($target), $copied, true)
-            ? $rename($match[5])
+        $target = $unquote($match[5]);
+        $table  = ($schema === '' || $fold($unquote($schema)) === $fold(XOOPS_DB_NAME)) && in_array($fold($target), $copied, true)
+            ? prefixManagerQuoteIdentifier($newPrefix . substr($target, strlen($oldPrefix)))
             : $match[5];
 
-        return $match[1] . $rename($match[2]) . $match[3] . ($schema === '' ? '' : $schema . '.') . $table;
+        return $match[1] . prefixManagerQuoteIdentifier($newKey($unquote($match[2]))) . $match[3] . ($schema === '' ? '' : $schema . '.') . $table;
     }, $sql) ?? $sql;
 }
 
@@ -200,6 +218,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     while (false !== ($row_table = $db->fetchArray($srs))) {
         $rows[] = $row_table;
     }
+    prefixManagerAllowLongRequest();
     $tables     = array_column($rows, 'Name');
     $copyTables = array_values(array_filter($tables, static fn(string $table): bool => prefixManagerOwnsTable($table, $old_prefix, $tables, $fold)));
     $copyErrors = prefixManagerWithoutForeignKeyChecks($db, static function () use ($db, $copyTables, $old_prefix, $new_prefix, $fold): array {
@@ -214,14 +233,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
                 $newIdentifier = prefixManagerQuoteIdentifier($new_table);
                 $sql = "SHOW CREATE TABLE $oldIdentifier";
                 $crs = $db->query($sql);
-                if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result)) {
-                    throw new RuntimeException(
-                        \sprintf(_DB_QUERY_ERROR, $sql) . $db->error(),
-                        E_USER_ERROR,
-                    );
-                }
-
-                if (!$db->getRowsNum($crs)) {
+                if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result) || !$db->getRowsNum($crs)) {
                     $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     continue;
                 }
@@ -256,7 +268,9 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             // All or nothing: a part of a site is of no use, and its keys could point to missing tables.
             if (!$done) {
                 foreach ($created as $newIdentifier) {
-                    $db->exec("DROP TABLE $newIdentifier");
+                    if (!$db->exec("DROP TABLE $newIdentifier")) {
+                        $errors[] = htmlspecialchars("error: DROP TABLE ($newIdentifier) " . $db->error(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
                 }
             }
         }
@@ -294,11 +308,17 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     }
 
     // Read the tables in the mode in which the file is imported, so that
-    // names and backslashes are quoted the way the import expects. This
-    // request ends with the download.
-    $sql = "SET SESSION SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'";
-    if (!$db->exec($sql)) {
-        throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
+    // names and backslashes are quoted the way the import expects. The
+    // transaction shows all InnoDB tables as they are at this moment.
+    prefixManagerAllowLongRequest();
+    foreach ([
+        "SET @protector_sql_mode = @@SESSION.SQL_MODE, SESSION SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'",
+        'SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ',
+        'START TRANSACTION WITH CONSISTENT SNAPSHOT',
+    ] as $sql) {
+        if (!$db->exec($sql)) {
+            throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
+        }
     }
     $sql = 'SELECT @@SESSION.character_set_connection';
     $charsetResult = $db->query($sql);
@@ -420,7 +440,13 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
             $db->freeRecordSet($result);
         }
     }
-    $exportString .= $dropString . $dumpString . "SET CHARACTER_SET_CLIENT = @protector_charset_client;\n"
+    // The session of this request is still written after the download.
+    $db->exec('COMMIT');
+    $db->exec('SET SESSION SQL_MODE = @protector_sql_mode');
+
+    // The dump can be large: send the parts without joining them in memory.
+    $exportString .= $dropString;
+    $footer = "SET CHARACTER_SET_CLIENT = @protector_charset_client;\n"
         . "SET CHARACTER_SET_RESULTS = @protector_charset_results;\n"
         . "SET COLLATION_CONNECTION = @protector_collation;\n"
         . "SET SQL_MODE = @protector_sql_mode;\n"
@@ -432,9 +458,10 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     }
     header('Content-Type: application/octet-stream');
     header('Content-Disposition: attachment; filename="' . $prefix . '_' . date('YmdHis') . '.sql"');
-    header('Content-Length: ' . strlen($exportString));
-    set_time_limit(0);
+    header('Content-Length: ' . (strlen($exportString) + strlen($dumpString) + strlen($footer)));
     echo $exportString;
+    echo $dumpString;
+    echo $footer;
     exit;
 
     // DROP TABLES
@@ -500,6 +527,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         $dropTables[] = $table;
     }
 
+    prefixManagerAllowLongRequest();
     // Say so before the first table is gone.
     $outside = prefixManagerOutsideReferences($db, $dropTables, $fold);
     if ($outside) {
@@ -529,11 +557,22 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
 
     // The tables of users and of comments go last, and only if all others are gone.
     // The page finds a prefix by its comments, so a delete that failed can be repeated.
+    // If they refer to other tables themselves, they must go before those.
+    $sql = 'SELECT DISTINCT TABLE_NAME AS child FROM information_schema.KEY_COLUMN_USAGE'
+        . ' WHERE REFERENCED_TABLE_NAME IS NOT NULL AND TABLE_SCHEMA = ' . $db->quote(XOOPS_DB_NAME);
+    $result = $db->query($sql);
+    if (!$result instanceof \mysqli_result) {
+        throw new RuntimeException(sprintf(_DB_QUERY_ERROR, $sql) . $db->error());
+    }
+    $children = [];
+    while (false !== ($row = $db->fetchArray($result))) {
+        $children[] = $fold($row['child']);
+    }
     $users      = [];
     $comments   = [];
     $others     = [];
     foreach ($dropTables as $table) {
-        match ($fold($table)) {
+        match (in_array($fold($table), $children, true) ? '' : $fold($table)) {
             $fold($prefix . '_users')         => $users[]    = $table,
             $fold($prefix . '_xoopscomments') => $comments[] = $table,
             default                           => $others[]   = $table,
