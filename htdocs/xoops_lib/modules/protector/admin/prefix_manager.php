@@ -74,7 +74,8 @@ function prefixManagerRewriteForeignKeys(string $sql, string $oldPrefix, string 
     $newKey  = static function (string $name) use ($oldPrefix, $newPrefix, $fold): string {
         $new = str_starts_with($fold($name), $fold($oldPrefix . '_'))
             ? $newPrefix . substr($name, strlen($oldPrefix))
-            : $newPrefix . '_' . $name;
+            // old_fk and fk may exist side by side, so both cannot become new_fk.
+            : $newPrefix . '_' . $name . '_' . substr(hash('sha256', $name), 0, 8);
         // The server allows 64 characters.
         return mb_strlen($new, 'UTF-8') <= 64 ? $new : mb_substr($new, 0, 47, 'UTF-8') . '_' . substr(hash('sha256', $new), 0, 16);
     };
@@ -232,14 +233,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
                 $newIdentifier = prefixManagerQuoteIdentifier($new_table);
                 $sql = "SHOW CREATE TABLE $oldIdentifier";
                 $crs = $db->query($sql);
-                if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result)) {
-                    throw new RuntimeException(
-                        \sprintf(_DB_QUERY_ERROR, $sql) . $db->error(),
-                        E_USER_ERROR,
-                    );
-                }
-
-                if (!$db->getRowsNum($crs)) {
+                if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result) || !$db->getRowsNum($crs)) {
                     $errors[] = htmlspecialchars("error: SHOW CREATE TABLE ($old_table)", ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     continue;
                 }
@@ -450,7 +444,9 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     $db->exec('COMMIT');
     $db->exec('SET SESSION SQL_MODE = @protector_sql_mode');
 
-    $exportString .= $dropString . $dumpString . "SET CHARACTER_SET_CLIENT = @protector_charset_client;\n"
+    // The dump can be large: send the parts without joining them in memory.
+    $exportString .= $dropString;
+    $footer = "SET CHARACTER_SET_CLIENT = @protector_charset_client;\n"
         . "SET CHARACTER_SET_RESULTS = @protector_charset_results;\n"
         . "SET COLLATION_CONNECTION = @protector_collation;\n"
         . "SET SQL_MODE = @protector_sql_mode;\n"
@@ -462,8 +458,10 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     }
     header('Content-Type: application/octet-stream');
     header('Content-Disposition: attachment; filename="' . $prefix . '_' . date('YmdHis') . '.sql"');
-    header('Content-Length: ' . strlen($exportString));
+    header('Content-Length: ' . (strlen($exportString) + strlen($dumpString) + strlen($footer)));
     echo $exportString;
+    echo $dumpString;
+    echo $footer;
     exit;
 
     // DROP TABLES
