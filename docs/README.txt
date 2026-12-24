@@ -1,7 +1,8 @@
 XOOPS 2.7.6
 
 XOOPS 2.7.6 runs on PHP 8.2 through 8.6. It is a small maintenance release for
-XOOPS 2.7.5. It repairs the upload of avatars and closes a gap in the RSS feed.
+XOOPS 2.7.5. It repairs the upload of avatars, several administration pages and
+forms in long sessions, and closes a gap in the RSS feed.
 
 Changes in 2.7.6 (since 2.7.5)
 -----------------------------------
@@ -9,6 +10,14 @@ Changes in 2.7.6 (since 2.7.5)
   System > Avatars. Upload an avatar again if its image is missing.
 - The RSS feed (backend.php) no longer shows guests the News articles that only
   members may read. It skips a News module that is switched off.
+- Forms keep working in long sessions. The session record no longer fills up
+  with form tokens.
+- Profile: saving the order of the fields, the Required buttons and the Edit
+  button for users work again.
+- Protector: the SQL backup of the prefix manager is correct in debug mode, and
+  tables whose names contain a hyphen can be copied.
+- Deleting a member no longer shows a database warning in debug mode.
+- The Modern admin theme has Chart.js 4.6.3.
 - The TinyMCE 7 editor speaks ten more languages: Bulgarian, French, Hebrew,
   Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai.
 - The installer no longer shows the database password on the page
@@ -16,13 +25,16 @@ Changes in 2.7.6 (since 2.7.5)
 
 Upgrading from 2.7.5
 -----------------------------------
-The database and the bundled libraries did not change. Back up your site, copy
-the files of htdocs over your site without the install folder, and clear the
-caches under System > Maintenance. Keep your mainfile.php, uploads and
-xoops_data. The upgrade wizard is not needed.
+The database did not change, and the upgrade wizard is not needed.
+
+1. Back up your site.
+2. Copy the files of htdocs over your site, without the install folder. Keep
+   your mainfile.php, uploads and xoops_data.
+3. Update the Profile module under System > Modules, if you use it.
+4. Clear the caches under System > Maintenance.
 
 Leave out the folder xoops_lib/vendor, above all if you updated ModuleTools or
-XMF yourself: the copy in this package has the versions of XOOPS 2.7.5. If your
+XMF yourself: the copy in this package is the one of XOOPS 2.7.5. If your
 xoops_lib is outside the web root, copy its other files to that place.
 
 Coming from an older version, follow the section "Upgrading from 2.7.4.x".
