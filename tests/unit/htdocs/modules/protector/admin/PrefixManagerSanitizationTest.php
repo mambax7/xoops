@@ -231,9 +231,26 @@ class PrefixManagerSanitizationTest extends TestCase
 
         $this->assertSame(
             // old_test is another site: its table is not copied, so the key still points to it.
-            str_replace(['`old_fk`', '`old_fk2`', '`old_category`'], ['`new_fk`', '`new_fk2`', '`new_category`'], $sql),
+            str_replace(['`old_fk`', '`old_fk2`', '`old_category`', '`other_fk`'], ['`new_fk`', '`new_fk2`', '`new_category`', '`new_other_fk`'], $sql),
             $rewrite($sql, 'old', 'new', ['old_items', 'old_category'], 'strval')
         );
+    }
+
+    #[Test]
+    public function copiedForeignKeysGetNewNamesThatTheServerAccepts(): void
+    {
+        self::helper('prefixManagerQuoteIdentifier');
+        $rewrite = self::helper('prefixManagerRewriteForeignKeys');
+        $long    = str_repeat('k', 64);
+        $sql     = "  CONSTRAINT `$long` FOREIGN KEY (`a`) REFERENCES `OLD_category` (`id`),\n"
+            . '  CONSTRAINT `' . substr($long, 1) . 'x` FOREIGN KEY (`b`) REFERENCES `OLD_category` (`id`)';
+
+        $result = $rewrite($sql, 'old', 'new', ['old_category'], 'strtolower');
+
+        $this->assertSame(2, preg_match_all('/CONSTRAINT `(new_[^`]+)`/', $result, $match));
+        $this->assertSame([64, 64], array_map('strlen', $match[1]));
+        $this->assertNotSame($match[1][0], $match[1][1]);
+        $this->assertSame(2, substr_count($result, 'REFERENCES `new_category`'), 'the server compares names without case');
     }
 
     #[Test]
