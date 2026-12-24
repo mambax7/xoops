@@ -11,7 +11,8 @@
 
 declare(strict_types=1);
 
-defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+// The first pages of the installer run before the paths of the site are known.
+defined('XOOPS_ROOT_PATH') || defined('XOOPS_INSTALL') || exit('Restricted access');
 
 use Xmf\I18n\Locale\LegacyCodes;
 use Xmf\I18n\Locale\LocaleTag;
@@ -73,6 +74,53 @@ final class XoopsLanguageCatalogs
     }
 
     /**
+     * Loads one language file in both formats, for code that runs without xoops_loadLanguage(),
+     * such as the installer. English supplies what the language does not have.
+     *
+     * @param string $folder   path of the folder "language" of the core or of a module
+     * @param string $name     name of the language file without extension, such as "admin/users"
+     * @param string $language language folder, for example "german"
+     *
+     * @return bool whether the language itself has the file, in either format
+     */
+    public static function load(string $folder, string $name, string $language): bool
+    {
+        $valid = 1 === preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', $language);
+        if (!$valid) {
+            $language = 'english';
+        }
+        $file    = "{$folder}/{$language}/{$name}.php";
+        $english = "{$folder}/english/{$name}.php";
+        $texts   = self::texts($file, $language);
+        $found   = is_file($file);
+        self::define($texts);
+        $previous = null;
+        $previous = set_error_handler(
+            static function (int $type, string $message, string $source = '', int $line = 0) use ($texts, &$previous): bool {
+                if (E_WARNING === $type
+                    && 1 === preg_match('/^Constant (\w+) already defined/', $message, $match)
+                    && isset($texts[$match[1]])) {
+                    return true;
+                }
+
+                return null !== $previous && false !== $previous($type, $message, $source, $line);
+            },
+        );
+        try {
+            if ($found) {
+                include_once $file;
+            } elseif (is_file($english)) {
+                include_once $english;
+            }
+        } finally {
+            restore_error_handler();
+        }
+        self::define(self::texts($english, 'english'));
+
+        return $valid && ($found || [] !== $texts);
+    }
+
+    /**
      * Defines the texts that do not exist as constants yet.
      *
      * @param array<string, string> $texts text by name of the constant
@@ -97,6 +145,9 @@ final class XoopsLanguageCatalogs
     {
         if (isset(self::$locales[$language])) {
             return self::$locales[$language];
+        }
+        if (!class_exists(LegacyCodes::class)) {
+            return []; // the installer before it knows the path of the libraries
         }
         $tag = LegacyCodes::toTag($language);
         if (null === $tag) {

@@ -248,13 +248,15 @@ class LanguagePackValidator
     public function validateModule(string $stage, string $liveRoot, LanguagePackInfo $pack): ValidationResult
     {
         $moduleRoot = 'modules/' . $pack->getComponent() . '/';
+        // A module and its translation can use different formats: define() files or arrays.
         $references = [];
-        foreach (['language/english' => 'language/' . $pack->getLanguage(), 'locale/en' => 'locale/' . $pack->getCode()] as $source => $target) {
+        foreach (['language/english', 'locale/en_US', 'locale/en'] as $source) {
             $english = $liveRoot . '/' . $moduleRoot . $source;
             if (is_dir($english) && !is_link($english)) {
-                $references[$english] = $moduleRoot . $target . '/';
+                $references[] = $english;
             }
         }
+        $targets = [$moduleRoot . 'language/' . $pack->getLanguage() . '/', $moduleRoot . 'locale/' . $pack->getCode() . '/'];
         if ($references === []) {
             return ValidationResult::fail('The installed module English reference is unavailable.');
         }
@@ -263,7 +265,7 @@ class LanguagePackValidator
             foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($payload, FilesystemIterator::SKIP_DOTS)) as $file) {
                 $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($payload)));
                 $allowed = false;
-                foreach ($references as $prefix) {
+                foreach ($targets as $prefix) {
                     $allowed = $allowed || str_starts_with($relative, $prefix);
                 }
                 if (!$file->isFile() || $file->isLink() || !$allowed) {
@@ -272,7 +274,7 @@ class LanguagePackValidator
             }
             $required = [];
             $missing = [];
-            foreach ($references as $english => $prefix) {
+            foreach ($references as $english) {
                 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($english, FilesystemIterator::SKIP_DOTS)) as $reference) {
                     if (!$reference->isFile() || $reference->isLink() || $reference->getExtension() !== 'php' || $reference->getFilename() === 'index.php') {
                         continue;
@@ -282,8 +284,11 @@ class LanguagePackValidator
                         continue;
                     }
                     $relative = str_replace('\\', '/', substr($reference->getPathname(), strlen($english) + 1));
-                    $translated = $payload . $prefix . $relative;
-                    $provided = is_file($translated) ? $this->extractConstants($translated) : [];
+                    $provided = [];
+                    foreach ($targets as $prefix) {
+                        $translated = $payload . $prefix . $relative;
+                        $provided = is_file($translated) ? array_merge($provided, $this->extractConstants($translated)) : $provided;
+                    }
                     $required = array_merge($required, $keys);
                     $missing = array_merge($missing, array_diff($keys, $provided));
                 }

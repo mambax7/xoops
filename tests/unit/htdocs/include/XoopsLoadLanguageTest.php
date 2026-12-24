@@ -296,6 +296,33 @@ final class XoopsLoadLanguageTest extends TestCase
     }
 
     #[Test]
+    public function codeWithoutTheLoaderGetsBothFormats(): void
+    {
+        [$a, $b, $c] = [self::key(), self::key(), self::key()];
+        $this->put('modules/news/locale/fr/modinfo.php', "<?php return ['$a' => 'fr array'];");
+        $this->put('modules/news/language/english/modinfo.php', "<?php define('$a', 'en'); define('$b', 'en file');");
+        $this->put('modules/news/locale/en_US/modinfo.php', "<?php return ['$c' => 'en array'];");
+        $this->put('modules/news/language/english/blocks.php', '<?php');
+        $folder   = $this->root . '/modules/news/language';
+        $warnings = [];
+        set_error_handler(static function (int $type, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            self::assertTrue(\XoopsLanguageCatalogs::load($folder, 'modinfo', 'french'));
+            self::assertFalse(\XoopsLanguageCatalogs::load($folder, 'blocks', 'french'), 'only English has this file');
+            self::assertFalse(\XoopsLanguageCatalogs::load($folder, 'blocks', '../french'));
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame(['fr array', 'en file', 'en array'], [constant($a), constant($b), constant($c)]);
+        self::assertSame([], $warnings);
+    }
+
+    #[Test]
     public function aLinkOutOfTheLocaleFolderIsNotFollowed(): void
     {
         $a = self::key();

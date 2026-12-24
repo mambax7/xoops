@@ -51,10 +51,15 @@ final class InstalledLanguagePackDiscovery
                 continue;
             }
             $folder = strtolower($entry->getFilename());
-            if (!PathGuard::isSafeComponent($folder) || !is_file($entry->getPathname() . '/global.php')) {
+            if (!PathGuard::isSafeComponent($folder)) {
                 continue;
             }
             $tag = LegacyCodes::toTag($folder) ?? LegacyCodes::syntheticTag($folder);
+            // The texts are in define() files or in arrays; mail templates and help stay in "language".
+            if (!is_file($entry->getPathname() . '/global.php')
+                && !is_file(dirname($directory) . '/locale/' . $tag . '/global.php')) {
+                continue;
+            }
             $packs[$folder] = $this->record($tag, $folder);
         }
 

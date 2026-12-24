@@ -269,7 +269,7 @@ final class LanguagePackSecurityPolicy
             "#^modules/[A-Za-z0-9][A-Za-z0-9._-]*/language/{$lang}/#D",
             "#^modules/system/themes/[A-Za-z0-9][A-Za-z0-9._-]*/language/{$lang}/#D",
             "#^modules/system/themes/[A-Za-z0-9][A-Za-z0-9._-]*/xotpl/info/{$lang}\\.tpl$#D",
-            "#^modules/[A-Za-z0-9][A-Za-z0-9._-]*/locale/{$tag}/[A-Za-z0-9][A-Za-z0-9._-]*\\.(?:php|json)$#D",
+            "#^modules/[A-Za-z0-9][A-Za-z0-9._-]*/locale/{$tag}/(?:[A-Za-z0-9][A-Za-z0-9._-]*/)?[A-Za-z0-9][A-Za-z0-9._-]*\\.(?:php|json)$#D",
             "#^themes/[A-Za-z0-9][A-Za-z0-9._-]*/language/{$lang}/#D",
             "#^themes/[A-Za-z0-9][A-Za-z0-9._-]*/modules/[A-Za-z0-9][A-Za-z0-9._-]*/language/{$lang}/#D",
             "#^install/language/{$lang}/#D",

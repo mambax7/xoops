@@ -293,10 +293,8 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
         return false;
     }
     // system modules
-    if (file_exists(XOOPS_ROOT_PATH . '/modules/system/language/' . $language . '/modinfo.php')) {
-        require XOOPS_ROOT_PATH . '/modules/system/language/' . $language . '/modinfo.php';
-    } else {
-        require XOOPS_ROOT_PATH . '/modules/system/language/english/modinfo.php';
+    require_once XOOPS_ROOT_PATH . '/class/language/LanguageCatalogs.php';
+    if (!XoopsLanguageCatalogs::load(XOOPS_ROOT_PATH . '/modules/system/language', 'modinfo', (string) $language)) {
         $language = 'english';
     }
 

@@ -39,11 +39,8 @@ if (!defined('_XOOPS_FATAL_MESSAGE')) {
     include_once(XOOPS_ROOT_PATH . '/include/defines.php');
 }
 if (!defined('_DB_QUERY_ERROR')) {
-    if (file_exists(XOOPS_ROOT_PATH . "/language/{$wizard->language}/global.php")) {
-        include_once(XOOPS_ROOT_PATH . "/language/{$wizard->language}/global.php");
-    } else {
-        include_once(XOOPS_ROOT_PATH . '/language/english/global.php');
-    }
+    require_once XOOPS_ROOT_PATH . '/class/language/LanguageCatalogs.php';
+    XoopsLanguageCatalogs::load(XOOPS_ROOT_PATH . '/language', 'global', $wizard->language);
 }
 if (!function_exists('xoops_loadLanguage')) {
     function xoops_loadLanguage($name, $domain = '', $language = null)

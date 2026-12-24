@@ -21,7 +21,7 @@ final class XoopsLabelResolver
     }
 
     /**
-     * Read declared module constants without executing PHP; limits legacy lookups
+     * Read declared module constants without executing define() files; limits legacy lookups
      * to the owning catalog, never arbitrary application/environment constants.
      * @return array<string,string>
      */
@@ -40,8 +40,10 @@ final class XoopsLabelResolver
                 XOOPS_ROOT_PATH,
                 'modules/' . $dirname . '/language/english/modinfo.php',
             );
+            require_once __DIR__ . '/LanguageCatalogs.php';
+            $texts = \XoopsLanguageCatalogs::texts($path, 'english');
             if (!is_file($path) || !is_readable($path) || filesize($path) > 1024 * 1024) {
-                return [];
+                return $catalogs[$dirname] = $texts;
             }
             $constants = [];
             foreach ((new \Xmf\I18n\Parser\LegacyDefineParser())->parseFile($path) as $entry) {
@@ -50,7 +52,7 @@ final class XoopsLabelResolver
                 }
                 $constants[$entry->key] = $entry->value;
             }
-            $catalogs[$dirname] = $constants;
+            $catalogs[$dirname] = $texts + $constants;
         } catch (\Throwable) {
             // Unreadable or unsupported catalogs cannot authorize legacy lookup.
         }

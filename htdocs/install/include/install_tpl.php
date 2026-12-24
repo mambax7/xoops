@@ -30,8 +30,8 @@
 
 defined('XOOPS_INSTALL') || die('XOOPS Installation wizard die');
 
-$installerGlobalLanguage = is_file(__DIR__ . '/../../language/' . $wizard->language . '/global.php') ? $wizard->language : 'english';
-include_once __DIR__ . '/../../language/' . $installerGlobalLanguage . '/global.php';
+require_once __DIR__ . '/../../class/language/LanguageCatalogs.php';
+XoopsLanguageCatalogs::load(__DIR__ . '/../../language', 'global', $wizard->language);
 
 $versionParts = [];
 preg_match('/(^[a-z\s]*)([0-9\.]*)/i', XOOPS_VERSION, $versionParts);

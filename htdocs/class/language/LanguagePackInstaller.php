@@ -486,7 +486,6 @@ final class LanguagePackInstaller
         }
 
         $sources = [];
-        $skipped = [];
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($payloadRoot, FilesystemIterator::SKIP_DOTS)
         );
@@ -501,7 +500,6 @@ final class LanguagePackInstaller
                 return 'Language-pack activation failed and was rolled back.';
             }
             if ($this->belongsToRemovedInstaller($relative)) {
-                $skipped[] = $relative;
                 continue;
             }
             $sources[$relative] = $item->getPathname();
@@ -617,12 +615,32 @@ final class LanguagePackInstaller
             }
         }
 
-        // What an earlier pack wrote there stays on the receipt, so that it can still be removed.
-        foreach ($skipped as $relative) {
+        foreach (array_diff_key($managed, $fileHashes) as $relative => $hash) {
             $target = $this->liveRoot . '/' . $relative;
-            if (isset($managed[$relative]) && is_file($target) && !is_link($target)
-                && hash_equals($managed[$relative], (string) hash_file('sha256', $target))) {
-                $fileHashes[$relative] = $managed[$relative];
+            if (!is_file($target) || is_link($target)) {
+                continue;
+            }
+            $unchanged = hash_equals($hash, (string) hash_file('sha256', $target));
+            if (!$this->isReplacedByArray($relative, $pack, $fileHashes)) {
+                // What an earlier pack wrote there stays on the receipt, so that it can still be removed.
+                if ($unchanged) {
+                    $fileHashes[$relative] = $hash;
+                }
+                continue;
+            }
+            if (!$unchanged) {
+                $warnings[] = 'Kept an edited file whose texts now come from the array file of the pack: ' . $relative;
+                continue;
+            }
+            $backup = $transaction . '/backup/' . $relative;
+            if (!$this->ensureDirectory(dirname($backup)) || !copy($target, $backup) || !unlink($target)) {
+                $this->rollback($changes);
+                $this->removePrivateTree($transaction);
+                return 'Language-pack activation failed and was rolled back.';
+            }
+            $changes[] = ['target' => $target, 'backup' => $backup];
+            if (function_exists('opcache_invalidate')) {
+                opcache_invalidate($target, true);
             }
         }
 
@@ -633,6 +651,21 @@ final class LanguagePackInstaller
         }
         // Retain successful-update backups for administrator recovery, never under the public root.
         return null;
+    }
+
+    /**
+     * Does the new pack have the texts of this define() file in an array file?
+     * language/german/user.php belongs to locale/de/user.php.
+     *
+     * @param array<string,string> $installed files of the new pack by path
+     */
+    private function isReplacedByArray(string $relative, LanguagePackInfo $pack, array $installed): bool
+    {
+        $folder = 'language/' . $pack->getLanguage() . '/';
+        $start  = strpos('/' . $relative, '/' . $folder);
+
+        return false !== $start && str_ends_with($relative, '.php')
+            && isset($installed[substr($relative, 0, $start) . 'locale/' . $pack->getCode() . '/' . substr($relative, $start + strlen($folder))]);
     }
 
     /** @param list<array{target:string,backup:?string}> $changes */

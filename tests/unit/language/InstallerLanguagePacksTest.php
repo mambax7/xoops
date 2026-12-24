@@ -174,7 +174,7 @@ final class InstallerLanguagePacksTest extends TestCase
             'install/include/common.inc.php', 'install/include/functions.php', 'install/include/config.php',
             'install/include/page.php', 'install/include/install_tpl.php', 'install/include/language-packs-panel.php',
             'install/language/english/install.php', 'install/language/english/languagepacks.php',
-            'language/english/global.php', 'include/version.php', 'include/xoopssetcookie.php'];
+            'class/language/LanguageCatalogs.php', 'language/english/global.php', 'include/version.php', 'include/xoopssetcookie.php'];
         foreach ($paths as $path) {
             $target = $this->root . '/live/' . $path;
             if (!is_dir(dirname($target))) {
