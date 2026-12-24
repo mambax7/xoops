@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 
+require_once XOOPS_ROOT_PATH . '/class/language/LanguageCatalogs.php';
 require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
 
 /**
@@ -186,6 +187,34 @@ final class LanguageReplacementsTest extends KernelTestCase
     public function aReplacementCannotEndTheStringAroundIt(string $saved, string $shown): void
     {
         self::assertSame($shown, \XoopsLanguageReplacements::plain($saved));
+    }
+
+    #[Test]
+    #[RunInSeparateProcess]
+    public function theTranslationDecidesWhatFitsAndNotTheEnglishArray(): void
+    {
+        $root  = sys_get_temp_dir() . '/' . $this->language;
+        $files = ["$root/language/{$this->language}/demo.php", "$root/language/english/demo.php"];
+        $array = "$root/locale/en_US/demo.php";
+        mkdir(dirname($files[0]), 0777, true);
+        mkdir(dirname($array), 0777, true);
+        file_put_contents($files[0], "<?php define('_DEMO_COUNT', '%d Titel');");
+        file_put_contents($array, "<?php return ['_DEMO_COUNT' => 'titles'];");
+        try {
+            $this->save([]);
+            \XoopsLanguageCatalogs::texts($files[0], $this->language); // asks the registry for the language
+            $this->save(['_DEMO_COUNT' => '%d Namen']);
+            \XoopsLanguageReplacements::begin('demo', '', $this->language, $files);
+            \XoopsLanguageReplacements::end();
+        } finally {
+            unlink($files[0]);
+            unlink($array);
+            foreach (["language/{$this->language}", 'language', 'locale/en_US', 'locale', ''] as $folder) {
+                rmdir("$root/$folder");
+            }
+        }
+
+        self::assertSame('%d Namen', constant('_DEMO_COUNT'));
     }
 
     #[Test]

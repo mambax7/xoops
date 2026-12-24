@@ -54,32 +54,41 @@ final class XoopsLanguageReplacements
     private static array $open = [];
 
     /**
-     * Defines the replacements of a language file that is about to be loaded.
+     * Defines the replacements of a language file that is about to be loaded, and then the
+     * texts of the array files that belong to it.
      *
      * @param string       $name     name of the language file without extension, such as "user" or "admin/users"
      * @param string       $dirname  module dirname, or an empty string for the core
      * @param string       $language language folder
-     * @param list<string> $files    the language file and its English original; only their keys are defined
+     * @param list<string> $files    the language file and its English original; only their keys are defined.
+     *                               They do not have to exist.
      *
      * @return void
      */
     public static function begin(string $name, string $dirname, string $language, array $files): void
     {
+        require_once __DIR__ . '/LanguageCatalogs.php';
+        $files    = array_values(array_unique($files));
+        $catalog  = \XoopsLanguageCatalogs::texts($files[0] ?? '', $language);
+        $arrays   = [$catalog, \XoopsLanguageCatalogs::texts($files[1] ?? '', 'english')];
+        $original = $arrays[0] + $arrays[1];
+        if (!is_file($files[0] ?? '')) {
+            $catalog = $original; // English arrays come after a translated file, but before an English one
+        }
         $texts = self::texts($name, $dirname, $language);
         if ([] !== $texts) {
-            $files  = array_values(array_unique($files));
             $source = '';
             foreach ($files as $file) {
                 $source .= is_file($file) ? (string) file_get_contents($file) : '';
             }
             $texts = self::fitting(
-                array_filter($texts, static fn (string $key): bool => self::defines($source, $key), ARRAY_FILTER_USE_KEY),
+                array_filter($texts, static fn (string $key): bool => isset($original[$key]) || self::defines($source, $key), ARRAY_FILTER_USE_KEY),
                 $files,
+                $arrays,
             );
         }
-        foreach ($texts as $key => $text) {
-            defined($key) || define($key, $text);
-        }
+        $texts += $catalog;
+        \XoopsLanguageCatalogs::define($texts);
         self::$open[] = [] !== $texts;
         if ([] === $texts) {
             return;
@@ -262,12 +271,13 @@ final class XoopsLanguageReplacements
     /**
      * Drops the replacements that no longer fit, for example after an update of the language pack.
      *
-     * @param array<string, string> $texts text by key
-     * @param list<string>          $files language files, the most important one first
+     * @param array<string, string>       $texts  text by key
+     * @param list<string>                $files  language files, the most important one first
+     * @param list<array<string, string>> $arrays texts of the array file that belongs to each language file
      *
      * @return array<string, string>
      */
-    private static function fitting(array $texts, array $files): array
+    private static function fitting(array $texts, array $files, array $arrays): array
     {
         $originals = null;
         foreach ($texts as $key => $text) {
@@ -276,7 +286,8 @@ final class XoopsLanguageReplacements
             }
             if (null === $originals) {
                 $originals = [];
-                foreach ($files as $file) {
+                foreach ($files as $index => $file) {
+                    $originals += $arrays[$index] ?? [];
                     foreach (is_file($file) ? (new LegacyDefineParser())->parseFile($file) : [] as $entry) {
                         $originals[$entry->key] ??= $entry->value;
                     }

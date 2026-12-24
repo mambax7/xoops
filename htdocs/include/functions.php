@@ -203,21 +203,26 @@ function xoops_loadLanguage($name, $domain = '', $language = null)
             break;
         }
     }
-    if (null === $fileinc) {
+    $fallback = $GLOBALS['xoops']->path("{$path}/english/{$name}.php");
+    // The same texts can be in files that return an array: locale/de/main.php.
+    require_once XOOPS_ROOT_PATH . '/class/language/LanguageCatalogs.php';
+    $selected = $GLOBALS['xoops']->path("{$path}/{$languages[0]}/{$name}.php");
+    $english  = XoopsLanguageCatalogs::texts($fallback, 'english');
+    if (null === $fileinc && [] === $english && [] === XoopsLanguageCatalogs::texts($selected, $languages[0])) {
         return false;
     }
     // System admin sections alias constants from the shared admin catalog.
     if ($domain === 'system' && str_starts_with($name, 'admin/')) {
         xoops_loadLanguage('admin', $domain, $language);
     }
-    $fallback = $GLOBALS['xoops']->path("{$path}/english/{$name}.php");
     require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
-    XoopsLanguageReplacements::begin($name, $isGlobal ? '' : (string) $domain, $language, [$fileinc, $fallback]);
+    XoopsLanguageReplacements::begin($name, $isGlobal ? '' : (string) $domain, $languages[0], [$selected, $fallback]);
     try {
-        $ret = include_once $fileinc;
+        $ret = null === $fileinc ? true : include_once $fileinc;
     } finally {
         XoopsLanguageReplacements::end();
     }
+    XoopsLanguageCatalogs::define($english);
 
     // An older translation may have the file but lack newly introduced keys.
     // Parse English literals so existing translations are never redefined and

@@ -12,6 +12,7 @@ return [
     '_CM_COMDELETED' => 'Comment(s) deleted.',
     '_CM_COMDELETENG' => 'Could not delete comment.',
     '_CM_COMNOCOM' => 'Disable comments',
+    '_CM_COMPOSTNG' => 'Could not save the comment.',
     '_CM_COMRULES' => 'Comment Rules',
     '_CM_DELETEALL' => 'Yes, delete all',
     '_CM_DELETEONE' => 'No, delete only this comment',

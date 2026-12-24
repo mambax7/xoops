@@ -15,6 +15,7 @@ return [
     '_BANNERS_IMP_LEFT' => 'Imp. Left',
     '_BANNERS_IMP_MADE' => 'Imp. Made',
     '_BANNERS_IMP_TOTAL' => 'Imp. Total',
+    '_BANNERS_LOGGED_OUT' => 'You have logged out of the banner client area.',
     '_BANNERS_LOGIN_INCORRECT' => 'Incorrect Username or Password',
     '_BANNERS_LOGIN_INFO' => 'Please type your client information',
     '_BANNERS_LOGIN_LOGIN' => 'Login :',
@@ -22,6 +23,7 @@ return [
     '_BANNERS_LOGIN_PASS' => 'Password :',
     '_BANNERS_LOGIN_TITLE' => 'Banner Statistics',
     '_BANNERS_LOGOUT' => 'Logout Banner Management',
+    '_BANNERS_LOGOUT_CONFIRM' => 'Log out of the banner client area?',
     '_BANNERS_MAIL_ERROR' => 'There is no email associated with client %s.<br>Please contact the Administrator',
     '_BANNERS_MAIL_MESSAGE' => 'Available Banner Statistics for the selected Banner at %s :\\n\\n\\n
 Client Name: %s\\nBanner ID: %s\\n
@@ -47,6 +49,7 @@ Report Generated on: %s',
     '_BANNERS_PER_CLICKS' => '% Clicks',
     '_BANNERS_POINTS' => 'This Banner points to <a href=\'%s\' title=\'\'>this URL</a>',
     '_BANNERS_SEND_STATS' => 'Send <a href=\'%s\' title=\'E-mail Stats\'/>Email Stats</a> for this Banner',
+    '_BANNERS_SEND_STATS_CONFIRM' => 'Send the statistics for banner %d to your account email address?',
     '_BANNERS_SHOWBANNER' => 'Show Banner',
     '_BANNERS_STARTED' => 'Start Date',
     '_BANNERS_STATS' => 'Email Stats',
