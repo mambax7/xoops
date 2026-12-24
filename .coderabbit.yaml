@@ -2,9 +2,8 @@
 language: "en-US"
 early_access: false
 tone_instructions: >-
-  Expert PHP code reviewer. Focus on type safety, PSR-12, PHP 8.2-8.6
-  compatibility, and security. PHP 8.0+ features (named arguments, match,
-  constructor promotion, nullsafe operator) are allowed.
+  Expert PHP code reviewer. Focus on type safety, PSR-12, PHP 8.4-8.6
+  compatibility, and security. All features of PHP 8.4 are allowed.
 
 reviews:
   profile: "assertive"
@@ -16,6 +15,10 @@ reviews:
   auto_review:
     enabled: true
     drafts: true
+    # Without this, only pull requests to the default branch are reviewed.
+    # For a pull request from a fork, the file on the target branch counts.
+    base_branches:
+      - '^\d+\.\d+\.x$'
   path_filters:
     # Skip vendored third-party code and generated/lock files (e.g. the
     # xoops/smartyextensions package under htdocs/xoops_lib/vendor).
@@ -27,16 +30,13 @@ reviews:
   path_instructions:
     - path: "htdocs/**/*.php"
       instructions: >-
-        Review for PHP 8.2-8.6 compatibility. PHP 8.0 features (union types,
-        named arguments, match expressions, constructor promotion, nullsafe
-        operator) are allowed. PHP 8.1 features (enums, readonly properties,
-        intersection types, fibers, first-class callable syntax) are allowed.
-        PHP 8.2 features (readonly classes, DNF types, standalone true/false/null
-        types, constants in traits) are allowed. Avoid PHP 8.3+ features.
+        Review for PHP 8.4-8.6 compatibility. PHP 8.4 is the minimum, so all of
+        its features are allowed. Flag features that need PHP 8.5 or later.
         Check for proper PSR-12 code style. Flag any direct superglobal access
         ($_GET, $_POST, $_REQUEST) that should use Xmf\Request instead.
-        Check for SQL injection risks — all queries must use parameterized
-        statements via XOOPS database handlers.
+        Check for SQL injection risks: every value from a request, a file or the
+        database must be cast, quoted with the XOOPS database handler, or bound
+        as a parameter. Do not flag queries without such values.
     - path: "htdocs/kernel/**/*.php"
       instructions: >-
         Core kernel classes. Pay special attention to security: input
@@ -45,7 +45,7 @@ reviews:
     - path: "tests/**/*.php"
       instructions: >-
         Review test code for proper assertions, test isolation, and edge
-        case coverage. The project pins PHPUnit ^11.2 (see composer/CLAUDE.md)
+        case coverage. The project pins PHPUnit ^13.4 (see composer/CLAUDE.md)
         and uses its attribute API throughout (#[Test], #[DataProvider],
         #[CoversClass]). Do NOT flag those attributes or the absence of a
         test* method-name prefix as PHPUnit 9.6/10 incompatibilities.
