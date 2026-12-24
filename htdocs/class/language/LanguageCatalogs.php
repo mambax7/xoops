@@ -93,6 +93,10 @@ final class XoopsLanguageCatalogs
         $english = "{$folder}/english/{$name}.php";
         $texts   = self::texts($file, $language);
         $found   = is_file($file);
+        if (!$found) {
+            $texts += self::texts($english, 'english'); // before the English define() file, as on the pages
+        }
+        $own = [] !== self::texts($file, $language);
         self::define($texts);
         $previous = null;
         $previous = set_error_handler(
@@ -117,7 +121,7 @@ final class XoopsLanguageCatalogs
         }
         self::define(self::texts($english, 'english'));
 
-        return $valid && ($found || [] !== $texts);
+        return $valid && ($found || $own);
     }
 
     /**

@@ -809,14 +809,15 @@ final class LanguagePackSecurityTest extends TestCase
         self::assertTrue($result->passed(), $result->getMessage());
         self::assertFileDoesNotExist($live . 'language/german/global.php');
         self::assertFileDoesNotExist($live . 'modules/system/language/german/admin/users.php');
-        self::assertFileExists($live . 'language/german/user.php', 'an edited file is kept');
+        self::assertStringEqualsFile($live . 'language/german/user.php', "<?php define('_US_ONE', 'edited');", 'an edited file is kept');
         self::assertFileExists($live . 'language/german/xoopsmailerlocal.php', 'the new pack has no array for it');
         self::assertStringContainsString('language/german/user.php', implode("\n", $result->getWarnings()));
         $receipt = json_decode((string) file_get_contents($this->temporaryRoot . '/var/language_manager/files/german.json'), true);
         self::assertSame([
             'language/german/xoopsmailerlocal.php', 'locale/de/global.php', 'locale/de/user.php', 'modules/system/locale/de/admin/users.php',
         ], self::sorted(array_keys($receipt['files'])));
-        self::assertCount(1, (new InstalledLanguagePackDiscovery($live, $this->temporaryRoot . '/no-receipts'))->all(), 'found by its arrays');
+        $found = (new InstalledLanguagePackDiscovery($live, $this->temporaryRoot . '/no-receipts'))->all();
+        self::assertSame([['german', 'de']], array_map(static fn (array $row): array => [$row['folder'], $row['tag']], $found), 'found by its arrays');
     }
 
     /** @param list<string> $values @return list<string> */

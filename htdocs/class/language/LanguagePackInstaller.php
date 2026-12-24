@@ -243,8 +243,7 @@ final class LanguagePackInstaller
         }
 
         $journalPath = $this->journalPath($language);
-        $journal = $this->loadJournal($journalPath);
-        if (null === $journal || ($journal['locale'] ?? null) !== $langCode) {
+        if (null === $this->loadJournal($journalPath)) {
             return false;
         }
 
@@ -253,6 +252,11 @@ final class LanguagePackInstaller
             return false;
         }
         try {
+            // Read under the lock: an installation that ran meanwhile has written a new receipt.
+            $journal = $this->loadJournal($journalPath);
+            if (null === $journal || ($journal['locale'] ?? null) !== $langCode) {
+                return false;
+            }
             /** @var array<string,string> $files */
             $files = $journal['files'];
             foreach ($files as $relative => $expectedHash) {
@@ -615,9 +619,11 @@ final class LanguagePackInstaller
             }
         }
 
+        $replaced = [];
         foreach (array_diff_key($managed, $fileHashes) as $relative => $hash) {
             $target = $this->liveRoot . '/' . $relative;
-            if (!is_file($target) || is_link($target)) {
+            if (!$this->policy->isAllowedLivePath($relative, $pack->getLanguage(), $pack->getCode())
+                || !is_file($target) || is_link($target)) {
                 continue;
             }
             $unchanged = hash_equals($hash, (string) hash_file('sha256', $target));
@@ -633,21 +639,27 @@ final class LanguagePackInstaller
                 continue;
             }
             $backup = $transaction . '/backup/' . $relative;
-            if (!$this->ensureDirectory(dirname($backup)) || !copy($target, $backup) || !unlink($target)) {
+            if (!$this->ensureDirectory(dirname($backup)) || !copy($target, $backup)) {
                 $this->rollback($changes);
                 $this->removePrivateTree($transaction);
                 return 'Language-pack activation failed and was rolled back.';
             }
-            $changes[] = ['target' => $target, 'backup' => $backup];
-            if (function_exists('opcache_invalidate')) {
-                opcache_invalidate($target, true);
-            }
+            $replaced[$relative] = $target;
         }
 
         if (!$this->saveJournal($pack, $fileHashes, $transaction, $archiveChecksum)) {
             $this->rollback($changes);
             $this->removePrivateTree($transaction);
             return 'Language-pack activation failed and was rolled back.';
+        }
+        // After the receipt: a file that is left here by an interruption is not used, its array comes first.
+        foreach ($replaced as $relative => $target) {
+            if (function_exists('opcache_invalidate')) {
+                opcache_invalidate($target, true);
+            }
+            if (!unlink($target)) {
+                $warnings[] = 'Could not remove a file that the array file of the pack replaces: ' . $relative;
+            }
         }
         // Retain successful-update backups for administrator recovery, never under the public root.
         return null;

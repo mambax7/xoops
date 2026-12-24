@@ -302,7 +302,9 @@ final class XoopsLoadLanguageTest extends TestCase
         $this->put('modules/news/locale/fr/modinfo.php', "<?php return ['$a' => 'fr array'];");
         $this->put('modules/news/language/english/modinfo.php', "<?php define('$a', 'en'); define('$b', 'en file');");
         $this->put('modules/news/locale/en_US/modinfo.php', "<?php return ['$c' => 'en array'];");
-        $this->put('modules/news/language/english/blocks.php', '<?php');
+        $d = self::key();
+        $this->put('modules/news/language/english/blocks.php', "<?php define('$d', 'en file');");
+        $this->put('modules/news/locale/en_US/blocks.php', "<?php return ['$d' => 'en array first'];");
         $folder   = $this->root . '/modules/news/language';
         $warnings = [];
         set_error_handler(static function (int $type, string $message) use (&$warnings): bool {
@@ -318,7 +320,7 @@ final class XoopsLoadLanguageTest extends TestCase
             restore_error_handler();
         }
 
-        self::assertSame(['fr array', 'en file', 'en array'], [constant($a), constant($b), constant($c)]);
+        self::assertSame(['fr array', 'en file', 'en array', 'en array first'], [constant($a), constant($b), constant($c), constant($d)]);
         self::assertSame([], $warnings);
     }
 
