@@ -139,6 +139,39 @@ unset(\$_SERVER['HTTP_USER_AGENT']);
 \$_SESSION['XOOPS_TOKEN_SESSION'] = [['id' => '', 'expire' => time() + 300]];
 \$r['emptyId'] = \$s->validateToken(md5('' . 'Agent/1.0' . XOOPS_DB_PREFIX));
 
+\$s->clearTokens();
+\$oldForm = \$s->createToken();
+for (\$i = 0; \$i < 50; ++\$i) {
+    \$s->createToken();
+}
+\$r['oldForm'] = \$s->validateToken(\$oldForm);
+
+\$first = \$s->createToken();
+for (\$i = 0; \$i < 98; ++\$i) {
+    \$s->createToken();
+}
+\$last = \$s->createToken();
+\$r['firstRow'] = \$s->validateToken(\$first);
+\$r['lastRow'] = \$s->validateToken(\$last);
+
+\$s->clearTokens();
+\$other = \$s->createToken(300, 'OTHER');
+\$oldest = \$s->createToken();
+for (\$i = 0; \$i < 148; ++\$i) {
+    \$s->createToken();
+}
+\$s->createToken(-10);
+\$s->createToken();
+\$r['expiredBeforeTrim'] = \$s->validateToken(\$oldest, false);
+for (\$i = 0; \$i < 150; ++\$i) {
+    \$latest = \$s->createToken();
+}
+\$r['count'] = count(\$_SESSION['XOOPS_TOKEN_SESSION']);
+\$r['sessionBytes'] = strlen(session_encode());
+\$r['oldest'] = \$s->validateToken(\$oldest, false);
+\$r['latest'] = \$s->validateToken(\$latest);
+\$r['other'] = \$s->validateToken(\$other, true, 'OTHER');
+
 echo json_encode(\$r);
 PHP;
         file_put_contents($directory . '/run.php', $script);
@@ -175,5 +208,14 @@ PHP;
         self::assertTrue($r['legacy'], 'a token issued before the upgrade still validates');
         self::assertFalse($r['legacyReplay']);
         self::assertFalse($r['emptyId']);
+        self::assertTrue($r['oldForm']);
+        self::assertTrue($r['firstRow']);
+        self::assertTrue($r['lastRow']);
+        self::assertTrue($r['expiredBeforeTrim']);
+        self::assertSame(150, $r['count']);
+        self::assertLessThan(65_535, $r['sessionBytes']);
+        self::assertFalse($r['oldest']);
+        self::assertTrue($r['latest']);
+        self::assertTrue($r['other']);
     }
 }

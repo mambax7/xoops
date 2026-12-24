@@ -29,6 +29,8 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
  */
 class XoopsSecurity
 {
+    private const MAX_TOKENS_PER_NAME = 150;
+
     public $errors = [];
 
     /**
@@ -68,9 +70,7 @@ class XoopsSecurity
         // submit (browser update, privacy extension, "desktop site" toggle).
         $token = bin2hex(random_bytes(16));
         // save token data on the server
-        if (!isset($_SESSION[$name . '_SESSION'])) {
-            $_SESSION[$name . '_SESSION'] = [];
-        }
+        $sessionName = $name . '_SESSION';
         // 'id' is read unguarded by a pre-2.7.4 validateToken() (rollback, or a
         // mixed-version node sharing the session store), which accepts
         // md5(id . UA . prefix). It must be present, so that code does not
@@ -81,7 +81,10 @@ class XoopsSecurity
             'token'  => $token,
             'expire' => time() + (int) $timeout,
         ];
-        $_SESSION[$name . '_SESSION'][] = $token_data;
+        $_SESSION[$sessionName][] = $token_data;
+        if (count($_SESSION[$sessionName]) > self::MAX_TOKENS_PER_NAME) {
+            $_SESSION[$sessionName] = array_slice($_SESSION[$sessionName], -self::MAX_TOKENS_PER_NAME);
+        }
 
         return $token;
     }
