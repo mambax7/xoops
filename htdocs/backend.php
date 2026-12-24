@@ -21,12 +21,22 @@ if (function_exists('mb_http_output')) {
     mb_http_output('pass');
 }
 header('Content-Type:text/xml; charset=utf-8');
+header('Vary: Accept-Language, Cookie');
 
 include_once $GLOBALS['xoops']->path('class/template.php');
 $tpl                 = new XoopsTpl();
 $tpl->caching        = 2;
 $tpl->cache_lifetime = 3600;
-if (!$tpl->isCached('db:system_rss.tpl')) {
+// The News module returns what the reader may see, so readers with other groups or another
+// language get another copy. One copy for all could show guests the articles of members.
+$rssGroups = isset($GLOBALS['xoopsUser']) && is_object($GLOBALS['xoopsUser'])
+    ? array_map('intval', $GLOBALS['xoopsUser']->getGroups())
+    : array(XOOPS_GROUP_ANONYMOUS);
+sort($rssGroups);
+$rssNews    = xoops_isActiveModule('news'); // a copy with News articles must not outlive the module
+$rssCacheId = 'rss-' . hash('sha256', isset($xoopsConfig['language']) ? (string) $xoopsConfig['language'] : 'english')
+    . '-' . implode('-', $rssGroups) . ($rssNews ? '-news' : '');
+if (!$tpl->isCached('db:system_rss.tpl', $rssCacheId)) {
     xoops_load('XoopsLocal');
     $tpl->assign('channel_title', XoopsLocal::convert_encoding(htmlspecialchars($xoopsConfig['sitename'], ENT_QUOTES | ENT_HTML5)));
     $tpl->assign('channel_link', XOOPS_URL . '/');
@@ -51,8 +61,9 @@ if (!$tpl->isCached('db:system_rss.tpl')) {
     }
     $tpl->assign('image_width', $width);
     $tpl->assign('image_height', $height);
-    if (file_exists($fileinc = $GLOBALS['xoops']->path('modules/news/class/class.newsstory.php'))) {
-        include $fileinc;
+    $fileinc = $GLOBALS['xoops']->path('modules/news/class/class.newsstory.php');
+    if ($rssNews && file_exists($fileinc)) {
+        include_once $fileinc;
         $sarray = NewsStory::getAllPublished(10, 0, true);
     }
     if (!empty($sarray) && \is_array($sarray)) {
@@ -66,4 +77,4 @@ if (!$tpl->isCached('db:system_rss.tpl')) {
         }
     }
 }
-$tpl->display('db:system_rss.tpl');
+$tpl->display('db:system_rss.tpl', $rssCacheId);
