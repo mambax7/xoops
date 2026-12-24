@@ -343,6 +343,6 @@ define('_AM_SYSTEM_SNAPSHOT_R_PHP_MINIMUM_NOT_VISIBLE_ON_CLI', 'The PHP minimum 
 define('_AM_SYSTEM_SNAPSHOT_R_FOLDER_MISSING', 'The files of the Protector module are missing.');
 define('_AM_SYSTEM_SNAPSHOT_R_METADATA_ERROR', 'The Protector module could not be read.');
 define('_AM_SYSTEM_SNAPSHOT_R_LIBRARY_METADATA_UNAVAILABLE', 'Library metadata could not be read.');
-define('_AM_SYSTEM_SNAPSHOT_R_NO_EXPECTED_VERSIONS', 'The {count} installed libraries are listed, but not compared: this site has no composer.dist.json with the expected versions. Release packages do not contain that file.');
+define('_AM_SYSTEM_SNAPSHOT_R_NO_EXPECTED_VERSIONS', 'The {count} installed libraries are listed, but not compared: xoops_lib has no composer.dist.json with the expected versions. The release packages contain that file.');
 define('_AM_SYSTEM_SNAPSHOT_R_CONSTRAINT_NOT_EVALUATED', 'Version constraint not evaluated for {count} packages: {packages}.');
 define('_AM_SYSTEM_SNAPSHOT_R_UNDECIDED', 'Not enough information to decide.');
