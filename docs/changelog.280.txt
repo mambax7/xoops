@@ -3,13 +3,6 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.8.0 after Alpha 3           unreleased
 ===================================
-- Profile field order and Required buttons submit separate forms, and the delete icon renders correctly.
-- Profile user editing reads the selected user from the form or the edit link.
-- Profile visibility shares one security token across its forms.
-- Group membership deletion uses the database write method.
-- Protector quotes table names when copying a prefix.
-- Protector SQL downloads exclude debug output.
-
 Admin themes
 - The Modern admin theme shows the Blocks page with outlined block positions, a striped content area and a dark-mode background. By @ggoffy.
 - System > Languages has its icon in the menu of the Transition admin theme. It showed a broken image.
@@ -34,6 +27,13 @@ System
 
 Users
 - Uploaded avatars are saved again. The generated file name was too long for the database: MySQL in strict mode refused the avatar, and other servers cut the path off, so the image did not appear. This was broken since 2.7.0. Upload an avatar again if its image is missing.
+
+Profile and Protector
+- Profile > Fields saves the order of the fields again, and the Required buttons work on their own. Update the Profile module to get the new page.
+- Profile > Users: the Edit button opens the selected user.
+- The visibility page of Profile uses one form token instead of one for each row.
+- Deleting a member no longer shows a database warning in debug mode.
+- Protector copies tables whose names contain a hyphen, and the SQL backup no longer contains debug output.
 
 Themes
 - A module can have a theme of its own: it only needs a preference with the name "theme" and the form type "theme". This has been in 2.8.0 since Alpha 1 and was missing in this list.
