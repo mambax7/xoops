@@ -3,12 +3,11 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.7.x after 2.7.5             unreleased
 ===================================
-- Profile field order and Required buttons submit separate forms, and the delete icon renders correctly.
-- Profile user editing reads the selected user from the form or the edit link.
-- Profile visibility shares one security token across its forms.
-- Group membership deletion uses the database write method.
-- Protector quotes table names when copying a prefix.
-- Protector SQL downloads exclude debug output.
+- Profile > Fields saves the order of the fields again, and the Required buttons work on their own. Update the Profile module to get the new page.
+- Profile > Users: the Edit button opens the selected user.
+- The visibility page of Profile uses one form token instead of one for each row.
+- Deleting a member no longer shows a database warning in debug mode.
+- Protector copies tables whose names contain a hyphen, and the SQL backup no longer contains debug output.
 - The TinyMCE 7 editor speaks the language of the site also in Bulgarian, French, Hebrew, Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai. Before, it stayed English there.
 - The installer page "Save Configuration" no longer shows the database password.
 - The RSS feed (backend.php) keeps a separate copy for each combination of user groups and language. Before, all readers got the same copy for an hour, so guests could see News articles that only members may read. The feed also no longer lists articles of a News module that is switched off.
