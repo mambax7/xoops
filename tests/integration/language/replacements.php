@@ -99,6 +99,7 @@ try {
     // A language that XMF does not know has its tag only in the registry.
     $db->query("INSERT INTO `{$site->prefix}_i18n_locales` (tag, legacy_folder, native_name, english_name, is_enabled, is_default) VALUES ('tlh', 'klingon', 'Klingon', 'Klingon', 1, 0)");
     $db->query("INSERT INTO `{$site->prefix}_i18n_overrides` (dirname, domain, msg_key, locale, value) VALUES ('', 'user', '_US_NICKNAME', 'tlh', 'pong')");
+    array_map('unlink', glob($site->temp . '/data/caches/i18n/*.php') ?: []); // written past the classes that empty the cache
     file_put_contents($site->docroot . '/replacement-probe.php', "<?php\nrequire __DIR__ . '/mainfile.php';\necho 'CUSTOM=', XoopsLanguageReplacements::texts('user', '', 'klingon')['_US_NICKNAME'] ?? 'none';\n");
     replCheck(str_contains($site->request('/replacement-probe.php', $admin)['body'], 'CUSTOM=pong'), 'a language with a tag of its own gets its replacements');
 
