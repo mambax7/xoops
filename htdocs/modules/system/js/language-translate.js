@@ -12,19 +12,23 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
     var pending = 0;
-    var queues = new Map(); // the changes of one text are sent one after another
+    var queue = Promise.resolve(); // one after another, each answer brings the next token
+    var latest = new Map(); // number of the last change by row
 
     function send(row, action) {
         var field = row.querySelector('textarea');
         var message = row.querySelector('[data-message]');
-        var value = field.value;
+        var value = action === 'save' ? field.value : '';
+        var typed = field.value;
+        var current = (latest.get(row) || 0) + 1;
+        latest.set(row, current);
         message.textContent = table.dataset.saving;
         ++pending;
-        queues.set(row, (queues.get(row) || Promise.resolve()).then(function () {
+        queue = queue.then(function () {
             return fetch('admin.php?fct=languages', {
                 method: 'POST',
                 credentials: 'same-origin',
-                keepalive: true, // a link can be the reason for leaving the field
+                keepalive: value.length < 5000, // a link can be the reason for leaving the field; browsers limit the size
                 body: new URLSearchParams({
                     translation_action: action,
                     XOOPS_TOKEN_REQUEST: table.dataset.token,
@@ -47,7 +51,8 @@ document.addEventListener('DOMContentLoaded', function () {
             status.dataset.status = answer.status;
             status.textContent = table.getAttribute('data-status-' + answer.status);
             row.querySelector('[data-reset]').hidden = !answer.replaced;
-            if (field.value === value) { // the field can have a newer text by now
+            // The field can have a newer text by now. An answer of an earlier change is not shown.
+            if (latest.get(row) === current && field.value === typed) {
                 field.value = answer.value;
             }
             message.textContent = table.dataset.saved;
@@ -55,7 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
             message.textContent = table.dataset.failed;
         }).then(function () {
             --pending;
-        }));
+        });
     }
 
     // Leaving the page would drop a change that is not sent yet.

@@ -190,5 +190,4 @@ define('_AM_SYSTEM_LANGUAGES_TRANSLATE_SAVING', 'Saving...');
 define('_AM_SYSTEM_LANGUAGES_TRANSLATE_SAVED', 'Saved');
 define('_AM_SYSTEM_LANGUAGES_TRANSLATE_RESET', 'Use the text of the pack');
 define('_AM_SYSTEM_LANGUAGES_TRANSLATE_NO_HTML', 'The translation cannot contain the signs < and >, or a backslash.');
-define('_AM_SYSTEM_LANGUAGES_TRANSLATE_NO_HTML', 'The translation cannot contain the signs < and >.');
 define('_AM_SYSTEM_LANGUAGES_TRANSLATE_PACK_ONLY', 'This text contains HTML or codes. It can only be changed in the language pack.');

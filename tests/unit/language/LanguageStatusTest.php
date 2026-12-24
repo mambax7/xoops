@@ -95,6 +95,16 @@ final class LanguageStatusTest extends TestCase
         }
     }
 
+    #[Test]
+    public function aReplacementThatIsNotUsedDoesNotCount(): void
+    {
+        $this->put('modules/news/locale/en/main.php', "<?php return ['_COUNT' => 'Value: %s', '_NAME' => 'Name'];");
+        $status = new \XoopsLanguageStatus($this->root, 'german', 'de', ['news' => ['main' => ['_COUNT' => 'Wert: %d', '_NAME' => 'Name']]]);
+
+        self::assertSame(['missing', 'translated'], array_column($status->rows('news', 'main'), 'status'));
+        self::assertSame('Wert: %d', $status->rows('news', 'main')[0]['replacement'], 'shown, so that it can be corrected');
+    }
+
     /** @return iterable<string, array{string, string, bool}> */
     public static function changes(): iterable
     {
@@ -102,6 +112,7 @@ final class LanguageStatusTest extends TestCase
         yield 'case and spaces' => ['Log in now', 'log  in now.', true];
         yield 'other word' => ['Log in', 'Log on', false];
         yield 'other placeholder' => ['%s files', '%d files', false];
+        yield 'percent sign and placeholder' => ['Use %%s', 'Use %s', false];
         yield 'numbered placeholder' => ['%1$s by %2$s', '%2$s by %1$s', false];
         yield 'mail placeholder' => ['Hello {NAME}', 'Hello {UNAME}', false];
         yield 'only signs' => [':', ' - ', false];

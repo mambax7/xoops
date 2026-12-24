@@ -590,6 +590,7 @@ final class SystemLanguageAdminService
     {
         $status = $this->translationStatus($tag);
         $files  = $status->files($dirname);
+        $file   = in_array($file, $files, true) ? $file : ''; // the filter can come from another module
         $rows   = [];
         foreach ($files as $name) {
             if ('' !== $file && $file !== $name) {
@@ -627,9 +628,6 @@ final class SystemLanguageAdminService
             throw new InvalidArgumentException(_AM_SYSTEM_LANGUAGES_INVALID_INPUT);
         }
         $input['value'] = trim($input['value']);
-        if (1 === preg_match('/[<>]/', $input['value'])) {
-            throw new InvalidArgumentException(_AM_SYSTEM_LANGUAGES_TRANSLATE_NO_HTML);
-        }
         if (1 === preg_match('/[<>\\\\]/', $input['value'])) {
             throw new InvalidArgumentException(_AM_SYSTEM_LANGUAGES_TRANSLATE_NO_HTML);
         }

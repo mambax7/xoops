@@ -72,7 +72,7 @@ final class XoopsLanguageStatus
      */
     public static function fingerprint(string $text): string
     {
-        $parts = preg_split('/(%(?:\d+\$)?[-+0]*\d*(?:\.\d+)?[bcdeEfFgGhHosuxX]|\{[A-Za-z0-9_.]+\})/', $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$text];
+        $parts = preg_split('/(%%|%(?:\d+\$)?[-+0]*\d*(?:\.\d+)?[bcdeEfFgGhHosuxX]|\{[A-Za-z0-9_.]+\})/', $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$text];
         $plain = '';
         foreach ($parts as $index => $part) {
             $plain .= 1 === $index % 2
@@ -93,7 +93,7 @@ final class XoopsLanguageStatus
     public function files(string $dirname): array
     {
         $names = [];
-        foreach (['language/english', 'locale/en_US'] as $folder) {
+        foreach (['language/english', 'locale/en_US', 'locale/en'] as $folder) {
             $base = $this->base($dirname) . $folder . '/';
             foreach (array_merge(glob($base . '*.php') ?: [], glob($base . '*/*.php') ?: []) as $path) {
                 $name = substr($path, strlen($base), -4);
@@ -128,7 +128,10 @@ final class XoopsLanguageStatus
         foreach ($this->english($dirname, $name) as $key => $english) {
             $text   = $texts[$key] ?? null;
             $status = self::TRANSLATED;
-            if (!isset($replacements[$key])) {
+            // A replacement whose placeholders no longer fit is not used on the pages.
+            if (!isset($replacements[$key])
+                || (str_contains($replacements[$key], '%') && !XoopsLanguageReplacements::placeholdersFit($text ?? $english, $replacements[$key]))
+            ) {
                 if (null === $text) {
                     $status = self::MISSING;
                 } elseif (isset($sources[$key]) && self::fingerprint($english) !== $sources[$key]) {

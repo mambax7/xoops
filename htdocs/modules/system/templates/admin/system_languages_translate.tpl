@@ -64,7 +64,7 @@
                 <button type="button" class="formButton" data-reset<{if $row.replacement === null}> hidden<{/if}>><{$smarty.const._AM_SYSTEM_LANGUAGES_TRANSLATE_RESET}></button>
                 <noscript><{$smarty.const._AM_SYSTEM_LANGUAGES_CORE_JAVASCRIPT}></noscript>
             <{else}>
-                <div class="language-text" lang="<{$translate_locale.tag|escape:'html'}>" dir="<{$translate_locale.direction|escape:'html'}>"><{$row.text|default:'—'|escape:'html'}></div>
+                <div class="language-text" lang="<{$translate_locale.tag|escape:'html'}>" dir="<{$translate_locale.direction|escape:'html'}>"><{$row.replacement|default:$row.text|default:'—'|escape:'html'}></div>
                 <small><{$smarty.const._AM_SYSTEM_LANGUAGES_TRANSLATE_PACK_ONLY}></small>
             <{/if}></td>
             <td><span data-status="<{$row.status}>"><{$translate_status_labels[$row.status]|escape:'html'}></span> <span data-message role="status" aria-live="polite"></span></td>
