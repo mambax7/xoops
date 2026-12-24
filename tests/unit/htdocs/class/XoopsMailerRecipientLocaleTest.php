@@ -225,6 +225,23 @@ final class XoopsMailerRecipientLocaleTest extends TestCase
     }
 
     #[Test]
+    public function theOldTextOfAReplacedSubjectDoesNotHideAnotherSubject(): void
+    {
+        // NOTICE is replaced, and OTHER has the text that NOTICE has in the file.
+        $this->writeModuleCatalog('english', "define('_MI_DEMO_NOTICE', 'First'); define('_MI_DEMO_OTHER', 'First');");
+        $resolver = new \XoopsRecipientMailResolver(
+            $this->root,
+            'english',
+            $this->databaseWithOverrides(['en_US' => 'Second']),
+            new EnabledLocales(['english']),
+            $this->root . '/override-cache',
+        );
+
+        self::assertSame('_MI_DEMO_OTHER', $resolver->inferSubjectKey('First', 'demo'));
+        self::assertSame('_MI_DEMO_NOTICE', $resolver->inferSubjectKey('Second', 'demo'));
+    }
+
+    #[Test]
     public function environmentResolverInfersTheCurrentRequestSubjectWhenSiteDefaultDiffers(): void
     {
         $this->writeModuleCatalog('french', "define('_MI_DEMO_NOTICE', 'Avis matérialisé');");
