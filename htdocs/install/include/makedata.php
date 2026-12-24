@@ -277,7 +277,10 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     $dbm->insert('group_permission', $gpCols . ' VALUES (0,' . $groups['XOOPS_GROUP_USERS'] . ",1,1,'module_read')");
     $dbm->insert('group_permission', $gpCols . ' VALUES (0,' . $groups['XOOPS_GROUP_ANONYMOUS'] . ",1,1,'module_read')");
 
-    for ($sysAdminItem = 1; $sysAdminItem <= 20; $sysAdminItem++) {
+    // One row per System section: the XOOPS_SYSTEM_* numbers in modules/system/constants.php.
+    // 21 is the Support Snapshot. A new section needs its number here, or webmasters of a
+    // new site see it unchecked in the group permissions.
+    for ($sysAdminItem = 1; $sysAdminItem <= 21; $sysAdminItem++) {
         $dbm->insert('group_permission', $gpCols . ' VALUES(0,' . $groups['XOOPS_GROUP_ADMIN'] . ',' . $sysAdminItem . ",1,'system_admin')");
     }
     // data for table 'banner'

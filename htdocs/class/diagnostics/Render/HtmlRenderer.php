@@ -69,6 +69,7 @@ final class HtmlRenderer
         'expected'        => 'Expected',
         'matches'         => 'Matches',
         'mismatch'        => 'Does not match',
+        'not_compared'    => 'Not compared',
         'share_intro'     => 'The boxes show exactly what will be copied or downloaded. Paths, host names, the database name and prefix, and user data are never included.',
         'copy'            => 'Copy',
         'copied'          => 'Copied',
@@ -404,10 +405,11 @@ final class HtmlRenderer
         foreach ($snapshot->libraries as $library) {
             // Green only for a constraint that was evaluated and is met.
             $state = LibraryVersionCheck::state($library);
-            [$tint, $label] = match ($state) {
-                true  => ['success', 'matches'],
-                false => ['warning', 'mismatch'],
-                null  => ['neutral', 'unknown'],
+            [$tint, $label] = match (true) {
+                $library->expected === null => ['neutral', 'not_compared'],
+                $state === true             => ['success', 'matches'],
+                $state === false            => ['warning', 'mismatch'],
+                default                     => ['neutral', 'unknown'],
             };
             $html .= '<tr><td><strong>' . $this->e($library->name) . '</strong></td><td>' . $this->value($library->installed) . '</td><td>'
                 . $this->value($library->expected) . '</td><td><span class="xs-pill xs-tint-' . $tint . '">'

@@ -20,10 +20,14 @@ final class LibraryReader
     /**
      * @return list<LibraryInfo>
      */
-    public static function read(string $libPath): array
+    /**
+     * @param list<string> $otherFolders further places to look for composer.dist.json,
+     *                                   for example the folder above the web root of a Git checkout
+     */
+    public static function read(string $libPath, array $otherFolders = []): array
     {
         $installed = self::json($libPath . '/vendor/composer/installed.json');
-        $expected  = self::json($libPath . '/composer.dist.json');
+        $expected  = self::expected($libPath, $otherFolders);
         if ($installed === null && $expected === null) {
             return [];
         }
@@ -34,6 +38,19 @@ final class LibraryReader
             }
         }
         $libraries = [];
+        if ($expected === null) {
+            // A release package has no composer.dist.json. The installed libraries are
+            // still listed, without an expected version; development tools are left out.
+            $development = array_flip(array_filter((array) ($installed['dev-package-names'] ?? []), 'is_string'));
+            foreach ($versions as $name => $version) {
+                if (!isset($development[$name])) {
+                    $libraries[] = new LibraryInfo($name, $version, null);
+                }
+            }
+            usort($libraries, static fn (LibraryInfo $a, LibraryInfo $b): int => strcmp($a->name, $b->name));
+
+            return $libraries;
+        }
         foreach ((array) ($expected['require'] ?? []) as $name => $constraint) {
             if (!is_string($name) || !str_contains($name, '/')) {
                 continue; // php and ext-* are platform requirements, not libraries
@@ -44,24 +61,39 @@ final class LibraryReader
         return $libraries;
     }
 
-    public static function platformPhp(string $libPath): ?string
+    /** @param list<string> $otherFolders */
+    public static function platformPhp(string $libPath, array $otherFolders = []): ?string
     {
-        $expected   = self::json($libPath . '/composer.dist.json');
+        $expected   = self::expected($libPath, $otherFolders);
         $constraint = $expected['require']['php'] ?? null;
 
         return is_string($constraint) ? $constraint : null;
     }
 
+    /**
+     * @param list<string> $otherFolders
+     * @return array<mixed>|null
+     */
+    private static function expected(string $libPath, array $otherFolders): ?array
+    {
+        foreach ([$libPath, ...$otherFolders] as $folder) {
+            $data = self::json($folder . '/composer.dist.json');
+            if ($data !== null) {
+                return $data;
+            }
+        }
+
+        return null;
+    }
+
     /** @return array<mixed>|null */
     private static function json(string $file): ?array
     {
-        if (!is_file($file) || filesize($file) > 4194304) {
-            return null;
-        }
         // A warning must not reach the output: it would break a JSON report on the command line.
+        // That includes the one open_basedir raises for a folder PHP may not look into.
         set_error_handler(static fn (): bool => true);
         try {
-            $text = file_get_contents($file);
+            $text = is_file($file) && filesize($file) <= 4194304 ? file_get_contents($file) : null;
         } finally {
             restore_error_handler();
         }

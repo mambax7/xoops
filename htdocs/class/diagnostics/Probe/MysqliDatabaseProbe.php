@@ -18,7 +18,8 @@ final class MysqliDatabaseProbe implements DatabaseProbe
     {
     }
 
-    public static function connect(string $host, string $user, string $password, string $name, string $prefix): ?self
+    /** @param string $charset XOOPS_DB_CHARSET; the XOOPS database layer sets it the same way */
+    public static function connect(string $host, string $user, string $password, string $name, string $prefix, string $charset = ''): ?self
     {
         if (!class_exists(\mysqli::class)) {
             return null;
@@ -37,6 +38,12 @@ final class MysqliDatabaseProbe implements DatabaseProbe
             mysqli_report(MYSQLI_REPORT_OFF);
             $connection = @new \mysqli($host, $user, $password, $name, $port, $socket);
             if ($connection->connect_errno !== 0) {
+                return null;
+            }
+
+            // Without it the server's default applies and module versions, site names
+            // and other texts could arrive in another encoding than the site stores them in.
+            if ($charset !== '' && !$connection->set_charset($charset)) {
                 return null;
             }
 

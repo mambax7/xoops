@@ -269,6 +269,7 @@ final class Messages
         'folder_missing'                    => 'The files of the Protector module are missing.',
         'metadata_error'                    => 'The Protector module could not be read.',
         'library_metadata_unavailable'      => 'Library metadata could not be read.',
+        'no_expected_versions'              => 'The {count} installed libraries are listed, but not compared: this site has no composer.dist.json with the expected versions. Release packages do not contain that file.',
         'constraint_not_evaluated'          => 'Version constraint not evaluated for {count} packages: {packages}.',
     ];
 

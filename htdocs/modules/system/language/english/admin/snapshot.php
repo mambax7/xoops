@@ -50,6 +50,7 @@ define('_AM_SYSTEM_SNAPSHOT_L_LIBRARY', 'Package');
 define('_AM_SYSTEM_SNAPSHOT_L_EXPECTED', 'Expected');
 define('_AM_SYSTEM_SNAPSHOT_L_MATCHES', 'Matches');
 define('_AM_SYSTEM_SNAPSHOT_L_MISMATCH', 'Does not match');
+define('_AM_SYSTEM_SNAPSHOT_L_NOT_COMPARED', 'Not compared');
 define('_AM_SYSTEM_SNAPSHOT_L_SHARE_INTRO', 'The boxes show exactly what will be copied or downloaded. Paths, host names, the database name and prefix, and user data are never included.');
 define('_AM_SYSTEM_SNAPSHOT_L_COPY', 'Copy');
 define('_AM_SYSTEM_SNAPSHOT_L_COPIED', 'Copied');
@@ -342,5 +343,6 @@ define('_AM_SYSTEM_SNAPSHOT_R_PHP_MINIMUM_NOT_VISIBLE_ON_CLI', 'The PHP minimum 
 define('_AM_SYSTEM_SNAPSHOT_R_FOLDER_MISSING', 'The files of the Protector module are missing.');
 define('_AM_SYSTEM_SNAPSHOT_R_METADATA_ERROR', 'The Protector module could not be read.');
 define('_AM_SYSTEM_SNAPSHOT_R_LIBRARY_METADATA_UNAVAILABLE', 'Library metadata could not be read.');
+define('_AM_SYSTEM_SNAPSHOT_R_NO_EXPECTED_VERSIONS', 'The {count} installed libraries are listed, but not compared: this site has no composer.dist.json with the expected versions. Release packages do not contain that file.');
 define('_AM_SYSTEM_SNAPSHOT_R_CONSTRAINT_NOT_EVALUATED', 'Version constraint not evaluated for {count} packages: {packages}.');
 define('_AM_SYSTEM_SNAPSHOT_R_UNDECIDED', 'Not enough information to decide.');

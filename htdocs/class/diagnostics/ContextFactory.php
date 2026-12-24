@@ -179,6 +179,7 @@ final class ContextFactory
                 defined('XOOPS_DB_PASS') ? (string) XOOPS_DB_PASS : '',
                 (string) XOOPS_DB_NAME,
                 defined('XOOPS_DB_PREFIX') ? (string) XOOPS_DB_PREFIX : '',
+                defined('XOOPS_DB_CHARSET') ? (string) XOOPS_DB_CHARSET : '',
             ) ?? $db;
         }
         $prefix  = $db->tablePrefix();
@@ -250,8 +251,9 @@ final class ContextFactory
     {
         $php       = new NativePhpProbe();
         $web       = $runtime === Context::RUNTIME_WEB;
-        $platform  = $withLibraries ? LibraryReader::platformPhp(XOOPS_PATH) : null;
-        $libraries = $withLibraries ? LibraryReader::read(XOOPS_PATH) : [];
+        // In a Git checkout composer.dist.json is one folder above the web root.
+        $platform  = $withLibraries ? LibraryReader::platformPhp(XOOPS_PATH, [dirname(XOOPS_ROOT_PATH)]) : null;
+        $libraries = $withLibraries ? LibraryReader::read(XOOPS_PATH, [dirname(XOOPS_ROOT_PATH)]) : [];
         if ($web && $platform !== null) {
             // The PHP that serves the site, against what the bundled libraries require.
             array_unshift($libraries, new LibraryInfo('php', $php->version(), $platform));
