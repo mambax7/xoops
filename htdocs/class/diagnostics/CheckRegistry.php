@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Xoops\Diagnostics;
 
 use Xoops\Diagnostics\Check\AnonymousAdminCheck;
+use Xoops\Diagnostics\Check\AvatarFilesCheck;
 use Xoops\Diagnostics\Check\ClockDriftCheck;
 use Xoops\Diagnostics\Check\CookieDomainCheck;
 use Xoops\Diagnostics\Check\DatabaseCharsetCheck;
@@ -87,6 +88,7 @@ final class CheckRegistry
             new ExtensionsCheck('php.extensions_recommended', Rules::RECOMMENDED_EXTENSIONS, Severity::Warning),
             new DirectoryWritableCheck('storage.var_data', $context->varPath . '/data'),
             new UploadsIndexCheck(),
+            new AvatarFilesCheck(),
             new DiskSpaceCheck(),
             new SqlStrictModeCheck(),
             new DatabaseCharsetCheck(),
