@@ -286,11 +286,31 @@ final class XoopsLoadLanguageTest extends TestCase
     #[Test]
     public function keysThatCannotBeConstantsAndPluralFormsAreLeftToTheTranslator(): void
     {
-        $a = self::key();
-        $this->put('modules/news/locale/fr/main.php', "<?php return ['news.title' => 'x', '$a' => ['one' => '1', 'other' => 'n'], 5 => 'y'];");
+        [$a, $b] = [self::key(), self::key()];
+        $this->put('modules/news/locale/fr/main.php', "<?php return ['news.title' => 'x', '$a' => ['one' => '1', 'other' => 'n'], 5 => 'y', '$b' => 'z'];");
+        $this->put('modules/news/locale/fr/other.php', "<?php return ['news.title' => 'x'];");
 
-        self::assertFalse(self::load('main', 'news'));
-        self::assertFalse(defined($a));
+        self::assertTrue(self::load('main', 'news'));
+        self::assertSame([false, false, 'z'], [defined($a), defined('news.title'), constant($b)]);
+        self::assertFalse(self::load('other', 'news'), 'the file has no text for a constant');
+    }
+
+    #[Test]
+    public function aLinkOutOfTheLocaleFolderIsNotFollowed(): void
+    {
+        $a = self::key();
+        $this->put('elsewhere/main.php', "<?php return ['$a' => 'outside'];");
+        mkdir($this->root . '/modules/news/locale', 0777, true);
+        $link = $this->root . '/modules/news/locale/fr';
+        if (!function_exists('symlink') || !@symlink($this->root . '/elsewhere', $link)) {
+            self::markTestSkipped('symlink() is not available');
+        }
+        try {
+            self::assertFalse(self::load('main', 'news'));
+            self::assertFalse(defined($a));
+        } finally {
+            '\\' === DIRECTORY_SEPARATOR ? rmdir($link) : unlink($link);
+        }
     }
 
     // ---------------------------------------------------------------- arguments that are not plain names

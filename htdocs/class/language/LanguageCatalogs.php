@@ -66,7 +66,7 @@ final class XoopsLanguageCatalogs
         }
         $texts = [];
         foreach (self::locales($language) as $locale) {
-            $texts += self::read($base . $locale . '/' . $name);
+            $texts += self::read($base, $locale . '/' . $name);
         }
 
         return $texts;
@@ -121,25 +121,30 @@ final class XoopsLanguageCatalogs
 
     /**
      * Reads one array file. A file with an error counts as missing, so that the page falls
-     * back to the next language instead of stopping.
+     * back to the next language instead of stopping. The same is true for a link that leads out
+     * of the folder "locale"; the folder of the module itself can be a link.
      *
-     * @param string $path path of the file
+     * @param string $base folder "locale" with a slash at the end
+     * @param string $name path of the file in this folder
      *
      * @return array<string, string>
      */
-    private static function read(string $path): array
+    private static function read(string $base, string $name): array
     {
+        $path = $base . $name;
         if (isset(self::$files[$path])) {
             return self::$files[$path];
         }
         $data = [];
-        if (is_file($path)) {
+        $real = realpath($path);
+        $root = realpath(dirname($base)) . DIRECTORY_SEPARATOR . 'locale' . DIRECTORY_SEPARATOR;
+        if (false !== $real && is_file($real) && str_starts_with($real, $root)) {
             $level = ob_get_level();
             ob_start();
             try {
-                $data = (static fn (string $file): mixed => require $file)($path);
+                $data = (static fn (string $file): mixed => require $file)($real);
             } catch (\Throwable $exception) {
-                trigger_error('Language file ' . basename(dirname($path)) . '/' . basename($path) . ' was skipped: ' . $exception->getMessage(), E_USER_WARNING);
+                trigger_error('Language file ' . basename(dirname($path)) . '/' . basename($path) . ' was skipped: ' . $exception::class . ' in line ' . $exception->getLine(), E_USER_WARNING);
             } finally {
                 while (ob_get_level() > $level) {
                     ob_end_clean();
