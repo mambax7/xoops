@@ -32,7 +32,8 @@ $tpl->cache_lifetime = 3600;
 $rssUser   = $GLOBALS['xoopsUser'] ?? null;
 $rssGroups = is_object($rssUser) ? array_map('intval', $rssUser->getGroups()) : [XOOPS_GROUP_ANONYMOUS];
 sort($rssGroups);
-$rssCacheId = 'rss-' . hash('sha256', (string) ($xoopsConfig['language'] ?? 'english')) . '-' . implode('-', $rssGroups);
+$rssNews    = xoops_isActiveModule('news'); // a copy with News articles must not outlive the module
+$rssCacheId = 'rss-' . hash('sha256', (string) ($xoopsConfig['language'] ?? 'english')) . '-' . implode('-', $rssGroups) . ($rssNews ? '-news' : '');
 if (!$tpl->isCached('db:system_rss.tpl', $rssCacheId)) {
     xoops_load('XoopsLocal');
     $tpl->assign('channel_title', XoopsLocal::convert_encoding(htmlspecialchars($xoopsConfig['sitename'], ENT_QUOTES | ENT_HTML5)));
@@ -59,7 +60,7 @@ if (!$tpl->isCached('db:system_rss.tpl', $rssCacheId)) {
     $tpl->assign('image_width', $width);
     $tpl->assign('image_height', $height);
     $fileinc = $GLOBALS['xoops']->path('modules/news/class/class.newsstory.php');
-    if (xoops_isActiveModule('news') && file_exists($fileinc)) {
+    if ($rssNews && file_exists($fileinc)) {
         include_once $fileinc;
         $sarray = NewsStory::getAllPublished(10, 0, true);
     }

@@ -37,6 +37,7 @@ $GLOBALS['xoops'] = new class {
     public function path(string $path): string { return __DIR__ . '/template.php'; }
 };
 const XOOPS_GROUP_ANONYMOUS = 3;
+function xoops_isActiveModule(string $dirname): bool { return 'news' === $dirname && !getenv('RSS_TEST_NEWS_OFF'); }
 $xoopsConfig = ['language' => $argv[1]];
 if (isset($argv[2])) {
     $GLOBALS['xoopsUser'] = new class {
@@ -86,6 +87,18 @@ PHP;
         self::assertNotSame($guest, $this->cacheId('english', '2'), 'a member');
         self::assertNotSame($this->cacheId('english', '2'), $this->cacheId('english', '1,2'), 'an administrator');
         self::assertNotSame($this->cacheId('custom:a'), $this->cacheId('custom_a'), 'similar names');
+    }
+
+    #[Test]
+    public function aCopyWithNewsArticlesIsNotUsedAfterNewsIsSwitchedOff(): void
+    {
+        $with = $this->cacheId('english');
+        putenv('RSS_TEST_NEWS_OFF=1');
+        try {
+            self::assertNotSame($with, $this->cacheId('english'));
+        } finally {
+            putenv('RSS_TEST_NEWS_OFF');
+        }
     }
 
     #[Test]
