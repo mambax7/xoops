@@ -90,7 +90,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
 
         $new_table = $new_prefix . substr($old_table, strlen($old_prefix));
 
-        $sql = 'SHOW CREATE TABLE ' . $old_table;
+        $sql = "SHOW CREATE TABLE `$old_table`";
         $crs = $db->query($sql);
         if (!$db->isResultSet($crs) || !($crs instanceof \mysqli_result)) {
             throw new RuntimeException(
@@ -240,7 +240,11 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         }
     }
 
-    header('Content-Type: Application/octet-stream');
+    $GLOBALS['xoopsLogger']->activated = false;
+    while (ob_get_level() > 0 && ob_end_clean()) {
+        // Discard debug output before sending the SQL.
+    }
+    header('Content-Type: application/octet-stream');
     header('Content-Disposition: attachment; filename="' . $prefix . '_' . date('YmdHis') . '.sql"');
     header('Content-Length: ' . strlen($exportString));
     set_time_limit(0);
