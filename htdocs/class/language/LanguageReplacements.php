@@ -70,7 +70,8 @@ final class XoopsLanguageReplacements
         require_once __DIR__ . '/LanguageCatalogs.php';
         $files    = array_values(array_unique($files));
         $catalog  = \XoopsLanguageCatalogs::texts($files[0] ?? '', $language);
-        $original = $catalog + \XoopsLanguageCatalogs::texts($files[1] ?? '', 'english');
+        $arrays   = [$catalog, \XoopsLanguageCatalogs::texts($files[1] ?? '', 'english')];
+        $original = $arrays[0] + $arrays[1];
         if (!is_file($files[0] ?? '')) {
             $catalog = $original; // English arrays come after a translated file, but before an English one
         }
@@ -83,7 +84,7 @@ final class XoopsLanguageReplacements
             $texts = self::fitting(
                 array_filter($texts, static fn (string $key): bool => isset($original[$key]) || self::defines($source, $key), ARRAY_FILTER_USE_KEY),
                 $files,
-                $original,
+                $arrays,
             );
         }
         $texts += $catalog;
@@ -270,13 +271,13 @@ final class XoopsLanguageReplacements
     /**
      * Drops the replacements that no longer fit, for example after an update of the language pack.
      *
-     * @param array<string, string> $texts text by key
-     * @param list<string>          $files language files, the most important one first
-     * @param array<string, string> $catalog original texts from array files
+     * @param array<string, string>       $texts  text by key
+     * @param list<string>                $files  language files, the most important one first
+     * @param list<array<string, string>> $arrays texts of the array file that belongs to each language file
      *
      * @return array<string, string>
      */
-    private static function fitting(array $texts, array $files, array $catalog = []): array
+    private static function fitting(array $texts, array $files, array $arrays): array
     {
         $originals = null;
         foreach ($texts as $key => $text) {
@@ -284,8 +285,9 @@ final class XoopsLanguageReplacements
                 continue;
             }
             if (null === $originals) {
-                $originals = $catalog;
-                foreach ($files as $file) {
+                $originals = [];
+                foreach ($files as $index => $file) {
+                    $originals += $arrays[$index] ?? [];
                     foreach (is_file($file) ? (new LegacyDefineParser())->parseFile($file) : [] as $entry) {
                         $originals[$entry->key] ??= $entry->value;
                     }
