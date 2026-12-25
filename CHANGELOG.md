@@ -5,6 +5,125 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
+## [Unreleased]
+
+### Bug Fixes
+- **installer**: Go on from the tables of a cut-off request until they are complete
+- **installer**: Keep the mark of the try before until its rows are gone
+- **installer**: Recognize the rows of the own try by the password hash
+- **installer**: Store data only if all tables exist and are empty
+- **installer**: Empty only the tables that this installation has begun to fill
+- **installer**: Stop at a failed step and let it be repeated
+- **system**: Store the second click on a status icon
+
+## [v2.8.0-alpha4] - 2026-12-25
+
+### Bug Fixes
+- **installer**: Release a replaced connection at once
+- **installer**: Check the shared connection, show errors as text
+- **installer**: Reuse one database connection
+- **profile**: Escape translated field titles
+- Show titles instead of names of language constants
+- **system**: A lost answer keeps the text open on the translation page
+- **system**: The Save button knows which text the server has
+- **system**: The translation page survives a stalled connection and shows a reason only next to its text
+- **system**: Only webmasters decide who sends corrections, and GitHub does not see the address of the site
+- **system**: Report refused changes of the translators, and hide the link when Languages is off
+- **language**: The one file replaces nothing in the core
+- **language**: One file only for modules, without modinfo, and kept while a group needs it
+- **language**: Change back from one file, labels in both files, modinfo stays light
+- **system**: Translation page: one text defined twice, replacements that do not fit, order of saves
+- **system**: Translation page: many quick saves, leaving the page, escaped title
+- **language**: Remove only files that the new pack replaces, inside the site
+- **language**: Remove replaced files after the receipt, labels of modules with arrays only
+- **language**: Bring the English array files up to date, check replacements in display order
+- **language**: Keep array files inside their folder, shorter warning
+- **protector**: Distinct names for copied foreign keys, less memory for backups
+- **protector**: New names for copied foreign keys, consistent backups
+- **system**: The avatar check says what happens to the members
+- **system**: Clearer texts of the avatar check
+- **system**: The avatar check asks for a visible upload folder and accepts all file names
+- **system**: The avatar finding says to delete the entries first
+- **protector**: A failed copy leaves nothing behind, delete keeps the foreign key checks
+- **protector**: Keys to tables that are not copied keep their target
+- **protector**: The backup removes all tables before it creates them
+- **protector**: Keep the tables of other prefixes
+- **protector**: Preserve data on prefix delete and restore
+- **protector**: Preserve prefix copies and SQL backups
+- **xswatch5**: Make the admin toolbar close and open again
+- **protector**: Copy tables with any name and skip views
+- **core**: Restore Profile and Protector admin operations
+- **security**: Limit the form tokens of all names together
+- **security**: Bound form tokens per session name
+- **feed**: Short cache names for members of many groups
+- **system**: Correct what the Support Snapshot says about composer.dist.json
+- **mail**: The old text of a replaced subject does not hide another subject
+- **languages**: A replacement cannot add an attribute or break a script line
+- **uploader**: Generated names fit the avatar columns
+- **system**: Store the webmasters right for System > Languages
+- **system**: Support Snapshot on release packages, new sites and the command line
+- **system**: Make the Support Snapshot hold up on broken sites, translate its texts
+- **languages**: Replacements are safe in attributes and always fit
+- Escape translated texts in scripts
+- **system**: Widen the columns for language names
+- **system**: Keep names whole in the Language block
+- **system**: Add the Languages icon to both icon sets
+- **modern**: Give the block content area its height; changelog entry
+
+### Documentation
+- **system**: The Support Snapshot permission on new sites
+- **system**: Support Snapshot changes after the review
+- **system**: Changelog and language differences for the Support Snapshot
+- Text replacements also affect notification subjects
+- Explain text replacements and themes for modules
+- **security**: Set support periods to 6 and 12 months
+
+### Features
+- **system**: Save button on the translation page
+- **system**: Send corrections of a translation to XoopsLanguages
+- **system**: Translators get their own page, without administration rights
+- **language**: A pack can have all texts of a module in one file
+- **system**: Progress and translation page in System > Languages
+- **language**: Install and use language packs that contain only arrays
+- **language**: Read language files that return an array
+- **system**: The Support Snapshot reports avatars without their file
+- **system**: System module 2.1.16 for the Support Snapshot setting and permission
+- **system**: Add the Support Snapshot section
+- **languages**: Text replacements for all core texts
+
+### Miscellaneous
+- Cache and retry Composer downloads in the two-factor job
+- **github**: List XOOPS 2.7.4 to 2.8.x in the bug report form
+- **deps**: Update jQuery, jQuery Form and Alpine.js
+- **deps**: Update Chart.js to 4.6.3
+- Only number casts count as safe in SQL
+- Match a future 4.x branch too
+- CodeRabbit reviews pull requests to all version branches
+- Require XMF 1.6.2
+
+### Other
+- Language packs of 2.8.0 fit Alpha 4
+- XOOPS 2.8.0 Alpha 4
+- Update css for block management
+
+### Refactor
+- Load core language files with xoops_loadLanguage()
+
+### Styling
+- **language**: Multiline condition
+
+### Testing
+- **installer**: Pin the single database connection
+- **system**: The avatar check on a table larger than its limit
+- **system**: Avatars without their file; changelog and language differences
+- **protector**: Find the changed table deletion in the safety test
+- **languages**: Replacements of a language with a tag of its own
+- **system**: Libraries without composer.dist.json, the installer's section rows
+- **system**: Broken modules, damaged snapshots, the language catalog, the menu order
+- **system**: Cover the Support Snapshot checks, exports and dashboard warnings
+- Require the escape for scripts, not any modifier
+- Check how the core loads and prints its texts
+
 ## [v2.8.0-alpha3] - 2026-12-23
 
 ### Bug Fixes
