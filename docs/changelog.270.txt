@@ -1,7 +1,7 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
-2.7.x after 2.7.6             unreleased
+2.7.7                         2026-12-26
 ===================================
 - The installer uses one database connection for each step instead of a new one for almost every query. It no longer stops with "mysqli object is already closed" on servers that limit connections, and fills the data much faster where connecting is slow.
 - Installer: a step that fails shows its error, and "Continue" stays off until it has worked. "Retry" repeats the step; the installer first removes what the failed attempt has left behind. An existing site is not touched. Before, the installer could reach its last page without any data stored.
