@@ -130,7 +130,7 @@ final class AlternateLoginPathsTest extends TestCase
     {
         $this->loadSourceFile('extras/login.php');
         $login = strpos($this->sourceContent, 'xoops_login_authenticate(');
-        $gate  = strpos($this->sourceContent, 'XoopsUser2faHandler::mustChallenge(XoopsUser2faHandler::policy(');
+        $gate  = strpos($this->sourceContent, 'if (XoopsUser2faHandler::mustChallenge(XoopsUser2faHandler::policy(');
         self::assertNotFalse($login);
         self::assertNotFalse($gate);
         self::assertLessThan($gate, $login);
