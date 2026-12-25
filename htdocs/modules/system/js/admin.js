@@ -103,8 +103,9 @@ function _refreshToken(html, $tokenInput) {
 
 function system_setStatus(data, img, file) {
     const $img = $('img#' + img);
-    // One request at a time: a second click waits until the first one is stored.
+    // One request at a time: a click in the meantime is carried out when the first one is stored.
     if ($img.data('saving')) {
+        $img.data('again', !$img.data('again'));
         return;
     }
     $img.data('saving', true);
@@ -140,9 +141,14 @@ function system_setStatus(data, img, file) {
         })
         .fail(function (jqXHR) {
             _refreshToken(jqXHR.responseText, $tokenInput);
+            $img.removeData('again');
         })
         .always(function () {
-            $img.removeData('saving');
+            const again = $img.data('again');
+            $img.removeData('saving').removeData('again');
+            if (again) {
+                system_setStatus(data, img, file);
+            }
         });
 }
 

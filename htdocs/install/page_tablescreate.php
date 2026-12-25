@@ -49,10 +49,17 @@ if ($usersFound) {
     $memberCount = $dbm->db->isResultSet($result) ? (int) ($dbm->db->fetchRow($result)[0] ?? 0) : 1;
 }
 
+// Set while this step runs. It is still set if the request before was cut off, for example by a time
+// limit: then the tables that exist are its own, and only the missing ones are created.
+$createTarget = implode('|', [XOOPS_DB_HOST, XOOPS_DB_NAME, XOOPS_DB_PREFIX]);
+$wasCutOff    = $createTarget === ($_SESSION['installer_create_begun'] ?? null);
+if (0 === $memberCount) {
+    $_SESSION['installer_create_begun'] = $createTarget;
+}
+
 if ($memberCount > 0) {
     $content = '<div class="alert alert-info"><span class="fa-solid fa-circle-info text-info"></span> ' . XOOPS_TABLES_FOUND . '</div>';
-} elseif ($dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.structure.sql', $usersFound)) {
-    // Without a member, the tables can be the rest of a try that was cut off: the missing ones were added.
+} elseif ($dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.structure.sql', $usersFound || $wasCutOff)) {
     $content = empty($dbm->s_tables['create'])
         ? '<div class="alert alert-info"><span class="fa-solid fa-circle-info text-info"></span> ' . XOOPS_TABLES_FOUND . '</div>'
         : '<div class="alert alert-success"><span class="fa-solid fa-check text-success"></span> ' . XOOPS_TABLES_CREATED
@@ -64,4 +71,5 @@ if ($memberCount > 0) {
     $dbm->dropCreatedTables();
     $content = xoInstallerFailedHtml($dbm->report(), 'page_tablescreate.php');
 }
+unset($_SESSION['installer_create_begun']);
 include __DIR__ . '/include/install_tpl.php';

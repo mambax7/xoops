@@ -361,6 +361,39 @@ class Db_manager
     }
 
     /**
+     * Whether all tables that a structure file creates exist and have no rows.
+     * The report lists the others as tables that cannot be filled.
+     *
+     * @param string $structureFile SQL file with the CREATE TABLE statements
+     *
+     * @return bool
+     */
+    public function tablesAreEmpty(string $structureFile): bool
+    {
+        $names    = $this->tableNames($structureFile);
+        $allEmpty = [] !== $names;
+        foreach ($names as $name) {
+            $table  = $this->db->prefix($name);
+            $result = $this->query('SELECT 1 FROM ' . $table . ' LIMIT 1');
+            if (!$this->db->isResultSet($result) || 0 < $this->db->getRowsNum($result)) {
+                $allEmpty                         = false;
+                $this->f_tables['insert'][$table] = 1;
+            }
+        }
+
+        return $allEmpty;
+    }
+
+    /** @return list<string> names without prefix of the tables that a structure file creates */
+    private function tableNames(string $structureFile): array
+    {
+        $sql = is_file($structureFile) ? (string) file_get_contents($structureFile) : '';
+        preg_match_all('/^\s*CREATE TABLE\s+`?(\w+)`?/mi', $sql, $matches);
+
+        return $matches[1];
+    }
+
+    /**
      * Empty the tables that a structure file creates, and restart their numbering.
      *
      * Only for the rows of an incomplete installation: the caller has to know that
@@ -372,13 +405,13 @@ class Db_manager
      */
     public function emptyTables(string $structureFile): bool
     {
-        $sql = is_file($structureFile) ? file_get_contents($structureFile) : false;
-        if (false === $sql || !preg_match_all('/^\s*CREATE TABLE\s+`?(\w+)`?/mi', $sql, $matches)) {
+        $names = $this->tableNames($structureFile);
+        if ([] === $names) {
             return false;
         }
         $this->ensureConnected();
         $allSucceeded = false !== $this->db->exec('SET FOREIGN_KEY_CHECKS = 0');
-        foreach ($matches[1] as $name) {
+        foreach ($names as $name) {
             $table = $this->db->prefix($name);
             if (!$this->db->exec('TRUNCATE TABLE ' . $table)) {
                 $allSucceeded                   = false;
