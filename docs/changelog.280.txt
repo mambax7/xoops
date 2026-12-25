@@ -3,6 +3,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.8.0 after Alpha 4           unreleased
 ===================================
+- altsys is no longer part of XOOPS. System > Blocks, Templates and Preferences have done its work for a long time. A site with an old module that still needs altsys can keep its folder xoops_lib/libs/altsys; without such a module, delete the folder after the update.
 - Installer: a step that fails shows its error, and "Continue" stays off until it has worked. "Retry" repeats the step; the installer first removes what the failed attempt has left behind. An existing site is not touched. Before, the installer could reach its last page without any data stored.
 - System > Blocks: the second click on a status icon is saved too. Before, the icon changed, but the block stayed as it was until the page was loaded again.
 

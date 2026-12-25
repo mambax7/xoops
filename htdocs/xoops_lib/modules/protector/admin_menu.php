@@ -55,14 +55,3 @@ $adminmenu = [
         'icon'  => '../../' . $pathIcon32 . '/about.png',
     ],
 ];
-
-$adminmenu4altsys = [
-    [
-        'title' => constant($constpref . '_ADMENU_MYBLOCKSADMIN'),
-        'link'  => 'admin/main.php?mode=admin&lib=altsys&page=myblocksadmin',
-    ],
-    [
-        'title' => _PREFERENCES,
-        'link'  => 'admin/main.php?mode=admin&lib=altsys&page=mypreferences',
-    ],
-];

@@ -41,7 +41,6 @@ const REQUIRED_ENTRIES = [
     VENDOR . '/tecnickcom/tc-lib-pdf-font/target/fonts/dejavu/dejavusans.json',
     'htdocs/xoops_lib/Frameworks/',
     'htdocs/xoops_lib/modules/protector/',
-    'htdocs/xoops_lib/libs/altsys/mytplsadmin.php',
     'upgrade/index.php',
     'docs/',
     'README.md',
