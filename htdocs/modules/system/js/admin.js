@@ -102,6 +102,17 @@ function _refreshToken(html, $tokenInput) {
 }
 
 function system_setStatus(data, img, file) {
+    const $img = $('img#' + img);
+    // One request at a time: a second click waits until the first one is stored.
+    if ($img.data('saving')) {
+        return;
+    }
+    $img.data('saving', true);
+    // The page was written with the state at that time. After a click, the icon knows better.
+    const turnOn = $img.attr('src') !== IMG_ON;
+    if ('visible' in data) {
+        data.visible = turnOn ? 1 : 0;
+    }
     const $form = $('form[name="moduleadmin"]');
     let $tokenInput = $form.length
         ? $form.find("input[name='XOOPS_TOKEN_REQUEST']").first()
@@ -118,21 +129,20 @@ function system_setStatus(data, img, file) {
     $.post(file, data)
         .done(function (response) {
             _refreshToken(response, $tokenInput);
-            $('img#' + img).hide();
+            $img.hide();
             $('#loading_' + img).show();
             setTimeout(function () {
                 $('#loading_' + img).hide();
-                $('img#' + img).fadeIn('fast');
+                $img.fadeIn('fast');
             }, 500);
             // Change image src
-            if ($('img#' + img).attr("src") == IMG_ON) {
-                $('img#' + img).attr("src", IMG_OFF);
-            } else {
-                $('img#' + img).attr("src", IMG_ON);
-            }
+            $img.attr('src', turnOn ? IMG_ON : IMG_OFF);
         })
         .fail(function (jqXHR) {
             _refreshToken(jqXHR.responseText, $tokenInput);
+        })
+        .always(function () {
+            $img.removeData('saving');
         });
 }
 
