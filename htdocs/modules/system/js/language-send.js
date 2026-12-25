@@ -83,35 +83,33 @@ document.addEventListener('DOMContentLoaded', function () {
         return link.download;
     }
 
+    // At once, because a browser only opens a window during the click.
     function copy(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-            return navigator.clipboard.writeText(text);
-        }
-        // Without https the browser only copies a selected text.
         var field = document.createElement('textarea');
         field.value = text;
         document.body.appendChild(field);
         field.select();
         var copied = document.execCommand('copy');
         field.remove();
-        return copied ? Promise.resolve() : Promise.reject(new Error('copy'));
+        return copied;
     }
 
+    // Without the referrer, GitHub does not see the address of this site.
     function toGitHub() {
         var body = '```json\n' + json + '\n```\n';
         var base = form.dataset.repository + '/issues/new?title=' + encodeURIComponent(subject());
         var link = base + '&body=' + encodeURIComponent(body);
         if (link.length <= MAX_LINK) {
-            window.open(link, '_blank', 'noopener');
+            window.open(link, '_blank', 'noreferrer');
             message.textContent = form.dataset.opened;
             return;
         }
-        copy(body).then(function () {
+        if (copy(body)) {
+            window.open(base, '_blank', 'noreferrer');
             message.textContent = form.dataset.paste;
-            window.open(base, '_blank', 'noopener');
-        }).catch(function () {
+        } else {
             message.textContent = form.dataset.copyFailed;
-        });
+        }
     }
 
     function byEmail() {

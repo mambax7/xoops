@@ -116,7 +116,7 @@ $packageResults = [];
 $bulkResults = $bulkDeletePreview = [];
 $bulkError = '';
 // Editing module PHP is reserved for webmasters, not delegated Languages administrators.
-$canPrepareBlocks = in_array((int) XOOPS_GROUP_ADMIN, array_map('intval', $xoopsUser->getGroups()), true);
+$isWebmaster = $canPrepareBlocks = in_array((int) XOOPS_GROUP_ADMIN, array_map('intval', $xoopsUser->getGroups()), true);
 $op = Request::hasVar('op', 'POST') ? Request::getString('op', '', 'POST') : '';
 if ('' !== $op) {
     if (!in_array($op, $operations, true)) {
@@ -153,6 +153,9 @@ if ('' !== $op) {
                 $service->setBrowserLanguage(1 === Request::getInt('browser_language', 0, 'POST'));
                 break;
             case 'translators_send':
+                if (!$isWebmaster) {
+                    throw new InvalidArgumentException(_NOPERM);
+                }
                 $service->setTranslatorsSend(1 === Request::getInt('translators_send', 0, 'POST'));
                 break;
             case 'cache_purge':
@@ -380,7 +383,7 @@ $xoopsTpl->assign('languages_overrides', $service->overrides());
 $xoopsTpl->assign('languages_override_error', $overrideError);
 $xoopsTpl->assign('languages_override_form', $overrideForm);
 $xoopsTpl->assign('languages_browser', $service->browserLanguage());
-$xoopsTpl->assign('languages_translators_send', $service->translatorsSend());
+$xoopsTpl->assign('languages_translators_send', $isWebmaster ? $service->translatorsSend() : null);
 $xoopsTpl->assign('languages_health', $service->health($configuredFolder));
 $xoopsTpl->assign('languages_available', $availablePacks);
 $xoopsTpl->assign('languages_package_languages', $packageLanguages);

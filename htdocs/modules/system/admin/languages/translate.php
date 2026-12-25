@@ -89,9 +89,9 @@ $status     = Request::getString('status', '', 'GET');
 $search     = trim(Request::getString('search', '', 'GET'));
 $file       = Request::getString('file', '', 'GET');
 $showTexts  = Request::hasVar('component', 'GET') && isset($components[$component]);
-// Texts of this site can be meant for this site only, so the webmaster decides who sends them.
-$maySend  = null === $translateLanguages
-    || in_array((int) XOOPS_GROUP_ADMIN, array_map('intval', $GLOBALS['xoopsUser']->getGroups()), true)
+// Texts of this site can be meant for this site only, so the webmaster decides who sends them,
+// also for a group that only has the right to System > Languages.
+$maySend  = in_array((int) XOOPS_GROUP_ADMIN, array_map('intval', $GLOBALS['xoopsUser']->getGroups()), true)
     || true === $service->translatorsSend();
 $showSend = $maySend && Request::hasVar('send', 'GET');
 
