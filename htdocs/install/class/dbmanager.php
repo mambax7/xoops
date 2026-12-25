@@ -45,9 +45,10 @@ class Db_manager
     public object $db;
     /**
      * The connection on which the XOOPS database was selected. $db is shared, so another
-     * user of it may have replaced its connection in the meantime.
+     * user of it may have replaced its connection in the meantime. The reference is weak,
+     * so that a replaced connection is closed at once.
      */
-    private ?object $selected = null;
+    private ?\WeakReference $selected = null;
 
     /**
      * Db_manager constructor.
@@ -77,7 +78,7 @@ class Db_manager
     public function dbExists()
     {
         $isConnected    = ($this->db->connect() != false);
-        $this->selected = $isConnected ? $this->db->conn : null;
+        $this->selected = $isConnected ? \WeakReference::create($this->db->conn) : null;
 
         return $isConnected;
     }
@@ -93,7 +94,8 @@ class Db_manager
      */
     private function ensureConnected(): void
     {
-        if (null !== $this->selected && $this->selected === $this->db->conn) {
+        $selected = $this->selected?->get();
+        if (null !== $selected && $selected === $this->db->conn) {
             return;
         }
         if (!$this->dbExists()) {

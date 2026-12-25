@@ -136,6 +136,17 @@ class InstallerDbConnectionReuseTest extends TestCase
     }
 
     #[Test]
+    public function aReplacedConnectionIsReleased(): void
+    {
+        $manager = $this->manager(true);
+        $manager->insert('config', 'VALUES (1)');
+        $old = \WeakReference::create($manager->db->conn);
+        $manager->isConnectable();
+
+        self::assertNull($old->get());
+    }
+
+    #[Test]
     public function aFailedConnectionReportsTheServerReason(): void
     {
         $manager = $this->manager(false);
