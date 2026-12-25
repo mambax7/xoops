@@ -59,6 +59,9 @@ document.addEventListener('DOMContentLoaded', function () {
         function failed(reason) {
             if (latest.get(row) === current) {
                 // After a refusal the old text is still there. After a lost connection nobody knows.
+                if (!reason) {
+                    confirmed.set(row, null);
+                }
                 stored.set(row, reason ? (confirmed.has(row) ? confirmed.get(row) : field.defaultValue) : null);
                 row.querySelector('[data-save]').disabled = false;
                 // The reason belongs to the text that was sent, not to a newer one in the field.
