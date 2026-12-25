@@ -1,5 +1,5 @@
 /**
- * System > Languages > Translate: saves a text when its field is left.
+ * System > Languages > Translate: saves a text with its button, with Ctrl+Enter, or when its field is left.
  *
  * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
@@ -14,6 +14,24 @@ document.addEventListener('DOMContentLoaded', function () {
     var pending = 0;
     var queue = Promise.resolve(); // one after another, each answer brings the next token
     var latest = new Map(); // number of the last change by row
+    var stored = new Map(); // text by row that is saved, or on its way
+
+    function show(row, state) {
+        var message = row.querySelector('[data-message]');
+        message.dataset.message = state;
+        message.textContent = table.dataset[state];
+    }
+
+    function changed(row) {
+        var field = row.querySelector('textarea');
+        return field.value !== (stored.has(row) ? stored.get(row) : field.defaultValue);
+    }
+
+    function save(row) {
+        if (changed(row)) {
+            send(row, 'save');
+        }
+    }
 
     function send(row, action) {
         var field = row.querySelector('textarea');
@@ -22,8 +40,19 @@ document.addEventListener('DOMContentLoaded', function () {
         var typed = field.value;
         var current = (latest.get(row) || 0) + 1;
         latest.set(row, current);
-        message.textContent = table.dataset.saving;
+        stored.set(row, typed);
+        row.querySelector('[data-save]').disabled = true;
+        show(row, 'saving');
         ++pending;
+        // The text stays in its field, and the button can try again.
+        function failed(reason) {
+            if (latest.get(row) === current) {
+                stored.set(row, null);
+                row.querySelector('[data-save]').disabled = false;
+                show(row, 'failed');
+                message.textContent = reason || table.dataset.failed;
+            }
+        }
         queue = queue.then(function () {
             return fetch(table.dataset.url, {
                 method: 'POST',
@@ -43,7 +72,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return response.json();
         }).then(function (answer) {
             if (!answer.ok) {
-                message.textContent = answer.message || table.dataset.failed;
+                failed(answer.message);
                 return;
             }
             var status = row.querySelector('[data-status]');
@@ -54,10 +83,11 @@ document.addEventListener('DOMContentLoaded', function () {
             // The field can have a newer text by now. An answer of an earlier change is not shown.
             if (latest.get(row) === current && field.value === typed) {
                 field.value = answer.value;
+                stored.set(row, answer.value);
+                show(row, 'saved');
             }
-            message.textContent = table.dataset.saved;
         }).catch(function () {
-            message.textContent = table.dataset.failed;
+            failed('');
         }).then(function () {
             --pending;
         });
@@ -65,18 +95,41 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Leaving the page would drop a change that is not sent yet.
     window.addEventListener('beforeunload', function (event) {
-        if (pending > 0) {
+        if (pending > 0 || Array.prototype.some.call(table.querySelectorAll('[data-save]:not([disabled])'), function (button) {
+            return changed(button.closest('tr'));
+        })) {
             event.preventDefault();
         }
     });
 
+    table.addEventListener('input', function (event) {
+        if (event.target.matches('textarea')) {
+            var row = event.target.closest('tr');
+            var open = changed(row);
+            row.querySelector('[data-save]').disabled = !open;
+            if (open) {
+                show(row, 'unsaved');
+            } else {
+                row.querySelector('[data-message]').textContent = '';
+            }
+        }
+    });
     table.addEventListener('change', function (event) {
         if (event.target.matches('textarea')) {
-            send(event.target.closest('tr'), 'save');
+            save(event.target.closest('tr'));
+        }
+    });
+    table.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.target.matches('textarea')) {
+            event.preventDefault();
+            save(event.target.closest('tr'));
         }
     });
     table.addEventListener('click', function (event) {
-        if (event.target.matches('[data-reset]')) {
+        // Leaving the field has already saved the text, unless it failed.
+        if (event.target.matches('[data-save]')) {
+            save(event.target.closest('tr'));
+        } else if (event.target.matches('[data-reset]')) {
             send(event.target.closest('tr'), 'reset');
         }
     });

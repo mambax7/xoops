@@ -351,6 +351,7 @@ Unreleased: after Version 2.8.0 Alpha 3
 - added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_ORIGINAL', 'Original text');
 - added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL', 'The language file does not contain this key.');
 - added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_PLACEHOLDERS', 'The replacement must fit the placeholders of the original text, for example %%s or %%1$s. Original text: %s');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_UNSAVED', 'Not saved yet');
 - added define('_AM_SYSTEM_LANGUAGES_SEND_TRANSLATORS', 'Let translators send corrections to XOOPS');
 - added define('_AM_SYSTEM_LANGUAGES_SEND_TRANSLATORS_HELP', 'Otherwise only webmasters can send them. The texts of a site can be meant for this site only.');
 - added define('_AM_SYSTEM_LANGUAGES_SEND', 'Send corrections to XOOPS');
@@ -373,6 +374,26 @@ Unreleased: after Version 2.8.0 Alpha 3
 - added define('_AM_SYSTEM_LANGUAGES_SEND_ATTACH', 'The file %s was downloaded. Please attach it to the email.');
 - added define('_AM_SYSTEM_LANGUAGES_SEND_OPENED', 'Everything is filled in. Please send it in the window that opened.');
 - added define('_AM_SYSTEM_LANGUAGES_SEND_DOWNLOADED', 'The file %s was downloaded.');
+- added define('_AM_SYSTEM_LANGUAGES_CHECK_INSTALLED', 'A second language is installed');
+- added define('_AM_SYSTEM_LANGUAGES_CHECK_ENABLED', 'At least two languages are enabled');
+- added define('_AM_SYSTEM_LANGUAGES_CHECK_DEFAULT', 'A default language is set');
+- added define('_AM_SYSTEM_LANGUAGES_CHECK_BLOCK', 'The Language block is visible');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE', 'Translate');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_TITLE', 'Translation: %s');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_TIPS', 'Choose the core or a module, then write the translation next to the English text. Save it with the button, or go to the next field: that saves it too. The change is for this site only: the files of the language pack stay as they are. An empty field brings back the text of the pack, or English.');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_PROGRESS', 'Progress');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_TOTAL', 'Texts');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_FOUND', 'Texts found: %d');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_FILE', 'File');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_ENGLISH', 'English');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_MISSING', 'Missing');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_OUTDATED', 'Outdated');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_TRANSLATED', 'Translated');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_SAVING', 'Saving...');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_SAVED', 'Saved');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_RESET', 'Use the text of the pack');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_NO_HTML', 'The translation cannot contain the signs < and >, or a backslash.');
+- added define('_AM_SYSTEM_LANGUAGES_TRANSLATE_PACK_ONLY', 'This text contains HTML or codes. It can only be changed in the language pack.');
 
 ================================
 2026-12-23: Version 2.8.0 Alpha 3

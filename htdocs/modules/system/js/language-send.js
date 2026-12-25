@@ -67,7 +67,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function subject() {
-        return 'Corrections: ' + form.dataset.language + ', XOOPS ' + form.dataset.version + ', ' + chosen().length;
+        // GitHub warns about duplicates if the titles look alike.
+        var selected = chosen();
+        return 'Corrections for ' + form.dataset.language + ': ' + selected[0].dataset.key
+            + (selected.length > 1 ? ' and ' + (selected.length - 1) + ' more' : '');
     }
 
     function download() {
