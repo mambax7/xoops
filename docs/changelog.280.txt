@@ -49,6 +49,7 @@ Profile and Protector
 - Profile > Fields saves the order of the fields again, and the Required buttons work on their own. Update the Profile module to get the new page.
 - Profile > Users: the Edit button opens the selected user.
 - The visibility page of Profile uses one form token instead of one for each row.
+- Titles are shown instead of the names of their language constants: in the field list of Profile > Permissions > Visibility, in the message about a missing required field at registration, in the question before a field is deleted, and in the tooltips of the Dashboard.
 - Deleting a member no longer shows a database warning in debug mode.
 - Protector copies tables whose names contain a hyphen, and the SQL backup no longer contains debug output.
 - Protector copies foreign keys with their tables, skips views silently, quotes backup column names, and keeps query logs out of the session.
