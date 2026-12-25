@@ -118,7 +118,9 @@ class XoopsGuiModern extends XoopsSystemGui
     /** Changes with the file, so that browsers load a new version at once. */
     private function version(string $file): string
     {
-        return dechex((int) filemtime(__DIR__ . '/' . $file));
+        $path = __DIR__ . '/' . $file;
+
+        return is_file($path) ? dechex((int) filemtime($path)) : '0';
     }
 
     /**
