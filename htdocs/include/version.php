@@ -32,4 +32,4 @@ if (file_exists($licenseFile)) {
 /**
  *  Define XOOPS version
  */
-define('XOOPS_VERSION', 'XOOPS 2.8.0-Alpha3');
+define('XOOPS_VERSION', 'XOOPS 2.8.0-Alpha4');

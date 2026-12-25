@@ -26,6 +26,16 @@ function profile_resolveLang(?string $key): string
 }
 
 /**
+ * A stored field title in the active language, escaped once for output in HTML.
+ *
+ * @param string|null $title the title as stored: a language constant name or free text
+ */
+function profile_titleForHtml(?string $title): string
+{
+    return MyTextSanitizer::getInstance()->htmlSpecialChars(profile_resolveLang($title));
+}
+
+/**
  * Get the fields an actor may edit.
  *
  * Webmaster accounts may edit every stock field marked editable. This is a

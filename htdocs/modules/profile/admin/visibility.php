@@ -20,6 +20,7 @@
 use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
+require_once dirname(__DIR__) . '/include/functions.php';
 
 //there is no way to override current tabs when using system menu
 //this dirty hack will have to do it
@@ -31,7 +32,7 @@ $op = Request::getCmd('op', 'visibility');
 
 $visibility_handler = xoops_getModuleHandler('visibility');
 $field_handler      = xoops_getModuleHandler('field');
-$fields             = $field_handler->getList();
+$fields             = array_map(static fn($title): string => profile_titleForHtml((string) $title), $field_handler->getList());
 
 if (Request::hasVar('submit', 'POST')) {
     if (!$GLOBALS['xoopsSecurity']->check()) {
