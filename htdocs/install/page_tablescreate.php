@@ -68,10 +68,11 @@ if ($memberCount > 0) {
     $error     = true;
     $blockNext = true;
     // Take back what this try has created, so that the next one starts from the same point.
-    $keepMark = !$dbm->dropCreatedTables();
+    $keepMark = !$dbm->dropCreatedTables() || $wasCutOff;
     $content = xoInstallerFailedHtml($dbm->report(), 'page_tablescreate.php');
 }
-// A table that could not be removed is its own, too: the next try goes on from there.
+// Tables of a request that was cut off, or that could not be removed, are its own, too:
+// the next try goes on from there.
 if (empty($keepMark)) {
     unset($_SESSION['installer_create_begun']);
 }
