@@ -1,0 +1,129 @@
+<?php
+/**
+ * Tests for repeating a failed step of the installer
+ *
+ * You may not change or alter any portion of this comment or credits
+ * of supporting developers from this source code or any supporting source code
+ * which is considered copyrighted (c) material of the original comment or credit authors.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * @category  Test
+ * @package   installer
+ * @author    XOOPS Development Team
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
+ */
+
+declare(strict_types=1);
+
+namespace install;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A failed step cleans up what it has done itself, so that it can be repeated.
+ *
+ * Runs in separate processes: dbmanager.php loads the real logger and database
+ * classes, and needs installer language constants.
+ */
+#[CoversClass('Db_manager')]
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
+class InstallerFailedStepTest extends TestCase
+{
+    /** @param list<string> $refused statements that the server refuses */
+    private function manager(array $refused = []): \Db_manager
+    {
+        foreach (['TABLE_CREATED', 'ROWS_INSERTED', 'TABLE_ALTERED', 'TABLE_DROPPED',
+                  'TABLE_NOT_CREATED', 'ROWS_FAILED', 'TABLE_NOT_ALTERED', 'TABLE_NOT_DROPPED'] as $name) {
+            defined($name) || define($name, '%s %s');
+        }
+        require_once XOOPS_ROOT_PATH . '/install/class/dbmanager.php';
+
+        $manager     = (new \ReflectionClass(\Db_manager::class))->newInstanceWithoutConstructor();
+        $manager->db = new class($refused) {
+            /** @var list<string> */
+            public array $statements = [];
+            public object $conn;
+
+            public function __construct(private readonly array $refused)
+            {
+                $this->conn = new \stdClass();
+            }
+
+            public function connect(bool $selectdb = true): bool
+            {
+                return true;
+            }
+
+            public function prefix(string $table = ''): string
+            {
+                return 'x_' . $table;
+            }
+
+            public function exec(string $sql): bool
+            {
+                $this->statements[] = $sql;
+
+                return !in_array($sql, $this->refused, true);
+            }
+        };
+
+        return $manager;
+    }
+
+    #[Test]
+    public function onlyTablesCreatedByThisStepAreDropped(): void
+    {
+        $manager           = $this->manager();
+        $manager->s_tables = ['create' => ['x_users' => 1, 'x_groups' => 1], 'insert' => ['x_config' => 3]];
+        $manager->f_tables = ['create' => ['x_ranks' => 1]];
+
+        self::assertTrue($manager->dropCreatedTables());
+        self::assertSame(
+            ['SET FOREIGN_KEY_CHECKS = 0', 'DROP TABLE x_users', 'DROP TABLE x_groups', 'SET FOREIGN_KEY_CHECKS = 1'],
+            $manager->db->statements
+        );
+        self::assertSame([], $manager->s_tables['create']);
+    }
+
+    #[Test]
+    public function theTablesOfTheStructureFileAreEmptied(): void
+    {
+        $manager = $this->manager();
+        $file    = XOOPS_ROOT_PATH . '/install/sql/mysql.structure.sql';
+
+        self::assertTrue($manager->emptyTables($file));
+
+        $created = substr_count(strtoupper((string) file_get_contents($file)), 'CREATE TABLE');
+        self::assertCount($created + 2, $manager->db->statements);
+        self::assertSame('SET FOREIGN_KEY_CHECKS = 0', $manager->db->statements[0]);
+        self::assertContains('TRUNCATE TABLE x_users', $manager->db->statements);
+        self::assertSame('SET FOREIGN_KEY_CHECKS = 1', end($manager->db->statements));
+    }
+
+    #[Test]
+    public function aTableThatStaysFullIsReported(): void
+    {
+        $manager = $this->manager(['TRUNCATE TABLE x_users']);
+
+        self::assertFalse($manager->emptyTables(XOOPS_ROOT_PATH . '/install/sql/mysql.structure.sql'));
+        self::assertSame('SET FOREIGN_KEY_CHECKS = 1', end($manager->db->statements), 'the check of foreign keys is on again');
+    }
+
+    #[Test]
+    public function aMissingStructureFileIsReported(): void
+    {
+        $manager = $this->manager();
+
+        self::assertFalse($manager->emptyTables(XOOPS_ROOT_PATH . '/install/sql/no-such-file.sql'));
+        self::assertSame([], $manager->db->statements);
+    }
+}
