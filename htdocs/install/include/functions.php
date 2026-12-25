@@ -895,3 +895,18 @@ function xoInstallerRewriteDefines(string $content, array $vars): string
 
     return implode('', array_map(static fn($t): string => is_array($t) ? $t[1] : $t, $tokens));
 }
+
+/**
+ * The content of a step that has failed: what went wrong, and a button to repeat the step.
+ *
+ * @param string $report HTML list of Db_manager::report()
+ * @param string $page   file name of the step
+ */
+function xoInstallerFailedHtml(string $report, string $page): string
+{
+    return '<div class="alert alert-danger"><span class="fa-solid fa-ban text-danger"></span> ' . FAILED . '</div>'
+        . '<div class="alert alert-warning">' . XOOPS_ERROR_SEE_BELOW . '</div>'
+        . '<div class="bg-body-tertiary border rounded p-3 mb-3">' . $report . '</div>'
+        . '<p><a class="btn btn-primary" href="' . htmlspecialchars($page, ENT_QUOTES | ENT_HTML5) . '">'
+        . '<span class="fa-solid fa-rotate-right"></span> ' . CHMOD_CHGRP_REPEAT . '</a></p>';
+}
