@@ -83,7 +83,14 @@ $update  = false;
 // installation, and only then may the next try empty the tables. If a table is missing or has rows
 // of any other origin, nothing is stored.
 $fillTarget = implode('|', [XOOPS_DB_HOST, XOOPS_DB_NAME, XOOPS_DB_PREFIX]);
-$leftOver   = $fillTarget === ($_SESSION['installer_fill_begun'] ?? null) && $count <= 1;
+$begun      = is_array($_SESSION['installer_fill_begun'] ?? null) ? $_SESSION['installer_fill_begun'] : [];
+$leftOver   = $fillTarget === ($begun['target'] ?? null) && $count <= 1;
+if ($leftOver && !$process) {
+    // The hash of the password is different each time: only the administrator stored by the try
+    // before has this one, not a member that somebody else has stored since.
+    $member   = $dbm->query('SELECT pass FROM ' . $dbm->db->prefix('users'));
+    $leftOver = $dbm->db->isResultSet($member) && ($begun['pass'] ?? '') === ($dbm->db->fetchRow($member)[0] ?? null);
+}
 $fillsEmpty = false;
 if ($process && !$leftOver) {
     $fillsEmpty = $dbm->tablesAreEmpty('./sql/' . XOOPS_DB_TYPE . '.structure.sql');
@@ -131,8 +138,8 @@ $error = false;
 $hashedAdminPass = password_hash($adminpass, PASSWORD_DEFAULT);
 
 if ($process) {
-    if ($fillsEmpty) {
-        $_SESSION['installer_fill_begun'] = $fillTarget;
+    if ($leftOver || $fillsEmpty) {
+        $_SESSION['installer_fill_begun'] = ['target' => $fillTarget, 'pass' => $hashedAdminPass];
     }
     $emptied         = $leftOver ? $dbm->emptyTables('./sql/' . XOOPS_DB_TYPE . '.structure.sql') : $fillsEmpty;
     $schemaSqlOk     = $emptied && $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.data.sql');

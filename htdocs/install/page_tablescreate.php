@@ -68,8 +68,11 @@ if ($memberCount > 0) {
     $error     = true;
     $blockNext = true;
     // Take back what this try has created, so that the next one starts from the same point.
-    $dbm->dropCreatedTables();
+    $keepMark = !$dbm->dropCreatedTables();
     $content = xoInstallerFailedHtml($dbm->report(), 'page_tablescreate.php');
 }
-unset($_SESSION['installer_create_begun']);
+// A table that could not be removed is its own, too: the next try goes on from there.
+if (empty($keepMark)) {
+    unset($_SESSION['installer_create_begun']);
+}
 include __DIR__ . '/include/install_tpl.php';
