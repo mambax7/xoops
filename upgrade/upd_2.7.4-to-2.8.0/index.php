@@ -43,6 +43,7 @@ require_once $labelMigratorPath;
  *  2. i18noverrides — create i18n_overrides (starts empty; admin-authored content only).
  *  3. userlanguage  — add users.user_language.
  *  4. labelkeys     — relink known shipped labels through the shared migration service.
+ *  5. admintheme    — sites with a removed admin theme (Transition, Dark) get Modern.
  *
  * @category     Upgrade
  * @copyright    (c) 2000-2026 XOOPS Project (https://xoops.org)
@@ -66,6 +67,7 @@ class Upgrade_280 extends XoopsUpgrade
             'i18noverrides',
             'userlanguage',
             'labelkeys',
+            'admintheme',
         ];
         $this->usedFiles = [];
     }
@@ -296,6 +298,45 @@ class Upgrade_280 extends XoopsUpgrade
         $migrator = new DatabaseLabelMigrator($this->db);
 
         return $migrator->migrate();
+    }
+
+    // =========================================================================
+    // Task 5: admintheme
+    // =========================================================================
+
+    /** Admin themes that 2.8.0 no longer contains. */
+    private const RETIRED_ADMIN_THEMES = ['dark', 'transition'];
+
+    /**
+     * Does the site use an admin theme that still exists?
+     *
+     * @return bool false also when the preference cannot be read
+     */
+    public function check_admintheme(): bool
+    {
+        $result = $this->db->query('SELECT conf_value FROM ' . $this->db->prefix('config') . ' WHERE ' . self::adminThemePreference());
+        if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
+            return false;
+        }
+        $row = $this->db->fetchRow($result);
+
+        return !is_array($row) || !in_array((string) $row[0], self::RETIRED_ADMIN_THEMES, true);
+    }
+
+    /** Select Modern in place of a removed theme. Any other choice of the site stays. */
+    public function apply_admintheme(): bool
+    {
+        $themes = implode(', ', array_map($this->db->quote(...), self::RETIRED_ADMIN_THEMES));
+        $sql    = 'UPDATE ' . $this->db->prefix('config') . ' SET conf_value = ' . $this->db->quote('modern')
+                . ' WHERE ' . self::adminThemePreference() . ' AND conf_value IN (' . $themes . ')';
+
+        return false !== $this->db->exec($sql) && $this->check_admintheme();
+    }
+
+    /** A module can have a preference of the same name, so the core is part of the condition. */
+    private static function adminThemePreference(): string
+    {
+        return "conf_modid = 0 AND conf_name = 'cpanel'";
     }
 
     // =========================================================================

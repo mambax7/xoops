@@ -130,4 +130,19 @@ final class XoopsModuleLoadInfoLanguageTest extends TestCase
     {
         self::assertSame('english', $this->loadedWith('..'));
     }
+
+    /** Protector has no language folder of its own: its xoops_version.php loads the texts. */
+    #[Test]
+    public function aNameThatOnlyTheManifestCanTranslateIsShown(): void
+    {
+        $key = '_MI_' . strtoupper($this->dirname) . '_NAME';
+        $this->put('modules/' . $this->dirname . '/xoops_version.php', "<?php defined('$key') || define('$key', 'Guard'); \$modversion = ['name' => $key, 'dirname' => '" . $this->dirname . "'];");
+        $GLOBALS['xoopsConfig']['language'] = 'english';
+        $module = new \XoopsModule();
+        $module->setVar('dirname', $this->dirname);
+        $module->setVar('name', $key);
+
+        self::assertSame('Guard', $module->getVar('name', 'n'));
+        self::assertSame($key, $module->rawName('n'), 'the stored key stays');
+    }
 }

@@ -2,19 +2,28 @@
 <html lang="<{$xoops_langcode}>" dir="<{$xoops_text_direction|default:'ltr'|escape}>">
 <head>
     <{include file="$theme_tpl/xo_metas.tpl"}>
-    <{include file="$theme_tpl/xo_scripts.tpl"}>
 </head>
-<body id="<{$xoops_dirname}>" class="<{$xoops_langcode}> <{if $dark_mode == '1'}>dark-mode<{/if}> <{if $xoops_is_rtl|default:false}>xoops-rtl<{/if}>">
+<body id="<{$xoops_dirname|escape}>" class="<{$xoops_langcode}><{if $dark_mode}> dark-mode<{/if}>" data-m2-user="<{$m2_uid}>" data-m2-path="<{$smarty.const.XOOPS_COOKIE_PATH|default:'/'|escape}>">
+<script>
+(() => { // before the first paint, so that nothing jumps
+    const read = name => { try { return localStorage.getItem('m2.' + name); } catch { return null; } };
+    const body = document.body;
+    body.dataset.m2Color = read('color') ?? '';
+    body.classList.toggle('m2-small', read('small') === '1');
+    body.classList.toggle('m2-compact', read('compact') === '1');
+})();
+</script>
+<{$m2_sprite}>
+<a class="m2-skip" href="#m2-content"><{$smarty.const._MODERN_SKIP}></a>
+<{include file="$theme_tpl/xo_sidebar.tpl"}>
+<div class="m2-main">
     <{include file="$theme_tpl/xo_head.tpl"}>
-    <div class="modern-layout">
-        <{include file="$theme_tpl/xo_sidebar.tpl"}>
-        <div class="modern-main">
-            <{include file="$theme_tpl/xo_toolbar.tpl"}>
-            <{include file="$theme_tpl/xo_dashboard.tpl"}>
-            <{include file="$theme_tpl/xo_page.tpl"}>
-        </div>
-    </div>
-    <{include file="$theme_tpl/xo_footer.tpl"}>
-    <{include file="$theme_tpl/xo_customizer.tpl"}>
+    <main id="m2-content" class="content-wrapper<{if !empty($m2_module)}> m2-module<{/if}>" tabindex="-1">
+        <{if $m2_home}><{include file="$theme_tpl/xo_start.tpl"}><{else}><{include file="$theme_tpl/xo_page.tpl"}><{/if}>
+    </main>
+    <footer class="m2-footer"><{$xoops_sitename|escape}> · <{$smarty.const.XOOPS_VERSION}></footer>
+</div>
+<{include file="$theme_tpl/xo_dialogs.tpl"}>
+<div id="modern-page-end" hidden></div>
 </body>
 </html>

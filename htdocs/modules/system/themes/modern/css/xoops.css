@@ -20,7 +20,7 @@
  *   2. xoops.css   — this file: XOOPS element integration
  *   3. dark.css    — dark mode CSS variable overrides
  *   4. fixes.css   — !important overrides against XOOPS core CSS
- *   5. custom.css  — site-specific user customizations (never overwritten by updates)
+ *   5. site.css    — site-specific user customizations (never overwritten by updates)
  *
  * Uses !important only where needed to override inline styles injected
  * by XOOPS core PHP code (e.g. .tips, .CPbigTitle). For overrides against
@@ -44,30 +44,30 @@
     margin-bottom: 20px;
     font-size: 14px;
     line-height: 1.6;
-    border-inline-start: 4px solid;
+    border-left: 4px solid;
 }
 
 .errorMsg {
     background: #fef2f2;
-    border-inline-start-color: var(--danger);
+    border-left-color: var(--danger);
     color: #991b1b;
 }
 
 .warningMsg {
     background: #fffbeb;
-    border-inline-start-color: var(--warning);
+    border-left-color: var(--warning);
     color: #92400e;
 }
 
 .resultMsg {
     background: #f0fdf4;
-    border-inline-start-color: var(--success);
+    border-left-color: var(--success);
     color: #166534;
 }
 
 .confirmMsg {
     background: #eff6ff;
-    border-inline-start-color: var(--info);
+    border-left-color: var(--info);
     color: #1e40af;
 }
 
@@ -83,25 +83,25 @@
 .confirmMsg input[type="submit"],
 .confirmMsg input[type="button"] {
     margin-top: 8px;
-    margin-inline-end: 8px;
+    margin-right: 8px;
 }
 
 body.dark-mode .errorMsg {
     background: #450a0a;
     color: #fca5a5;
-    border-inline-start-color: #f87171;
+    border-left-color: #f87171;
 }
 
 body.dark-mode .warningMsg {
     background: #451a03;
     color: #fcd34d;
-    border-inline-start-color: #fbbf24;
+    border-left-color: #fbbf24;
 }
 
 body.dark-mode .resultMsg {
     background: #052e16;
     color: #86efac;
-    border-inline-start-color: #34d399;
+    border-left-color: #34d399;
 }
 
 body.dark-mode .confirmMsg {
@@ -271,7 +271,7 @@ table.outer thead th {
     color: var(--text-primary);
     font-weight: 600;
     padding: 14px 16px;
-    text-align: start;
+    text-align: left;
     border-bottom: 2px solid var(--border);
     font-size: 14px;
 }
@@ -305,7 +305,7 @@ table.outer tbody td.head {
     background: var(--bg-tertiary);
     font-weight: 600;
     color: var(--text-primary);
-    border-inline-end: 1px solid var(--border);
+    border-right: 1px solid var(--border);
 }
 
 table.outer tbody td.txtcenter {
@@ -353,7 +353,7 @@ input[type="button"],
 button.formButton,
 .formButton {
     padding: 6px 16px;
-    margin-inline-start: 0;
+    margin-left: 0;
     background: var(--primary);
     color: white;
     border: none;
@@ -370,7 +370,7 @@ input[type="button"] + input[type="submit"],
 input[type="button"] + input[type="button"],
 button.formButton + button.formButton,
 .formButton + .formButton {
-    margin-inline-start: 8px;
+    margin-left: 8px;
 }
 
 input[type="submit"]:hover,
@@ -384,7 +384,7 @@ button.formButton:hover {
 /* Radio and checkboxes */
 input[type="radio"],
 input[type="checkbox"] {
-    margin-inline-end: 6px;
+    margin-right: 6px;
     cursor: pointer;
 }
 
@@ -402,7 +402,7 @@ input[type="checkbox"] {
 
 .caption-marker {
     color: #ef4444;
-    margin-inline-start: 2px;
+    margin-left: 2px;
 }
 
 .xoops-form-element-caption-required .caption-text {
@@ -462,13 +462,13 @@ img[name="image_img"] {
 
 /* Legacy XOOPS layout utilities */
 .floatleft {
-    float: inline-start;
-    margin-inline-end: 12px;
+    float: left;
+    margin-right: 12px;
 }
 
 .floatright {
-    float: inline-end;
-    margin-inline-start: 12px;
+    float: right;
+    margin-left: 12px;
 }
 
 .clear {
@@ -498,45 +498,45 @@ img[name="image_img"] {
 
 /* Dark mode overrides for admin content */
 body.dark-mode table.outer {
-    background: #1f2937;
-    border-color: #374151;
+    background: var(--bg-secondary);
+    border-color: var(--border);
 }
 
 body.dark-mode table.outer thead th {
-    background: linear-gradient(to bottom, #374151, #1f2937);
-    color: #f9fafb;
-    border-bottom-color: #4b5563;
+    background: linear-gradient(to bottom, var(--border), var(--bg-secondary));
+    color: var(--text-primary);
+    border-bottom-color: var(--border);
 }
 
 body.dark-mode table.outer tbody tr.even,
 body.dark-mode table.outer tbody tr:nth-child(even) {
-    background: #1f2937;
+    background: var(--bg-secondary);
 }
 
 body.dark-mode table.outer tbody tr.odd,
 body.dark-mode table.outer tbody tr:nth-child(odd) {
-    background: #111827;
+    background: var(--bg-tertiary);
 }
 
 body.dark-mode table.outer tbody tr:hover {
-    background: #374151;
+    background: var(--border);
 }
 
 body.dark-mode table.outer tbody td {
-    color: #f9fafb;
-    border-bottom-color: #374151;
+    color: var(--text-primary);
+    border-bottom-color: var(--border);
 }
 
 body.dark-mode table.outer tbody td.head {
-    background: #374151;
-    color: #f9fafb;
-    border-inline-end-color: #4b5563;
+    background: var(--border);
+    color: var(--text-primary);
+    border-right-color: var(--border);
 }
 
 body.dark-mode table.outer tr.foot td {
-    background: #374151;
-    border-top-color: #4b5563;
-    color: #d1d5db;
+    background: var(--border);
+    border-top-color: var(--border);
+    color: var(--text-secondary);
 }
 
 body.dark-mode input[type="text"],
@@ -546,9 +546,9 @@ body.dark-mode input[type="number"],
 body.dark-mode input[type="file"],
 body.dark-mode select,
 body.dark-mode textarea {
-    background: #374151;
-    border-color: #4b5563;
-    color: #f9fafb;
+    background: var(--border);
+    border-color: var(--border);
+    color: var(--text-primary);
 }
 
 body.dark-mode .tips {
@@ -558,58 +558,30 @@ body.dark-mode .tips {
 }
 
 body.dark-mode #xo-breadcrumb {
-    background: #1f2937 !important;
-    border-color: #374151;
+    background: var(--bg-secondary) !important;
+    border-color: var(--border);
 }
 
 body.dark-mode #xo-breadcrumb li {
-    color: #9ca3af;
+    color: var(--text-secondary);
 }
 
 body.dark-mode #xo-system-help {
-    background: #1f2937;
-    border-color: #374151;
+    background: var(--bg-secondary);
+    border-color: var(--border);
 }
 
 body.dark-mode #help-template h1.head {
-    color: #f9fafb;
-    border-bottom-color: #374151;
+    color: var(--text-primary);
+    border-bottom-color: var(--border);
 }
 
 body.dark-mode #help-template h4.odd {
-    color: #f9fafb;
+    color: var(--text-primary);
 }
 
 body.dark-mode #help-template p.even {
-    color: #d1d5db;
-}
-
-
-/* block management */
-#xo-block-managment td,
-#xo-block-footer td {
-    border-radius: 5px;
-    border: 1px solid;
-}
-#xo-block-managment td.xo-blockContent {
-    height: 50px;
-    background: repeating-linear-gradient(
-            45deg,
-            #999 0,
-            #999 2px,
-            transparent 2px,
-            transparent 10px
-    );
-}
-
-
-body.dark-mode #xo-block-managment td,
-body.dark-mode #xo-block-footer td {
-    background-color: #374151;
-}
-
-#xo-block-dragndrop th:has(#filterform) {
-    padding: 10px;
+    color: var(--text-secondary);
 }
 
 /* Help section visibility is managed in fixes.css
@@ -803,11 +775,6 @@ body.dark-mode #xo-block-footer td {
     margin: 0 0 16px 0;
 }
 
-html[dir="rtl"] .CPbigTitle {
-    background-position: right center !important;
-    padding: 10px 40px 10px 16px !important;
-}
-
 .CPbigTitle strong {
     font-weight: 600;
 }
@@ -817,8 +784,8 @@ html[dir="rtl"] .CPbigTitle {
  * since tabs use !important overrides. Only non-tab dark rules here.
  */
 body.dark-mode #xo-nav-options {
-    background: #1f2937;
-    border-bottom-color: #374151;
+    background: var(--bg-secondary);
+    border-bottom-color: var(--border);
 }
 
 body.dark-mode #xo-toolbar a {
@@ -832,8 +799,8 @@ body.dark-mode #xo-toolbar a:hover {
 }
 
 body.dark-mode #buttontop_mod {
-    background: #111827;
-    border-color: #374151;
+    background: var(--bg-tertiary);
+    border-color: var(--border);
 }
 
 body.dark-mode #buttontop_mod a {
@@ -841,8 +808,8 @@ body.dark-mode #buttontop_mod a {
 }
 
 body.dark-mode .CPbigTitle {
-    color: #f9fafb;
-    border-bottom-color: #374151;
+    color: var(--text-primary);
+    border-bottom-color: var(--border);
 }
 
 /* Customizer body classes that affect XOOPS elements */
@@ -889,12 +856,12 @@ fieldset legend {
 }
 
 body.dark-mode fieldset {
-    background: #1f2937;
-    border-color: #374151;
+    background: var(--bg-secondary);
+    border-color: var(--border);
 }
 
 body.dark-mode fieldset legend {
-    color: #f9fafb;
+    color: var(--text-primary);
 }
 
 /* Toolbar icon supplementary rules */
@@ -913,11 +880,11 @@ body.dark-mode fieldset legend {
    ======================================== */
 
 #xo-logger-output {
-    margin-inline-start: var(--sidebar-width);
+    margin-left: var(--sidebar-width);
     padding: 16px 24px;
     background: var(--bg-primary);
     border-top: 2px solid var(--border);
-    transition: margin-inline-start 0.3s;
+    transition: margin-left 0.3s;
     font-size: 13px;
 }
 
@@ -960,14 +927,14 @@ body.dark-mode fieldset legend {
 @media (min-width: 1025px) {
     body.compact-sidebar #xo-logger-output,
     body.sidebar-open #xo-logger-output {
-        margin-inline-start: 80px;
+        margin-left: 80px;
     }
 }
 
 /* Logger on tablet/mobile — no sidebar margin */
 @media (max-width: 1024px) {
     #xo-logger-output {
-        margin-inline-start: 0;
+        margin-left: 0;
     }
 }
 

@@ -22,7 +22,7 @@ final class AdminThemeLocalizationTest extends TestCase
     }
 
     #[DataProvider('modernLanguages')]
-    public function testModernHeaderLoadsContentLabels(string $language): void
+    public function testModernHeaderLoadsItsLabels(string $language): void
     {
         $process = proc_open(
             [PHP_BINARY, dirname(__DIR__, 4) . '/fixtures/modern-header-language.php', XOOPS_ROOT_PATH,
@@ -44,7 +44,6 @@ final class AdminThemeLocalizationTest extends TestCase
     public static function themes(): iterable
     {
         yield 'default' => ['default'];
-        yield 'transition' => ['transition'];
         yield 'modern' => ['modern'];
     }
 
@@ -74,13 +73,13 @@ require XOOPS_ROOT_PATH . '/modules/system/class/cpanel.php';
 if (!in_array($selected, XoopsSystemCpanel::getGuis(), true)) {
     throw new RuntimeException('Selected admin theme is missing');
 }
-$state = [defined('_MODERN_TOTAL_USERS'), defined('_OXYGEN_SYSOPTIONS')];
+$state = [defined('_MODERN_START'), defined('_OXYGEN_SYSOPTIONS')];
 $theme = new xos_opal_Theme();
 $theme->path = XOOPS_ADMINTHEME_PATH . '/' . $selected;
 $theme->loadLocalization();
 $theme->loadLocalization('admin');
 $state[] = defined('_OXYGEN_SYSOPTIONS');
-$state[] = defined('_MODERN_TOTAL_USERS');
+$state[] = defined('_MODERN_START');
 echo json_encode($state, JSON_THROW_ON_ERROR);
 PHP;
 
@@ -97,6 +96,6 @@ PHP;
         fclose($pipes[2]);
         self::assertSame(0, proc_close($process), $errors . $output);
         self::assertSame('', $errors);
-        self::assertSame([false, false, true, $selected === 'modern'], json_decode($output, true, 512, JSON_THROW_ON_ERROR));
+        self::assertSame([false, false, $selected === 'default', $selected === 'modern'], json_decode($output, true, 512, JSON_THROW_ON_ERROR));
     }
 }

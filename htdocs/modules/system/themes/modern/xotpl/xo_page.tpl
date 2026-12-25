@@ -1,73 +1,24 @@
-<div class="content-wrapper">
-    <{* Module Admin Toolbar - shown when in a module admin context *}>
-    <{if !empty($mod_options) && $xoops_dirname != 'system'}>
-        <div id="xo-nav-options">
-            <{* Module name header with inline icon toolbar *}>
-            <div id="xo-modname">
-                <{if $modname}>
-                    <span><{$modname|escape:'html'}></span>
-                    <{if !empty($module_github_release)}>
-                        <span class="small">
-                            <{$smarty.const._AM_SYSTEM_MODULES_LATEST_RELEASE}>
-                            <{if $module_github_release.state == 'release'}>
-                                <a <{if $module_github_release.newer}>class="text-warning fw-bold"<{/if}> href="<{$module_github_release.url|escape:'html'}>"><{$module_github_release.tag|escape:'html'}></a>
-                                <{if $module_github_release.prerelease}>(<{$smarty.const._AM_SYSTEM_MODULES_RELEASE_PRERELEASE}>)<{/if}>
-                                <{if $module_github_release.newer}><strong class="text-warning"><{$smarty.const._AM_SYSTEM_MODULES_RELEASE_NEWER}></strong><{/if}>
-                            <{elseif $module_github_release.state == 'no_release'}>
-                                <{$smarty.const._AM_SYSTEM_MODULES_RELEASE_NONE}>
-                            <{elseif $module_github_release.state == 'unavailable'}>
-                                <{$smarty.const._AM_SYSTEM_MODULES_RELEASE_UNAVAILABLE}>
-                            <{else}>
-                                <{$smarty.const._AM_SYSTEM_MODULES_RELEASE_NOT_CHECKED}>
-                            <{/if}>
-                            <{if !empty($module_github_release.stale)}>
-                                <small><{$smarty.const._AM_SYSTEM_MODULES_RELEASE_STALE}></small>
-                            <{/if}>
-                        </span>
-                    <{/if}>
-                <{/if}>
+<{* Head of a module. A module with the workspace of ModuleTools brings its own tabs. *}>
+<{* Every module: first the line of links right under the toolbar, then the name and the version, then the tabs. *}>
+<{capture assign="m2_head"}>
+<{if !empty($m2_module)}>
+<header class="m2-pagehead">
+    <h1><{$m2_module.name|escape}></h1>
+    <{if $m2_module.version}><span class="m2-muted"><{$smarty.const._MODERN_MODULE_VERSION|sprintf:$m2_module.version|escape}></span><{/if}>
+    <{if $m2_module.release}><a class="m2-chip m2-blue" href="<{$m2_module.release.url|escape}>"><{$smarty.const._MODERN_NEW_RELEASE|sprintf:$m2_module.name:$m2_module.release.tag|escape}></a><{/if}>
+</header>
+<{/if}>
+<{/capture}>
+<{$m2_page = $m2_head|m2_under_links:($xo_system_menu|default:''):($xoops_contents|default:'')}>
+<{if $m2_page.menu}><div id="xo-nav-options"><{$m2_page.menu}></div><{/if}>
 
-                <{* Horizontal Icon Toolbar - inline with module name *}>
-                <{if $mod_options}>
-                    <div id="xo-toolbar">
-                        <{foreach item='option' from=$mod_options}>
-                            <a class="tooltip" href="<{$option.link}>" title="<{$option.title}>">
-                                <{if $option.icon}>
-                                    <img src='<{$option.icon}>' alt="<{$option.title}>"/>
-                                <{else}>
-                                    <span>⚙️</span>
-                                <{/if}>
-                            </a>
-                        <{/foreach}>
-                    </div>
-                <{/if}>
-            </div>
-
-            <{* System-generated module admin links (Preferences|Update|Blocks|...) and tabs *}>
-            <{if !empty($xo_system_menu)}>
-                <{$xo_system_menu}>
-            <{/if}>
-        </div>
-    <{/if}>
-
-    <{if !empty($xoops_contents)}>
-        <{* Display regular admin page content *}>
-        <{$xoops_contents}>
-    <{elseif !empty($modules)}>
-        <{* Display module list on homepage if dashboard is disabled or not showing *}>
-        <div class="modules-grid">
-            <{foreach item=module from=$modules}>
-                <div class="module-card">
-                    <{if $module.icon}>
-                        <img src="<{$module.icon|escape:'html'}>" alt="<{$module.title|escape:'html'}>" class="module-icon">
-                    <{/if}>
-                    <h3 class="module-title"><{$module.title|escape:'html'}></h3>
-                    <{if $module.description}>
-                        <p class="module-description"><{$module.description|escape:'html'}></p>
-                    <{/if}>
-                    <a href="<{$module.link|escape:'html'}>" class="module-link"><{$smarty.const._MODERN_OPEN}></a>
-                </div>
-            <{/foreach}>
-        </div>
-    <{/if}>
+<{if $m2_sections}>
+<div class="m2-prefs">
+    <nav class="m2-sections" aria-label="<{$smarty.const._MODERN_SECTIONS}>">
+        <{foreach item=section from=$m2_sections}><a href="<{$section.link|escape}>"<{if $section.active}> aria-current="page"<{/if}>><{$section.title|escape}></a><{/foreach}>
+    </nav>
+    <div class="m2-prefs-body"><{$m2_page.contents}></div>
 </div>
+<{else}>
+<{$m2_page.contents}>
+<{/if}>

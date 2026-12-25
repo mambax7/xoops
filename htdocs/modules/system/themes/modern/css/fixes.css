@@ -42,14 +42,14 @@
     display: inline-block !important;
     flex: none !important;
     box-shadow: none !important;
-    border-inline-end: 1px solid var(--border) !important;
+    border-right: 1px solid var(--border) !important;
     position: relative !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 
 #buttonbar_mod li:last-child {
-    border-inline-end: none !important;
+    border-right: none !important;
 }
 
 #buttonbar_mod li a {
@@ -89,7 +89,7 @@
     content: "" !important;
     position: absolute !important;
     width: 100% !important;
-    inset-inline-start: 0 !important;
+    left: 0 !important;
     bottom: -2px !important;
     background-color: var(--primary) !important;
     height: 0 !important;
@@ -264,7 +264,7 @@ div.bg4 {
 }
 
 body.dark-mode #xo-page-content {
-    background: #1f2937;
+    background: var(--bg-secondary);
 }
 
 /* ========================================
@@ -349,7 +349,7 @@ body.dark-mode #buttontop_mod td a:hover {
     font-weight: bold !important;
 }
 #xo-breadcrumb li:not(:has(a)) {
-    margin-inline-start: 0;
+    margin-left: 0;
 }
 /* Links */
 #xo-breadcrumb a {
@@ -381,12 +381,8 @@ body.dark-mode #buttontop_mod td a:hover {
 }
 /* put Help image to right */
 #xo-breadcrumb .xo-help {
-    margin-inline-start: auto;
-    margin-inline-end: 10px;
-}
-
-html[dir="rtl"] #xo-breadcrumb li:not(.xo-help):not(:has(+ .xo-help))::after {
-    transform: scaleX(-1);
+    margin-left: auto;
+    margin-right:10px;
 }
 /* Help Icons */
 #xo-breadcrumb .xo-help img {
@@ -415,8 +411,7 @@ button.btn.btn-primary,
 input[type="reset"],
 input.formbutton[type="reset"] {
     padding: 6px 16px !important;
-    margin: 2px 0 10px !important;
-    margin-inline-end: 2px !important;
+    margin: 2px 2px 10px 0 !important;
     background: var(--primary) !important;
     color: white !important;
     border: none !important;
