@@ -104,13 +104,16 @@ Changes in Beta 1 (since 2.7.4)
   filtering, safe serialization, search highlighting and database identifier
   quoting, and symfony/yaml 7.4.23.
 
-Deprecated in 2.7.5
+Removed in 2.8.0
 -----------------------------------
-XML-RPC is deprecated and will be removed in XOOPS 2.8.0: the /xmlrpc.php
-endpoint, its xmlrpc_enabled setting, and the Blogger, MetaWeblog, MovableType
-and XOOPS API classes in class/xml/rpc. The endpoint is off by default. A site
-that has enabled it keeps a working endpoint throughout 2.7.x and should plan
-for another way to publish before upgrading to 2.8.0.
+- XML-RPC: /xmlrpc.php, its xmlrpc_enabled setting, and the Blogger, MetaWeblog,
+  MovableType and XOOPS API classes in class/xml/rpc. It was off by default and
+  deprecated in 2.7.5.
+- altsys: xoops_lib/libs/altsys.
+
+An update does not delete files. After it, delete xmlrpc.php and the folders
+class/xml/rpc and xoops_lib/libs/altsys on the site. Keep altsys only if an old
+module needs it.
 
 Upgrading from 2.7.4.x or a 2.7.5 beta or release candidate
 ---------------------------------------------------------
@@ -145,9 +148,6 @@ reopening it.
 - XOOPS 2.7.5 bundles xoops/moduletools 1.10.0. ModuleTools provides
   reusable services under Xoops\ModuleTools\ without requiring an installed or
   active module.
-- If xoopsconfig.php sets 'xmlrpc_enabled' => true, /xmlrpc.php now answers
-  calls; until this release it rejected every request. Leave the setting off
-  if you do not use XML-RPC.
 
 - Module developers: XMF 1.3.4 rejects some input that 1.3.3 accepted.
   Xmf\Module\Helper\Session no longer stores or returns objects and enums, so

@@ -119,8 +119,7 @@ the core does not update that copy; it remains a password-only bypass.
 The current popup rotates the session ID on successful password login and
 directs factor-protected users to core login. If the configured core URL is
 HTTP, it shows a transport warning and a link instead of redirecting silently;
-the separate SSL popup URL does not prove the core site supports HTTPS. XML-RPC
-refuses accounts that must present a factor under the current policy.
+the separate SSL popup URL does not prove the core site supports HTTPS.
 
 ## Verification
 

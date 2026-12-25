@@ -37,7 +37,7 @@ function siteSession(InstalledSite $site, array $cookies): array
 $site = new InstalledSite('twofactor');
 $status = 0;
 try {
-    $site->start(['xmlrpc_enabled' => true]);
+    $site->start();
     $db = $site->db();
     $prefix = $site->prefix;
     $cookies = [];
@@ -352,22 +352,6 @@ try {
     // xoopsCodeYoutube is the button of an extension the shipped defaults enable: an empty configuration would not show it.
     siteCheck(!is_dir($site->temp . '/data/configs/textsanitizer') && str_contains($page['body'], 'xoopsCodeUrl') && str_contains($page['body'], 'xoopsCodeYoutube'), 'Edit Profile did not render its editor toolbar with the default extensions: ' . substr(strip_tags($page['body']), 0, 400));
     echo "PASS: DHTML editor without a writable textsanitizer config\n";
-    // XML-RPC, enabled in this site's xoopsconfig.php: the body is parsed and the call reaches its API class.
-    $rpcCall = static fn (string $method): string => '<?xml version="1.0"?><methodCall><methodName>' . $method . '</methodName><params>' . str_repeat('<param><value><string>wrong</string></value></param>', 4) . '</params></methodCall>';
-    $rpcFault = static fn (array $page): string => preg_match('~<name>faultCode</name><value>(\d+)</value>~', $page['body'], $match) === 1 ? $match[1] : 'none: ' . substr($page['body'], 0, 300);
-    $rpcCookies = [];
-    $page = $site->request('/xmlrpc.php', $rpcCookies, $rpcCall('blogger.getUsersBlogs'));
-    siteCheck($rpcFault($page) === '110', 'XML-RPC did not parse the request (expected fault 110, no news module): ' . $rpcFault($page));
-    $db->query("INSERT INTO `{$prefix}_modules` (name, dirname, isactive) VALUES ('News', 'news', 1)");
-    foreach (['blogger.getUsersBlogs', 'metaWeblog.getRecentPosts', 'xoops.getCategories'] as $method) {
-        $page = $site->request('/xmlrpc.php', $rpcCookies, $rpcCall($method));
-        siteCheck($rpcFault($page) === '104', "XML-RPC $method did not reach its credential check (expected fault 104): " . $rpcFault($page));
-    }
-    foreach (['xoops._checkAdmin', 'blogger.__construct', 'xoops.noSuchMethod', 'getPost'] as $method) {
-        $page = $site->request('/xmlrpc.php', $rpcCookies, $rpcCall($method));
-        siteCheck($rpcFault($page) === '107', "XML-RPC $method was not refused (expected fault 107): " . $rpcFault($page));
-    }
-    echo "PASS: XML-RPC request parsing, dispatch to each API class, refusal of non-API methods\n";
 } catch (Throwable $e) {
     $status = 1;
     fwrite(STDERR, $e->getMessage() . "\n");

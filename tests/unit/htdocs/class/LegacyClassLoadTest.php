@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Legacy class loading guards: downloaders, XML-RPC parser and related helpers on PHP 8.
+ * Legacy class loading guards: downloaders and related helpers on PHP 8.
  *
  * You may not change or alter any portion of this comment or credits
  * of supporting developers from this source code or any supporting source code
@@ -52,9 +52,6 @@ class LegacyClassLoadTest extends TestCase
         return [
             'tar downloader' => ['class/tardownloader.php', ['XoopsTarDownloader']],
             'zip downloader' => ['class/zipdownloader.php', ['XoopsZipDownloader']],
-            'xml-rpc parser' => ['class/xml/rpc/xmlrpcparser.php', [
-                'XoopsXmlRpcParser', 'RpcIntHandler', 'RpcStringHandler', 'RpcDateTimeHandler', 'RpcBase64Handler',
-            ]],
         ];
     }
 

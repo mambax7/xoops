@@ -31,19 +31,6 @@ return [
     //"editor"    => "tinymce7",
 
     /**
-     * XML-RPC endpoint (xmlrpc.php)
-     *
-     * Disabled by default for security. The XML-RPC endpoint exposes posting
-     * functionality to Blogger, MetaWeblog, MovableType, and XOOPS API clients
-     * via the news module.
-     *
-     * Deprecated since XOOPS 2.7.5: XML-RPC will be removed in XOOPS 2.8.0.
-     *
-     * To enable, uncomment this line in XOOPS_VAR_PATH . '/configs/xoopsconfig.php':
-     */
-    //'xmlrpc_enabled' => true,
-
-    /**
      * Debug level for XOOPS
      *
      * Displaying debug information to different level(s) of users:
