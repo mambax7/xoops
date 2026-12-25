@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var queue = Promise.resolve(); // one after another, each answer brings the next token
     var latest = new Map(); // number of the last change by row
     var stored = new Map(); // text by row that is saved, or on its way
+    var confirmed = new Map(); // text by row that the server has for sure
 
     function show(row, state) {
         var message = row.querySelector('[data-message]');
@@ -25,6 +26,16 @@ document.addEventListener('DOMContentLoaded', function () {
     function changed(row) {
         var field = row.querySelector('textarea');
         return field.value !== (stored.has(row) ? stored.get(row) : field.defaultValue);
+    }
+
+    function refresh(row) {
+        var open = changed(row);
+        row.querySelector('[data-save]').disabled = !open;
+        if (open) {
+            show(row, 'unsaved');
+        } else {
+            row.querySelector('[data-message]').textContent = '';
+        }
     }
 
     function save(row) {
@@ -47,7 +58,8 @@ document.addEventListener('DOMContentLoaded', function () {
         // The text stays in its field, and the button can try again.
         function failed(reason) {
             if (latest.get(row) === current) {
-                stored.set(row, null);
+                // After a refusal the old text is still there. After a lost connection nobody knows.
+                stored.set(row, reason ? (confirmed.has(row) ? confirmed.get(row) : field.defaultValue) : null);
                 row.querySelector('[data-save]').disabled = false;
                 // The reason belongs to the text that was sent, not to a newer one in the field.
                 show(row, field.value === typed ? 'failed' : 'unsaved');
@@ -77,7 +89,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return response.json();
         }).then(function (answer) {
             if (!answer.ok) {
-                failed(answer.message);
+                failed(answer.message || table.dataset.failed);
                 return;
             }
             var status = row.querySelector('[data-status]');
@@ -85,11 +97,16 @@ document.addEventListener('DOMContentLoaded', function () {
             status.dataset.status = answer.status;
             status.textContent = table.getAttribute('data-status-' + answer.status);
             row.querySelector('[data-reset]').hidden = !answer.replaced;
-            // The field can have a newer text by now. An answer of an earlier change is not shown.
-            if (latest.get(row) === current && field.value === typed) {
+            confirmed.set(row, answer.value);
+            if (latest.get(row) !== current) {
+                return; // an answer of an earlier change is not shown
+            }
+            stored.set(row, answer.value);
+            if (field.value === typed) {
                 field.value = answer.value;
-                stored.set(row, answer.value);
                 show(row, 'saved');
+            } else {
+                refresh(row); // the field has a newer text by now
             }
         }).catch(function () {
             failed('');
@@ -109,14 +126,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     table.addEventListener('input', function (event) {
         if (event.target.matches('textarea')) {
-            var row = event.target.closest('tr');
-            var open = changed(row);
-            row.querySelector('[data-save]').disabled = !open;
-            if (open) {
-                show(row, 'unsaved');
-            } else {
-                row.querySelector('[data-message]').textContent = '';
-            }
+            refresh(event.target.closest('tr'));
         }
     });
     table.addEventListener('change', function (event) {
