@@ -43,6 +43,12 @@ class Db_manager
     public array $s_tables = [];
     public array $f_tables = [];
     public object $db;
+    /**
+     * The connection on which the XOOPS database was selected. $db is shared, so another
+     * user of it may have replaced its connection in the meantime. The reference is weak,
+     * so that a replaced connection is closed at once.
+     */
+    private ?\WeakReference $selected = null;
 
     /**
      * Db_manager constructor.
@@ -71,7 +77,34 @@ class Db_manager
      */
     public function dbExists()
     {
-        return ($this->db->connect() != false);// ? true : false;
+        $isConnected    = ($this->db->connect() != false);
+        $this->selected = $isConnected ? \WeakReference::create($this->db->conn) : null;
+
+        return $isConnected;
+    }
+
+    /**
+     * Connect once and reuse that connection for every later statement.
+     *
+     * The installer runs hundreds of statements per request. A new connection for
+     * each one exceeds the limits of some hosts, and is very slow where each
+     * connect is slow.
+     *
+     * @throws \RuntimeException when the database cannot be reached
+     */
+    private function ensureConnected(): void
+    {
+        $selected = $this->selected?->get();
+        if (null !== $selected && $selected === $this->db->conn) {
+            return;
+        }
+        if (!$this->dbExists()) {
+            throw new \RuntimeException(sprintf(
+                'Database connection failed (%d): %s',
+                $this->db->conn->connect_errno,
+                $this->db->conn->connect_error
+            ));
+        }
     }
 
     /**
@@ -79,7 +112,9 @@ class Db_manager
      */
     public function createDB()
     {
-        $this->db->connect(false);
+        if (!$this->db->connect(false)) {
+            return false;
+        }
 
         $result = $this->db->exec('CREATE DATABASE ' . XOOPS_DB_NAME);
 
@@ -104,7 +139,7 @@ class Db_manager
         }
         $sql_query = trim($sql_query);
         SqlUtility::splitMySqlFile($pieces, $sql_query);
-        $this->db->connect();
+        $this->ensureConnected();
         foreach ($pieces as $piece) {
             $piece = trim((string) $piece);
             // [0] contains the prefixed query
@@ -217,7 +252,7 @@ class Db_manager
      */
     public function query($sql)
     {
-        $this->db->connect();
+        $this->ensureConnected();
 
         return $this->db->query($sql);
     }
@@ -229,8 +264,6 @@ class Db_manager
      */
     public function prefix($table)
     {
-        $this->db->connect();
-
         return $this->db->prefix($table);
     }
 
@@ -241,7 +274,7 @@ class Db_manager
      */
     public function fetchArray($ret)
     {
-        $this->db->connect();
+        $this->ensureConnected();
 
         return $this->db->fetchArray($ret);
     }
@@ -254,7 +287,7 @@ class Db_manager
      */
     public function insert($table, $query)
     {
-        $this->db->connect();
+        $this->ensureConnected();
         $table = $this->db->prefix($table);
         $query = 'INSERT INTO ' . $table . ' ' . $query;
         if (!$this->db->exec($query)) {
@@ -292,7 +325,7 @@ class Db_manager
     public function deleteTables($tables)
     {
         $failedTables = [];
-        $this->db->connect();
+        $this->ensureConnected();
         foreach (array_keys($tables) as $key) {
             if (!$this->db->exec('DROP TABLE ' . $this->db->prefix($key))) {
                 $failedTables[] = $this->db->prefix($key);
@@ -312,7 +345,7 @@ class Db_manager
         $table = trim((string) $table);
         $ret   = false;
         if ($table != '') {
-            $this->db->connect();
+            $this->ensureConnected();
             $fullTable = $this->db->prefix($table);
             // Probe existence without provoking a logged "table doesn't exist"
             // [1146] error: SHOW TABLES LIKE returns an empty result set (a
