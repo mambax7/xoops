@@ -98,4 +98,5 @@ define('_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES_DESC', 'Manage the locale registr
 define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT', 'Enable the Support Snapshot');
 define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT_DESC', 'Show the read-only site report under System. The dashboard warnings do not depend on this setting.');
 define('_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE', 'Start in the language of the browser');
+define('_MI_SYSTEM_PREFERENCE_TRANSLATORS_SEND', 'Let translators send corrections to XOOPS');
 define('_MI_SYSTEM_BNAME14', 'Language Switcher');

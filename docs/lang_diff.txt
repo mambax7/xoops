@@ -17,6 +17,7 @@ Unreleased: after Version 2.8.0 Alpha 3
 /htdocs/modules/system/language/english/modinfo.php
 - added define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT', 'Enable the Support Snapshot');
 - added define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT_DESC', 'Show the read-only site report under System. The dashboard warnings do not depend on this setting.');
+- added define('_MI_SYSTEM_PREFERENCE_TRANSLATORS_SEND', 'Let translators send corrections to XOOPS');
 /htdocs/modules/system/language/english/admin/snapshot.php (new file)
 - added define('_AM_SYSTEM_SNAPSHOT_L_TITLE', 'System overview');
 - added define('_AM_SYSTEM_SNAPSHOT_L_INTRO', 'A read-only report. Nothing on this page changes a setting or contacts another server.');
@@ -350,6 +351,28 @@ Unreleased: after Version 2.8.0 Alpha 3
 - added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_ORIGINAL', 'Original text');
 - added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL', 'The language file does not contain this key.');
 - added define('_AM_SYSTEM_LANGUAGES_OVERRIDE_PLACEHOLDERS', 'The replacement must fit the placeholders of the original text, for example %%s or %%1$s. Original text: %s');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_TRANSLATORS', 'Let translators send corrections to XOOPS');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_TRANSLATORS_HELP', 'Otherwise only webmasters can send them. The texts of a site can be meant for this site only.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND', 'Send corrections to XOOPS');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_TITLE', 'Send corrections: %s');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_NONE', 'There is nothing to send: this site uses the texts of the language pack.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_HELP', 'These texts of your site differ from the language pack. Choose the ones that are useful for everyone, not the ones that only fit your site. A volunteer checks them, then they come with the next language pack. Only the chosen texts, the language and the versions of XOOPS and the modules are sent, not the address of your site.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_BEFORE', 'Language pack');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_NOW', 'Your text');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_MACHINE', 'Some of these texts come from a machine translation');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_NAME', 'Your name for the list of contributors:');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_NAME_HELP', 'Optional. The list is public. Leave the field empty if you do not want to be named. GitHub shows the name of your account in any case.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_PREVIEW', 'Show exactly what is sent');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_GITHUB', 'Send with GitHub');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_EMAIL', 'Send by email');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_DOWNLOAD', 'Download the file');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_COUNT', 'Chosen: %d');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_LIMIT', 'This is too much for one message. Please choose fewer texts, at most %d, and send the others afterwards.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_PASTE', 'The corrections are in the clipboard. Paste them into the large text field on GitHub, then create the issue.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_COPY_FAILED', 'The browser did not allow copying. Please choose fewer texts, or use the download or the email.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_ATTACH', 'The file %s was downloaded. Please attach it to the email.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_OPENED', 'Everything is filled in. Please send it in the window that opened.');
+- added define('_AM_SYSTEM_LANGUAGES_SEND_DOWNLOADED', 'The file %s was downloaded.');
 
 ================================
 2026-12-23: Version 2.8.0 Alpha 3

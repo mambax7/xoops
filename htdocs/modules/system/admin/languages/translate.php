@@ -89,8 +89,13 @@ $status     = Request::getString('status', '', 'GET');
 $search     = trim(Request::getString('search', '', 'GET'));
 $file       = Request::getString('file', '', 'GET');
 $showTexts  = Request::hasVar('component', 'GET') && isset($components[$component]);
+// Texts of this site can be meant for this site only, so the webmaster decides who sends them.
+$maySend  = null === $translateLanguages
+    || in_array((int) XOOPS_GROUP_ADMIN, array_map('intval', $GLOBALS['xoopsUser']->getGroups()), true)
+    || true === $service->translatorsSend();
+$showSend = $maySend && Request::hasVar('send', 'GET');
 
-$GLOBALS['xoopsOption']['template_main'] = 'system_languages_translate.tpl';
+$GLOBALS['xoopsOption']['template_main'] = $showSend ? 'system_languages_send.tpl' : 'system_languages_translate.tpl';
 if (null === $translateLanguages) {
     xoops_cp_header();
     $GLOBALS['xoTheme']->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
@@ -101,14 +106,16 @@ if (null === $translateLanguages) {
     $GLOBALS['xoTheme']->addMeta('meta', 'robots', 'noindex, nofollow');
 }
 $GLOBALS['xoTheme']->addStylesheet(XOOPS_URL . '/modules/system/css/language-translate.css');
-$GLOBALS['xoTheme']->addScript(XOOPS_URL . '/modules/system/js/language-translate.js');
+$GLOBALS['xoTheme']->addScript(XOOPS_URL . '/modules/system/js/' . ($showSend ? 'language-send.js' : 'language-translate.js'));
 $translateTitle = sprintf(_AM_SYSTEM_LANGUAGES_TRANSLATE_TITLE, $translateLocale['native_name'] ?: $translateLocale['folder']);
 if (null === $translateLanguages) {
     $xoBreadCrumb->addLink(_AM_SYSTEM_CONFIG, XOOPS_URL . '/modules/system/admin.php');
     $xoBreadCrumb->addLink(_AM_SYSTEM_LANGUAGES, 'admin.php?fct=languages');
     // The breadcrumb prints its titles as they are.
     $xoBreadCrumb->addLink(htmlspecialchars($translateTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-    $xoBreadCrumb->addTips(_AM_SYSTEM_LANGUAGES_TRANSLATE_TIPS);
+    if (!$showSend) {
+        $xoBreadCrumb->addTips(_AM_SYSTEM_LANGUAGES_TRANSLATE_TIPS);
+    }
     $xoBreadCrumb->render();
 } else {
     $GLOBALS['xoopsTpl']->assign('xoops_pagetitle', htmlspecialchars($translateTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
@@ -117,6 +124,7 @@ if (null === $translateLanguages) {
 $GLOBALS['xoopsTpl']->assign('translate_languages', $translateLanguages);
 $GLOBALS['xoopsTpl']->assign('translate_script', null === $translateLanguages ? 'admin.php?fct=languages&' : 'translate.php?');
 $GLOBALS['xoopsTpl']->assign('translate_locale', $translateLocale);
+$GLOBALS['xoopsTpl']->assign('translate_may_send', $maySend);
 $GLOBALS['xoopsTpl']->assign('translate_components', $components);
 $GLOBALS['xoopsTpl']->assign('translate_component', $component);
 $GLOBALS['xoopsTpl']->assign('translate_show_texts', $showTexts);
@@ -125,7 +133,11 @@ $GLOBALS['xoopsTpl']->assign('translate_status_labels', [
     XoopsLanguageStatus::OUTDATED   => _AM_SYSTEM_LANGUAGES_TRANSLATE_OUTDATED,
     XoopsLanguageStatus::TRANSLATED => _AM_SYSTEM_LANGUAGES_TRANSLATE_TRANSLATED,
 ]);
-if ($showTexts) {
+if ($showSend) {
+    $GLOBALS['xoopsTpl']->assign('send_corrections', $service->corrections($translateLocale['tag']));
+    $GLOBALS['xoopsTpl']->assign('send_repository', $service->correctionsRepository($translateLocale['folder']));
+    $GLOBALS['xoopsTpl']->assign('send_version', LanguageManager::coreVersion());
+} elseif ($showTexts) {
     $texts = $service->translationRows($translateLocale['tag'], $component, $file, $status, $search, Request::getInt('page', 1, 'GET'));
     $GLOBALS['xoopsTpl']->assign('translate_texts', $texts);
     $GLOBALS['xoopsTpl']->assign('translate_file', $file);

@@ -106,7 +106,7 @@ $operations = [
     'locale_up', 'locale_down', 'locale_delete', 'override_save',
     'override_delete', 'refresh_index', 'cache_purge',
     'languages_enable', 'languages_disable', 'languages_delete_preview', 'languages_delete',
-    'browser_language', 'pack_install', 'pack_remove', 'language_delete', 'component_packs_install', 'relink_apply', 'relink_revert', 'block_labels_apply',
+    'browser_language', 'translators_send', 'pack_install', 'pack_remove', 'language_delete', 'component_packs_install', 'relink_apply', 'relink_revert', 'block_labels_apply',
 ];
 $blockError = '';
 $labelError = '';
@@ -151,6 +151,9 @@ if ('' !== $op) {
                 break;
             case 'browser_language':
                 $service->setBrowserLanguage(1 === Request::getInt('browser_language', 0, 'POST'));
+                break;
+            case 'translators_send':
+                $service->setTranslatorsSend(1 === Request::getInt('translators_send', 0, 'POST'));
                 break;
             case 'cache_purge':
                 $service->purgeCaches();
@@ -377,6 +380,7 @@ $xoopsTpl->assign('languages_overrides', $service->overrides());
 $xoopsTpl->assign('languages_override_error', $overrideError);
 $xoopsTpl->assign('languages_override_form', $overrideForm);
 $xoopsTpl->assign('languages_browser', $service->browserLanguage());
+$xoopsTpl->assign('languages_translators_send', $service->translatorsSend());
 $xoopsTpl->assign('languages_health', $service->health($configuredFolder));
 $xoopsTpl->assign('languages_available', $availablePacks);
 $xoopsTpl->assign('languages_package_languages', $packageLanguages);
