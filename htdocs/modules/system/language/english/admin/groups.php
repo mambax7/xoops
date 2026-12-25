@@ -30,4 +30,6 @@ define('_AM_SYSTEM_GROUPS_NB_USERS_BY_GROUPS', 'Number users by group');
 define('_AM_SYSTEM_GROUPS_NB_USERS_BY_GROUPS_USERS', '%s user(s)');
 define('_AM_SYSTEM_GROUPS_SUREDEL', 'Are you sure you want to delete this group?');
 define('_AM_SYSTEM_GROUPS_SYSTEMRIGHTS', 'System Admin rights');
+define('_AM_SYSTEM_GROUPS_TRANSLATERIGHTS', 'Languages to translate');
+define('_AM_SYSTEM_GROUPS_TRANSLATERIGHTS_DESC', 'Members of this group can correct the texts of these languages on this site. They get no access to the administration.');
 define('_AM_SYSTEM_GROUPS_DBUPDATED', _AM_SYSTEM_DBUPDATED);

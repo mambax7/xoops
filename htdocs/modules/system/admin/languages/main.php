@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use Xmf\Request;
-use Xmf\I18n\Xoops\Catalog\OverrideRepository;
-use Xmf\I18n\Xoops\Registry\LocaleRegistry;
 
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
@@ -17,27 +15,8 @@ if (false !== $languagesActive && !(bool) $languagesActive) {
     redirect_header('admin.php', 2, _AM_SYSTEM_NOTACTIVE);
 }
 
-require_once XOOPS_ROOT_PATH . '/class/language/ValidationResult.php';
-require_once XOOPS_ROOT_PATH . '/class/language/LanguagePackInfo.php';
-require_once XOOPS_ROOT_PATH . '/class/language/LanguagePackSecurityPolicy.php';
-require_once XOOPS_ROOT_PATH . '/class/language/InstalledLanguagePackDiscovery.php';
-require_once XOOPS_ROOT_PATH . '/class/language/LanguageRemoteClient.php';
-require_once XOOPS_ROOT_PATH . '/class/language/LanguageManifestFetcher.php';
-require_once XOOPS_ROOT_PATH . '/class/language/LanguagePackArchiveInspector.php';
-require_once XOOPS_ROOT_PATH . '/class/language/LanguagePackValidator.php';
-require_once XOOPS_ROOT_PATH . '/class/language/LanguagePackInstaller.php';
-require_once XOOPS_ROOT_PATH . '/class/language/LanguageManager.php';
-require_once __DIR__ . '/LanguageAdminService.php';
-
-/** @var XoopsMySQLDatabase $xoopsDB */
-$service = new SystemLanguageAdminService(
-    $xoopsDB,
-    new LocaleRegistry($xoopsDB),
-    new OverrideRepository($xoopsDB),
-    LanguageManager::create(),
-    XOOPS_ROOT_PATH,
-    XOOPS_VAR_PATH,
-);
+/** @var SystemLanguageAdminService $service */
+$service = require __DIR__ . '/service.php';
 
 // The original text for the replacement form. Reads language files only.
 if (Request::getInt('original_text', 0, 'GET') === 1) {
@@ -54,6 +33,7 @@ if (Request::getInt('original_text', 0, 'GET') === 1) {
 }
 
 if (Request::hasVar('translation_action', 'POST') || (Request::hasVar('translate', 'GET') && !Request::hasVar('op', 'POST'))) {
+    $translateLanguages = null; // all of them
     require __DIR__ . '/translate.php';
 
     return;
@@ -257,7 +237,10 @@ if ('' !== $op) {
                 $message = _AM_SYSTEM_LANGUAGES_REORDERED;
                 break;
             case 'locale_delete':
+                $localeId = (int) ($service->locale($tag)['id'] ?? 0);
                 $service->deleteLocale($tag);
+                require_once XOOPS_ROOT_PATH . '/modules/system/class/translators.php';
+                SystemTranslators::create()->forget($localeId);
                 $message = _AM_SYSTEM_LANGUAGES_LOCALE_DELETED;
                 break;
             case 'override_save':

@@ -12,7 +12,8 @@
 /**
  * System > Languages > Translate: progress of a language, and its texts next to the English ones.
  *
- * Included by main.php, which checks the rights and creates $service.
+ * Included by main.php and by modules/system/translate.php, the page of the translators. Both check
+ * the rights and create $service.
  *
  * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
@@ -27,6 +28,7 @@ use Xmf\Request;
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 /** @var SystemLanguageAdminService $service */
+/** @var array<string, string>|null $translateLanguages names by tag that a translator may change; null in the administration */
 
 // One text is saved or reset at a time.
 if (Request::hasVar('translation_action', 'POST')) {
@@ -41,6 +43,9 @@ if (Request::hasVar('translation_action', 'POST')) {
     } elseif (!$GLOBALS['xoopsSecurity']->check(false, Request::getString('XOOPS_TOKEN_REQUEST', '', 'POST'))) {
         http_response_code(403);
         $answer['message'] = _AM_SYSTEM_LANGUAGES_CSRF_FAILED;
+    } elseif (null !== $translateLanguages && !isset($translateLanguages[Request::getString('locale', '', 'POST')])) {
+        http_response_code(403);
+        $answer['message'] = _NOPERM;
     } else {
         try {
             $row = $service->saveTranslation([
@@ -70,9 +75,13 @@ if (Request::hasVar('translation_action', 'POST')) {
     exit;
 }
 
-$translateLocale = $service->locale(Request::getString('translate', '', 'GET'));
+$translateTag = Request::getString('translate', '', 'GET');
+if (null !== $translateLanguages && '' === $translateTag) {
+    $translateTag = (string) array_key_first($translateLanguages);
+}
+$translateLocale = null === $translateLanguages || isset($translateLanguages[$translateTag]) ? $service->locale($translateTag) : null;
 if (null === $translateLocale) {
-    redirect_header('admin.php?fct=languages', 3, _AM_SYSTEM_LANGUAGES_INVALID_INPUT);
+    redirect_header(null === $translateLanguages ? 'admin.php?fct=languages' : XOOPS_URL . '/', 3, null === $translateLanguages ? _AM_SYSTEM_LANGUAGES_INVALID_INPUT : _NOPERM);
 }
 $components = $service->translationComponents();
 $component  = Request::getString('component', '', 'GET');
@@ -82,16 +91,31 @@ $file       = Request::getString('file', '', 'GET');
 $showTexts  = Request::hasVar('component', 'GET') && isset($components[$component]);
 
 $GLOBALS['xoopsOption']['template_main'] = 'system_languages_translate.tpl';
-xoops_cp_header();
-$GLOBALS['xoTheme']->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
+if (null === $translateLanguages) {
+    xoops_cp_header();
+    $GLOBALS['xoTheme']->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
+} else {
+    // The page belongs to one user, and its token must not come from a cache.
+    $GLOBALS['xoopsConfig']['module_cache'][$GLOBALS['xoopsModule']->getVar('mid')] = 0;
+    require_once XOOPS_ROOT_PATH . '/header.php';
+    $GLOBALS['xoTheme']->addMeta('meta', 'robots', 'noindex, nofollow');
+}
+$GLOBALS['xoTheme']->addStylesheet(XOOPS_URL . '/modules/system/css/language-translate.css');
 $GLOBALS['xoTheme']->addScript(XOOPS_URL . '/modules/system/js/language-translate.js');
-$xoBreadCrumb->addLink(_AM_SYSTEM_CONFIG, XOOPS_URL . '/modules/system/admin.php');
-$xoBreadCrumb->addLink(_AM_SYSTEM_LANGUAGES, 'admin.php?fct=languages');
-// The breadcrumb prints its titles as they are.
-$xoBreadCrumb->addLink(htmlspecialchars(sprintf(_AM_SYSTEM_LANGUAGES_TRANSLATE_TITLE, $translateLocale['native_name'] ?: $translateLocale['folder']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-$xoBreadCrumb->addTips(_AM_SYSTEM_LANGUAGES_TRANSLATE_TIPS);
-$xoBreadCrumb->render();
+$translateTitle = sprintf(_AM_SYSTEM_LANGUAGES_TRANSLATE_TITLE, $translateLocale['native_name'] ?: $translateLocale['folder']);
+if (null === $translateLanguages) {
+    $xoBreadCrumb->addLink(_AM_SYSTEM_CONFIG, XOOPS_URL . '/modules/system/admin.php');
+    $xoBreadCrumb->addLink(_AM_SYSTEM_LANGUAGES, 'admin.php?fct=languages');
+    // The breadcrumb prints its titles as they are.
+    $xoBreadCrumb->addLink(htmlspecialchars($translateTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    $xoBreadCrumb->addTips(_AM_SYSTEM_LANGUAGES_TRANSLATE_TIPS);
+    $xoBreadCrumb->render();
+} else {
+    $GLOBALS['xoopsTpl']->assign('xoops_pagetitle', htmlspecialchars($translateTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+}
 
+$GLOBALS['xoopsTpl']->assign('translate_languages', $translateLanguages);
+$GLOBALS['xoopsTpl']->assign('translate_script', null === $translateLanguages ? 'admin.php?fct=languages&' : 'translate.php?');
 $GLOBALS['xoopsTpl']->assign('translate_locale', $translateLocale);
 $GLOBALS['xoopsTpl']->assign('translate_components', $components);
 $GLOBALS['xoopsTpl']->assign('translate_component', $component);
@@ -108,7 +132,7 @@ if ($showTexts) {
     $GLOBALS['xoopsTpl']->assign('translate_status', $status);
     $GLOBALS['xoopsTpl']->assign('translate_search', $search);
     $GLOBALS['xoopsTpl']->assign('translate_query', http_build_query([
-        'fct' => 'languages', 'translate' => $translateLocale['tag'], 'component' => $component,
+        'translate' => $translateLocale['tag'], 'component' => $component,
         'file' => $file, 'status' => $status, 'search' => $search,
     ]));
     $GLOBALS['xoopsTpl']->assign('translate_token', $GLOBALS['xoopsSecurity']->createToken());
@@ -116,4 +140,8 @@ if ($showTexts) {
     $GLOBALS['xoopsTpl']->assign('translate_progress', $service->translationProgress($translateLocale['tag']));
 }
 
-xoops_cp_footer();
+if (null === $translateLanguages) {
+    xoops_cp_footer();
+} else {
+    require_once XOOPS_ROOT_PATH . '/footer.php';
+}

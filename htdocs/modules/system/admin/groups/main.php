@@ -18,7 +18,10 @@
  */
 /** @var XoopsUser $xoopsUser */
 /** @var XoopsModule $xoopsModule */
+use Xmf\I18n\Xoops\Registry\LocaleRegistry;
 use Xmf\Request;
+
+require_once XOOPS_ROOT_PATH . '/modules/system/class/translators.php';
 
 // Check users rights
 if (!is_object($xoopsUser) || !is_object($xoopsModule) || !$xoopsUser->isAdmin($xoopsModule->mid())) {
@@ -155,6 +158,7 @@ switch ($op) {
         $admin_mids    = Request::getArray('admin_mids', [], 'POST');
         $read_mids     = Request::getArray('read_mids', [], 'POST');
         $read_bids     = Request::getArray('read_bids', [], 'POST');
+        $translate_ids = Request::getArray('translate_ids', [], 'POST');
         /** @var XoopsMemberHandler $member_handler */
         $member_handler = xoops_getHandler('member');
         $group          = $member_handler->createGroup();
@@ -207,7 +211,8 @@ switch ($op) {
                 $blockperm->setVar('gperm_modid', 1);
                 $gperm_handler->insert($blockperm);
             }
-            redirect_header('admin.php?fct=groups', 1, _AM_SYSTEM_GROUPS_DBUPDATED);
+            $saved = SystemTranslators::create()->assign((int) $groupid, $translate_ids, (new LocaleRegistry($GLOBALS['xoopsDB']))->all());
+            redirect_header('admin.php?fct=groups', $saved ? 1 : 3, $saved ? _AM_SYSTEM_GROUPS_DBUPDATED : _AM_SYSTEM_DBERROR);
         }
         break;
 
@@ -220,6 +225,7 @@ switch ($op) {
         $admin_mids    = Request::getArray('admin_mids', [], 'POST');
         $read_mids     = Request::getArray('read_mids', [], 'POST');
         $read_bids     = Request::getArray('read_bids', [], 'POST');
+        $translate_ids = Request::getArray('translate_ids', [], 'POST');
         /** @var XoopsMemberHandler $member_handler */
         $member_handler = xoops_getHandler('member');
         $gid            = Request::getInt('g_id', 0, 'POST');
@@ -291,7 +297,8 @@ switch ($op) {
                     $blockperm->setVar('gperm_modid', 1);
                     $gperm_handler->insert($blockperm);
                 }
-                redirect_header('admin.php?fct=groups', 1, _AM_SYSTEM_GROUPS_DBUPDATED);
+                $saved = SystemTranslators::create()->assign((int) $groupid, $translate_ids, (new LocaleRegistry($GLOBALS['xoopsDB']))->all());
+                redirect_header('admin.php?fct=groups', $saved ? 1 : 3, $saved ? _AM_SYSTEM_GROUPS_DBUPDATED : _AM_SYSTEM_DBERROR);
             }
         } else {
             redirect_header('admin.php?fct=groups', 1, _AM_SYSTEM_DBERROR);

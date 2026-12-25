@@ -9,6 +9,11 @@ Unreleased: after Version 2.8.0 Alpha 3
 /htdocs/modules/system/language/english/admin.php
 - added define('_AM_SYSTEM_SNAPSHOT', 'Support Snapshot');
 - added define('_AM_SYSTEM_SNAPSHOT_DESC', 'A read-only report of this site: what is installed, what needs attention, and a version of it that is safe to share when asking for help.');
+/htdocs/modules/system/language/english/admin/groups.php
+- added define('_AM_SYSTEM_GROUPS_TRANSLATERIGHTS', 'Languages to translate');
+- added define('_AM_SYSTEM_GROUPS_TRANSLATERIGHTS_DESC', 'Members of this group can correct the texts of these languages on this site. They get no access to the administration.');
+/htdocs/modules/system/language/english/blocks.php
+- added define('_MB_SYSTEM_TRANSLATE', 'Translate');
 /htdocs/modules/system/language/english/modinfo.php
 - added define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT', 'Enable the Support Snapshot');
 - added define('_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT_DESC', 'Show the read-only site report under System. The dashboard warnings do not depend on this setting.');

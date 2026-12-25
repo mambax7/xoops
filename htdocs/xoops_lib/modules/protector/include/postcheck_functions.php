@@ -148,6 +148,14 @@ function protector_postcommon()
         $dos_skipping = true;
     }
 
+    // The same for a series of requests that only the groups with a certain right can start.
+    // The value is the name of a group permission of the System module.
+    if (defined('PROTECTOR_SKIP_DOS_CHECK_FOR_RIGHT')
+        && isset($xoopsUser) && is_object($xoopsUser)
+        && [] !== xoops_getHandler('groupperm')->getItemIds((string) PROTECTOR_SKIP_DOS_CHECK_FOR_RIGHT, $xoopsUser->getGroups())) {
+        $dos_skipping = true;
+    }
+
     // DoS Attack
     if (empty($dos_skipping) && !$protector->check_dos_attack($uid, $can_ban)) {
         $protector->output_log($protector->last_error_type, $uid, true, 16);

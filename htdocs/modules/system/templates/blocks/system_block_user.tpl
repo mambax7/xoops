@@ -13,5 +13,8 @@
     <{else}>
         <a href="<{xoAppUrl 'viewpmsg.php'}>" title="<{$block.lang_inbox}>"><{$block.lang_inbox}></a>
     <{/if}>
+    <{if $block.lang_translate|default:''}>
+        <a href="<{xoAppUrl 'modules/system/translate.php'}>" title="<{$block.lang_translate}>"><{$block.lang_translate}></a>
+    <{/if}>
     <a href="<{xoAppUrl 'user.php?op=logout'}>" title="<{$block.lang_logout}>"><{$block.lang_logout}></a>
 </div>
