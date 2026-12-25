@@ -43,8 +43,11 @@ class Db_manager
     public array $s_tables = [];
     public array $f_tables = [];
     public object $db;
-    /** Whether $db holds a live connection with the XOOPS database selected. */
-    private bool $connected = false;
+    /**
+     * The connection on which the XOOPS database was selected. $db is shared, so another
+     * user of it may have replaced its connection in the meantime.
+     */
+    private ?object $selected = null;
 
     /**
      * Db_manager constructor.
@@ -61,7 +64,6 @@ class Db_manager
      */
     public function isConnectable()
     {
-        $this->connected = false; // connect(false) replaces any connection we had
         $isConnected = ($this->db->connect(false) !== false);
         if (!$isConnected) {
             $_SESSION['error'] = '(' . $this->db->conn->connect_errno . ') ' . $this->db->conn->connect_error;
@@ -74,9 +76,10 @@ class Db_manager
      */
     public function dbExists()
     {
-        $this->connected = ($this->db->connect() != false);
+        $isConnected    = ($this->db->connect() != false);
+        $this->selected = $isConnected ? $this->db->conn : null;
 
-        return $this->connected;
+        return $isConnected;
     }
 
     /**
@@ -90,7 +93,7 @@ class Db_manager
      */
     private function ensureConnected(): void
     {
-        if ($this->connected) {
+        if (null !== $this->selected && $this->selected === $this->db->conn) {
             return;
         }
         if (!$this->dbExists()) {
@@ -107,8 +110,9 @@ class Db_manager
      */
     public function createDB()
     {
-        $this->connected = false;
-        $this->db->connect(false);
+        if (!$this->db->connect(false)) {
+            return false;
+        }
 
         $result = $this->db->exec('CREATE DATABASE ' . XOOPS_DB_NAME);
 
