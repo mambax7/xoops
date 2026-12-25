@@ -52,9 +52,9 @@ final class SystemAdminMenuOrderTest extends TestCase
     }
 
     #[Test]
-    public function theThreeAdminThemesUseTheSharedFunction(): void
+    public function theAdminThemesUseTheSharedFunction(): void
     {
-        foreach (['default', 'modern', 'transition'] as $theme) {
+        foreach (['default', 'modern'] as $theme) {
             $source = (string) file_get_contents(XOOPS_ROOT_PATH . '/modules/system/themes/' . $theme . '/menu.php');
             self::assertStringContainsString('system_adminmenu_apply_menu_after(', $source, $theme);
         }
@@ -68,6 +68,18 @@ final class SystemAdminMenuOrderTest extends TestCase
         self::assertIsInt($start);
         // Without the fifth argument checkRight() says yes for webmasters and the row is never written.
         self::assertStringContainsString("checkRight('system_admin', \$category, \$groupId, \$moduleId, false)", substr($source, $start, 900));
+    }
+
+    #[Test]
+    public function theInstallerSwitchesEverySystemSectionOn(): void
+    {
+        // The menus leave out a section whose active_ preference does not exist.
+        $installer = (string) file_get_contents(XOOPS_ROOT_PATH . '/install/include/makedata.php');
+        $sections  = array_map(static fn(string $file): string => basename(dirname($file)), glob(XOOPS_ROOT_PATH . '/modules/system/admin/*/xoops_version.php') ?: []);
+        self::assertContains('snapshot', $sections);
+        foreach ($sections as $section) {
+            self::assertStringContainsString("'active_" . $section . "'", $installer, $section);
+        }
     }
 
     #[Test]

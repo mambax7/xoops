@@ -1,134 +1,116 @@
 <?php
-/*
- * You may not change or alter any portion of this comment or credits
- * of supporting developers from this source code or any supporting source code
- * which is considered copyrighted (c) material of the original comment or credit authors.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- */
-
 /**
- * Modern Theme Language Definitions
+ * English texts of the admin theme Modern
+ *
+ * @copyright   (c) 2000-2026 XOOPS Project (www.xoops.org)
+ * @license     GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
  */
 
-// Compatibility with default/oxygen theme
-if (!defined('_OXYGEN_SYSOPTIONS')) {
-    define('_OXYGEN_SYSOPTIONS', 'System Options');
-}
+// Also loaded after a translation, for texts that it does not have yet
 
-// -- Dashboard: KPI Cards --
-define('_MODERN_TOTAL_USERS', 'Total Users');
-define('_MODERN_NEW_THIS_MONTH', 'New this month');
-define('_MODERN_ACTIVE_MODULES', 'Active Modules');
-define('_MODERN_ACTIVE_MODULES_USERS', 'User-Facing Modules');
-define('_MODERN_ACTIVE_MODULES_ADMINS', 'Admin-Only Modules');
-define('_MODERN_ACTIVE_USERS', 'Active Users');
-define('_MODERN_LAST_30_DAYS', 'Last 30 days');
-define('_MODERN_SERVER_LOAD', 'Server Load');
-define('_MODERN_CURRENT', 'Current');
+// System information
+defined('_MODERN_SYSTEM') || define('_MODERN_SYSTEM', 'System');
+defined('_MODERN_MODULES') || define('_MODERN_MODULES', 'Modules');
+defined('_MODERN_SYSTEM_INFORMATION') || define('_MODERN_SYSTEM_INFORMATION', 'System Information');
+defined('_MODERN_COMPOSER_PACKAGES') || define('_MODERN_COMPOSER_PACKAGES', 'Composer Packages');
+defined('_MODERN_COMPOSER_ADVISORIES_NONE') || define('_MODERN_COMPOSER_ADVISORIES_NONE', 'No published security advisory covers an installed version (checked with Packagist).');
+defined('_MODERN_COMPOSER_ADVISORIES_UNAVAILABLE') || define('_MODERN_COMPOSER_ADVISORIES_UNAVAILABLE', 'Advisory check unavailable.');
+defined('_MODERN_OPERATING_SYSTEM') || define('_MODERN_OPERATING_SYSTEM', 'Operating System');
+defined('_MODERN_MEMORY_LIMIT') || define('_MODERN_MEMORY_LIMIT', 'Memory Limit');
+defined('_MODERN_UPLOAD_MAX_SIZE') || define('_MODERN_UPLOAD_MAX_SIZE', 'Upload Max Size');
+defined('_MODERN_POST_MAX_SIZE') || define('_MODERN_POST_MAX_SIZE', 'Post Max Size');
+defined('_MODERN_MAX_EXECUTION_TIME') || define('_MODERN_MAX_EXECUTION_TIME', 'Max Execution Time');
 
-// -- Dashboard: Charts --
-define('_MODERN_USER_REGISTRATIONS', 'User Registrations');
-define('_MODERN_NEW_USERS_6_MONTHS', 'New users over the last 6 months');
-define('_MODERN_USER_GROUPS', 'User Groups');
-define('_MODERN_DISTRIBUTION_BY_GROUP', 'Distribution by group');
-define('_MODERN_CONTENT_DISTRIBUTION', 'Content Distribution');
-define('_MODERN_CONTENT_ACROSS_MODULES', 'Content across modules');
-define('_MODERN_NEW_USERS', 'New Users');
+// Menu
+defined('_MODERN_START') || define('_MODERN_START', 'Start');
+defined('_MODERN_VIEW_SITE') || define('_MODERN_VIEW_SITE', 'View the site');
+defined('_MODERN_FIND') || define('_MODERN_FIND', 'Find anything');
+defined('_MODERN_PINNED') || define('_MODERN_PINNED', 'Pinned');
+defined('_MODERN_PIN') || define('_MODERN_PIN', 'Pin or unpin: %s');
+defined('_MODERN_MENU') || define('_MODERN_MENU', 'Menu');
+defined('_MODERN_SMALL_MENU') || define('_MODERN_SMALL_MENU', 'Small menu');
+defined('_MODERN_SKIP') || define('_MODERN_SKIP', 'Skip to the content');
+defined('_MODERN_ADMINISTRATION') || define('_MODERN_ADMINISTRATION', 'Administration');
 
-// -- Dashboard: System Information --
-define('_MODERN_SYSTEM_INFORMATION', 'System Information');
-define('_MODERN_COMPOSER_PACKAGES', 'Composer Packages');
-define('_MODERN_COMPONENT', 'Component');
-define('_MODERN_VALUE', 'Value');
-define('_MODERN_STATUS', 'Status');
-define('_MODERN_PACKAGE', 'Package');
-define('_MODERN_VERSION', 'Version');
-define('_MODERN_SERVER_API', 'Server API');
-define('_MODERN_OPERATING_SYSTEM', 'Operating System');
-define('_MODERN_MEMORY_LIMIT', 'Memory Limit');
-define('_MODERN_UPLOAD_MAX_SIZE', 'Upload Max Size');
-define('_MODERN_MAX_EXECUTION_TIME', 'Max Execution Time');
-define('_MODERN_POST_MAX_SIZE', 'Post Max Size');
-define('_MODERN_FILE_UPLOADS', 'File Uploads');
+// Look
+defined('_MODERN_DARK') || define('_MODERN_DARK', 'Dark mode');
+defined('_MODERN_LOOK_SETTINGS') || define('_MODERN_LOOK_SETTINGS', 'Color and density');
+defined('_MODERN_COLOR') || define('_MODERN_COLOR', 'Color');
+defined('_MODERN_BLUE') || define('_MODERN_BLUE', 'Blue');
+defined('_MODERN_TEAL') || define('_MODERN_TEAL', 'Teal');
+defined('_MODERN_VIOLET') || define('_MODERN_VIOLET', 'Violet');
+defined('_MODERN_RED') || define('_MODERN_RED', 'Red');
+defined('_MODERN_COMPACT') || define('_MODERN_COMPACT', 'Show more on one screen');
+defined('_MODERN_CLOSE') || define('_MODERN_CLOSE', 'Close');
 
-// -- Dashboard: Status Badges --
-define('_MODERN_STATUS_ACTIVE', 'Active');
-define('_MODERN_STATUS_RUNNING', 'Running');
-define('_MODERN_STATUS_GOOD', 'Good');
-define('_MODERN_STATUS_CONFIGURED', 'Configured');
-define('_MODERN_STATUS_ADEQUATE', 'Adequate');
-define('_MODERN_STATUS_ENABLED', 'Enabled');
+// Start page
+defined('_MODERN_MORNING') || define('_MODERN_MORNING', 'Good morning, %s');
+defined('_MODERN_AFTERNOON') || define('_MODERN_AFTERNOON', 'Good afternoon, %s');
+defined('_MODERN_EVENING') || define('_MODERN_EVENING', 'Good evening, %s');
+defined('_MODERN_WELCOME') || define('_MODERN_WELCOME', 'Welcome, %s');
+defined('_MODERN_NEW') || define('_MODERN_NEW', 'New');
+defined('_MODERN_ATTENTION') || define('_MODERN_ATTENTION', 'Needs you');
+defined('_MODERN_ALL_DONE') || define('_MODERN_ALL_DONE', 'Nothing needs you right now.');
+defined('_MODERN_KIND_SECURITY') || define('_MODERN_KIND_SECURITY', 'Security');
+defined('_MODERN_KIND_REVIEW') || define('_MODERN_KIND_REVIEW', 'Review');
+defined('_MODERN_KIND_UPDATE') || define('_MODERN_KIND_UPDATE', 'Update');
+defined('_MODERN_WAITING') || define('_MODERN_WAITING', '%1$s: %2$d waiting for approval');
+defined('_MODERN_COMMENTS') || define('_MODERN_COMMENTS', 'Comments');
+defined('_MODERN_REVIEW') || define('_MODERN_REVIEW', 'Look at them');
+defined('_MODERN_FINISH_UPDATE') || define('_MODERN_FINISH_UPDATE', '%1$s: the files of version %2$s are here, the update is not finished');
+defined('_MODERN_UPDATE') || define('_MODERN_UPDATE', 'Finish the update');
+defined('_MODERN_NEW_RELEASE') || define('_MODERN_NEW_RELEASE', '%1$s: version %2$s is available');
+defined('_MODERN_LOOK') || define('_MODERN_LOOK', 'See what changed');
+defined('_MODERN_WEEKS') || define('_MODERN_WEEKS', 'New content per week');
+defined('_MODERN_WEEKS_NOTE') || define('_MODERN_WEEKS_NOTE', 'Last 12 weeks, %d in total');
+defined('_MODERN_WEEK_OF') || define('_MODERN_WEEK_OF', 'Week of %1$s: %2$d');
+defined('_MODERN_CONTINUE') || define('_MODERN_CONTINUE', 'Continue where you left off');
+defined('_MODERN_CONTINUE_EMPTY') || define('_MODERN_CONTINUE_EMPTY', 'The pages you open appear here.');
+defined('_MODERN_YOUR_MODULES') || define('_MODERN_YOUR_MODULES', 'Your modules');
+defined('_MODERN_MODULE_DETAILS') || define('_MODERN_MODULE_DETAILS', 'Details from the modules');
 
-// -- Sidebar --
-define('_MODERN_CONTROL_PANEL', 'Control Panel');
-define('_MODERN_MODULES', 'Modules');
-define('_MODERN_SYSTEM', 'System');
+// Counts and new records
+defined('_MODERN_PROFILES') || define('_MODERN_PROFILES', '%d profiles');
+defined('_MODERN_COURSES') || define('_MODERN_COURSES', '%d courses');
+defined('_MODERN_JOBS') || define('_MODERN_JOBS', '%d jobs');
+defined('_MODERN_POSTS') || define('_MODERN_POSTS', '%d posts');
+defined('_MODERN_PRODUCTS') || define('_MODERN_PRODUCTS', '%d products');
+defined('_MODERN_ARTICLES') || define('_MODERN_ARTICLES', '%d articles');
+defined('_MODERN_ARTICLES_NEW') || define('_MODERN_ARTICLES_NEW', 'Article');
+defined('_MODERN_QUOTES') || define('_MODERN_QUOTES', '%d quotes');
+defined('_MODERN_DOWNLOADS') || define('_MODERN_DOWNLOADS', '%d files');
+defined('_MODERN_EVENTS') || define('_MODERN_EVENTS', '%d events');
+defined('_MODERN_EVENTS_NEW') || define('_MODERN_EVENTS_NEW', 'Event');
+defined('_MODERN_IMAGES') || define('_MODERN_IMAGES', '%d images');
+defined('_MODERN_IMAGES_NEW') || define('_MODERN_IMAGES_NEW', 'Photos');
+defined('_MODERN_MEMBERS') || define('_MODERN_MEMBERS', '%d people');
+defined('_MODERN_LETTERS') || define('_MODERN_LETTERS', '%d letters');
+defined('_MODERN_LETTERS_NEW') || define('_MODERN_LETTERS_NEW', 'Newsletter');
+defined('_MODERN_ANSWERS') || define('_MODERN_ANSWERS', '%d answers');
+defined('_MODERN_PARTNERS') || define('_MODERN_PARTNERS', '%d partners');
+defined('_MODERN_POLLS') || define('_MODERN_POLLS', '%d polls');
+defined('_MODERN_VIDEOS') || define('_MODERN_VIDEOS', '%d videos');
+defined('_MODERN_USER_NEW') || define('_MODERN_USER_NEW', 'User');
 
-// -- Header --
-define('_MODERN_TOGGLE_MENU', 'Toggle Menu');
-define('_MODERN_ONLINE', 'Online');
-define('_MODERN_TOGGLE_DARK_MODE', 'Toggle Dark Mode');
+// Search
+defined('_MODERN_SEARCH') || define('_MODERN_SEARCH', 'Search the administration');
+defined('_MODERN_SEARCH_PAGES') || define('_MODERN_SEARCH_PAGES', 'Pages');
+defined('_MODERN_SEARCH_MORE') || define('_MODERN_SEARCH_MORE', 'In the modules');
+defined('_MODERN_SEARCH_NONE') || define('_MODERN_SEARCH_NONE', 'Nothing found.');
+defined('_MODERN_SEARCH_KEYS') || define('_MODERN_SEARCH_KEYS', 'Arrow keys to choose, Enter to open, Esc to close');
 
-// -- Customizer --
-define('_MODERN_THEME_SETTINGS', 'Theme Settings');
-define('_MODERN_COLOR_SCHEME', 'Color Scheme');
-define('_MODERN_COLOR_DEFAULT_BLUE', 'Default Blue');
-define('_MODERN_COLOR_DEFAULT', 'Default');
-define('_MODERN_COLOR_NATURE_GREEN', 'Nature Green');
-define('_MODERN_COLOR_GREEN', 'Green');
-define('_MODERN_COLOR_ROYAL_PURPLE', 'Royal Purple');
-define('_MODERN_COLOR_PURPLE', 'Purple');
-define('_MODERN_COLOR_WARM_ORANGE', 'Warm Orange');
-define('_MODERN_COLOR_ORANGE', 'Orange');
-define('_MODERN_COLOR_OCEAN_TEAL', 'Ocean Teal');
-define('_MODERN_COLOR_TEAL', 'Teal');
-define('_MODERN_COLOR_BOLD_RED', 'Bold Red');
-define('_MODERN_COLOR_RED', 'Red');
-define('_MODERN_DASHBOARD_SECTIONS', 'Dashboard Sections');
-define('_MODERN_KPI_CARDS', 'KPI Cards');
-define('_MODERN_CHARTS', 'Charts');
-define('_MODERN_MODULE_WIDGETS', 'Module Widgets');
-define('_MODERN_CONTENT_TRACKING', 'Content Tracking');
-define('_MODERN_CONTENT_TRACKING_HINT', 'Select modules to show in the Content Distribution chart.');
-define('_MODERN_SIDEBAR', 'Sidebar');
-define('_MODERN_COMPACT_MODE', 'Compact Mode');
-define('_MODERN_SHOW_ICONS', 'Show Icons');
-define('_MODERN_DISPLAY', 'Display');
-define('_MODERN_ANIMATIONS', 'Animations');
-define('_MODERN_COMPACT_VIEW', 'Compact View');
-define('_MODERN_RESET_TO_DEFAULTS', 'Reset to Defaults');
-define('_MODERN_CLOSE_SETTINGS', 'Close Settings');
-define('_MODERN_CUSTOMIZE_THEME', 'Customize Theme');
-define('_MODERN_CONFIRM_RESET', 'Reset all customizations to default?');
+// Preferences and forms
+defined('_MODERN_SECTIONS') || define('_MODERN_SECTIONS', 'Sections');
+defined('_MODERN_FIND_SETTING') || define('_MODERN_FIND_SETTING', 'Find a setting on this page');
+defined('_MODERN_UNSAVED') || define('_MODERN_UNSAVED', 'You have changes that are not saved.');
+defined('_MODERN_SAVE') || define('_MODERN_SAVE', 'Save');
+defined('_MODERN_UNDO') || define('_MODERN_UNDO', 'Undo');
 
-// -- Footer --
-define('_MODERN_POWERED_BY', 'Powered by XOOPS');
-define('_MODERN_THEME_VERSION', 'Modern Admin Theme v1.0');
+// Module head
+defined('_MODERN_HELP_FIND') || define('_MODERN_HELP_FIND', 'Find a module or a topic');
+defined('_MODERN_HELP_PARTS') || define('_MODERN_HELP_PARTS', 'On this page');
+defined('_MODERN_HELP_OPEN') || define('_MODERN_HELP_OPEN', 'Open the module');
+defined('_MODERN_HELP_OPEN_PAGE') || define('_MODERN_HELP_OPEN_PAGE', 'Open this page');
+defined('_MODERN_HELP_EMPTY') || define('_MODERN_HELP_EMPTY', 'There is no help text for this page yet.');
 
-// -- Page --
-define('_MODERN_OPEN', 'Open');
-
-// -- Widgets --
-define('_MODERN_VIEW_ALL', 'View All');
-
-// -- Content Module Labels (for Content Distribution chart) --
-define('_MODERN_MOD_ARTICLES', 'Articles');
-define('_MODERN_MOD_NEWS', 'News');
-define('_MODERN_MOD_DOWNLOADS', 'Downloads');
-define('_MODERN_MOD_JOBS', 'Jobs');
-define('_MODERN_MOD_BLOG_POSTS', 'Blog Posts');
-define('_MODERN_MOD_ALUMNI', 'Alumni');
-define('_MODERN_MOD_PEDIGREES', 'Pedigrees');
-define('_MODERN_MOD_PROPERTIES', 'Properties');
-define('_MODERN_MOD_FORUM_POSTS', 'Forum Posts');
-define('_MODERN_MOD_LINKS', 'Links');
-
-// -- Charts: Dataset Labels --
-define('_MODERN_ITEMS', 'Items');
-
-// 2.7.5
-define('_MODERN_COMPOSER_ADVISORIES_NONE', 'No published security advisory covers an installed version (checked with Packagist).');
-define('_MODERN_COMPOSER_ADVISORIES_UNAVAILABLE', 'Advisory check unavailable.');
+defined('_MODERN_MODULE_VERSION') || define('_MODERN_MODULE_VERSION', 'Version %s');

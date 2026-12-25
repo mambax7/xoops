@@ -4,6 +4,11 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.8.0 after Alpha 4           unreleased
 ===================================
 - Installer: a step that fails shows its error, and "Continue" stays off until it has worked. "Retry" repeats the step; the installer first removes what the failed attempt has left behind. An existing site is not touched. Before, the installer could reach its last page without any data stored.
+- Admin themes: a new Modern is the standard on new sites. The start page shows first what needs attention, the menu can be opened, closed and pinned, and one search (Ctrl+K) finds pages, settings and content. It has a dark mode, four colors and a compact view, and works on phones and in right-to-left languages.
+- The Transition admin theme is no longer part of XOOPS. The upgrade selects Modern on sites that used it. Sites with the Default admin theme keep it.
+- Own rules for Modern go into css/site.css. A css/custom.css written for the earlier Modern is not loaded any more. The widgets of modules work as before.
+- New sites show Support Snapshot in the menu of the administration. Before, it appeared only after an update of the System module.
+- The menus show the name of Protector. In some places they showed the name of a language constant.
 - System > Blocks: the second click on a status icon is saved too. Before, the icon changed, but the block stayed as it was until the page was loaded again.
 
 ===================================

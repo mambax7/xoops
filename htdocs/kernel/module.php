@@ -443,11 +443,13 @@ class XoopsModule extends XoopsObject
             return parent::getVar('name', $format);
         }
 
-        return XoopsLabelResolver::resolveFormatted(
-            $raw,
-            (string) parent::getVar('dirname', 'n'),
-            $format,
-        );
+        $dirname = (string) parent::getVar('dirname', 'n');
+        // Protector keeps its texts in xoops_lib; only its xoops_version.php can load them.
+        if ('' !== $dirname && !isset($this->modinfo) && XoopsLabelResolver::resolve($raw, $dirname) === $raw) {
+            $this->loadInfo($dirname, false);
+        }
+
+        return XoopsLabelResolver::resolveFormatted($raw, $dirname, $format);
     }
 
     /** @return mixed module name exactly as stored, without token resolution */

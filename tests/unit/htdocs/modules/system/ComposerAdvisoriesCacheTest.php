@@ -479,7 +479,7 @@ final class ComposerAdvisoriesCacheTest extends TestCase
             + (array) ($GLOBALS['xoopsConfig'] ?? []);
         require_once XOOPS_ROOT_PATH . '/class/template.php';
         $themes = XOOPS_ROOT_PATH . '/modules/system/themes';
-        require_once $themes . '/transition/language/english/admin.php';
+        require_once $themes . '/default/language/english/admin.php';
         require_once $themes . '/modern/language/english/main.php';
         if ($loadComposerLanguage) {
             require_once XOOPS_ROOT_PATH . '/modules/system/language/english/composer.php';
@@ -509,9 +509,8 @@ final class ComposerAdvisoriesCacheTest extends TestCase
     public static function panelTemplates(): array
     {
         return [
-            'transition' => ['transition/xotpl/xo_accordion.tpl'],
-            'default'    => ['default/xotpl/xo_accordion.tpl'],
-            'modern'     => ['modern/xotpl/xo_dashboard.tpl'],
+            'default' => ['default/xotpl/xo_accordion.tpl'],
+            'modern'  => ['modern/xotpl/xo_start.tpl'],
         ];
     }
 

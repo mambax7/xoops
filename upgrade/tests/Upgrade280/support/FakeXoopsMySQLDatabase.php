@@ -37,13 +37,16 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
         /** When false, every information_schema query fails (simulates a restricted proxy). */
         public bool $infoSchemaReadable = true;
 
+        /** Saved admin theme; null means that the preference does not exist. */
+        public ?string $adminTheme = null;
+
         /** @var string[] every exec() statement, in call order */
         public array $execLog = [];
 
         /** @var string[] every query() statement, in call order */
         public array $queryLog = [];
 
-        /** @var array<int,array<int,array<int,int>>> scripted rows by result object id */
+        /** @var array<int,array<int,array<int,int|string>>> scripted rows by result object id */
         private array $resultRows = [];
 
         public function prefix($table = ''): string
@@ -85,6 +88,10 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
                 return $this->result([[isset($this->columns[$key]) && $this->columns[$key] ? 1 : 0]]);
             }
 
+            if (str_contains($sql, "conf_name = 'cpanel'") && null !== $this->adminTheme) {
+                return $this->result([[$this->adminTheme]]);
+            }
+
             return $this->result([]);
         }
 
@@ -94,7 +101,7 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
         }
 
         /**
-         * @return array<int,int>|false
+         * @return array<int,int|string>|false
          */
         public function fetchRow($result): array|false
         {
@@ -108,7 +115,7 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
         }
 
         /**
-         * @param array<int,array<int,int>> $rows
+         * @param array<int,array<int,int|string>> $rows
          */
         private function result(array $rows): mysqli_result
         {
@@ -130,6 +137,14 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
 
             if (preg_match('/ALTER TABLE\s+`([a-zA-Z0-9_]+)`\s+ADD COLUMN\s+`([a-zA-Z0-9_]+)`/i', $sql, $m)) {
                 $this->columns[$m[1] . '.' . $m[2]] = true;
+
+                return true;
+            }
+
+            if (preg_match("/^UPDATE xoops_config SET conf_value = '(\w+)' WHERE conf_modid = 0 AND conf_name = 'cpanel' AND conf_value IN \((.+)\)$/", $sql, $m)) {
+                if (in_array("'" . $this->adminTheme . "'", explode(', ', $m[2]), true)) {
+                    $this->adminTheme = $m[1];
+                }
 
                 return true;
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Xoops\Upgrade\Tests\Upgrade280;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -107,5 +108,32 @@ final class Upgrade280IdempotencyTest extends TestCase
 
         self::assertFalse($result, 'apply() must fail rather than issue blind DDL');
         self::assertSame([], $db->execLog, 'zero exec() calls when information_schema cannot be read');
+    }
+
+    /** @return array<string, array{0: ?string, 1: ?string}> */
+    public static function adminThemes(): array
+    {
+        return [
+            'Transition is removed' => ['transition', 'modern'],
+            'Dark is removed'       => ['dark', 'modern'],
+            'Modern stays'          => ['modern', 'modern'],
+            'Default stays'         => ['default', 'default'],
+            'a theme of the site'   => ['mytheme', 'mytheme'],
+            'no preference'         => [null, null],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('adminThemes')]
+    public function onlyARemovedAdminThemeIsReplaced(?string $before, ?string $after): void
+    {
+        $db             = new FakeXoopsMySQLDatabase();
+        $db->adminTheme = $before;
+        $patch          = $this->makePatch($db);
+
+        self::assertSame($before === $after, $patch->check_admintheme());
+        self::assertTrue($patch->apply_admintheme());
+        self::assertSame($after, $db->adminTheme);
+        self::assertTrue($patch->check_admintheme());
     }
 }

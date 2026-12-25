@@ -1,0 +1,85 @@
+/* Modern: help pages, see js/help.js */
+/* One container of the same size for every page: topics at the side, only the text scrolls */
+.content-wrapper table#help-system { display: block; box-sizing: border-box; width: 100%; max-width: 1180px; height: calc(100dvh - var(--m2-top) - 146px); min-height: 440px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-secondary); overflow: hidden; }
+.content-wrapper table#help-system > tbody { display: block; height: 100%; }
+.content-wrapper table#help-system > tbody > tr { display: grid; grid-template: minmax(0, 1fr) / 240px minmax(0, 1fr); height: 100%; background: none; }
+.content-wrapper table#help-system > tbody > tr > td { display: block; box-sizing: border-box; width: auto; height: 100%; min-width: 0; padding: 0; border: 0; background: none; }
+
+/* Topics */
+.content-wrapper table#help-system > tbody > tr > td:first-child { padding: 14px 12px; border-inline-end: 1px solid var(--border); background: var(--bg-primary); overflow-y: auto; scrollbar-width: thin; }
+.content-wrapper .xo-help-menu { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.content-wrapper .xo-help-menu h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; padding: 4px 8px 12px; border-bottom: 1px solid var(--border); background: none; color: var(--text-primary); font-size: 16px; font-weight: 700; line-height: 1.3; }
+.m2-help :is(h2) .m2-icon { flex: none; width: 20px; height: 20px; color: var(--primary); }
+.content-wrapper .xo-help-menu > div { padding: 0; border: 0; background: none; }
+.content-wrapper .xo-help-menu a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--text-primary); font-size: 14px; line-height: 1.35; text-decoration: none; }
+.content-wrapper .xo-help-menu a:hover { background: var(--bg-tertiary); }
+.content-wrapper .xo-help-menu a[aria-current] { background: var(--m2-selected); color: var(--m2-on-selected); font-weight: 600; }
+.m2-help-parts:not(:empty) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.m2-help-parts strong { display: block; padding: 0 8px 4px; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.content-wrapper .m2-help-parts a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text-secondary); font-size: 13px; line-height: 1.4; text-decoration: none; }
+.content-wrapper .m2-help-parts .m2-help-section { margin-top: 6px; color: var(--text-primary); font-weight: 600; }
+.content-wrapper .m2-help-parts .m2-help-inside { padding-inline-start: 20px; }
+.content-wrapper .m2-help-parts a:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+/* Text of a help page */
+.content-wrapper #help-content { box-sizing: border-box; width: auto !important; height: 100%; margin: 0; padding: 22px 30px 30px; outline: 0; overflow-y: auto; scrollbar-width: thin; scroll-behavior: smooth; background: none; color: var(--text-primary); font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.m2-help-head { display: flex; box-sizing: border-box; min-height: 51px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.content-wrapper .m2-help-head h1 { margin: 0; padding: 0; border: 0; background: none; color: var(--text-primary); font-size: 24px; font-weight: 700; line-height: 1.25; }
+.content-wrapper a.m2-help-open { padding: 5px 12px; border: 1px solid var(--border-bright); border-radius: 6px; color: var(--primary); font-size: 14px; font-weight: 600; text-decoration: none; }
+.content-wrapper a.m2-help-open:hover { border-color: var(--primary); background: var(--m2-selected); color: var(--m2-on-selected); }
+.content-wrapper #help-content :is(#help-template, .outer, .even, .odd, .boxshadow1, #non-modhelp):not(table) { box-sizing: border-box; width: auto !important; margin-inline: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font-weight: inherit; }
+.content-wrapper #help-content :is(p, li, dd, dt, td, div, span, font, a, em, b, strong) { font-family: inherit !important; font-size: inherit !important; text-align: start; }
+.content-wrapper #help-content :is(p, .even):not(h1, h2, h3, h4, h5, h6) { max-width: 76ch; margin: 0 0 12px; color: var(--text-primary); }
+.content-wrapper #help-content :is(h2, h3, h4, h5, h6) { scroll-margin-top: 14px; margin: 26px 0 8px; padding: 0; border: 0; background: none; color: var(--text-primary); font-size: 17px; font-weight: 700 !important; line-height: 1.35; text-transform: none; }
+.content-wrapper #help-content :is(h5, h6) { margin-top: 18px; font-size: 15px; }
+.content-wrapper #help-content .m2-help-head + :is(h2, h3, h4, h5), .content-wrapper #help-content .m2-help-head + div > :is(h2, h3, h4, h5):first-child { margin-top: 0; }
+.content-wrapper #help-content :is(ul, ol) { max-width: 76ch; margin: 0 0 14px; padding-inline-start: 24px; }
+.content-wrapper #help-content li { margin: 0 0 5px; }
+.content-wrapper #help-content :is(ul, ol) li::marker { color: var(--primary); }
+.content-wrapper #help-content a { color: var(--primary); text-underline-offset: 2px; }
+.content-wrapper #help-content :is(code, kbd) { padding: 1px 5px; border-radius: 4px; background: var(--bg-tertiary); font-family: ui-monospace, Consolas, monospace; font-size: .9em !important; }
+.content-wrapper #help-content pre { max-width: 100%; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-primary); color: var(--text-primary); font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+.content-wrapper #help-content img { max-width: 100%; height: auto; border-radius: 6px; }
+.content-wrapper #help-content :is(p, li, div) > img:not([src*="/icons/"]) { display: block; margin: 8px 0; border: 1px solid var(--border); }
+.content-wrapper #help-content table { width: auto; max-width: 100%; margin: 0 0 14px; border-collapse: collapse; }
+.content-wrapper #help-content :is(td, th) { height: auto; padding: 6px 10px; border: 1px solid var(--border); vertical-align: top; }
+
+/* The short help inside a page of the system */
+.content-wrapper #xo-system-help { padding: 16px 20px; font-size: 14px; line-height: 1.55; }
+.content-wrapper #xo-system-help :is(#help-template, .outer, .even, .odd):not(table) { width: auto !important; margin-inline: 0; padding: 0; border: 0; background: none; color: inherit; }
+.content-wrapper #xo-system-help h1.head { margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--border); font-size: 18px; }
+.content-wrapper #xo-system-help :is(h2, h3, h4, h5) { margin: 14px 0 4px; font-size: 15px; font-weight: 700 !important; }
+.content-wrapper #xo-system-help p { max-width: 90ch; margin: 0 0 8px; color: var(--text-primary); text-align: start; }
+
+/* Start page of the help */
+.m2-help-all { max-width: none; }
+.content-wrapper .m2-help-all .m2-help-find { width: min(420px, 100%); height: 36px !important; margin: 4px 0 16px !important; }
+.m2-help-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.m2-help-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-secondary); }
+.m2-help-card:hover { border-color: var(--border-bright); }
+.m2-help-card[hidden], .m2-help-links a[hidden] { display: none; }
+.content-wrapper .m2-help-card h2 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.content-wrapper .m2-help-card h2 a { color: var(--text-primary); text-decoration: none; }
+.content-wrapper .m2-help-card h2 a:hover { color: var(--primary); text-decoration: underline; }
+.m2-help-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+.m2-help-links:empty { display: none; }
+.content-wrapper .m2-help-links a { padding: 3px 10px; border-radius: 99px; background: var(--bg-tertiary); color: var(--text-primary); font-size: 13px; line-height: 1.5; text-decoration: none; }
+.content-wrapper .m2-help-links a:hover { background: var(--m2-selected); color: var(--m2-on-selected); }
+.m2-help-wide { grid-column: 1 / -1; }
+.m2-help-found .m2-help-wide { grid-column: auto; }
+
+@media (prefers-reduced-motion: reduce) { .content-wrapper #help-content { scroll-behavior: auto; } }
+@media (max-width: 900px) {
+    .content-wrapper table#help-system { height: auto; min-height: 0; overflow: visible; }
+    .content-wrapper table#help-system > tbody > tr { display: block; height: auto; }
+    .content-wrapper table#help-system > tbody > tr > td, .content-wrapper #help-content { height: auto; }
+    .content-wrapper table#help-system > tbody > tr > td:first-child { padding: 10px; border-inline-end: 0; border-bottom: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+    .content-wrapper .xo-help-menu { display: flex; flex-wrap: wrap; gap: 2px; }
+    .content-wrapper .xo-help-menu h2 { width: 100%; margin-bottom: 4px; }
+    .m2-help-parts { display: none; }
+    .content-wrapper #help-content { padding: 18px 16px; overflow: visible; }
+}
+@media print { .content-wrapper table#help-system, .content-wrapper table#help-system > tbody > tr > td, .content-wrapper #help-content { height: auto; overflow: visible; } }
+
+/* the fixed sections of a help page stand out from the headings inside them */
+#help-content h2:is([id="installation"], [id="usage"], [id="troubleshooting"]), #help-content h2:is([id="installation"], [id="usage"], [id="troubleshooting"]) ~ h2[id] { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--border); font-size: 20px; }

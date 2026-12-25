@@ -14,9 +14,7 @@ class HeaderTheme extends xos_opal_Theme
 {
     public function addScript($src = '', $attributes = [], $content = '', $name = '')
     {
-        $method = new ReflectionMethod(XoopsGuiModern::class, 'getContentStats');
-        $method->invokeArgs($GLOBALS['probeGui'], [&$GLOBALS['probeTpl']]);
-        throw new HeaderVerified(_MODERN_MOD_ARTICLES);
+        throw new HeaderVerified(_MODERN_START);
     }
 }
 class XoopsSystemGui
@@ -43,7 +41,7 @@ $GLOBALS['probeTpl'] = new class {
     public function assign($name, $value) {}
 };
 require $argv[2] ?? XOOPS_ADMINTHEME_PATH . '/modern/modern.php';
-if (defined('_MODERN_MOD_ARTICLES')) {
+if (defined('_MODERN_START')) {
     throw new RuntimeException('Theme discovery eagerly loaded Modern language.');
 }
 $GLOBALS['probeGui'] = new XoopsGuiModern();
@@ -51,8 +49,8 @@ try {
     $GLOBALS['probeGui']->header();
     throw new RuntimeException('Header probe did not run.');
 } catch (HeaderVerified $result) {
-    if ($result->getMessage() !== 'Articles') {
+    if ($result->getMessage() !== 'Start') {
         throw new RuntimeException('Expected English label/fallback.');
     }
-    echo "PASS: discovery stayed lazy; selected Modern header loaded content labels.\n";
+    echo "PASS: discovery stayed lazy; selected Modern header loaded its labels.\n";
 }

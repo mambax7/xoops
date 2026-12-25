@@ -1,62 +1,60 @@
-<aside class="modern-sidebar" id="sidebar">
-    <nav class="sidebar-nav">
-        <!-- Nav section control panel -->
-        <div class="nav-section">
-            <div class="nav-section-title"><{$smarty.const._MODERN_CONTROL_PANEL}></div>
-            <{foreach item='item' from=$control_menu}>
-                <a href="<{$item.link|escape:'html'}>" class="nav-item" <{if $item.absolute}>target="_parent"<{/if}>>
-                    <span class="nav-icon">
-                        <{if $item.icon == 'home' || $item.icon == 'dashboard'}>&#x1F3E0;<{elseif $item.icon == 'logout'}>&#x1F6AA;<{else}>&#x1F4CA;<{/if}>
-                    </span>
-                    <span class="nav-text"><{$item.title|strip_tags}></span>
-                </a>
+<{function name=m2icon icon='' letter=''}><{if $icon}><svg class="m2-icon" aria-hidden="true"><use href="#m2i-<{$icon}>"/></svg><{else}><span class="m2-letter" aria-hidden="true"><{$letter|escape}></span><{/if}><{/function}>
+<aside class="m2-side" id="m2-side" aria-label="<{$smarty.const._MODERN_ADMINISTRATION|escape}>">
+    <div class="m2-brand">
+        <a class="m2-brand-name" href="<{$xoops_url}>/admin.php"><{$xoops_sitename|escape}></a>
+        <button type="button" class="m2-plain" data-m2-toggle="small" aria-label="<{$smarty.const._MODERN_SMALL_MENU|escape}>" title="<{$smarty.const._MODERN_SMALL_MENU|escape}>"><{m2icon icon='panel'}></button>
+    </div>
+    <button type="button" class="m2-find" data-m2-search title="<{$smarty.const._MODERN_FIND|escape}>"><{m2icon icon='search'}><span><{$smarty.const._MODERN_FIND}></span><kbd>Ctrl K</kbd></button>
+
+    <nav class="m2-nav">
+        <a class="m2-link" href="<{$xoops_url}>/admin.php"<{if $m2_home}> aria-current="page"<{/if}> title="<{$smarty.const._MODERN_START|escape}>"><{m2icon icon='home'}><span><{$smarty.const._MODERN_START}></span></a>
+
+        <section id="m2-pinned" hidden>
+            <h2 class="m2-group-name"><{$smarty.const._MODERN_PINNED}></h2>
+            <div></div>
+        </section>
+
+        <{* System first: it always has the same few entries *}>
+        <details class="m2-group" data-m2-group="system"<{if $m2_open_system}> data-m2-current<{/if}> open>
+            <summary><span><{$smarty.const._MODERN_SYSTEM}></span><small><{$m2_services|@count}></small><i class="m2-arrow"><{m2icon icon='chevron'}></i></summary>
+            <{foreach item=entry from=$m2_services}>
+                <a class="m2-link" href="<{$entry.link|escape}>"<{if $entry.active}> aria-current="page"<{/if}> title="<{$entry.title|escape}>"><{m2icon icon=$entry.icon}><span><{$entry.title|escape}></span></a>
             <{/foreach}>
-        </div>
+        </details>
 
-        <!-- Nav section with system module -->
-        <{if $sys_options|default:[]}>
-            <details class="nav-section nav-section-collapsible" <{if $showSystemServices}>open<{/if}>>
-                <summary class="nav-section-title">
-                    <span><{$smarty.const._MODERN_SYSTEM}></span>
-                    <span class="nav-section-arrow">&#9654;</span>
-                </summary>
-                <div class="nav-section-items">
-                    <{foreach item='item' from=$sys_options}>
-                    <a href="<{$item.link|escape:'html'}>" class="nav-item <{$item.active|escape:'html'}>">
-                        <{if !empty($item.icon)}>
-                            <img src="<{$item.icon|escape:'html'}>" class="nav-icon-img" alt="">
-                        <{else}>
-                            <span class="nav-icon">⚙️</span>
-                        <{/if}>
-                        <span class="nav-text"><{$item.title|escape:'html'}></span>
-                    </a>
-                    <{/foreach}>
+        <{if $m2_modules}>
+        <details class="m2-group" data-m2-group="modules"<{if !$m2_open_system || $m2_home}> data-m2-current<{/if}> open>
+            <summary><span><{$smarty.const._MODERN_MODULES}></span><small><{$m2_modules|@count}></small><i class="m2-arrow"><{m2icon icon='chevron'}></i></summary>
+            <{foreach item=entry from=$m2_modules}>
+                <div class="m2-row" data-m2-module="<{$entry.dirname|escape}>">
+                    <a class="m2-link" href="<{$entry.link|escape}>"<{if $entry.active}> aria-current="page"<{/if}> title="<{$entry.name|escape}>"><{m2icon icon=$entry.icon letter=$entry.letter}><span><{$entry.name|escape}></span></a>
+                    <button type="button" class="m2-pin" aria-pressed="false" aria-label="<{$smarty.const._MODERN_PIN|sprintf:$entry.name|escape}>" title="<{$smarty.const._MODERN_PIN|sprintf:$entry.name|escape}>"><{m2icon icon='pin'}></button>
                 </div>
-            </details>
-        <{/if}>
-
-        <!-- Nav section all other modules -->
-        <{if $module_menu}>
-            <details class="nav-section nav-section-collapsible" open>
-                <summary class="nav-section-title">
-                    <span><{$smarty.const._MODERN_MODULES}></span>
-                    <span class="nav-section-arrow">&#9654;</span>
-                </summary>
-                <div class="nav-section-items">
-                <{foreach item='module' from=$module_menu}>
-                    <{if $module.link}>
-                        <a href="<{$module.link|escape:'html'}>" class="nav-item <{$module.active|escape:'html'}>">
-                            <{if !empty($module.icon)}>
-                                <img src="<{$module.icon|escape:'html'}>" class="nav-icon-img" alt="">
-                            <{else}>
-                                <span class="nav-icon">&#x1F4E6;</span>
-                            <{/if}>
-                            <span class="nav-text"><{$module.name|escape:'html'}></span>
-                        </a>
-                    <{/if}>
-                <{/foreach}>
-                </div>
-            </details>
+            <{/foreach}>
+        </details>
         <{/if}>
     </nav>
 </aside>
+<div class="m2-shade" data-m2-menu></div>
+<script>
+(() => { // keeps what was open, and shows the current entry
+    const read = name => { try { return localStorage.getItem('m2.' + name); } catch { return null; } };
+    for (const group of document.querySelectorAll('.m2-group')) {
+        group.open = group.hasAttribute('data-m2-current') && !!group.querySelector('[aria-current]') || read('open.' + group.dataset.m2Group) !== '0';
+    }
+    let pinned = [];
+    try { pinned = JSON.parse(read('pinned')) ?? []; } catch { /* starts empty */ }
+    const place = document.querySelector('#m2-pinned');
+    for (const row of document.querySelectorAll('[data-m2-module]')) {
+        if (!pinned.includes(row.dataset.m2Module)) continue;
+        row.querySelector('.m2-pin').setAttribute('aria-pressed', 'true');
+        place.lastElementChild.append(row.cloneNode(true));
+        place.hidden = false;
+    }
+    const nav = document.querySelector('.m2-nav'), current = nav.querySelector('.m2-group [aria-current]');
+    if (current) {
+        const top = current.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+        if (top > nav.clientHeight - 60) nav.scrollTop = top - nav.clientHeight / 2;
+    }
+})();
+</script>

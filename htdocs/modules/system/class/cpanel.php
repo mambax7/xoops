@@ -18,6 +18,12 @@
  */
 class XoopsSystemCpanel
 {
+    /** The admin theme of new sites, and of sites whose theme does not exist any more. */
+    public const STANDARD = 'modern';
+
+    /** Admin themes of earlier versions. */
+    public const RETIRED = ['dark', 'transition'];
+
     /**
      * Reference to GUI object
      */
@@ -56,9 +62,9 @@ class XoopsSystemCpanel
      */
     public function loadGui($gui)
     {
-        // Existing installations can still have the retired theme saved in preferences.
-        if ($gui === 'dark') {
-            $gui = 'transition';
+        // Existing installations can still have a retired theme saved in preferences.
+        if (in_array($gui, self::RETIRED, true)) {
+            $gui = self::STANDARD;
         }
         if (!empty($gui)) {
             $class = 'XoopsGui' . ucfirst($gui);
@@ -73,10 +79,10 @@ class XoopsSystemCpanel
             }
         }
         if (!isset($this->gui)) {
-            if (file_exists($file = XOOPS_ADMINTHEME_PATH . '/transition/transition.php')) {
+            if (file_exists($file = XOOPS_ADMINTHEME_PATH . '/modern/modern.php')) {
                 include_once $file;
-                $this->gui             = new XoopsGuiTransition();
-                $this->gui->foldername = 'transition';
+                $this->gui             = new XoopsGuiModern();
+                $this->gui->foldername = self::STANDARD;
             }
         }
     }
@@ -92,7 +98,8 @@ class XoopsSystemCpanel
         xoops_load('XoopsLists');
         $lists = XoopsLists::getDirListAsArray(XOOPS_ADMINTHEME_PATH);
         foreach (array_keys($lists) as $gui) {
-            if ($gui === 'dark') {
+            // The files of a retired theme can still be there after an update.
+            if (in_array($gui, self::RETIRED, true)) {
                 continue;
             }
             if (file_exists($file = XOOPS_ADMINTHEME_PATH . '/' . $gui . '/' . $gui . '.php')) {

@@ -32,7 +32,7 @@ require_once __DIR__ . '/CoreReplacementSiteTrait.php';
 /**
  * Runs image.php, browse.php, the textarea preview, the TOTP setup page, the
  * tell-a-friend popup, the login form, uploads through XoopsMediaUploader, the
- * installed-modules form and the Modern admin theme footer on a disposable installed
+ * installed-modules form and the Modern admin theme on a disposable installed
  * site, over HTTP, as a browser reaches them.
  *
  * Each test pins what the page does today, so the same test can show that a library
@@ -390,54 +390,19 @@ final class CorePagesCharacterizationTest extends TestCase
         $this->assertSame([], self::phpErrorsSince($offset));
     }
 
-    // ------------------------------------------------------------ Modern xo_footer.tpl: get_current_year
+    // ------------------------------------------------------------ Modern admin theme
 
-    /**
-     * The year line of the Modern admin theme footer: the tree's, and the 2.7.4 one.
-     *
-     * @return array<string, array{?string}>
-     */
-    public static function modernFooterYearLineProvider(): array
-    {
-        return [
-            'tree line'  => [null],
-            '2.7.4 line' => ['<{$smarty.now|date_format:"Y"}>'],
-        ];
-    }
-
-    /**
-     * With the Modern admin theme, the footer of an admin page prints the current year
-     * after the copyright sign.
-     */
+    /** A new site opens its administration with the Modern admin theme. */
     #[Test]
-    #[DataProvider('modernFooterYearLineProvider')]
-    public function modernFooterPrintsTheCurrentYear(?string $line): void
+    public function aNewSiteUsesTheModernAdminTheme(): void
     {
         $offset = self::serverLogSize();
-        $config = 'UPDATE `' . self::$prefix . "_config` SET conf_value=? WHERE conf_modid=0 AND conf_name='cpanel'";
         $cpanel = self::$db->query('SELECT conf_value FROM `' . self::$prefix . "_config` WHERE conf_modid=0 AND conf_name='cpanel'")->fetch_row()[0] ?? null;
-        $this->assertSame('transition', $cpanel, 'the seeded admin theme');
-        // The site runs on this PHP binary and ini; include/common.php falls back to UTC.
-        $zone = new \DateTimeZone(ini_get('date.timezone') ?: 'UTC');
-        $year = static fn (): string => (new \DateTimeImmutable('now', $zone))->format('Y');
+        $this->assertSame('modern', $cpanel, 'the seeded admin theme');
 
-        $restore = self::placeTemplateLine('/modules/system/themes/modern/xotpl/xo_footer.tpl', '~<\{\$smarty\.now\|date_format:"Y"\}>|<\{get_current_year\}>~', $line);
-        try {
-            try {
-                self::check(self::$db->execute_query($config, ['modern']) && self::$db->affected_rows === 1, 'Could not select the Modern admin theme');
-                $before = $year();
-                $page   = self::request('/modules/system/admin.php');
-                $after  = $year();
-            } finally {
-                self::check(self::$db->execute_query($config, ['transition']) !== false, 'Could not select the Transition admin theme again');
-            }
-        } finally {
-            $restore();
-        }
+        $page = self::request('/modules/system/admin.php');
 
-        $this->assertSame(1, preg_match('~<footer class="modern-footer">\s*<div class="footer-content">\s*<div>© (\d{4})(' . preg_quote(self::LINE_MARKER, '~') . ')? ~u', $page['body'], $match), self::text($page['body']));
-        $this->assertSame($line !== null, ($match[2] ?? '') !== '', 'the footer shows the line under test');
-        $this->assertContains($match[1], [$before, $after]);
+        $this->assertSame(1, preg_match('~<footer class="m2-footer">[^<]* · XOOPS [^<]+</footer>~u', $page['body']), self::text($page['body']));
         $this->assertSame([], self::phpErrorsSince($offset));
     }
 
