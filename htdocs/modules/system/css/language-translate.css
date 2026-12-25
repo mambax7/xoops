@@ -37,6 +37,32 @@
     overflow-wrap: anywhere;
 }
 
+#language-translate [data-save]:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* White on a dark color: readable in light and dark themes. */
+#language-translate [data-message]:not(:empty) {
+    padding: 0.2em 0.6em;
+    border-radius: 0.25rem;
+    background: #495057;
+    color: #fff;
+}
+
+#language-translate [data-message="saved"]:not(:empty) {
+    background: #157347;
+}
+
+#language-translate [data-message="saved"]:not(:empty)::before {
+    content: "\2713  ";
+}
+
+#language-translate [data-message="unsaved"]:not(:empty),
+#language-translate [data-message="failed"]:not(:empty) {
+    background: #b02a37;
+}
+
 #language-translate small {
     overflow-wrap: anywhere;
 }
