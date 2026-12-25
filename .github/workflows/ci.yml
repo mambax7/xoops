@@ -48,8 +48,27 @@ jobs:
           extensions: dom, intl, mbstring, mysqli, sodium
           tools: composer
           coverage: none
+      - name: Get Composer cache dir
+        id: composer-cache
+        run: echo "dir=$(composer config --global cache-dir)" >> "$GITHUB_OUTPUT"
+
+      # The same key as the tests job, so either job can reuse the other's downloads.
+      - name: Cache Composer downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ matrix.php }}-${{ hashFiles('composer.dist.json', 'composer.dist.lock', '.github/workflows/ci.yml') }}
+          restore-keys: |
+            composer-${{ runner.os }}-${{ matrix.php }}-
+
+      # GitHub can refuse a package download for a short time (HTTP 429).
       - name: Install dependencies from the lock
-        run: composer install --no-interaction --prefer-dist --no-progress $COMPOSER_PHP_BOUND
+        run: |
+          for attempt in 1 2 3; do
+            composer install --no-interaction --prefer-dist --no-progress $COMPOSER_PHP_BOUND && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
+          done
+          exit 1
       - name: Run isolated MySQL concurrency and request integration tests
         env:
           XOOPS_2FA_TEST_DATABASE: xoops_twofactor_test
