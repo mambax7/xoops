@@ -92,6 +92,19 @@ final class LanguagePackImprovementsTest extends TestCase
     }
 
     /**
+     * Without this entry, a new version of XOOPS refuses every language pack.
+     */
+    public function testThisVersionKnowsTheTextsThatAPackNeeds(): void
+    {
+        $source = (string) file_get_contents(XOOPS_ROOT_PATH . '/include/version.php');
+        self::assertSame(1, preg_match("/'XOOPS_VERSION', 'XOOPS ([^']+)'/", $source, $match));
+        $folder  = XOOPS_ROOT_PATH . '/class/language/contracts/';
+        $aliases = json_decode((string) file_get_contents($folder . 'versions.json'), true, 4, JSON_THROW_ON_ERROR);
+
+        self::assertFileExists($folder . ($aliases[$match[1]] ?? $match[1]) . '/required-constants.json');
+    }
+
+    /**
      * The numbers are fixed by libcurl. They are written out here because a constant that
      * PHP does not define was the bug: it replaced every message with an engine error.
      */

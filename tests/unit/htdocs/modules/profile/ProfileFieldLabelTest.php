@@ -44,6 +44,7 @@ final class ProfileFieldLabelTest extends TestCase
             '_PROFILE_LABEL_TEST_OPTION'        => 'Translated option',
             '_PROFILE_LABEL_TEST_KEY'           => 'translated-key',
             '_PROFILE_LABEL_TEST_INT'           => 123,
+            '_PROFILE_LABEL_TEST_MARKUP'        => 'Read <a href="x">this</a> & that',
         ] as $name => $value) {
             if (!defined($name)) {
                 define($name, $value);
@@ -80,6 +81,18 @@ final class ProfileFieldLabelTest extends TestCase
                 return $this->value;
             }
         };
+    }
+
+    #[Test]
+    public function aTitleIsEscapedOnceForHtml(): void
+    {
+        require_once XOOPS_ROOT_PATH . '/modules/profile/include/functions.php';
+
+        self::assertSame('Translated caption', profile_titleForHtml('_PROFILE_LABEL_TEST_CAPTION'));
+        self::assertSame('Read &lt;a href=&quot;x&quot;&gt;this&lt;/a&gt; & that', profile_titleForHtml('_PROFILE_LABEL_TEST_MARKUP'));
+        self::assertSame('My &lt;b&gt;title&lt;/b&gt;', profile_titleForHtml('My <b>title</b>'));
+        // XoopsPersistableObjectHandler::getList() returns titles that are escaped already.
+        self::assertSame('My &lt;b&gt;title&lt;/b&gt;', profile_titleForHtml('My &lt;b&gt;title&lt;/b&gt;'));
     }
 
     #[Test]

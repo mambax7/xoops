@@ -1,8 +1,10 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
-2.8.0 after Alpha 3           unreleased
+2.8.0 Alpha 4                 2026-12-25
 ===================================
+Test release. Do not use it on a live site. Changes since Alpha 3:
+
 Admin themes
 - The Modern admin theme has Chart.js 4.6.3 (before: 4.5.1).
 - security: jQuery Form 4.6.1 (before: 4.3.1) and Alpine.js 3.17.6 (before: 3.15.12) contain security fixes of their authors. The core does not use the affected functions of jQuery Form, but a module may.
@@ -47,6 +49,7 @@ Profile and Protector
 - Profile > Fields saves the order of the fields again, and the Required buttons work on their own. Update the Profile module to get the new page.
 - Profile > Users: the Edit button opens the selected user.
 - The visibility page of Profile uses one form token instead of one for each row.
+- Titles are shown instead of the names of their language constants: in the field list of Profile > Permissions > Visibility, in the message about a missing required field at registration, in the question before a field is deleted, and in the tooltips of the Dashboard.
 - Deleting a member no longer shows a database warning in debug mode.
 - Protector copies tables whose names contain a hyphen, and the SQL backup no longer contains debug output.
 - Protector copies foreign keys with their tables, skips views silently, quotes backup column names, and keeps query logs out of the session.

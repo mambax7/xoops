@@ -82,7 +82,7 @@ function smarty_function_xoBlock($params, $smarty)
     }
 
     if ($display_title) {
-        return $blockObj->getVar('title');
+        return $blockObj->title('s');
     }
 
     $xoopsLogger = XoopsLogger::getInstance();
