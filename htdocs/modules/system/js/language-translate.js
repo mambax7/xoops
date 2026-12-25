@@ -49,14 +49,19 @@ document.addEventListener('DOMContentLoaded', function () {
             if (latest.get(row) === current) {
                 stored.set(row, null);
                 row.querySelector('[data-save]').disabled = false;
-                show(row, 'failed');
-                message.textContent = reason || table.dataset.failed;
+                // The reason belongs to the text that was sent, not to a newer one in the field.
+                show(row, field.value === typed ? 'failed' : 'unsaved');
+                if (reason && field.value === typed) {
+                    message.textContent = reason;
+                }
             }
         }
         queue = queue.then(function () {
             return fetch(table.dataset.url, {
                 method: 'POST',
                 credentials: 'same-origin',
+                // A stalled connection must not hold up the texts behind it.
+                signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
                 keepalive: value.length < 5000, // a link can be the reason for leaving the field; browsers limit the size
                 body: new URLSearchParams({
                     translation_action: action,

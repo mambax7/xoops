@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function subject() {
         // GitHub warns about duplicates if the titles look alike.
         var selected = chosen();
-        return 'Corrections for ' + form.dataset.language + ': ' + selected[0].dataset.key
+        return 'Corrections for ' + form.dataset.language + ': ' + selected[0].dataset.key.slice(0, 150)
             + (selected.length > 1 ? ' and ' + (selected.length - 1) + ' more' : '');
     }
 
