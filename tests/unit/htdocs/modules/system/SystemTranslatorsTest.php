@@ -57,8 +57,11 @@ final class SystemTranslatorsTest extends TestCase
         $user = $this->createStub(\XoopsUser::class);
         $user->method('getGroups')->willReturn($groups);
         $rights = $this->createStub(\XoopsGroupPermHandler::class);
-        $rights->method('checkRight')->willReturn($section);
-        $rights->method('getItemIds')->willReturn($assigned);
+        // Any other question gets the answer that would change the result.
+        $rights->method('checkRight')->willReturnCallback(static fn (string $name, int $item, array $of): bool => 'system_admin' === $name
+            && XOOPS_SYSTEM_LANGUAGES === $item && $groups === $of ? $section : !$section);
+        $rights->method('getItemIds')->willReturnCallback(static fn (string $name, array $of): array => 'system_translate' === $name
+            && $groups === $of ? $assigned : [2, 3]);
 
         self::assertSame($expected, array_column((new \SystemTranslators($rights))->allowed($user, $this->rows()), 'tag'));
     }
@@ -86,7 +89,14 @@ final class SystemTranslatorsTest extends TestCase
     {
         $stored = [];
         $rights = $this->createMock(\XoopsGroupPermHandler::class);
-        $rights->expects(self::once())->method('deleteAll');
+        $rights->expects(self::once())->method('deleteAll')->with(self::callback(static function (\CriteriaCompo $criteria) use ($group): bool {
+            $conditions = [];
+            foreach ($criteria->criteriaElements as $element) {
+                $conditions[$element->column] = $element->operator . $element->value;
+            }
+
+            return ['gperm_groupid' => '=' . $group, 'gperm_modid' => '=1', 'gperm_name' => '=system_translate'] === $conditions;
+        }))->willReturn(true);
         $rights->method('addRight')->willReturnCallback(static function (string $name, int $item, int $to) use (&$stored, $group): bool {
             self::assertSame(\SystemTranslators::PERMISSION, $name);
             self::assertSame($group, $to);
@@ -95,7 +105,7 @@ final class SystemTranslatorsTest extends TestCase
             return true;
         });
 
-        (new \SystemTranslators($rights))->assign($group, ['3', '1', '99', ['2'], '3'], $this->rows());
+        self::assertTrue((new \SystemTranslators($rights))->assign($group, ['3', '1', '99', ['2'], '3'], $this->rows()));
 
         self::assertSame($expected, $stored);
     }
@@ -108,6 +118,18 @@ final class SystemTranslatorsTest extends TestCase
             'webmasters'  => [(int) XOOPS_GROUP_ADMIN, []],
             'visitors'    => [(int) XOOPS_GROUP_ANONYMOUS, []],
         ];
+    }
+
+    #[Test]
+    public function aRefusedChangeIsReported(): void
+    {
+        foreach ([[false, true], [true, false]] as [$deleted, $added]) {
+            $rights = $this->createStub(\XoopsGroupPermHandler::class);
+            $rights->method('deleteAll')->willReturn($deleted);
+            $rights->method('addRight')->willReturn($added);
+
+            self::assertFalse((new \SystemTranslators($rights))->assign(5, [2, 3], $this->rows()));
+        }
     }
 
     #[Test]

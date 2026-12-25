@@ -211,8 +211,8 @@ switch ($op) {
                 $blockperm->setVar('gperm_modid', 1);
                 $gperm_handler->insert($blockperm);
             }
-            SystemTranslators::create()->assign((int) $groupid, $translate_ids, (new LocaleRegistry($GLOBALS['xoopsDB']))->all());
-            redirect_header('admin.php?fct=groups', 1, _AM_SYSTEM_GROUPS_DBUPDATED);
+            $saved = SystemTranslators::create()->assign((int) $groupid, $translate_ids, (new LocaleRegistry($GLOBALS['xoopsDB']))->all());
+            redirect_header('admin.php?fct=groups', $saved ? 1 : 3, $saved ? _AM_SYSTEM_GROUPS_DBUPDATED : _AM_SYSTEM_DBERROR);
         }
         break;
 
@@ -297,8 +297,8 @@ switch ($op) {
                     $blockperm->setVar('gperm_modid', 1);
                     $gperm_handler->insert($blockperm);
                 }
-                SystemTranslators::create()->assign((int) $groupid, $translate_ids, (new LocaleRegistry($GLOBALS['xoopsDB']))->all());
-                redirect_header('admin.php?fct=groups', 1, _AM_SYSTEM_GROUPS_DBUPDATED);
+                $saved = SystemTranslators::create()->assign((int) $groupid, $translate_ids, (new LocaleRegistry($GLOBALS['xoopsDB']))->all());
+                redirect_header('admin.php?fct=groups', $saved ? 1 : 3, $saved ? _AM_SYSTEM_GROUPS_DBUPDATED : _AM_SYSTEM_DBERROR);
             }
         } else {
             redirect_header('admin.php?fct=groups', 1, _AM_SYSTEM_DBERROR);

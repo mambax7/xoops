@@ -38,8 +38,7 @@ require_once XOOPS_ROOT_PATH . '/modules/system/class/translators.php';
 require_once XOOPS_ROOT_PATH . '/class/language/LabelResolver.php';
 
 $translateLanguages = [];
-$languagesActive    = xoops_getModuleOption('active_languages', 'system');
-if ($GLOBALS['xoopsUser'] instanceof XoopsUser && (false === $languagesActive || (bool) $languagesActive)) {
+if ($GLOBALS['xoopsUser'] instanceof XoopsUser && SystemTranslators::enabled()) {
     foreach (SystemTranslators::create()->allowed($GLOBALS['xoopsUser'], (new LocaleRegistry($GLOBALS['xoopsDB']))->all()) as $row) {
         $translateLanguages[$row->tag] = $row->nativeName ?: $row->legacyFolder;
     }

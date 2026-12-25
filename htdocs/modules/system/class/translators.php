@@ -31,22 +31,49 @@ require_once XOOPS_ROOT_PATH . '/modules/system/constants.php';
  *
  * It opens modules/system/translate.php only. A translator is no administrator: the right to a
  * System section would also give the group the administration right of the System module.
+ *
+ * @category  Module
+ * @package   system
+ * @author    XOOPS Development Team
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
  */
 final class SystemTranslators
 {
     public const PERMISSION = 'system_translate';
 
+    /**
+     * @param XoopsGroupPermHandler $rights group permissions
+     */
     public function __construct(private readonly XoopsGroupPermHandler $rights)
     {
     }
 
-    /** With the group permissions of the site. */
+    /**
+     * With the group permissions of the site.
+     *
+     * @return self
+     */
     public static function create(): self
     {
         /** @var XoopsGroupPermHandler $rights */
         $rights = xoops_getHandler('groupperm');
 
         return new self($rights);
+    }
+
+    /**
+     * Whether the page of the translators is open: System > Languages can be switched off.
+     *
+     * @return bool
+     */
+    public static function enabled(): bool
+    {
+        require_once XOOPS_ROOT_PATH . '/modules/system/include/functions.php';
+        $active = xoops_getModuleOption('active_languages', 'system');
+
+        return false === $active || (bool) $active; // false: the System module has no update yet
     }
 
     /**
@@ -114,23 +141,25 @@ final class SystemTranslators
      * @param array<mixed>    $localeIds ids of registered languages, as sent by the form
      * @param list<LocaleRow> $rows      registered languages
      *
-     * @return void
+     * @return bool false if the database refused a change
      */
-    public function assign(int $group, array $localeIds, array $rows): void
+    public function assign(int $group, array $localeIds, array $rows): bool
     {
         $criteria = new CriteriaCompo(new Criteria('gperm_groupid', $group));
         $criteria->add(new Criteria('gperm_modid', 1));
         $criteria->add(new Criteria('gperm_name', self::PERMISSION));
-        $this->rights->deleteAll($criteria);
+        $saved = (bool) $this->rights->deleteAll($criteria);
         if (!self::assignable($group)) {
-            return;
+            return $saved;
         }
         $localeIds = array_map('intval', array_filter($localeIds, 'is_scalar'));
         foreach (self::translatable($rows) as $row) {
             if (in_array($row->localeId, $localeIds, true)) {
-                $this->rights->addRight(self::PERMISSION, $row->localeId, $group);
+                $saved = (bool) $this->rights->addRight(self::PERMISSION, $row->localeId, $group) && $saved;
             }
         }
+
+        return $saved;
     }
 
     /**
