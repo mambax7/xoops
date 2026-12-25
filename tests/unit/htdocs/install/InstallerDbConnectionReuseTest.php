@@ -1,4 +1,21 @@
 <?php
+/**
+ * Tests for the database connection of the installer
+ *
+ * You may not change or alter any portion of this comment or credits
+ * of supporting developers from this source code or any supporting source code
+ * which is considered copyrighted (c) material of the original comment or credit authors.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * @category  Test
+ * @package   installer
+ * @author    XOOPS Development Team
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
+ */
 
 declare(strict_types=1);
 
@@ -30,17 +47,19 @@ class InstallerDbConnectionReuseTest extends TestCase
         require_once XOOPS_ROOT_PATH . '/install/class/dbmanager.php';
 
         $db = new class($reachable) {
-            public int $connects = 0;
+            /** @var list<bool> for each connection, whether it selected the database */
+            public array $connects = [];
             public object $conn;
 
             public function __construct(private readonly bool $reachable)
             {
-                $this->conn = (object) ['connect_errno' => 1226, 'connect_error' => 'limit reached'];
+                $this->conn = new \stdClass();
             }
 
             public function connect(bool $selectdb = true): bool
             {
-                ++$this->connects;
+                $this->connects[] = $selectdb;
+                $this->conn       = (object) ['connect_errno' => 1226, 'connect_error' => 'limit reached'];
 
                 return $this->reachable;
             }
@@ -52,7 +71,7 @@ class InstallerDbConnectionReuseTest extends TestCase
 
             public function exec(string $sql): bool
             {
-                return true;
+                return $this->reachable ?: throw new \LogicException('statement on a refused connection');
             }
 
             public function getInsertId(): int
@@ -76,18 +95,19 @@ class InstallerDbConnectionReuseTest extends TestCase
             $manager->insert('config', 'VALUES (1)');
         }
 
-        self::assertSame(1, $manager->db->connects);
+        self::assertSame([true], $manager->db->connects);
     }
 
     #[Test]
     public function connectingWithoutADatabaseIsNotReused(): void
     {
         $manager = $this->manager(true);
-        $manager->isConnectable();
         $manager->insert('config', 'VALUES (1)');
+        $manager->isConnectable();
         $manager->insert('config', 'VALUES (2)');
+        $manager->insert('config', 'VALUES (3)');
 
-        self::assertSame(2, $manager->db->connects);
+        self::assertSame([true, false, true], $manager->db->connects);
     }
 
     #[Test]
@@ -96,10 +116,23 @@ class InstallerDbConnectionReuseTest extends TestCase
         defined('XOOPS_DB_NAME') || define('XOOPS_DB_NAME', 'xoops_test');
         $manager = $this->manager(true);
         $manager->insert('config', 'VALUES (1)');
-        $manager->createDB();
+        self::assertTrue($manager->createDB());
         $manager->insert('config', 'VALUES (2)');
 
-        self::assertSame(3, $manager->db->connects);
+        self::assertSame([true, false, true], $manager->db->connects);
+    }
+
+    #[Test]
+    public function aConnectionReplacedByAnotherManagerIsNotReused(): void
+    {
+        $first      = $this->manager(true);
+        $second     = $this->manager(true);
+        $second->db = $first->db;
+        $first->insert('config', 'VALUES (1)');
+        $second->isConnectable();
+        $first->insert('config', 'VALUES (2)');
+
+        self::assertSame([true, false, true], $first->db->connects);
     }
 
     #[Test]
@@ -111,5 +144,13 @@ class InstallerDbConnectionReuseTest extends TestCase
         $this->expectExceptionMessage('(1226): limit reached');
 
         $manager->insert('config', 'VALUES (1)');
+    }
+
+    #[Test]
+    public function noDatabaseIsCreatedOnARefusedConnection(): void
+    {
+        defined('XOOPS_DB_NAME') || define('XOOPS_DB_NAME', 'xoops_test');
+
+        self::assertFalse($this->manager(false)->createDB());
     }
 }

@@ -35,17 +35,25 @@ define('XOOPS_INSTALL_PATH', dirname(__DIR__));
 
 function fatalPhpErrorHandler($e = null) {
     $messageFormat = '<br><div>Fatal %s %s file: %s : %d </div>';
+    // A message can contain text of the database server, and anyone can open the installer:
+    // show it as text, and without the path of the site on the server.
+    $root  = dirname(__DIR__, 2);
+    $clean = static fn (string $text): string => htmlspecialchars(
+        str_replace([$root . DIRECTORY_SEPARATOR, str_replace('\\', '/', $root) . '/'], '', $text),
+        ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE,
+        'UTF-8',
+    );
     $exceptionClass = '\Exception';
     $throwableClass = '\Throwable';
     if ($e === null) {
         $lastError = error_get_last();
         if ($lastError !== null && $lastError['type'] === E_ERROR) {
             // fatal error
-            printf($messageFormat, 'Error', $lastError['message'], $lastError['file'], $lastError['line']);
+            printf($messageFormat, 'Error', $clean($lastError['message']), $clean($lastError['file']), $lastError['line']);
         }
     } elseif ($e instanceof $exceptionClass || $e instanceof $throwableClass) {
         /** @var \Exception $e */
-        printf($messageFormat, get_class($e), $e->getMessage(), $e->getFile(), $e->getLine());
+        printf($messageFormat, $clean(get_class($e)), $clean($e->getMessage()), $clean($e->getFile()), $e->getLine());
     }
 }
 register_shutdown_function('fatalPhpErrorHandler');
