@@ -78,6 +78,29 @@ if (!$result) {
 $process = (0 == $count);
 $update  = false;
 
+// Remember in the session that this installation has begun to fill these empty tables, until it is
+// complete. If that fails or runs out of time, the rows stored so far must not pass for a finished
+// installation, and only then may the next try empty the tables. If a table is missing or has rows
+// of any other origin, nothing is stored.
+$fillTarget = implode('|', [XOOPS_DB_HOST, XOOPS_DB_NAME, XOOPS_DB_PREFIX]);
+$begun      = is_array($_SESSION['installer_fill_begun'] ?? null) ? $_SESSION['installer_fill_begun'] : [];
+$leftOver   = $fillTarget === ($begun['target'] ?? null) && $count <= 1;
+if ($leftOver && !$process) {
+    // The hash of the password is different each time: only the administrator stored by the try
+    // before has this one, not a member that somebody else has stored since.
+    $sql    = 'SELECT pass FROM ' . $dbm->db->prefix('users');
+    $member = $dbm->query($sql);
+    if (!$dbm->db->isResultSet($member)) {
+        throw new \RuntimeException(\sprintf(_DB_QUERY_ERROR, $sql) . $dbm->db->error(), E_USER_ERROR);
+    }
+    $leftOver = ($begun['pass'] ?? '') === ($dbm->db->fetchRow($member)[0] ?? null);
+}
+$fillsEmpty = false;
+if ($process && !$leftOver) {
+    $fillsEmpty = $dbm->tablesAreEmpty('./sql/' . XOOPS_DB_TYPE . '.structure.sql');
+}
+$process = $process || $leftOver;
+
 // Read the admin fields explicitly rather than expanding the whole session
 // array into local scope (R-011). siteconfig only carries the fields below.
 $siteconfig = is_array($_SESSION['siteconfig'] ?? null) ? $_SESSION['siteconfig'] : [];
@@ -119,16 +142,20 @@ $error = false;
 $hashedAdminPass = password_hash($adminpass, PASSWORD_DEFAULT);
 
 if ($process) {
-    $schemaSqlOk     = $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.data.sql');
-    $schemaLangSqlOk = $dbm->queryFromFile('./language/' . $wizard->language . '/' . XOOPS_DB_TYPE . '.lang.data.sql');
-    $group = make_groups($dbm);
+    $emptied = $leftOver ? $dbm->emptyTables('./sql/' . XOOPS_DB_TYPE . '.structure.sql') : $fillsEmpty;
+    if ($emptied) {
+        $_SESSION['installer_fill_begun'] = ['target' => $fillTarget, 'pass' => $hashedAdminPass];
+    }
+    $schemaSqlOk     = $emptied && $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.data.sql');
+    $schemaLangSqlOk = $emptied && $dbm->queryFromFile('./language/' . $wizard->language . '/' . XOOPS_DB_TYPE . '.lang.data.sql');
+    $group = $emptied ? make_groups($dbm) : false;
     $data = false !== $group ? make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $wizard->language, $group) : false;
-    if (false === $schemaSqlOk || false === $schemaLangSqlOk || false === $group || false === $data) {
-        $error = true;
-        $content = '<div class="alert alert-danger"><span class="fa-solid fa-ban text-danger"></span> '
-            . FAILED . '</div><div class="alert alert-warning">'
-            . XOOPS_ERROR_SEE_BELOW . '</div><div class="bg-body-tertiary border rounded p-3 mb-3">' . $dbm->report() . '</div>';
+    if (false === $schemaSqlOk || false === $schemaLangSqlOk || false === $group || false === $data || $dbm->isError()) {
+        $error     = true;
+        $blockNext = true;
+        $content   = xoInstallerFailedHtml($dbm->report(), 'page_tablesfill.php');
     } else {
+        unset($_SESSION['installer_fill_begun']);
         $content = '<div class="alert alert-success"><span class="fa-solid fa-check text-success"></span> '
             . DATA_INSERTED . '</div><div class="bg-body-tertiary border rounded p-3 mb-3">' . $dbm->report() . '</div>';
     }
@@ -139,7 +166,7 @@ if ($process) {
 $content .= $licenseReport;
 
 xoops_setcookie('xo_install_user', '', time() - 60 * 60 * 12);
-if (!empty($_SESSION['settings']['authorized']) && !empty($adminname) && !empty($adminpass)) {
+if (!$error && !empty($_SESSION['settings']['authorized']) && !empty($adminname) && !empty($adminpass)) {
     $claims = [
         'uname' => $adminname,
         'sub' => 'xoopsinstall',

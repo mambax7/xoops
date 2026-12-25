@@ -122,11 +122,12 @@ class Db_manager
     }
 
     /**
-     * @param $sql_file_path
+     * @param string $sql_file_path
+     * @param bool   $onlyMissingTables skip CREATE TABLE for a table that exists
      *
      * @return bool
      */
-    public function queryFromFile($sql_file_path)
+    public function queryFromFile($sql_file_path, bool $onlyMissingTables = false)
     {
         $allSucceeded = true;
 
@@ -148,6 +149,9 @@ class Db_manager
             if ($prefixed_query != false) {
                 $table = $this->db->prefix($prefixed_query[4]);
                 if ($prefixed_query[1] === 'CREATE TABLE') {
+                    if ($onlyMissingTables && $this->tableExists($prefixed_query[4])) {
+                        continue;
+                    }
                     if ($this->db->exec($prefixed_query[0]) != false) {
                         if (!isset($this->s_tables['create'][$table])) {
                             $this->s_tables['create'][$table] = 1;
@@ -333,6 +337,89 @@ class Db_manager
         }
 
         return $failedTables;
+    }
+
+    /**
+     * Drop the tables that queryFromFile() has created, so that a failed step can be repeated.
+     *
+     * @return bool
+     */
+    public function dropCreatedTables(): bool
+    {
+        $this->ensureConnected();
+        $allSucceeded = false !== $this->db->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach (array_keys($this->s_tables['create'] ?? []) as $table) {
+            if ($this->db->exec('DROP TABLE ' . $table)) {
+                unset($this->s_tables['create'][$table]);
+            } else {
+                $allSucceeded                   = false;
+                $this->f_tables['drop'][$table] = 1;
+            }
+        }
+
+        return $this->db->exec('SET FOREIGN_KEY_CHECKS = 1') && $allSucceeded;
+    }
+
+    /**
+     * Whether all tables that a structure file creates exist and have no rows.
+     * The report lists the others as tables that cannot be filled.
+     *
+     * @param string $structureFile SQL file with the CREATE TABLE statements
+     *
+     * @return bool
+     */
+    public function tablesAreEmpty(string $structureFile): bool
+    {
+        $names    = $this->tableNames($structureFile);
+        $allEmpty = [] !== $names;
+        foreach ($names as $name) {
+            $table  = $this->db->prefix($name);
+            $result = $this->query('SELECT 1 FROM ' . $table . ' LIMIT 1');
+            if (!$this->db->isResultSet($result) || 0 < $this->db->getRowsNum($result)) {
+                $allEmpty                         = false;
+                $this->f_tables['insert'][$table] = 1;
+            }
+        }
+
+        return $allEmpty;
+    }
+
+    /** @return list<string> names without prefix of the tables that a structure file creates */
+    private function tableNames(string $structureFile): array
+    {
+        $sql = is_file($structureFile) ? (string) file_get_contents($structureFile) : '';
+        preg_match_all('/^\s*CREATE TABLE\s+`?(\w+)`?/mi', $sql, $matches);
+
+        return $matches[1];
+    }
+
+    /**
+     * Empty the tables that a structure file creates, and restart their numbering.
+     *
+     * Only for the rows of an incomplete installation: the caller has to know that
+     * the tables do not belong to a finished site.
+     *
+     * @param string $structureFile SQL file with the CREATE TABLE statements
+     *
+     * @return bool
+     */
+    public function emptyTables(string $structureFile): bool
+    {
+        $names = $this->tableNames($structureFile);
+        if ([] === $names) {
+            return false;
+        }
+        $this->ensureConnected();
+        $allSucceeded = false !== $this->db->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($names as $name) {
+            $table = $this->db->prefix($name);
+            if (!$this->db->exec('TRUNCATE TABLE ' . $table)) {
+                $allSucceeded                   = false;
+                $this->f_tables['drop'][$table] = 1;
+            }
+        }
+
+        return $this->db->exec('SET FOREIGN_KEY_CHECKS = 1') && $allSucceeded;
     }
 
     /**

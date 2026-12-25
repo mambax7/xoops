@@ -42,11 +42,38 @@ if (!$dbm->isConnectable()) {
     exit();
 }
 
-if ($dbm->tableExists('users')) {
+$usersFound  = $dbm->tableExists('users');
+$memberCount = 0;
+if ($usersFound) {
+    $result      = $dbm->query('SELECT COUNT(*) FROM ' . $dbm->prefix('users'));
+    $memberCount = $dbm->db->isResultSet($result) ? (int) ($dbm->db->fetchRow($result)[0] ?? 0) : 1;
+}
+
+// Set while this step runs. It is still set if the request before was cut off, for example by a time
+// limit: then the tables that exist are its own, and only the missing ones are created.
+$createTarget = implode('|', [XOOPS_DB_HOST, XOOPS_DB_NAME, XOOPS_DB_PREFIX]);
+$wasCutOff    = $createTarget === ($_SESSION['installer_create_begun'] ?? null);
+if (0 === $memberCount) {
+    $_SESSION['installer_create_begun'] = $createTarget;
+}
+
+if ($memberCount > 0) {
     $content = '<div class="alert alert-info"><span class="fa-solid fa-circle-info text-info"></span> ' . XOOPS_TABLES_FOUND . '</div>';
+} elseif ($dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.structure.sql', $usersFound || $wasCutOff)) {
+    $content = empty($dbm->s_tables['create'])
+        ? '<div class="alert alert-info"><span class="fa-solid fa-circle-info text-info"></span> ' . XOOPS_TABLES_FOUND . '</div>'
+        : '<div class="alert alert-success"><span class="fa-solid fa-check text-success"></span> ' . XOOPS_TABLES_CREATED
+            . '</div><div class="bg-body-tertiary border rounded p-3 mb-3">' . $dbm->report() . '</div>';
 } else {
-    $result  = $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.structure.sql');
-    $content = '<div class="alert alert-success"><span class="fa-solid fa-check text-success"></span> ' . XOOPS_TABLES_CREATED
-        . '</div><div class="bg-body-tertiary border rounded p-3 mb-3">' . $dbm->report() . '</div>';
+    $error     = true;
+    $blockNext = true;
+    // Take back what this try has created, so that the next one starts from the same point.
+    $keepMark = !$dbm->dropCreatedTables() || $wasCutOff;
+    $content = xoInstallerFailedHtml($dbm->report(), 'page_tablescreate.php');
+}
+// Tables of a request that was cut off, or that could not be removed, are its own, too:
+// the next try goes on from there.
+if (empty($keepMark)) {
+    unset($_SESSION['installer_create_begun']);
 }
 include __DIR__ . '/include/install_tpl.php';
