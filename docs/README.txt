@@ -1,53 +1,41 @@
-XOOPS 2.7.6
+XOOPS 2.7.7
 
-XOOPS 2.7.6 runs on PHP 8.2 through 8.6. It is a small maintenance release for
-XOOPS 2.7.5. It repairs the upload of avatars, several administration pages and
-forms in long sessions, and closes a gap in the RSS feed.
+XOOPS 2.7.7 runs on PHP 8.2 through 8.6. It is a small maintenance release for
+XOOPS 2.7.6. It makes the installation more reliable, and the prefix manager of
+Protector can be used for backups again.
 
-Changes in 2.7.6 (since 2.7.5)
+Changes in 2.7.7 (since 2.7.6)
 -----------------------------------
-- Uploaded avatars are saved again, both in the account of a user and under
-  System > Avatars. Upload an avatar again if its image is missing.
-- The RSS feed (backend.php) follows the permissions of each group and skips a
-  News module that is switched off.
-- Forms keep working in long sessions. The session record no longer fills up
-  with form tokens.
-- Profile: saving the order of the fields, the Required buttons and the Edit
-  button for users work again.
-- Protector: the SQL backup of the prefix manager no longer contains debug
-  output, and tables whose names contain a hyphen can be copied.
-- xswatch5: the Close link of the admin toolbar and the "Toolbar" entry of the
-  site menu work again.
-- Deleting a member no longer shows a database warning in debug mode.
-- jQuery Form 4.6.1 and Alpine.js 3.17.6 contain security fixes of their
-  authors. The Modern admin theme has Chart.js 4.6.3.
-- The TinyMCE 7 editor speaks ten more languages: Bulgarian, French, Hebrew,
-  Hungarian, Korean, Norwegian, Portuguese, Slovenian, Swedish and Thai.
-- The installer page "Save Configuration" shows less internal information.
+- The installer uses one database connection for each step instead of a new one
+  for almost every query. It no longer stops with "mysqli object is already
+  closed" on servers that limit connections.
+- A step of the installer that fails shows its error, and "Continue" stays off
+  until it has worked. "Retry" repeats the step. Before, the installer could
+  reach its last page without any data stored.
+- The error display of the installer shows less internal information.
+- Protector: a backup of the prefix manager can be imported on MySQL 8 and over
+  an existing site.
+- Protector: copying the tables to a new prefix includes all tables. If one of
+  them fails, the copy leaves nothing behind.
+- Protector: copy, backup and delete of the prefix "old" leave the tables of
+  another site with the prefix "old_test" alone.
+- System > Blocks: the second click on a status icon is saved too.
 
-Known limitations
------------------------------------
-Do not use the prefix manager of Protector as your only backup. The faults below
-are also in 2.7.5.
+A backup that was made with the prefix manager of 2.7.6 or earlier still has the
+old faults. Make a new one after the update.
 
-- A backup made on MySQL 8 stops with an error when you import it.
-- A backup cannot be imported over an existing site, because its tables refer to
-  each other. Import it into an empty database.
-- Copying the tables to a new prefix leaves out the table "menusitems".
-- Deleting the tables of a prefix also deletes those of longer prefixes that start
-  with it: "old" also deletes "old_test". The tables your site runs on are safe.
-
-Back up your database with mysqldump, phpMyAdmin or the tool of your host.
-
-Upgrading from 2.7.5
+Upgrading from 2.7.5 or 2.7.6
 -----------------------------------
 The database did not change, and the upgrade wizard is not needed.
 
-1. Back up your files and your database (see "Known limitations").
+1. Back up your files and your database with mysqldump, phpMyAdmin or the tool
+   of your host.
 2. Copy the files of htdocs over your site, without the install folder. Keep
    your mainfile.php, uploads and xoops_data.
-3. Update the Profile module under System > Modules, if you use it.
-4. Clear the caches under System > Maintenance.
+3. Coming from 2.7.5, update the Profile module under System > Modules, if you
+   use it.
+4. Clear the caches under System > Maintenance, and reload the page in your
+   browser with Ctrl+F5.
 
 Leave out the folder xoops_lib/vendor, above all if you updated ModuleTools or
 XMF yourself: the copy in this package is the one of XOOPS 2.7.5. If your
@@ -71,7 +59,7 @@ your choice. Default adds dark styling for module panels, permission grids and
 SCEditor. The standalone Dark theme is removed; a site that had selected it
 loads Transition, where the header toggle switches dark mode on.
 
-Download XOOPS 2.7.6 from https://github.com/XOOPS/xoops/releases/tag/v2.7.6
+Download XOOPS 2.7.7 from https://github.com/XOOPS/xoops/releases/tag/v2.7.7
 
 For full documentation on installing or upgrading XOOPS please see:
 https://xoops.github.io/xoops-docs/
