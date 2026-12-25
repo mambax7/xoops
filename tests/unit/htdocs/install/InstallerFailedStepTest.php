@@ -38,8 +38,11 @@ use PHPUnit\Framework\TestCase;
 #[PreserveGlobalState(false)]
 class InstallerFailedStepTest extends TestCase
 {
-    /** @param list<string> $refused statements that the server refuses */
-    private function manager(array $refused = []): \Db_manager
+    /**
+     * @param list<string> $refused statements that the server refuses
+     * @param list<string> $filled  names of the tables that have rows
+     */
+    private function manager(array $refused = [], array $filled = []): \Db_manager
     {
         foreach (['TABLE_CREATED', 'ROWS_INSERTED', 'TABLE_ALTERED', 'TABLE_DROPPED',
                   'TABLE_NOT_CREATED', 'ROWS_FAILED', 'TABLE_NOT_ALTERED', 'TABLE_NOT_DROPPED'] as $name) {
@@ -48,12 +51,12 @@ class InstallerFailedStepTest extends TestCase
         require_once XOOPS_ROOT_PATH . '/install/class/dbmanager.php';
 
         $manager     = (new \ReflectionClass(\Db_manager::class))->newInstanceWithoutConstructor();
-        $manager->db = new class($refused) {
+        $manager->db = new class($refused, $filled) {
             /** @var list<string> */
             public array $statements = [];
             public object $conn;
 
-            public function __construct(private readonly array $refused)
+            public function __construct(private readonly array $refused, private readonly array $filled)
             {
                 $this->conn = new \stdClass();
             }
@@ -66,6 +69,21 @@ class InstallerFailedStepTest extends TestCase
             public function prefix(string $table = ''): string
             {
                 return 'x_' . $table;
+            }
+
+            public function query(string $sql): string
+            {
+                return $sql;
+            }
+
+            public function isResultSet(mixed $result): bool
+            {
+                return !in_array($result, $this->refused, true);
+            }
+
+            public function getRowsNum(string $result): int
+            {
+                return in_array(explode(' ', $result)[3], $this->filled, true) ? 1 : 0;
             }
 
             public function exec(string $sql): bool
@@ -123,6 +141,19 @@ class InstallerFailedStepTest extends TestCase
         self::assertFalse($manager->emptyTables(XOOPS_ROOT_PATH . '/install/sql/mysql.structure.sql'));
         self::assertSame(['drop' => ['x_users' => 1]], $manager->f_tables);
         self::assertSame('SET FOREIGN_KEY_CHECKS = 1', end($manager->db->statements), 'the check of foreign keys is on again');
+    }
+
+    #[Test]
+    public function oneRowInAnyTableIsNoticed(): void
+    {
+        $file = XOOPS_ROOT_PATH . '/install/sql/mysql.structure.sql';
+
+        self::assertTrue($this->manager()->tablesAreEmpty($file));
+        $manager = $this->manager([], ['x_ranks']);
+        self::assertFalse($manager->tablesAreEmpty($file));
+        self::assertSame(['insert' => ['x_ranks' => 1]], $manager->f_tables, 'the report names the table');
+        self::assertFalse($this->manager(['SELECT 1 FROM x_ranks LIMIT 1'])->tablesAreEmpty($file), 'a missing table');
+        self::assertFalse($this->manager()->tablesAreEmpty(XOOPS_ROOT_PATH . '/install/sql/no-such-file.sql'));
     }
 
     #[Test]
