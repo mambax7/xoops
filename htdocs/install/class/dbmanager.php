@@ -122,11 +122,12 @@ class Db_manager
     }
 
     /**
-     * @param $sql_file_path
+     * @param string $sql_file_path
+     * @param bool   $onlyMissingTables skip CREATE TABLE for a table that exists
      *
      * @return bool
      */
-    public function queryFromFile($sql_file_path)
+    public function queryFromFile($sql_file_path, bool $onlyMissingTables = false)
     {
         $allSucceeded = true;
 
@@ -148,6 +149,9 @@ class Db_manager
             if ($prefixed_query != false) {
                 $table = $this->db->prefix($prefixed_query[4]);
                 if ($prefixed_query[1] === 'CREATE TABLE') {
+                    if ($onlyMissingTables && $this->tableExists($prefixed_query[4])) {
+                        continue;
+                    }
                     if ($this->db->exec($prefixed_query[0]) != false) {
                         if (!isset($this->s_tables['create'][$table])) {
                             $this->s_tables['create'][$table] = 1;
@@ -348,7 +352,8 @@ class Db_manager
             if ($this->db->exec('DROP TABLE ' . $table)) {
                 unset($this->s_tables['create'][$table]);
             } else {
-                $allSucceeded = false;
+                $allSucceeded                   = false;
+                $this->f_tables['drop'][$table] = 1;
             }
         }
 
@@ -373,8 +378,12 @@ class Db_manager
         }
         $this->ensureConnected();
         $allSucceeded = false !== $this->db->exec('SET FOREIGN_KEY_CHECKS = 0');
-        foreach ($matches[1] as $table) {
-            $allSucceeded = $this->db->exec('TRUNCATE TABLE ' . $this->db->prefix($table)) && $allSucceeded;
+        foreach ($matches[1] as $name) {
+            $table = $this->db->prefix($name);
+            if (!$this->db->exec('TRUNCATE TABLE ' . $table)) {
+                $allSucceeded                   = false;
+                $this->f_tables['drop'][$table] = 1;
+            }
         }
 
         return $this->db->exec('SET FOREIGN_KEY_CHECKS = 1') && $allSucceeded;

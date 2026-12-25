@@ -102,11 +102,17 @@ class InstallerFailedStepTest extends TestCase
 
         self::assertTrue($manager->emptyTables($file));
 
-        $created = substr_count(strtoupper((string) file_get_contents($file)), 'CREATE TABLE');
-        self::assertCount($created + 2, $manager->db->statements);
-        self::assertSame('SET FOREIGN_KEY_CHECKS = 0', $manager->db->statements[0]);
-        self::assertContains('TRUNCATE TABLE x_users', $manager->db->statements);
-        self::assertSame('SET FOREIGN_KEY_CHECKS = 1', end($manager->db->statements));
+        $expected = [];
+        foreach (explode("\n", (string) file_get_contents($file)) as $line) {
+            if (0 === stripos(trim($line), 'CREATE TABLE ')) {
+                $expected[] = 'TRUNCATE TABLE x_' . trim(explode(' ', trim($line))[2], '`(');
+            }
+        }
+        self::assertContains('TRUNCATE TABLE x_users', $expected);
+        self::assertSame(
+            ['SET FOREIGN_KEY_CHECKS = 0', ...$expected, 'SET FOREIGN_KEY_CHECKS = 1'],
+            $manager->db->statements
+        );
     }
 
     #[Test]
@@ -115,6 +121,7 @@ class InstallerFailedStepTest extends TestCase
         $manager = $this->manager(['TRUNCATE TABLE x_users']);
 
         self::assertFalse($manager->emptyTables(XOOPS_ROOT_PATH . '/install/sql/mysql.structure.sql'));
+        self::assertSame(['drop' => ['x_users' => 1]], $manager->f_tables);
         self::assertSame('SET FOREIGN_KEY_CHECKS = 1', end($manager->db->statements), 'the check of foreign keys is on again');
     }
 
