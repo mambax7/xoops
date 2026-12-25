@@ -4,7 +4,7 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
-Unreleased: after Version 2.8.0 Alpha 3
+2026-12-25: Version 2.8.0 Alpha 4
 ================================
 /htdocs/modules/system/language/english/admin.php
 - added define('_AM_SYSTEM_SNAPSHOT', 'Support Snapshot');

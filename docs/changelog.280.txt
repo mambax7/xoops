@@ -1,8 +1,10 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
-2.8.0 after Alpha 3           unreleased
+2.8.0 Alpha 4                 2026-12-25
 ===================================
+Test release. Do not use it on a live site. Changes since Alpha 3:
+
 Admin themes
 - The Modern admin theme has Chart.js 4.6.3 (before: 4.5.1).
 - security: jQuery Form 4.6.1 (before: 4.3.1) and Alpine.js 3.17.6 (before: 3.15.12) contain security fixes of their authors. The core does not use the affected functions of jQuery Form, but a module may.
