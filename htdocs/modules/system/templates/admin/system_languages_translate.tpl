@@ -9,6 +9,7 @@
 <{/if}>
 <p><{$smarty.const._AM_SYSTEM_LANGUAGES_TRANSLATE_TIPS}></p>
 <{/if}>
+<{if $translate_may_send}><p><a href="<{$translateBase|escape:'html'}>&amp;send=1"><{$smarty.const._AM_SYSTEM_LANGUAGES_SEND}></a></p><{/if}>
 <{if !$translate_show_texts}>
 <table class="outer" id="language-progress" cellspacing="1" width="100%">
     <thead><tr>

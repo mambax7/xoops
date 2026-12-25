@@ -678,6 +678,70 @@ final class SystemLanguageAdminService
     }
 
     /**
+     * The texts of this site that differ from the language pack, to send them to XOOPS.
+     *
+     * @param string $tag tag of a registered language
+     *
+     * @return list<array{module: string, name: string, version: string, file: string, key: string, english: string, before: string|null, text: string}>
+     */
+    public function corrections(string $tag): array
+    {
+        $status      = $this->translationStatus($tag);
+        $versions    = array_column($this->packageComponents(), 'version', 'component');
+        $corrections = [];
+        foreach ($this->translationComponents() as $dirname => $name) {
+            $dirname = (string) $dirname;
+            foreach ($status->files($dirname) as $file) {
+                foreach ($status->rows($dirname, $file) as $row) {
+                    $text = trim((string) $row['replacement']);
+                    if (
+                        '' === $text || !$row['editable'] || $text === trim((string) $row['text'])
+                        || !XoopsLanguageReplacements::placeholdersFit($row['english'], $text)
+                    ) {
+                        continue;
+                    }
+                    $corrections[] = [
+                        'module'  => $dirname,
+                        'name'    => $name,
+                        // The modules of the core belong to its language pack and have no version here.
+                        'version' => '' === $dirname ? '' : (string) ($versions[$dirname] ?? ''),
+                        'file'    => $file,
+                        'key'     => $row['key'],
+                        'english' => $row['english'],
+                        'before'  => $row['text'],
+                        'text'    => $text,
+                    ];
+                }
+            }
+        }
+
+        return $corrections;
+    }
+
+    /**
+     * Address of the repository that takes corrections of a language.
+     *
+     * @param string $folder language folder, such as "german"
+     *
+     * @return string empty if XoopsLanguages does not have this language
+     */
+    public function correctionsRepository(string $folder): string
+    {
+        if (1 !== preg_match('/^[a-z][a-z0-9_-]*$/D', $folder)) {
+            return '';
+        }
+        try {
+            if (!in_array($folder, array_column($this->packs->availableLanguages(), 'language'), true)) {
+                return '';
+            }
+        } catch (\Throwable) {
+            // The directory is not available right now. The languages of the core all have a repository.
+        }
+
+        return 'https://github.com/XoopsLanguages/' . $folder;
+    }
+
+    /**
      * What a site with more than one language needs.
      *
      * @return list<array{ok: bool, label: string}>
@@ -1241,15 +1305,7 @@ final class SystemLanguageAdminService
      */
     public function browserLanguage(): ?bool
     {
-        $result = $this->db->query(
-            'SELECT conf_value FROM `' . $this->db->prefix('config') . '`' . $this->browserLanguageWhere() . ' LIMIT 1'
-        );
-        if (!$this->db->isResultSet($result) || !($result instanceof mysqli_result)) {
-            return null;
-        }
-        $row = $this->db->fetchArray($result);
-
-        return is_array($row) ? '1' === (string) $row['conf_value'] : null;
+        return $this->setting('browser_language');
     }
 
     /**
@@ -1262,20 +1318,61 @@ final class SystemLanguageAdminService
      */
     public function setBrowserLanguage(bool $enabled): void
     {
-        if (null === $this->browserLanguage()) {
-            throw new RuntimeException('The browser language setting is missing. Update the System module.');
+        $this->saveSetting('browser_language', $enabled);
+    }
+
+    /**
+     * Whether translators may send corrections to XOOPS, and not only webmasters.
+     *
+     * @return bool|null null when the setting does not exist yet: the System module needs an update
+     */
+    public function translatorsSend(): ?bool
+    {
+        return $this->setting('translators_send');
+    }
+
+    /**
+     * Let translators send corrections to XOOPS.
+     *
+     * @param bool $allowed false for webmasters only
+     *
+     * @return void
+     * @throws RuntimeException when the setting is missing or cannot be saved
+     */
+    public function setTranslatorsSend(bool $allowed): void
+    {
+        $this->saveSetting('translators_send', $allowed);
+    }
+
+    /** A yes/no setting of the System module that is set on the page of the languages; null if it does not exist. */
+    private function setting(string $name): ?bool
+    {
+        $result = $this->db->query(
+            'SELECT conf_value FROM `' . $this->db->prefix('config') . '`' . $this->settingWhere($name) . ' LIMIT 1'
+        );
+        if (!$this->db->isResultSet($result) || !($result instanceof mysqli_result)) {
+            return null;
         }
-        $sql = 'UPDATE `' . $this->db->prefix('config') . "` SET conf_value = '" . ($enabled ? '1' : '0') . "'"
-             . $this->browserLanguageWhere();
+        $row = $this->db->fetchArray($result);
+
+        return is_array($row) ? '1' === (string) $row['conf_value'] : null;
+    }
+
+    private function saveSetting(string $name, bool $value): void
+    {
+        if (null === $this->setting($name)) {
+            throw new RuntimeException('The setting ' . $name . ' is missing. Update the System module.');
+        }
+        $sql = 'UPDATE `' . $this->db->prefix('config') . "` SET conf_value = '" . ($value ? '1' : '0') . "'" . $this->settingWhere($name);
         if (false === $this->db->exec($sql)) {
-            throw new RuntimeException('Could not save the browser language setting.');
+            throw new RuntimeException('Could not save the setting ' . $name . '.');
         }
     }
 
     /** Condition for the setting's row, which belongs to the System module. */
-    private function browserLanguageWhere(): string
+    private function settingWhere(string $name): string
     {
-        return " WHERE conf_name = 'browser_language' AND conf_modid = "
+        return ' WHERE conf_name = ' . $this->db->quote($name) . ' AND conf_modid = '
             . '(SELECT mid FROM `' . $this->db->prefix('modules') . "` WHERE dirname = 'system')";
     }
 

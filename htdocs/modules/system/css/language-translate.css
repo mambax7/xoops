@@ -40,3 +40,26 @@
 #language-translate small {
     overflow-wrap: anywhere;
 }
+
+#language-send th {
+    text-align: start;
+}
+
+#language-send td {
+    vertical-align: top;
+}
+
+#language-send .language-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+#language-send small {
+    overflow-wrap: anywhere;
+}
+
+#language-send textarea {
+    box-sizing: border-box;
+    width: 100%;
+    font-family: monospace;
+}

@@ -548,6 +548,7 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     $dbm->insert('config', $cfgCols . " VALUES (140, 0, 1, 'twofactor_mode', '_MD_AM_TWOFACTORMODE', 'off', '_MD_AM_TWOFACTORMODEDSC', 'select', 'text', 46)");
     $dbm->insert('config', $cfgCols . " VALUES (141, 1, 0, 'active_languages', '_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES', '1', '_MI_SYSTEM_PREFERENCE_ACTIVE_LANGUAGES_DESC', 'yesno', 'int', 146)");
     $dbm->insert('config', $cfgCols . " VALUES (142, 1, 0, 'browser_language', '_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE', '0', '', 'hidden', 'int', 147)");
+    $dbm->insert('config', $cfgCols . " VALUES (143, 1, 0, 'translators_send', '_MI_SYSTEM_PREFERENCE_TRANSLATORS_SEND', '0', '', 'hidden', 'int', 148)");
 
     require_once XOOPS_ROOT_PATH . '/class/xoopslists.php';
     // A language pack can bring a folder with nothing but texts for an editor that is not installed.
@@ -612,10 +613,10 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MD_AM_TWOFACTORMODE_OPTIONAL', 'optional', 140)");
     ++$conf;
 
-    // Editors preferences (category 8, conf_id 143+; 141 and 142 are 2.8's language settings): SCEditorConfig is the single
+    // Editors preferences (category 8, conf_id 144+; 141 to 143 are 2.8's language settings): SCEditorConfig is the single
     // definition, shared with the 2.7.4 upgrade and the editor itself.
     require_once XOOPS_ROOT_PATH . '/class/xoopseditor/sceditor/class/SCEditorConfig.php';
-    $confId = 143;
+    $confId = 144;
     foreach (SCEditorConfig::items() as $name => $item) {
         if (false === $dbm->insert('config', $cfgCols . ' VALUES (' . $confId . ', 0, ' . SCEditorConfig::CATEGORY . ", '" . $name . "', '"
             . $item['title'] . "', '" . addslashes($item['value']) . "', '" . $item['desc'] . "', '"

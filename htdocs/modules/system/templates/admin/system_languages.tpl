@@ -146,6 +146,17 @@
     <p id="browser-language-help"><{$smarty.const._AM_SYSTEM_LANGUAGES_BROWSER_HELP|escape:'html'}></p>
 </form>
 <{/if}>
+<{if $languages_translators_send !== null}>
+<form method="post" action="admin.php?fct=languages">
+    <{$languages_token}><input type="hidden" name="op" value="translators_send">
+    <p>
+        <input type="checkbox" id="translators-send" name="translators_send" value="1" aria-describedby="translators-send-help"<{if $languages_translators_send}> checked<{/if}>>
+        <label for="translators-send"><{$smarty.const._AM_SYSTEM_LANGUAGES_SEND_TRANSLATORS|escape:'html'}></label>
+        <button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_SAVE|escape:'html'}></button>
+    </p>
+    <p id="translators-send-help"><{$smarty.const._AM_SYSTEM_LANGUAGES_SEND_TRANSLATORS_HELP|escape:'html'}></p>
+</form>
+<{/if}>
 
 <details<{if $languages_is_edit}> open<{/if}>>
 <summary><{$smarty.const._AM_SYSTEM_LANGUAGES_ADVANCED}></summary>

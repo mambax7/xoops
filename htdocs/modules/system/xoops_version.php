@@ -17,7 +17,7 @@
 xoops_loadLanguage('modinfo', 'system');
 
 $modversion['name']        = _MI_SYSTEM_NAME;
-$modversion['version']     = '2.1.17-Beta';
+$modversion['version']     = '2.1.18-Beta';
 $modversion['description'] = _MI_SYSTEM_DESC;
 $modversion['author']      = '';
 $modversion['credits']     = 'The XOOPS Project; MusS, Kraven30, Mage';
@@ -99,6 +99,7 @@ $modversion['templates'][] = ['file' => 'system_help.tpl', 'description' => '', 
 $modversion['templates'][] = ['file' => 'system_menus.tpl', 'description' => 'Manage front-end navigation menus.', 'type' => 'admin'];
 $modversion['templates'][] = ['file' => 'system_languages.tpl', 'description' => 'Manage locales, language packs, and translation overrides.', 'type' => 'admin'];
 $modversion['templates'][] = ['file' => 'system_languages_translate.tpl', 'description' => 'Progress and texts of a language.', 'type' => 'admin'];
+$modversion['templates'][] = ['file' => 'system_languages_send.tpl', 'description' => 'Texts of this site to send to XOOPS.', 'type' => 'admin'];
 
 // Blocks
 $modversion['blocks'][] = [
@@ -508,6 +509,13 @@ $modversion['config'][$i]['category']    = 'general';
 ++$i;
 $modversion['config'][$i]['name']        = 'browser_language';
 $modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE';
+$modversion['config'][$i]['description'] = '';
+$modversion['config'][$i]['formtype']    = 'hidden';
+$modversion['config'][$i]['valuetype']   = 'int';
+$modversion['config'][$i]['default']     = 0;
+++$i;
+$modversion['config'][$i]['name']        = 'translators_send';
+$modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_TRANSLATORS_SEND';
 $modversion['config'][$i]['description'] = '';
 $modversion['config'][$i]['formtype']    = 'hidden';
 $modversion['config'][$i]['valuetype']   = 'int';

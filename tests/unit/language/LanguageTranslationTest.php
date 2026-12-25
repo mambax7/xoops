@@ -43,6 +43,9 @@ final class LanguageTranslationTest extends TestCase
 
     private bool $works = true;
 
+    /** @var array<string, string> replacements of the file "user" */
+    private array $overrides = [];
+
     protected function setUp(): void
     {
         $this->root = sys_get_temp_dir() . '/translation-' . bin2hex(random_bytes(6));
@@ -61,21 +64,54 @@ final class LanguageTranslationTest extends TestCase
         rmdir($this->root);
     }
 
+    #[Test]
+    public function onlyTextsOfThisSiteThatFitArePartOfTheCorrections(): void
+    {
+        $this->overrides = [
+            '_T_NAME' => 'Mitgliedsname',
+            '_T_SENT' => 'An %d gesendet', // %d does not fit %s
+            '_T_HTML' => 'Name',           // can only change in the language pack
+            '_T_GONE' => 'Alt',            // English does not have it any more
+        ];
+
+        self::assertSame([[
+            'module' => '', 'name' => 'XOOPS', 'version' => '', 'file' => 'user', 'key' => '_T_NAME',
+            'english' => 'Name', 'before' => 'Benutzername', 'text' => 'Mitgliedsname',
+        ]], $this->service()->corrections('de'));
+    }
+
+    #[Test]
+    public function theTextOfThePackIsNoCorrection(): void
+    {
+        $this->overrides = ['_T_NAME' => 'Benutzername'];
+
+        self::assertSame([], $this->service()->corrections('de'));
+    }
+
     private function service(): \SystemLanguageAdminService
     {
         $rows     = [];
+        $result   = $this->createStub(\mysqli_result::class);
         $database = $this->createStub(\XoopsMySQLDatabase::class);
         $database->method('prefix')->willReturnCallback(static fn (string $table): string => 't_' . $table);
         $database->method('quote')->willReturnCallback(static fn (string $text): string => "'" . $text . "'");
         $database->method('isResultSet')->willReturn(true);
-        $database->method('query')->willReturnCallback(static function (string $sql) use (&$rows): bool {
+        $database->method('query')->willReturnCallback(function (string $sql) use (&$rows, $result): \mysqli_result {
+            if (str_contains($sql, 't_i18n_overrides')) {
+                foreach ($this->overrides as $key => $value) {
+                    $replacements[] = ['override_id' => 1, 'dirname' => '', 'domain' => 'user', 'msg_key' => $key, 'locale' => 'de', 'value' => $value, 'updated' => 1, 'updated_by' => 1];
+                }
+                $rows = $replacements ?? [];
+
+                return $result;
+            }
             $rows = str_contains($sql, 't_i18n_locales') ? [[
                 'locale_id' => 1, 'tag' => 'de', 'legacy_folder' => 'german', 'native_name' => 'Deutsch', 'english_name' => 'German',
                 'direction' => 'ltr', 'fallback_tag' => '', 'is_enabled' => 1, 'is_default' => 0, 'weight' => 1,
                 'flag_image' => '', 'pack_version' => '', 'coverage' => 0,
             ]] : [];
 
-            return true;
+            return $result;
         });
         $database->method('escape')->willReturnArgument(0);
         $database->method('fetchRow')->willReturn([1]); // the table exists
