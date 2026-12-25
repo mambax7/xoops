@@ -378,11 +378,9 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     // data for table 'block_module_link'
     $sql    = 'SELECT bid, side FROM ' . $dbm->prefix('newblocks');
     $result = $dbm->query($sql);
-    //    if (!$dbm->isResultSet($result)) {
-    //    throw new \RuntimeException(
-    //        \sprintf(_DB_QUERY_ERROR, $sql) . $dbm->error(), E_USER_ERROR
-    //    );
-    //    }
+    if (!$dbm->db->isResultSet($result)) {
+        return false;
+    }
     while (false !== ($myrow = $dbm->fetchArray($result))) {
         $moduleId = (0 == $myrow['side']) ? 0 : -1;
         $dbm->insert('block_module_link', ' (block_id, module_id) VALUES (' . $myrow['bid'] . ', ' . $moduleId . ')');

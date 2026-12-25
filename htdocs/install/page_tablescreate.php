@@ -42,19 +42,26 @@ if (!$dbm->isConnectable()) {
     exit();
 }
 
-if ($dbm->tableExists('users')) {
+$usersFound  = $dbm->tableExists('users');
+$memberCount = 0;
+if ($usersFound) {
+    $result      = $dbm->query('SELECT COUNT(*) FROM ' . $dbm->prefix('users'));
+    $memberCount = $dbm->db->isResultSet($result) ? (int) ($dbm->db->fetchRow($result)[0] ?? 0) : 1;
+}
+
+if ($memberCount > 0) {
     $content = '<div class="alert alert-info"><span class="fa-solid fa-circle-info text-info"></span> ' . XOOPS_TABLES_FOUND . '</div>';
-} else {
-    $result = $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.structure.sql');
-    if ($result) {
-        $content = '<div class="alert alert-success"><span class="fa-solid fa-check text-success"></span> ' . XOOPS_TABLES_CREATED
+} elseif ($dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.structure.sql', $usersFound)) {
+    // Without a member, the tables can be the rest of a try that was cut off: the missing ones were added.
+    $content = empty($dbm->s_tables['create'])
+        ? '<div class="alert alert-info"><span class="fa-solid fa-circle-info text-info"></span> ' . XOOPS_TABLES_FOUND . '</div>'
+        : '<div class="alert alert-success"><span class="fa-solid fa-check text-success"></span> ' . XOOPS_TABLES_CREATED
             . '</div><div class="bg-body-tertiary border rounded p-3 mb-3">' . $dbm->report() . '</div>';
-    } else {
-        $error     = true;
-        $blockNext = true;
-        $content   = xoInstallerFailedHtml($dbm->report(), 'page_tablescreate.php');
-        // With some of the tables in place, the next try would take them for a complete set.
-        $dbm->dropCreatedTables();
-    }
+} else {
+    $error     = true;
+    $blockNext = true;
+    // Take back what this try has created, so that the next one starts from the same point.
+    $dbm->dropCreatedTables();
+    $content = xoInstallerFailedHtml($dbm->report(), 'page_tablescreate.php');
 }
 include __DIR__ . '/include/install_tpl.php';

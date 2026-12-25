@@ -75,14 +75,15 @@ if (!$result) {
 $process = (0 == $count);
 $update  = false;
 
-// Remember in the session that filling this database has begun, until it is complete. If it fails
-// or runs out of time, the rows stored so far must not pass for a finished installation.
+// Remember in the session that this installation has begun to fill these empty tables, until it is
+// complete. If that fails or runs out of time, the rows stored so far must not pass for a finished
+// installation, and only then may the next try empty the tables. Rows of any other origin stay.
 $fillTarget = implode('|', [XOOPS_DB_HOST, XOOPS_DB_NAME, XOOPS_DB_PREFIX]);
 $leftOver   = $fillTarget === ($_SESSION['installer_fill_begun'] ?? null) && $count <= 1;
+$fillsEmpty = false;
 if ($process && !$leftOver) {
-    // No member, but groups: rows of an attempt in an earlier session.
     $groupCount = $dbm->query('SELECT COUNT(*) FROM ' . $dbm->db->prefix('groups'));
-    $leftOver   = $dbm->db->isResultSet($groupCount) && 0 < (int) ($dbm->db->fetchRow($groupCount)[0] ?? 0);
+    $fillsEmpty = $dbm->db->isResultSet($groupCount) && 0 === (int) ($dbm->db->fetchRow($groupCount)[0] ?? 1);
 }
 $process = $process || $leftOver;
 
@@ -127,7 +128,9 @@ $error = false;
 $hashedAdminPass = password_hash($adminpass, PASSWORD_DEFAULT);
 
 if ($process) {
-    $_SESSION['installer_fill_begun'] = $fillTarget;
+    if ($fillsEmpty) {
+        $_SESSION['installer_fill_begun'] = $fillTarget;
+    }
     $emptied         = !$leftOver || $dbm->emptyTables('./sql/' . XOOPS_DB_TYPE . '.structure.sql');
     $schemaSqlOk     = $emptied && $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.data.sql');
     $schemaLangSqlOk = $emptied && $dbm->queryFromFile('./language/' . $wizard->language . '/' . XOOPS_DB_TYPE . '.lang.data.sql');
