@@ -315,9 +315,8 @@ final class ControllerHardeningContractTest extends TestCase
     }
 
     #[Test]
-    public function authenticationRefusesInactiveAccountsAndDoubleEscaping(): void
+    public function authenticationDoesNotEscapeTwice(): void
     {
-        $this->assertStringContainsString('if (!is_object($this->user) || !$this->user->isActive()) {', self::src('class/xml/rpc/xmlrpcapi.php'));
         $util = self::src('class/userutility.php');
         $this->assertStringNotContainsString('quote(addslashes(', $util);
     }

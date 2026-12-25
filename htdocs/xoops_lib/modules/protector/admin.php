@@ -61,27 +61,13 @@ if (file_exists("$mydirpath/language/$language/main.php")) {
     include_once "$mytrustdirpath/language/english/main.php";
 }
 
-if (Request::hasVar('lib', 'GET')) {
-    // common libs (eg. altsys)
-    $lib  = preg_replace('/[^a-zA-Z0-9_-]/', '', Request::getString('lib', '', 'GET'));
-    $page = preg_replace('/[^a-zA-Z0-9_-]/', '', Request::getString('page', '', 'GET'));
+// fork each pages of this module
+$page = preg_replace('/[^a-zA-Z0-9_-]/', '', Request::getString('page', '', 'GET'));
 
-    if (file_exists(XOOPS_TRUST_PATH . '/libs/' . $lib . '/' . $page . '.php')) {
-        include XOOPS_TRUST_PATH . '/libs/' . $lib . '/' . $page . '.php';
-    } elseif (file_exists(XOOPS_TRUST_PATH . '/libs/' . $lib . '/index.php')) {
-        include XOOPS_TRUST_PATH . '/libs/' . $lib . '/index.php';
-    } else {
-        die('wrong request');
-    }
+if (file_exists("$mytrustdirpath/admin/$page.php")) {
+    include "$mytrustdirpath/admin/$page.php";
+} elseif (file_exists("$mytrustdirpath/admin/index.php")) {
+    include "$mytrustdirpath/admin/index.php";
 } else {
-    // fork each pages of this module
-    $page = preg_replace('/[^a-zA-Z0-9_-]/', '', Request::getString('page', '', 'GET'));
-
-    if (file_exists("$mytrustdirpath/admin/$page.php")) {
-        include "$mytrustdirpath/admin/$page.php";
-    } elseif (file_exists("$mytrustdirpath/admin/index.php")) {
-        include "$mytrustdirpath/admin/index.php";
-    } else {
-        die('wrong request');
-    }
+    die('wrong request');
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the alternate login paths (XML-RPC and the popup) on a two-factor site
+ * Tests for the alternate login paths (the popup) on a two-factor site
  *
  * You may not change or alter any portion of this comment or credits
  * of supporting developers from this source code or any supporting source code
@@ -27,7 +27,7 @@ require_once dirname(__DIR__) . '/modules/system/SourceFileTestTrait.php';
 /**
  * Login paths that cannot show a challenge refuse an account whose factor
  * must be presented: the upgrade wizard (unless the escape-hatch file is
- * present), XML-RPC and the SSL popup login. Pinned from source; none of
+ * present), the SSL popup login. Pinned from source; none of
  * these files can be executed in a unit test.
  *
  * @category  XoopsTest
@@ -126,24 +126,18 @@ final class AlternateLoginPathsTest extends TestCase
     }
 
     #[Test]
-    public function xmlRpcAndTheSslPopupRefuseAnAccountThatMustBeChallenged(): void
+    public function theSslPopupRefusesAnAccountThatMustBeChallenged(): void
     {
-        foreach (['htdocs/class/xml/rpc/xmlrpcapi.php', 'extras/login.php'] as $file) {
-            $this->loadSourceFile($file);
-            $login = strpos($this->sourceContent, 'extras/login.php' === $file ? 'xoops_login_authenticate(' : '->loginUser(');
-            $gate  = strpos($this->sourceContent, 'XoopsUser2faHandler::mustChallenge(XoopsUser2faHandler::policy(');
-            self::assertNotFalse($login, $file);
-            self::assertNotFalse($gate, $file);
-            self::assertLessThan($gate, $login, $file);
-            self::assertStringContainsString('XoopsUser2faHandler::STATE_UNAVAILABLE', $this->sourceContent, $file);
-        }
         $this->loadSourceFile('extras/login.php');
+        $login = strpos($this->sourceContent, 'xoops_login_authenticate(');
+        $gate  = strpos($this->sourceContent, 'if (XoopsUser2faHandler::mustChallenge(XoopsUser2faHandler::policy(');
+        self::assertNotFalse($login);
+        self::assertNotFalse($gate);
+        self::assertLessThan($gate, $login);
+        self::assertStringContainsString('XoopsUser2faHandler::STATE_UNAVAILABLE', $this->sourceContent);
         self::assertStringContainsString("if (!\$GLOBALS['sess_handler']->regenerate_id(true))", $this->sourceContent);
         self::assertStringContainsString("redirect_header(XOOPS_URL . '/user.php', 3, _US_2FA_REQUIRED, false);", $this->sourceContent);
         self::assertStringContainsString("xoops_2fa_loadLanguage('user2fa');", $this->sourceContent);
         $this->assertBindsTheSession('extras/login.php');
-        $this->loadSourceFile('htdocs/class/xml/rpc/xmlrpcapi.php');
-        // the login failure, the factor refusal and the module-read refusal
-        self::assertSame(3, substr_count($this->sourceContent, "            unset(\$this->user);\n\n            return false;"));
     }
 }

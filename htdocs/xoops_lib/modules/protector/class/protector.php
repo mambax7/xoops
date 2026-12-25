@@ -1862,7 +1862,7 @@ class Protector
 
             // disable preview of system's blocksadmin
             if (isset($_SERVER['SCRIPT_NAME']) && substr($_SERVER['SCRIPT_NAME'], -24) === 'modules/system/admin.php' && (isset($_GET['fct']) && $_GET['fct'] === 'blocksadmin' || isset($_POST['fct']) && $_POST['fct'] === 'blocksadmin') && isset($_POST['previewblock'])) {
-                die("Danger! Don't use this preview. Use 'altsys module' instead. (by Protector)");
+                die("Danger! Don't use this preview. (by Protector)");
             }
 
             // tpl preview
