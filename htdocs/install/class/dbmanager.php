@@ -336,6 +336,51 @@ class Db_manager
     }
 
     /**
+     * Drop the tables that queryFromFile() has created, so that a failed step can be repeated.
+     *
+     * @return bool
+     */
+    public function dropCreatedTables(): bool
+    {
+        $this->ensureConnected();
+        $allSucceeded = false !== $this->db->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach (array_keys($this->s_tables['create'] ?? []) as $table) {
+            if ($this->db->exec('DROP TABLE ' . $table)) {
+                unset($this->s_tables['create'][$table]);
+            } else {
+                $allSucceeded = false;
+            }
+        }
+
+        return $this->db->exec('SET FOREIGN_KEY_CHECKS = 1') && $allSucceeded;
+    }
+
+    /**
+     * Empty the tables that a structure file creates, and restart their numbering.
+     *
+     * Only for the rows of an incomplete installation: the caller has to know that
+     * the tables do not belong to a finished site.
+     *
+     * @param string $structureFile SQL file with the CREATE TABLE statements
+     *
+     * @return bool
+     */
+    public function emptyTables(string $structureFile): bool
+    {
+        $sql = is_file($structureFile) ? file_get_contents($structureFile) : false;
+        if (false === $sql || !preg_match_all('/^\s*CREATE TABLE\s+`?(\w+)`?/mi', $sql, $matches)) {
+            return false;
+        }
+        $this->ensureConnected();
+        $allSucceeded = false !== $this->db->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($matches[1] as $table) {
+            $allSucceeded = $this->db->exec('TRUNCATE TABLE ' . $this->db->prefix($table)) && $allSucceeded;
+        }
+
+        return $this->db->exec('SET FOREIGN_KEY_CHECKS = 1') && $allSucceeded;
+    }
+
+    /**
      * @param $table
      *
      * @return bool

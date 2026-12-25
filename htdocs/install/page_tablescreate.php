@@ -45,8 +45,16 @@ if (!$dbm->isConnectable()) {
 if ($dbm->tableExists('users')) {
     $content = '<div class="alert alert-info"><span class="fa-solid fa-circle-info text-info"></span> ' . XOOPS_TABLES_FOUND . '</div>';
 } else {
-    $result  = $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.structure.sql');
-    $content = '<div class="alert alert-success"><span class="fa-solid fa-check text-success"></span> ' . XOOPS_TABLES_CREATED
-        . '</div><div class="bg-body-tertiary border rounded p-3 mb-3">' . $dbm->report() . '</div>';
+    $result = $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.structure.sql');
+    if ($result) {
+        $content = '<div class="alert alert-success"><span class="fa-solid fa-check text-success"></span> ' . XOOPS_TABLES_CREATED
+            . '</div><div class="bg-body-tertiary border rounded p-3 mb-3">' . $dbm->report() . '</div>';
+    } else {
+        $error     = true;
+        $blockNext = true;
+        $content   = xoInstallerFailedHtml($dbm->report(), 'page_tablescreate.php');
+        // With some of the tables in place, the next try would take them for a complete set.
+        $dbm->dropCreatedTables();
+    }
 }
 include __DIR__ . '/include/install_tpl.php';

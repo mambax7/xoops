@@ -4,6 +4,8 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 2.7.x after 2.7.6             unreleased
 ===================================
 - The installer uses one database connection for each step instead of a new one for almost every query. It no longer stops with "mysqli object is already closed" on servers that limit connections, and fills the data much faster where connecting is slow.
+- Installer: a step that fails shows its error, and "Continue" stays off until it has worked. "Retry" repeats the step; the installer first removes what the failed attempt has left behind. An existing site is not touched. Before, the installer could reach its last page without any data stored.
+- System > Blocks: the second click on a status icon is saved too. Before, the icon changed, but the block stayed as it was until the page was loaded again.
 - Protector: a backup of the prefix manager can be imported on MySQL 8 and over an existing site. It keeps accents, emoji, rows with the ID 0 and old dates.
 - Protector: copying the tables to a new prefix includes all tables with their foreign keys. If one table fails, the copy leaves nothing behind, and the page names the table.
 - Protector: copy, backup and delete of a prefix such as "old" leave the tables of another site with a longer prefix such as "old_test" alone. A delete is refused if other tables refer to the prefix, and can be repeated if it failed.
