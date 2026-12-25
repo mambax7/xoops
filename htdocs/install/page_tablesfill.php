@@ -88,8 +88,12 @@ $leftOver   = $fillTarget === ($begun['target'] ?? null) && $count <= 1;
 if ($leftOver && !$process) {
     // The hash of the password is different each time: only the administrator stored by the try
     // before has this one, not a member that somebody else has stored since.
-    $member   = $dbm->query('SELECT pass FROM ' . $dbm->db->prefix('users'));
-    $leftOver = $dbm->db->isResultSet($member) && ($begun['pass'] ?? '') === ($dbm->db->fetchRow($member)[0] ?? null);
+    $sql    = 'SELECT pass FROM ' . $dbm->db->prefix('users');
+    $member = $dbm->query($sql);
+    if (!$dbm->db->isResultSet($member)) {
+        throw new \RuntimeException(\sprintf(_DB_QUERY_ERROR, $sql) . $dbm->db->error(), E_USER_ERROR);
+    }
+    $leftOver = ($begun['pass'] ?? '') === ($dbm->db->fetchRow($member)[0] ?? null);
 }
 $fillsEmpty = false;
 if ($process && !$leftOver) {
@@ -138,10 +142,10 @@ $error = false;
 $hashedAdminPass = password_hash($adminpass, PASSWORD_DEFAULT);
 
 if ($process) {
-    if ($leftOver || $fillsEmpty) {
+    $emptied = $leftOver ? $dbm->emptyTables('./sql/' . XOOPS_DB_TYPE . '.structure.sql') : $fillsEmpty;
+    if ($emptied) {
         $_SESSION['installer_fill_begun'] = ['target' => $fillTarget, 'pass' => $hashedAdminPass];
     }
-    $emptied         = $leftOver ? $dbm->emptyTables('./sql/' . XOOPS_DB_TYPE . '.structure.sql') : $fillsEmpty;
     $schemaSqlOk     = $emptied && $dbm->queryFromFile('./sql/' . XOOPS_DB_TYPE . '.data.sql');
     $schemaLangSqlOk = $emptied && $dbm->queryFromFile('./language/' . $wizard->language . '/' . XOOPS_DB_TYPE . '.lang.data.sql');
     $group = $emptied ? make_groups($dbm) : false;
