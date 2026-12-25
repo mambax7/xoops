@@ -177,6 +177,11 @@ mainfile.php changes are needed. Follow the 2.7.4.x instructions above as well.
 Replace any copy of extras/login.php because an older copy skips the
 two-factor step.
 
+Coming from 2.5.11, the check before the upgrade can name two files in
+modules/system/templates: system_imagemanager.html and
+system_imagemanager2.html. They belong to 2.5.11, and newer versions do not
+use them. Delete both, then repeat the check.
+
 - Two-factor authentication needs the PHP sodium extension; the wizard reports
   whether it is available. Operations notes, including key backup and the
   locked-out administrator procedure, are in docs/2fa-operations.md.

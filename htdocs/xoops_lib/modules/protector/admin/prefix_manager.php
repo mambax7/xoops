@@ -187,7 +187,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         $new_prefix = validatePrefix(Request::getString('new_prefix', '', 'POST'));
         $old_prefix = validatePrefix(Request::getString('old_prefix', '', 'POST'));
     } catch (InvalidArgumentException $e) {
-        redirect_header(XOOPS_URL . '/modules/protector/admin/prefix_manager.php', 3, $e->getMessage());
+        redirect_header(XOOPS_URL . '/modules/' . $mydirname . '/admin/prefix_manager.php', 3, $e->getMessage());
     }
 
     // Ticket check
@@ -278,7 +278,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
         return $errors;
     });
 
-    redirect_header('index.php?page=prefix_manager', $copyErrors ? 10 : 1, $copyErrors ? implode('<br>', $copyErrors) : _AM_MSG_DBUPDATED);
+    redirect_header(XOOPS_URL . '/modules/' . $mydirname . '/admin/prefix_manager.php', $copyErrors ? 10 : 1, $copyErrors ? implode('<br>', $copyErrors) : _AM_MSG_DBUPDATED);
     exit;
 
     // DUMP INTO A LOCAL FILE
@@ -286,7 +286,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     try {
         $prefix = validatePrefix(Request::getString('prefix', '', 'POST'));
     } catch (InvalidArgumentException $e) {
-        redirect_header(XOOPS_URL . '/modules/protector/admin/prefix_manager.php', 3, $e->getMessage());
+        redirect_header(XOOPS_URL . '/modules/' . $mydirname . '/admin/prefix_manager.php', 3, $e->getMessage());
     }
 
     // Ticket check
@@ -469,7 +469,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     try {
         $prefix = validatePrefix(Request::getString('prefix', '', 'POST'));
     } catch (InvalidArgumentException $e) {
-        redirect_header(XOOPS_URL . '/modules/protector/admin/prefix_manager.php', 3, $e->getMessage());
+        redirect_header(XOOPS_URL . '/modules/' . $mydirname . '/admin/prefix_manager.php', 3, $e->getMessage());
     }
 
     // Ticket check
@@ -532,7 +532,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     $outside = prefixManagerOutsideReferences($db, $dropTables, $fold);
     if ($outside) {
         $message = 'error: nothing was deleted, because other tables refer to this prefix: ' . implode(', ', $outside);
-        redirect_header('index.php?page=prefix_manager', 10, htmlspecialchars($message, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        redirect_header(XOOPS_URL . '/modules/' . $mydirname . '/admin/prefix_manager.php', 10, htmlspecialchars($message, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     // The server keeps checking the foreign keys, also those of other databases that
@@ -580,7 +580,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
     }
     $dropErrors = $dropAll($others) ?: $dropAll($users) ?: $dropAll($comments);
 
-    redirect_header('index.php?page=prefix_manager', $dropErrors ? 10 : 1, $dropErrors ? implode('<br>', $dropErrors) : _AM_MSG_DBUPDATED);
+    redirect_header(XOOPS_URL . '/modules/' . $mydirname . '/admin/prefix_manager.php', $dropErrors ? 10 : 1, $dropErrors ? implode('<br>', $dropErrors) : _AM_MSG_DBUPDATED);
     exit;
 }
 
