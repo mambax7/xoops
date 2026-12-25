@@ -204,7 +204,7 @@ if ($current_step > 0 && isset($steps[$current_step - 1])) {
             continue;
         }
         if (!Request::hasVar($name, 'POST') || empty(Request::getVar($name, '', 'POST'))) {
-            $stop .= sprintf(_FORM_ENTER, profile_resolveLang((string) $field->getVar('field_title'))) . '<br>';
+            $stop .= sprintf(_FORM_ENTER, profile_titleForHtml((string) $field->getVar('field_title', 'n'))) . '<br>';
         }
     }
 }

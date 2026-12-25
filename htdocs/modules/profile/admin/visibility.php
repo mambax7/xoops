@@ -32,7 +32,7 @@ $op = Request::getCmd('op', 'visibility');
 
 $visibility_handler = xoops_getModuleHandler('visibility');
 $field_handler      = xoops_getModuleHandler('field');
-$fields             = array_map(static fn($title): string => profile_resolveLang((string) $title), $field_handler->getList());
+$fields             = array_map(static fn($title): string => profile_titleForHtml((string) $title), $field_handler->getList());
 
 if (Request::hasVar('submit', 'POST')) {
     if (!$GLOBALS['xoopsSecurity']->check()) {

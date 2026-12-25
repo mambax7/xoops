@@ -377,7 +377,7 @@ switch ($op) {
                     'op' => 'delete',
                 ],
                 $_SERVER['REQUEST_URI'],
-                sprintf(_PROFILE_AM_RUSUREDEL, profile_resolveLang((string) $obj->getVar('field_title'))),
+                sprintf(_PROFILE_AM_RUSUREDEL, profile_titleForHtml((string) $obj->getVar('field_title', 'n'))),
             );
         }
         break;
