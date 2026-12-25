@@ -27,13 +27,14 @@
 
     // Pinned modules
     const pinned = $('#m2-pinned');
+    let names = store.list('pinned'); // also right when the browser stores nothing
     $('.m2-nav').addEventListener('click', event => {
         const button = event.target.closest('.m2-pin');
         if (!button) return;
         const name = button.closest('[data-m2-module]').dataset.m2Module;
-        const names = store.list('pinned');
         const pin = !names.includes(name);
-        store.set('pinned', JSON.stringify(pin ? [...names, name] : names.filter(other => other !== name)));
+        names = pin ? [...names, name] : names.filter(other => other !== name);
+        store.set('pinned', JSON.stringify(names));
         const row = $(`.m2-group [data-m2-module="${CSS.escape(name)}"]`);
         $('.m2-pin', row).setAttribute('aria-pressed', String(pin));
         if (pin) pinned.lastElementChild.append(row.cloneNode(true));
@@ -124,7 +125,9 @@
         const links = $$('a', results), index = links.findIndex(link => link.hasAttribute('aria-selected'));
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
-            select(links[(index + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length]);
+            const next = links[(index + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length];
+            select(next);
+            if (results.contains(document.activeElement)) next?.focus();
         } else if (event.key === 'Enter' && event.target === query) {
             event.preventDefault();
             links[index]?.click();

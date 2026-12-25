@@ -71,6 +71,7 @@ class XoopsGuiModern extends XoopsSystemGui
         ]);
 
         $tpl->registerPlugin('modifier', 'm2_under_links', [self::class, 'underLinks']);
+        $tpl->registerPlugin('modifier', 'm2_has_menu', [self::class, 'hasMenu']);
 
         $modules = $this->administeredModules();
         $this->buildMenu($tpl, $modules, $path, $base, $isHome);
@@ -106,6 +107,36 @@ class XoopsGuiModern extends XoopsSystemGui
         $parts['' === $menu ? 'contents' : 'menu'] = $head . $parts['' === $menu ? 'contents' : 'menu'];
 
         return $parts;
+    }
+
+    /** Does the page of a module bring its own menu? ModuleAdmin and ModuleTools do. */
+    public static function hasMenu(string $contents): bool
+    {
+        return (bool) preg_match('/id=["\']buttonbar_mod["\']|class=["\'][^"\']*\bmt-(?:tabs|topbar)\b/', $contents);
+    }
+
+    /**
+     * The menu of the module, for pages that show none.
+     *
+     * @return list<array{title: string, link: string, active: bool}>
+     */
+    private function moduleLinks(XoopsModule $module, string $path): array
+    {
+        $links = [];
+        $base  = XOOPS_URL . '/modules/' . $module->getVar('dirname', 'n') . '/';
+        foreach ((array) $module->getAdminMenu() as $entry) {
+            if (empty($entry['link']) || !isset($entry['title'])) {
+                continue;
+            }
+            $link    = empty($entry['absolute']) ? $base . $entry['link'] : (string) $entry['link'];
+            $links[] = [
+                'title'  => html_entity_decode((string) $entry['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'link'   => html_entity_decode($link, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'active' => $path === parse_url($link, PHP_URL_PATH),
+            ];
+        }
+
+        return $links;
     }
 
     /** A translation may be older than the theme: English fills in what it does not have. */
@@ -217,6 +248,7 @@ class XoopsGuiModern extends XoopsSystemGui
                 'name'    => $xoopsModule->getVar('name', 'n'),
                 'version' => (string) $xoopsModule->getInfo('version'),
                 'release' => !empty($release['newer']) ? $release : null,
+                'links'   => $xoopsModule->getInfo('system_menu') ? [] : $this->moduleLinks($xoopsModule, $path),
             ]);
         }
     }

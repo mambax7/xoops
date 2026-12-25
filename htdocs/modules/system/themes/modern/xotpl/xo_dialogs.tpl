@@ -1,5 +1,5 @@
-<dialog id="m2-search" class="m2-dialog" aria-label="<{$smarty.const._MODERN_SEARCH}>" data-endpoint="<{$m2_search|escape}>" data-pages="<{$smarty.const._MODERN_SEARCH_PAGES}>" data-more="<{$smarty.const._MODERN_SEARCH_MORE}>" data-none="<{$smarty.const._MODERN_SEARCH_NONE}>">
-    <input type="search" placeholder="<{$smarty.const._MODERN_SEARCH}>" aria-label="<{$smarty.const._MODERN_SEARCH}>" autocomplete="off" spellcheck="false">
+<dialog id="m2-search" class="m2-dialog" aria-label="<{$smarty.const._MODERN_SEARCH|escape}>" data-endpoint="<{$m2_search|escape}>" data-pages="<{$smarty.const._MODERN_SEARCH_PAGES|escape}>" data-more="<{$smarty.const._MODERN_SEARCH_MORE|escape}>" data-none="<{$smarty.const._MODERN_SEARCH_NONE|escape}>">
+    <input type="search" placeholder="<{$smarty.const._MODERN_SEARCH|escape}>" aria-label="<{$smarty.const._MODERN_SEARCH|escape}>" autocomplete="off" spellcheck="false">
     <div class="m2-results" aria-live="polite"></div>
     <p class="m2-muted"><{$smarty.const._MODERN_SEARCH_KEYS}></p>
 </dialog>
@@ -16,7 +16,7 @@
     <form method="dialog"><button class="m2-button"><{$smarty.const._MODERN_CLOSE}></button></form>
 </dialog>
 <template id="m2-pref-tools">
-    <input type="search" class="m2-filter" placeholder="<{$smarty.const._MODERN_FIND_SETTING}>" aria-label="<{$smarty.const._MODERN_FIND_SETTING}>">
+    <input type="search" class="m2-filter" placeholder="<{$smarty.const._MODERN_FIND_SETTING|escape}>" aria-label="<{$smarty.const._MODERN_FIND_SETTING|escape}>">
 </template>
 <template id="m2-save-bar">
     <div class="m2-save" role="status"><span><{$smarty.const._MODERN_UNSAVED}></span><button type="reset" class="m2-button m2-quiet"><{$smarty.const._MODERN_UNDO}></button><button type="submit" class="m2-button"><{$smarty.const._MODERN_SAVE}></button></div>

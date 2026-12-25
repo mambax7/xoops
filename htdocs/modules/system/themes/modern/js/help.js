@@ -168,10 +168,11 @@
         link.addEventListener('click', event => {
             if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (!link.hasAttribute('aria-current')) open(link.href, true);
+            if (link.hasAttribute('aria-current')) ++turn; // stay here, whatever is still on its way
+            else open(link.href, true);
         });
     });
-    addEventListener('popstate', () => { if (location.pathname + location.search !== shown) open(location.href, false); });
+    addEventListener('popstate', () => { if (location.pathname + location.search === shown) ++turn; else open(location.href, false); });
     show(location.href);
     // the other topics of a module are few; get them while nothing else is to do
     if (links.length < 9) (window.requestIdleCallback ?? (work => setTimeout(work, 600)))(() => links.filter(link => !link.hasAttribute('aria-current')).forEach(link => load(link.href)));

@@ -11,7 +11,7 @@
 
 <section class="m2-card m2-attention">
     <h2><{$smarty.const._MODERN_ATTENTION}></h2>
-    <ul id="m2-attention" data-security="<{$smarty.const._MODERN_KIND_SECURITY}>">
+    <ul id="m2-attention" data-security="<{$smarty.const._MODERN_KIND_SECURITY|escape}>">
         <{foreach item=entry from=$m2_attention}>
         <li>
             <span class="m2-chip <{if $entry.kind == 'review'}>m2-amber<{else}>m2-blue<{/if}>"><{if $entry.kind == 'review'}><{$smarty.const._MODERN_KIND_REVIEW}><{else}><{$smarty.const._MODERN_KIND_UPDATE}><{/if}></span>

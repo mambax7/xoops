@@ -42,14 +42,14 @@
     display: inline-block !important;
     flex: none !important;
     box-shadow: none !important;
-    border-right: 1px solid var(--border) !important;
+    border-inline-end: 1px solid var(--border) !important;
     position: relative !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 
 #buttonbar_mod li:last-child {
-    border-right: none !important;
+    border-inline-end: none !important;
 }
 
 #buttonbar_mod li a {
@@ -349,7 +349,7 @@ body.dark-mode #buttontop_mod td a:hover {
     font-weight: bold !important;
 }
 #xo-breadcrumb li:not(:has(a)) {
-    margin-left: 0;
+    margin-inline-start: 0;
 }
 /* Links */
 #xo-breadcrumb a {
@@ -381,8 +381,8 @@ body.dark-mode #buttontop_mod td a:hover {
 }
 /* put Help image to right */
 #xo-breadcrumb .xo-help {
-    margin-left: auto;
-    margin-right:10px;
+    margin-inline-start: auto;
+    margin-inline-end:10px;
 }
 /* Help Icons */
 #xo-breadcrumb .xo-help img {

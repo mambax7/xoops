@@ -1,13 +1,13 @@
 <{function name=m2icon icon='' letter=''}><{if $icon}><svg class="m2-icon" aria-hidden="true"><use href="#m2i-<{$icon}>"/></svg><{else}><span class="m2-letter" aria-hidden="true"><{$letter|escape}></span><{/if}><{/function}>
-<aside class="m2-side" id="m2-side" aria-label="<{$smarty.const._MODERN_ADMINISTRATION}>">
+<aside class="m2-side" id="m2-side" aria-label="<{$smarty.const._MODERN_ADMINISTRATION|escape}>">
     <div class="m2-brand">
         <a class="m2-brand-name" href="<{$xoops_url}>/admin.php"><{$xoops_sitename|escape}></a>
-        <button type="button" class="m2-plain" data-m2-toggle="small" aria-label="<{$smarty.const._MODERN_SMALL_MENU}>" title="<{$smarty.const._MODERN_SMALL_MENU}>"><{m2icon icon='panel'}></button>
+        <button type="button" class="m2-plain" data-m2-toggle="small" aria-label="<{$smarty.const._MODERN_SMALL_MENU|escape}>" title="<{$smarty.const._MODERN_SMALL_MENU|escape}>"><{m2icon icon='panel'}></button>
     </div>
-    <button type="button" class="m2-find" data-m2-search title="<{$smarty.const._MODERN_FIND}>"><{m2icon icon='search'}><span><{$smarty.const._MODERN_FIND}></span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="m2-find" data-m2-search title="<{$smarty.const._MODERN_FIND|escape}>"><{m2icon icon='search'}><span><{$smarty.const._MODERN_FIND}></span><kbd>Ctrl K</kbd></button>
 
     <nav class="m2-nav">
-        <a class="m2-link" href="<{$xoops_url}>/admin.php"<{if $m2_home}> aria-current="page"<{/if}> title="<{$smarty.const._MODERN_START}>"><{m2icon icon='home'}><span><{$smarty.const._MODERN_START}></span></a>
+        <a class="m2-link" href="<{$xoops_url}>/admin.php"<{if $m2_home}> aria-current="page"<{/if}> title="<{$smarty.const._MODERN_START|escape}>"><{m2icon icon='home'}><span><{$smarty.const._MODERN_START}></span></a>
 
         <section id="m2-pinned" hidden>
             <h2 class="m2-group-name"><{$smarty.const._MODERN_PINNED}></h2>

@@ -62,7 +62,7 @@ class ModernDashboard
     {
         $items = [];
         foreach (self::WAITING as $dirname => [$table, $condition, $page]) {
-            $count = isset($this->modules[$dirname]) ? $this->count($table, $condition) : 0;
+            $count = isset($this->modules[$dirname]) ? $this->count($this->table($table), $condition) : 0;
             if ($count) {
                 $items[] = $this->item('review', sprintf(_MODERN_WAITING, $this->name($dirname), $count), "/modules/$dirname/$page", _MODERN_REVIEW);
             }
@@ -100,27 +100,30 @@ class ModernDashboard
     {
         $monday = strtotime('monday this week');
         $start  = strtotime('-' . (self::WEEKS - 1) . ' weeks', $monday);
+        // Calendar weeks: a week with a change of the clock is an hour longer or shorter.
+        $starts = array_map(static fn(int $week): int => (int) strtotime("+$week weeks", $start), range(0, self::WEEKS - 1));
         $counts = array_fill(0, self::WEEKS, 0);
         foreach (self::CONTENT as $dirname => [$table, $column]) {
             if ('' === $column || !isset($this->modules[$dirname])) {
                 continue;
             }
             $result = $this->db->query(sprintf(
-                'SELECT FLOOR((%1$s - %2$d) / 604800) AS week, COUNT(*) AS records FROM %3$s WHERE %1$s BETWEEN %2$d AND %4$d GROUP BY week',
+                'SELECT INTERVAL(%1$s, %5$s) - 1 AS week, COUNT(*) AS records FROM %3$s WHERE %1$s BETWEEN %2$d AND %4$d GROUP BY week',
                 "`$column`",
                 $start,
-                $this->db->prefix($table),
-                time()
+                $this->db->prefix($this->table($table)),
+                time(),
+                implode(', ', $starts)
             ));
             while ($this->db->isResultSet($result) && $row = $this->db->fetchArray($result)) {
-                $counts[min((int) $row['week'], self::WEEKS - 1)] += (int) $row['records'];
+                $counts[(int) $row['week']] += (int) $row['records'];
             }
         }
         $max   = max(1, ...$counts);
         $weeks = [];
         foreach ($counts as $week => $count) {
             $weeks[] = [
-                'label'  => date('M j', (int) strtotime("+$week weeks", $start)),
+                'label'  => date('M j', $starts[$week]),
                 'count'  => $count,
                 'height' => (int) round(100 * $count / $max),
             ];
@@ -137,7 +140,7 @@ class ModernDashboard
         $counts = [];
         foreach (self::CONTENT as $dirname => [$table, , $label]) {
             if (isset($this->modules[$dirname])) {
-                $counts[$dirname] = sprintf(constant($label), $this->count($table));
+                $counts[$dirname] = sprintf(constant($label), $this->count($this->table($table)));
             }
         }
 
@@ -181,6 +184,17 @@ class ModernDashboard
     private function plain(string $version): string
     {
         return strtolower((string) preg_replace('/[\s_-]?(stable|final)$/i', '', trim($version)));
+    }
+
+    /** NewBB before version 5 has its posts in bb_posts. */
+    private function table(string $name): string
+    {
+        if ('newbb_posts' !== $name) {
+            return $name;
+        }
+        static $posts = null;
+
+        return $posts ??= (new \Xmf\Database\Tables())->useTable('newbb_posts') ? 'newbb_posts' : 'bb_posts';
     }
 
     /** The parameters come from the lists above, never from a request. */
