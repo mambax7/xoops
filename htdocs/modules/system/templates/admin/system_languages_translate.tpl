@@ -1,6 +1,14 @@
-<{include file="db:system_header.tpl"}>
-<{assign var=translateBase value="admin.php?fct=languages&translate=`$translate_locale.tag`"}>
+<{if $translate_languages === null}><{include file="db:system_header.tpl"}><{/if}>
+<{assign var=translateBase value="`$translate_script`translate=`$translate_locale.tag`"}>
 <h4><{$smarty.const._AM_SYSTEM_LANGUAGES_TRANSLATE_TITLE|sprintf:$translate_locale.native_name|escape:'html'}></h4>
+<{if $translate_languages !== null}>
+<{if count($translate_languages) > 1}>
+<ul id="language-translate-languages"><{foreach key=tag item=name from=$translate_languages}>
+    <li><{if $tag == $translate_locale.tag}><strong aria-current="page"><{$name|escape:'html'}></strong><{else}><a href="translate.php?translate=<{$tag|escape:'url'}>"><{$name|escape:'html'}></a><{/if}></li>
+<{/foreach}></ul>
+<{/if}>
+<p><{$smarty.const._AM_SYSTEM_LANGUAGES_TRANSLATE_TIPS}></p>
+<{/if}>
 <{if !$translate_show_texts}>
 <table class="outer" id="language-progress" cellspacing="1" width="100%">
     <thead><tr>
@@ -20,10 +28,10 @@
         </tr>
     <{/foreach}></tbody>
 </table>
-<p><a href="admin.php?fct=languages"><{$smarty.const._AM_SYSTEM_LANGUAGES}></a></p>
+<{if $translate_languages === null}><p><a href="admin.php?fct=languages"><{$smarty.const._AM_SYSTEM_LANGUAGES}></a></p><{/if}>
 <{else}>
-<form method="get" action="admin.php" id="language-translate-filter">
-    <input type="hidden" name="fct" value="languages">
+<form method="get" action="<{if $translate_languages === null}>admin.php<{else}>translate.php<{/if}>" id="language-translate-filter">
+    <{if $translate_languages === null}><input type="hidden" name="fct" value="languages"><{/if}>
     <input type="hidden" name="translate" value="<{$translate_locale.tag|escape:'html'}>">
     <label><{$smarty.const._AM_SYSTEM_LANGUAGES_PACKAGE_COMPONENT}>
         <select name="component"><{foreach key=dirname item=name from=$translate_components}>
@@ -44,6 +52,7 @@
 <p role="status"><{$smarty.const._AM_SYSTEM_LANGUAGES_TRANSLATE_FOUND|sprintf:$translate_texts.total}></p>
 <{if $translate_texts.rows}>
 <table class="outer" id="language-translate" cellspacing="1" width="100%"
+    data-url="<{$translate_script|escape:'html'}>"
     data-token="<{$translate_token|escape:'html'}>"
     data-locale="<{$translate_locale.tag|escape:'html'}>"
     data-dirname="<{$translate_component|escape:'html'}>"
@@ -72,9 +81,9 @@
     <{/foreach}></tbody>
 </table>
 <{if $translate_texts.pages > 1}>
-<p><{if $translate_texts.page > 1}><a href="admin.php?<{$translate_query|escape:'html'}>&amp;page=<{$translate_texts.page-1}>"><{$smarty.const._PREVIOUS}></a> <{/if}>
+<p><{if $translate_texts.page > 1}><a href="<{$translate_script|escape:'html'}><{$translate_query|escape:'html'}>&amp;page=<{$translate_texts.page-1}>"><{$smarty.const._PREVIOUS}></a> <{/if}>
     <{$translate_texts.page}> / <{$translate_texts.pages}>
-    <{if $translate_texts.page < $translate_texts.pages}> <a href="admin.php?<{$translate_query|escape:'html'}>&amp;page=<{$translate_texts.page+1}>"><{$smarty.const._NEXT}></a><{/if}></p>
+    <{if $translate_texts.page < $translate_texts.pages}> <a href="<{$translate_script|escape:'html'}><{$translate_query|escape:'html'}>&amp;page=<{$translate_texts.page+1}>"><{$smarty.const._NEXT}></a><{/if}></p>
 <{/if}>
 <{/if}>
 <{/if}>

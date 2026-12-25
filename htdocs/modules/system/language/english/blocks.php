@@ -15,6 +15,7 @@ define('_MB_SYSTEM_EACNT', 'Edit Account');
 define('_MB_SYSTEM_NOTIF', 'Notifications');
 define('_MB_SYSTEM_LOUT', 'Logout');
 define('_MB_SYSTEM_INBOX', 'Inbox');
+define('_MB_SYSTEM_TRANSLATE', 'Translate');
 define('_MB_SYSTEM_SUBMS', 'Submitted News');
 define('_MB_SYSTEM_WLNKS', 'Waiting Links');
 define('_MB_SYSTEM_BLNK', 'Broken Links');

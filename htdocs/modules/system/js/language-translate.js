@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', function () {
         message.textContent = table.dataset.saving;
         ++pending;
         queue = queue.then(function () {
-            return fetch('admin.php?fct=languages', {
+            return fetch(table.dataset.url, {
                 method: 'POST',
                 credentials: 'same-origin',
                 keepalive: value.length < 5000, // a link can be the reason for leaving the field; browsers limit the size

@@ -77,6 +77,7 @@ final class SystemLanguageAdminService
         }
 
         return [
+            'id'           => $row->localeId,
             'tag'          => $row->tag,
             'folder'       => $row->legacyFolder,
             'native_name'  => $row->nativeName,

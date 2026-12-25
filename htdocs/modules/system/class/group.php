@@ -178,6 +178,19 @@ class SystemGroup extends XoopsGroup
         $form->addElement($name_text, true);
         $form->addElement($desc_text);
         $form->addElement($system_catids);
+        // Languages that the group may translate, without administration rights.
+        require_once XOOPS_ROOT_PATH . '/modules/system/class/translators.php';
+        $groupId   = (int) $this->getVar('groupid');
+        $languages = SystemTranslators::translatable((new \Xmf\I18n\Xoops\Registry\LocaleRegistry($GLOBALS['xoopsDB']))->all());
+        if ([] !== $languages && ($this->isNew() || SystemTranslators::assignable($groupId))) {
+            $translate_checkbox          = new XoopsFormCheckBox(_AM_SYSTEM_GROUPS_TRANSLATERIGHTS, 'translate_ids[]', $this->isNew() ? [] : SystemTranslators::create()->assigned($groupId));
+            $translate_checkbox->columns = 5;
+            $translate_checkbox->setDescription(_AM_SYSTEM_GROUPS_TRANSLATERIGHTS_DESC);
+            foreach ($languages as $row) {
+                $translate_checkbox->addOption($row->localeId, htmlspecialchars($row->nativeName ?: $row->legacyFolder, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+            }
+            $form->addElement($translate_checkbox);
+        }
         $form->addElement($admin_mids);
         $form->addElement($read_mids);
         $form->addElement($r_block_tray);

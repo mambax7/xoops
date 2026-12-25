@@ -464,40 +464,6 @@ ul.jqueryFileTree a:hover {
     list-style: none;
 }
 
-#language-translate-filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    align-items: center;
-}
-
-#language-translate th {
-    text-align: start;
-}
-
-#language-translate td {
-    width: 42%;
-    vertical-align: top;
-}
-
-#language-translate td:last-child {
-    width: 16%;
-}
-
-#language-translate textarea {
-    box-sizing: border-box;
-    width: 100%;
-}
-
-#language-translate .language-text {
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
-
-#language-translate small {
-    overflow-wrap: anywhere;
-}
-
 /* Preserve diagnostic paragraphs and keep long file paths inside the report. */
 #core-language-packs [data-field="message"],
 #core-language-packs [data-results] {

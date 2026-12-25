@@ -373,6 +373,8 @@ function b_system_user_show()
     $block['new_messages']   = $pm_handler->getCount($criteria);
     $block['lang_inbox']     = _MB_SYSTEM_INBOX;
     $block['lang_adminmenu'] = _MB_SYSTEM_ADMENU;
+    require_once XOOPS_ROOT_PATH . '/modules/system/class/translators.php';
+    $block['lang_translate'] = [] === SystemTranslators::create()->assigned(array_map('intval', $xoopsUser->getGroups())) ? '' : _MB_SYSTEM_TRANSLATE;
 
     return $block;
 }

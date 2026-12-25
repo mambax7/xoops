@@ -16,6 +16,9 @@
             <li class="nav-item"><a class="nav-link" href="<{xoAppUrl 'viewpmsg.php'}>" title="<{$block.lang_inbox}>"><span class="fa-solid fa-envelope-open"></span><{$block.lang_inbox}></a>
             </li>
         <{/if}>
+        <{if $block.lang_translate|default:''}>
+            <li class="nav-item"><a class="nav-link" href="<{xoAppUrl 'modules/system/translate.php'}>" title="<{$block.lang_translate}>"><span class="fa-solid fa-language"></span><{$block.lang_translate}></a></li>
+        <{/if}>
         <li class="nav-item"><a class="nav-link" href="<{xoAppUrl 'user.php?op=logout'}>" title="<{$block.lang_logout}>"><span class="fa-solid fa-right-from-bracket"></span><{$block.lang_logout}></a>
         </li>
     </ul>
