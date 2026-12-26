@@ -736,9 +736,10 @@ class XoopsPreloadTest extends TestCase
     {
         $name = 'unittest' . bin2hex(random_bytes(3));
         $file = XOOPS_ROOT_PATH . '/modules/protector/preloads/' . $name . '.php';
+        // Before the file exists: the probe already loads the preloads of the modules in the cached list.
+        $preload = new ActiveModulesReadProbe([]);
         file_put_contents($file, "<?php throw new \\LogicException('$name');");
         try {
-            $preload = new ActiveModulesReadProbe([]);
             $preload->_preloads = [['module' => 'protector', 'file' => $name, 'filename' => $name . '.php']];
             $this->expectException(\LogicException::class);
             $this->expectExceptionMessage($name);
