@@ -5,6 +5,35 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.270.txt`](docs/changelog.270.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
+## [v2.7.7] - 2026-12-26
+
+### Bug Fixes
+- **session**: The cookie no longer ends while the visitor is active
+- **editor**: Do not grow SCEditor with its content by default
+- **installer**: Go on from the tables of a cut-off request until they are complete
+- **installer**: Keep the mark of the try before until its rows are gone
+- **installer**: Recognize the rows of the own try by the password hash
+- **installer**: Store data only if all tables exist and are empty
+- **installer**: Empty only the tables that this installation has begun to fill
+- **installer**: Stop at a failed step and let it be repeated
+- **system**: Store the second click on a status icon
+- **installer**: Release a replaced connection at once
+- **installer**: Check the shared connection, show errors as text
+- **installer**: Reuse one database connection
+- **protector**: Distinct names for copied foreign keys, less memory for backups
+- **protector**: New names for copied foreign keys, consistent backups
+- **protector**: Complete copies and backups that can be restored
+
+### Miscellaneous
+- Cache and retry Composer downloads in the two-factor job
+- **github**: List XOOPS 2.7.4 to 2.8.x in the bug report form
+
+### Other
+- XOOPS 2.7.7
+
+### Testing
+- **installer**: Pin the single database connection
+
 ## [v2.7.6] - 2026-12-24
 
 ### Bug Fixes
