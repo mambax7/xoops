@@ -1,9 +1,9 @@
 <?php
 /**
- * Unlock the session of an administrator with the password.
+ * Unlock a session with the password.
  *
  * include/common.php calls xoops_unlock_session() when the session is locked
- * (class/XoopsAdminSession.php). The page asks for the password and carries the
+ * (class/XoopsSessionLock.php). The page asks for the password and carries the
  * fields of the form that was sent, so that the same request goes on after the
  * right password, as if the time had not ended. This file declares functions
  * only; it has no side effects on include.
@@ -33,14 +33,14 @@ const XOOPS_UNLOCK_FIELDS = ['xoops_unlock', 'xoops_unlock_pass', 'xoops_unlock_
  * The visitor is a guest on all other pages. Returns when the request can go
  * on: as a guest, or with the unlocked session.
  *
- * @param array<string, mixed> $locked        see XoopsAdminSession::locked()
+ * @param array<string, mixed> $locked        see XoopsSessionLock::locked()
  * @param XoopsMemberHandler   $memberHandler loads the account
  *
  * @return void
  */
 function xoops_unlock_session(array $locked, object $memberHandler): void
 {
-    // Another site must not answer for the administrator: no sign-out, no wrong password.
+    // Another site must not answer for the account: no sign-out, no wrong password.
     $answer = 'POST' === \Xmf\Request::getMethod() && \Xmf\Request::hasVar('xoops_unlock', 'POST') && !xoops_login_is_cross_site();
     if (!$answer && !xoops_unlock_is_needed($locked)) {
         return;
@@ -80,8 +80,8 @@ function xoops_unlock_session(array $locked, object $memberHandler): void
             header('Location: ' . xoops_unlock_url(), true, 303);
             exit();
         }
-        $_SESSION = XoopsAdminSession::refuse($_SESSION);
-        if (null === XoopsAdminSession::locked($_SESSION, time())) {
+        $_SESSION = XoopsSessionLock::refuse($_SESSION);
+        if (null === XoopsSessionLock::locked($_SESSION, time())) {
             redirect_header(XOOPS_URL . '/user.php', 5, _US_INCORRECTLOGIN);
             exit();
         }
@@ -93,9 +93,9 @@ function xoops_unlock_session(array $locked, object $memberHandler): void
 /**
  * Whether this request needs the account of the locked session.
  *
- * @param array<string, mixed> $locked see XoopsAdminSession::locked()
+ * @param array<string, mixed> $locked see XoopsSessionLock::locked()
  *
- * @return bool true for the administration, and for a form that was open when the time ended
+ * @return bool true for the administration, the sign-in page, and a form that was open when the time ended
  */
 function xoops_unlock_is_needed(array $locked): bool
 {
@@ -103,7 +103,8 @@ function xoops_unlock_is_needed(array $locked): bool
 
     return 'admin' === ($GLOBALS['xoopsOption']['pagetype'] ?? '')
         || 1 === preg_match('~/admin(?:/|\.php$)~', $script)
-        || ('POST' === \Xmf\Request::getMethod() && XoopsAdminSession::ownsForm($locked, $_POST));
+        || ('GET' === \Xmf\Request::getMethod() && str_ends_with($script, '/user.php') && !\Xmf\Request::hasVar('op', 'GET'))
+        || ('POST' === \Xmf\Request::getMethod() && XoopsSessionLock::ownsForm($locked, $_POST));
 }
 
 /**
@@ -127,7 +128,7 @@ function xoops_unlock_is_page(): bool
  * include/common.php then makes its usual checks of the account and the
  * second factor, as on every request.
  *
- * @param array<string, mixed> $locked see XoopsAdminSession::locked()
+ * @param array<string, mixed> $locked see XoopsSessionLock::locked()
  * @param XoopsUser            $user   the account, as the sign-in returned it
  *
  * @return bool false when the session identifier did not change
@@ -139,7 +140,7 @@ function xoops_unlock_open(array $locked, XoopsUser $user): bool
     if (!$GLOBALS['sess_handler']->regenerate_id(true) || '' === session_id() || session_id() === $previous) {
         return false;
     }
-    $_SESSION = XoopsAdminSession::unlock($locked, time());
+    $_SESSION = XoopsSessionLock::unlock($locked, time());
     // The sign-in can store the password with a newer method, which changes the fingerprint.
     xoops_load('XoopsUserUtility');
     $_SESSION['xoopsUserPfp'] = XoopsUserUtility::sessionFingerprint($user);

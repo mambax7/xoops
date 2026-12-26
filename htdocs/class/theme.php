@@ -632,6 +632,9 @@ class xos_opal_Theme
             }
         }
 
+        // After the cache of the page: what this adds belongs to this visitor alone.
+        $this->askBeforeSignOut();
+
         // We assume no overlap between $GLOBALS['xoopsOption']['xoops_module_header'] and $this->template->getTemplateVars( 'xoops_module_header' ) ?
         $this->template->assign('xoops_module_header', $this->renderMetas(null, true) . "\n" . $header);
 
@@ -665,6 +668,43 @@ class xos_opal_Theme
         $xoopsLogger->stopTime('Page rendering');
 
         return true;
+    }
+
+    /**
+     * Ask signed-in accounts whether they are still there before their time ends.
+     *
+     * @return void
+     */
+    private function askBeforeSignOut(): void
+    {
+        if (!is_object($GLOBALS['xoopsUser'] ?? null) || !class_exists('XoopsSessionLock', false)) {
+            return;
+        }
+        xoops_load('XoopsUserUtility');
+        $cookie  = XoopsUserUtility::rememberCookieName();
+        $session = [
+            'life'     => XoopsSessionLock::lifetime($_SESSION ?? [], XoopsSessionLock::times($GLOBALS['xoopsConfig'], (int) ini_get('session.gc_maxlifetime'))),
+            // This device signs in by itself, so there is nothing to ask.
+            'remember' => '' !== $cookie && '' !== Request::getString($cookie, '', 'COOKIE'),
+            'path'     => (string) parse_url(XOOPS_URL, PHP_URL_PATH) . '/',
+            'url'      => XOOPS_URL . '/keepalive.php',
+            'signIn'   => XOOPS_URL . '/user.php',
+            'signOut'  => XOOPS_URL . '/user.php?op=logout',
+            'texts'    => [
+                'ask'     => _STILLHERE_ASK,
+                'left'    => _STILLHERE_LEFT,
+                'why'     => _STILLHERE_WHY,
+                'stay'    => _STILLHERE_STAY,
+                'leave'   => _STILLHERE_LEAVE,
+                'failed'  => _STILLHERE_FAILED,
+                'over'    => _STILLHERE_OVER,
+                'locked'  => _STILLHERE_LOCKED,
+                'gone'    => _STILLHERE_GONE,
+                'signIn'  => _STILLHERE_SIGNIN,
+                'close'   => _CLOSE,
+            ],
+        ];
+        $this->addScript('include/stillhere.js', ['defer' => 'defer', 'data-session' => (string) json_encode($session, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)], '', 'xoops-stillhere');
     }
 
     /**

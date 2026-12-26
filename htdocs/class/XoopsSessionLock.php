@@ -1,6 +1,6 @@
 <?php
 /**
- * XOOPS sign-in time of administrators
+ * XOOPS sign-in time
  *
  * You may not change or alter any portion of this comment or credits
  * of supporting developers from this source code or any supporting source code
@@ -18,13 +18,14 @@
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 /**
- * The session of an administrator: signed in, locked, or gone.
+ * The session of an account: signed in, locked, or gone.
  *
- * An administrator stays signed in for the time of the preference
- * admin_session_expire after the last request. Then the session is locked: it
- * has no account and no rights any more, but it still knows whose it was. The
- * password alone unlocks it (include/unlocksession.php), and a form that was
- * open can still be saved. A locked session ends after KEEP_LOCKED.
+ * Members stay signed in for the time of all sessions after their last
+ * request, administrators for the time of the preference admin_session_expire.
+ * Then the session is locked: it has no account and no rights any more, but it
+ * still knows whose it was. The password alone unlocks it
+ * (include/unlocksession.php), and a form that was open can still be saved.
+ * A locked session ends after a day, that of an administrator after three.
  *
  * All methods work on an array with the contents of the session, so they have
  * no side effects. include/common.php calls them on every request.
@@ -36,15 +37,17 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
  * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
  * @link      https://xoops.org
  */
-final class XoopsAdminSession
+final class XoopsSessionLock
 {
     /** Minutes when the preference is missing, for example before the upgrade ran. */
     public const DEFAULT_MINUTES = 240;
 
     public const MIN_MINUTES = 60;
 
-    /** Seconds that a locked session waits for the password: longer than a weekend. */
-    public const KEEP_LOCKED = 259200;
+    /** Seconds that a locked session waits for the password: a day, or longer than a weekend. */
+    public const KEEP_MEMBER = 86400;
+
+    public const KEEP_ADMIN = 259200;
 
     /** Wrong passwords until the locked session ends. */
     public const MAX_ATTEMPTS = 5;
@@ -54,46 +57,63 @@ final class XoopsAdminSession
 
     private const CHECK_AFTER = 300;
 
-    private const STATE = 'xoopsAdminSession';
+    private const STATE = 'xoopsSignInTime';
 
     private const LOCKED = 'xoopsLockedSession';
 
     /**
-     * @param array<string, mixed> $config the general preferences
+     * How long accounts stay signed in after their last request.
      *
-     * @return int seconds an administrator stays signed in after the last request
+     * @param array<string, mixed> $config the general preferences
+     * @param int                  $usual  seconds of all sessions
+     *
+     * @return array{member: int, admin: int} seconds
      */
-    public static function lifetime(array $config): int
+    public static function times(array $config, int $usual): array
     {
         $minutes = (int) ($config['admin_session_expire'] ?? 0);
 
-        return 60 * ($minutes > 0 ? max(self::MIN_MINUTES, $minutes) : self::DEFAULT_MINUTES);
+        return ['member' => max(60, $usual), 'admin' => 60 * ($minutes > 0 ? max(self::MIN_MINUTES, $minutes) : self::DEFAULT_MINUTES)];
     }
 
     /**
-     * Lock the session of an administrator whose time is over; end a lock that waited too long.
+     * The time of the account of this session.
      *
-     * @param array<string, mixed> $session  contents of the session
-     * @param int                  $now
-     * @param int                  $lifetime see lifetime()
+     * @param array<string, mixed>           $session contents of the session
+     * @param array{member: int, admin: int} $times   see times()
+     *
+     * @return int seconds
+     */
+    public static function lifetime(array $session, array $times): int
+    {
+        return $times[self::isAdministrator($session) ? 'admin' : 'member'];
+    }
+
+    /**
+     * Lock the session of an account whose time is over; end a lock that waited too long.
+     *
+     * @param array<string, mixed>           $session contents of the session
+     * @param int                            $now
+     * @param array{member: int, admin: int} $times   see times()
      *
      * @return array<string, mixed> the new contents
      */
-    public static function expire(array $session, int $now, int $lifetime): array
+    public static function expire(array $session, int $now, array $times): array
     {
         if (isset($session[self::LOCKED]) && null === self::locked($session, $now)) {
             unset($session[self::LOCKED]);
         }
         $state = $session[self::STATE] ?? null;
-        if (empty($session['xoopsUserId']) || !is_array($state) || true !== ($state['admin'] ?? null)) {
+        if (empty($session['xoopsUserId']) || !is_array($state) || !isset($state['admin'], $state['seen'])) {
             return $session;
         }
-        $seen = (int) ($state['seen'] ?? 0);
+        $seen     = (int) $state['seen'];
+        $lifetime = self::lifetime($session, $times);
         // The note can be up to NOTE_AFTER older than the last request: never lock too early.
         if ($now - $seen <= $lifetime + self::NOTE_AFTER) {
             return $session;
         }
-        $until = $seen + $lifetime + self::KEEP_LOCKED;
+        $until = $seen + $lifetime + (self::isAdministrator($session) ? self::KEEP_ADMIN : self::KEEP_MEMBER);
         if ($until <= $now) {
             return [];
         }
@@ -222,21 +242,37 @@ final class XoopsAdminSession
     }
 
     /**
+     * Whether the signed-in account of this session has the time of administrators.
+     *
+     * @param array<string, mixed> $session contents of the session
+     *
+     * @return bool
+     */
+    public static function isAdministrator(array $session): bool
+    {
+        return !empty($session['xoopsUserId']) && true === ($session[self::STATE]['admin'] ?? null);
+    }
+
+    /**
      * How long the session store has to keep this session.
      *
-     * @param array<string, mixed> $session  contents of the session
-     * @param int                  $now
-     * @param int                  $lifetime see lifetime()
+     * @param array<string, mixed>           $session contents of the session
+     * @param int                            $now
+     * @param array{member: int, admin: int} $times   see times()
      *
      * @return int seconds from now, 0 for the time of all other sessions
      */
-    public static function keepFor(array $session, int $now, int $lifetime): int
+    public static function keepFor(array $session, int $now, array $times): int
     {
         $locked = self::locked($session, $now);
         if (null !== $locked) {
             return $locked['until'] - $now;
         }
 
-        return !empty($session['xoopsUserId']) && true === ($session[self::STATE]['admin'] ?? null) ? $lifetime + self::KEEP_LOCKED : 0;
+        if (empty($session['xoopsUserId']) || !isset($session[self::STATE])) {
+            return 0;
+        }
+
+        return self::lifetime($session, $times) + (self::isAdministrator($session) ? self::KEEP_ADMIN : self::KEEP_MEMBER);
     }
 }

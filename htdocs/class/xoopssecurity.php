@@ -230,6 +230,26 @@ class XoopsSecurity
     }
 
     /**
+     * Give the tokens of open forms the full time again.
+     *
+     * Tokens that have already expired stay expired.
+     *
+     * @return void
+     */
+    public function renewTokens(): void
+    {
+        $handler = $GLOBALS['sess_handler'] ?? null;
+        $seconds = $handler instanceof XoopsSessionHandler ? $handler->lifetime() : max(900, (int) ini_get('session.gc_maxlifetime'));
+        foreach (array_keys($this->countTokens()) as $list) {
+            foreach ($_SESSION[$list] as $i => $token) {
+                if (is_array($token) && $this->filterToken($token)) {
+                    $_SESSION[$list][$i]['expire'] = max((int) $token['expire'], time() + $seconds);
+                }
+            }
+        }
+    }
+
+    /**
      * Clear all token values from user's session
      *
      * @param string $name session name

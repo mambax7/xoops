@@ -242,4 +242,46 @@ PHP;
         self::assertSame(['a' => 1, 'b' => 2], $r['moduleData'], 'other session data is left alone');
         self::assertSame([250, 250, true], $r['manyNames'], 'names with a single token are limited too');
     }
+
+    /** The page that keeps a session alive also keeps its open forms valid. */
+    #[Test]
+    public function openFormsGetTheFullTimeAgainButExpiredOnesDoNot(): void
+    {
+        $root   = var_export(XOOPS_ROOT_PATH, true);
+        $script = <<<PHP
+<?php
+declare(strict_types=1);
+define('XOOPS_ROOT_PATH', {$root});
+require XOOPS_ROOT_PATH . '/xoops_lib/vendor/autoload.php';
+require XOOPS_ROOT_PATH . '/class/xoopssecurity.php';
+ini_set('session.gc_maxlifetime', '1200');
+\$now = time();
+\$_SESSION = [
+    'XOOPS_TOKEN_SESSION' => [['token' => 'open', 'expire' => \$now + 5], ['token' => 'expired', 'expire' => \$now - 5]],
+    'OTHER_SESSION'       => [['token' => 'longer', 'expire' => \$now + 9000]],
+    'mine'                => ['expire' => 1],
+];
+(new XoopsSecurity())->renewTokens();
+echo json_encode([
+    'open'    => \$_SESSION['XOOPS_TOKEN_SESSION'][0]['expire'] - \$now,
+    'expired' => \$_SESSION['XOOPS_TOKEN_SESSION'][1]['expire'] - \$now,
+    'longer'  => \$_SESSION['OTHER_SESSION'][0]['expire'] - \$now,
+    'mine'    => \$_SESSION['mine'],
+]);
+PHP;
+        $file = (string) tempnam(sys_get_temp_dir(), 'xsec');
+        try {
+            file_put_contents($file, $script);
+            exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($file) . ' 2>&1', $lines, $status);
+        } finally {
+            unlink($file);
+        }
+        self::assertSame(0, $status, implode("\n", $lines));
+        $result = json_decode((string) end($lines), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertEqualsWithDelta(1200, $result['open'], 3);
+        self::assertSame(-5, $result['expired']);
+        self::assertSame(9000, $result['longer'], 'a longer time is not cut');
+        self::assertSame(['expire' => 1], $result['mine'], 'other session data is left alone');
+    }
 }
