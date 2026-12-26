@@ -123,6 +123,18 @@ final class Upgrade280IdempotencyTest extends TestCase
         self::assertCount(1, $db->execLog);
     }
 
+    #[Test]
+    public function aPreferenceThatCannotBeReadIsNotAddedAgain(): void
+    {
+        $db                 = new FakeXoopsMySQLDatabase();
+        $db->configReadable = false;
+        $patch              = $this->makePatch($db);
+
+        self::assertFalse($patch->check_adminsession());
+        self::assertFalse($patch->apply_adminsession());
+        self::assertSame([], $db->execLog);
+    }
+
     /** @return array<string, array{0: ?int, 1: int}> options before, statements */
     public static function adminSessionPreferences(): array
     {

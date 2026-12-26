@@ -41,13 +41,17 @@ const XOOPS_UNLOCK_FIELDS = ['xoops_unlock', 'xoops_unlock_pass', 'xoops_unlock_
 function xoops_unlock_session(array $locked, object $memberHandler): void
 {
     // Another site must not answer for the administrator: no sign-out, no wrong password.
-    $answer = 'POST' === \Xmf\Request::getMethod() && isset($_POST['xoops_unlock']) && !xoops_login_is_cross_site();
+    $answer = 'POST' === \Xmf\Request::getMethod() && \Xmf\Request::hasVar('xoops_unlock', 'POST') && !xoops_login_is_cross_site();
     if (!$answer && !xoops_unlock_is_needed($locked)) {
         return;
     }
     $user = $memberHandler->getUser($locked['uid']);
-    if (!($user instanceof XoopsUser) || !$user->isActive() || ($answer && isset($_POST['xoops_unlock_leave']))) {
+    if (!($user instanceof XoopsUser) || !$user->isActive() || ($answer && \Xmf\Request::hasVar('xoops_unlock_leave', 'POST'))) {
         $_SESSION = [];
+        // A remember-me cookie that could not be checked right now must not sign in later.
+        xoops_load('XoopsUserUtility');
+        XoopsUserUtility::retirePresentedRemember($locked['uid'], $memberHandler, anyAccount: true);
+        XoopsUserUtility::clearRememberCookie();
         header('Location: ' . XOOPS_URL . '/user.php', true, 303);
         exit();
     }
@@ -66,7 +70,7 @@ function xoops_unlock_session(array $locked, object $memberHandler): void
             if (!xoops_unlock_open($locked, $authenticated)) {
                 xoops_unlock_page($user, _US_UNLOCK_AGAIN);
             }
-            $form = isset($_POST['xoops_unlock_form']);
+            $form = \Xmf\Request::hasVar('xoops_unlock_form', 'POST');
             foreach (XOOPS_UNLOCK_FIELDS as $field) {
                 unset($_POST[$field], $_REQUEST[$field]);
             }
@@ -157,37 +161,25 @@ function xoops_unlock_url(): string
 }
 
 /**
- * The fields of the form that was sent, as hidden fields.
+ * The fields of the form that was sent, one entry for each value.
  *
  * @param array<array-key, mixed> $fields
  * @param string                  $parent name of the field that has these as its values
  *
- * @return string HTML
+ * @return list<array{name: string, value: string}>
  */
-function xoops_unlock_hidden_fields(array $fields, string $parent = ''): string
+function xoops_unlock_fields(array $fields, string $parent = ''): array
 {
-    $html = '';
+    $list = [];
     foreach ($fields as $name => $value) {
         if ('' === $parent && in_array($name, XOOPS_UNLOCK_FIELDS, true)) {
             continue;
         }
         $name = '' === $parent ? (string) $name : $parent . '[' . $name . ']';
-        $html .= is_array($value)
-            ? xoops_unlock_hidden_fields($value, $name)
-            : '<input type="hidden" name="' . xoops_unlock_escape($name) . '" value="' . xoops_unlock_escape((string) $value) . "\">\n";
+        $list = [...$list, ...(is_array($value) ? xoops_unlock_fields($value, $name) : [['name' => $name, 'value' => (string) $value]])];
     }
 
-    return $html;
-}
-
-/**
- * @param string $text
- *
- * @return string text for HTML
- */
-function xoops_unlock_escape(string $text): string
-{
-    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+    return $list;
 }
 
 /**
@@ -202,62 +194,28 @@ function xoops_unlock_page(XoopsUser $user, string $error): never
 {
     // A form of another site must not go on with this account.
     $form = 'POST' === \Xmf\Request::getMethod() && !xoops_login_is_cross_site()
-        && (!isset($_POST['xoops_unlock']) || isset($_POST['xoops_unlock_form']));
-    $files = $form && (isset($_POST['xoops_unlock_files']) || array_filter($_FILES, static fn(array $file): bool => [] !== array_filter((array) ($file['name'] ?? []))));
-    $name  = (string) ($user->getVar('name', 'n') ?: $user->getVar('uname', 'n'));
-    $e     = xoops_unlock_escape(...);
-    $rtl   = \Xmf\I18n\Direction::isRtl(_LANGCODE) ? 'rtl' : 'ltr';
-    $site  = (string) $GLOBALS['xoopsConfig']['sitename'];
+        && (!\Xmf\Request::hasVar('xoops_unlock', 'POST') || \Xmf\Request::hasVar('xoops_unlock_form', 'POST'));
+    $files = $form && (\Xmf\Request::hasVar('xoops_unlock_files', 'POST') || array_filter($_FILES, static fn(array $file): bool => [] !== array_filter((array) ($file['name'] ?? []))));
 
+    require_once XOOPS_ROOT_PATH . '/class/template.php';
+    $tpl          = new XoopsTpl();
+    $tpl->caching = 0;
+    $tpl->assign([
+        'lang'      => _LANGCODE,
+        'direction' => \Xmf\I18n\Direction::isRtl(_LANGCODE) ? 'rtl' : 'ltr',
+        'sitename'  => (string) $GLOBALS['xoopsConfig']['sitename'],
+        'name'      => (string) ($user->getVar('name', 'n') ?: $user->getVar('uname', 'n')),
+        'uname'     => (string) $user->getVar('uname', 'n'),
+        'action'    => xoops_unlock_url(),
+        'error'     => $error,
+        'form'      => $form,
+        'files'     => (bool) $files,
+        // Exactly as they were typed: the module that gets them filters them, as always.
+        'fields'    => $form ? xoops_unlock_fields($_POST) : [],
+    ]);
     header('Cache-Control: no-store');
     header('Content-Type: text/html; charset=UTF-8');
-    echo '<!DOCTYPE html>
-<html lang="' . $e(_LANGCODE) . '" dir="' . $rtl . '">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>' . $e(_US_UNLOCK_TITLE . ' - ' . $site) . '</title>
-<style>
-:root { color-scheme: light dark; --page: #f4f6fa; --card: #fff; --text: #1a2233; --muted: #55607a; --line: #c9d1e0; --main: #1d54a8; --on: #fff; --bad: #a3241c; }
-@media (prefers-color-scheme: dark) { :root { --page: #0f1522; --card: #182233; --text: #e8edf7; --muted: #a4b0c8; --line: #3a475f; --main: #8ab6f9; --on: #0f1522; --bad: #ff9d94; } }
-* { box-sizing: border-box; }
-body { display: grid; min-height: 100vh; margin: 0; padding: 16px; place-items: center; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-main { width: 100%; max-width: 420px; padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
-p { margin: 0 0 14px; }
-.site { margin: 0 0 4px; color: var(--muted); font-size: 14px; }
-.note { color: var(--muted); font-size: 14px; }
-.error { color: var(--bad); font-weight: 600; }
-label { display: block; margin: 0 0 4px; font-weight: 600; }
-input[type="password"] { width: 100%; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--text); font: inherit; }
-.user { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-button { padding: 10px 18px; border: 1px solid var(--main); border-radius: 8px; background: var(--main); color: var(--on); font: inherit; font-weight: 600; cursor: pointer; }
-button[name] { background: none; color: var(--main); }
-:is(input, button):focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
-</style>
-</head>
-<body>
-<main>
-<p class="site">' . $e($site) . '</p>
-<h1>' . sprintf($e(_US_UNLOCK_HELLO), '<bdi>' . $e($name) . '</bdi>') . '</h1>
-<p id="why">' . $e($form ? _US_UNLOCK_FORM : _US_UNLOCK_PAGE) . '</p>
-' . ($files ? '<p class="note">' . $e(_US_UNLOCK_FILES) . '</p>' : '') . '
-' . ('' !== $error ? '<p class="error" role="alert">' . $e($error) . '</p>' : '') . '
-<form method="post" action="' . $e(xoops_unlock_url()) . '">
-<input type="hidden" name="xoops_unlock" value="1">
-<input class="user" type="text" name="xoops_unlock_user" value="' . $e((string) $user->getVar('uname', 'n')) . '" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
-<label for="pass">' . $e(_US_PASSWORD) . '</label>
-<input id="pass" type="password" name="xoops_unlock_pass" autocomplete="current-password" aria-describedby="why" autofocus>
-<div class="buttons">
-<button type="submit">' . $e(_US_UNLOCK_CONTINUE) . '</button>
-<button type="submit" name="xoops_unlock_leave" value="1">' . $e(_US_UNLOCK_LEAVE) . '</button>
-</div>
-' . ($form ? "<input type=\"hidden\" name=\"xoops_unlock_form\" value=\"1\">\n" : '') . ($files ? "<input type=\"hidden\" name=\"xoops_unlock_files\" value=\"1\">\n" : '') . ($form ? xoops_unlock_hidden_fields($_POST) : '') . '</form>
-</main>
-</body>
-</html>
-';
+    // The file itself, so that the page works before the System module is updated.
+    $tpl->display(XOOPS_ROOT_PATH . '/modules/system/templates/system_unlock.tpl');
     exit();
 }

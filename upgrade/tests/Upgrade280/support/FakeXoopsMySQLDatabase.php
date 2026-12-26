@@ -46,6 +46,9 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
         /** Number of choices of the sign-in time of administrators; null without the preference. */
         public ?int $adminSessionOptions = null;
 
+        /** When false, the preference cannot be read. */
+        public bool $configReadable = true;
+
         /** @var string[] every exec() statement, in call order */
         public array $execLog = [];
 
@@ -85,6 +88,10 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
                 return $this->result([[$this->sessionDataType]]);
             }
             if (str_contains($sql, "conf_name = 'admin_session_expire'")) {
+                if (!$this->configReadable) {
+                    return false;
+                }
+
                 return $this->result(null === $this->adminSessionOptions ? [] : [[145, $this->adminSessionOptions]]);
             }
 

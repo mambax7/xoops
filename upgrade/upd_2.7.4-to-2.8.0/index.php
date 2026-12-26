@@ -397,22 +397,28 @@ class Upgrade_280 extends XoopsUpgrade
     /** Does the preference exist, with all its choices? */
     public function check_adminsession(): bool
     {
-        return count(self::ADMIN_SESSION_MINUTES) === ($this->adminSessionPreference()['options'] ?? null);
+        $preference = $this->adminSessionPreference();
+
+        return is_array($preference) && count(self::ADMIN_SESSION_MINUTES) === $preference['options'];
     }
 
     /** Add the preference. A value that the site has chosen stays. */
     public function apply_adminsession(): bool
     {
-        if (null === $this->adminSessionPreference()) {
+        $preference = $this->adminSessionPreference();
+        if (false === $preference) {
+            return false; // unknown is not missing: a second preference of this name would stay
+        }
+        if (null === $preference) {
             $sql = 'INSERT INTO `' . $this->db->prefix('config') . '` (conf_modid, conf_catid, conf_name, conf_title, conf_value, conf_desc, conf_formtype, conf_valuetype, conf_order)'
                 . " VALUES (0, 1, 'admin_session_expire', '_MD_AM_ADMINSESSEXPIRE', '240', '_MD_AM_ADMINSESSEXPIRE_DSC', 'select', 'int', 22)";
             if (false === $this->db->exec($sql)) {
                 return false;
             }
-        }
-        $preference = $this->adminSessionPreference();
-        if (null === $preference) {
-            return false;
+            $preference = $this->adminSessionPreference();
+            if (!is_array($preference)) {
+                return false;
+            }
         }
         if (count(self::ADMIN_SESSION_MINUTES) !== $preference['options']) {
             $table = '`' . $this->db->prefix('configoption') . '`';
@@ -426,14 +432,14 @@ class Upgrade_280 extends XoopsUpgrade
         return $this->check_adminsession();
     }
 
-    /** @return array{id: int, options: int}|null null when it does not exist or cannot be read */
-    private function adminSessionPreference(): ?array
+    /** @return array{id: int, options: int}|false|null null when it does not exist, false when that is not known */
+    private function adminSessionPreference(): array|false|null
     {
         $result = $this->db->query('SELECT c.conf_id, COUNT(o.confop_id) FROM `' . $this->db->prefix('config') . '` c'
             . ' LEFT JOIN `' . $this->db->prefix('configoption') . '` o ON o.conf_id = c.conf_id'
             . " WHERE c.conf_modid = 0 AND c.conf_name = 'admin_session_expire' GROUP BY c.conf_id");
         if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
-            return null;
+            return false;
         }
         $row = $this->db->fetchRow($result);
 

@@ -157,11 +157,12 @@ final class XoopsAdminSessionTest extends TestCase
     public function thePasswordPageCarriesTheFieldsAsTheyWereTyped(): void
     {
         $fields = ['text' => "line 1\r\n<b>\"2\"</b> &amp; ü", 'list' => ['a', 'k' => ['deep' => '0']], 'xoops_unlock_pass' => 'secret', 'xoops_unlock' => '1'];
-        $html   = xoops_unlock_hidden_fields($fields);
 
-        preg_match_all('/name="([^"]*)" value="([^"]*)"/', $html, $found);
-        self::assertSame(['text', 'list[0]', 'list[k][deep]'], $found[1]);
-        self::assertSame([$fields['text'], 'a', '0'], array_map(static fn(string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $found[2]));
+        self::assertSame([
+            ['name' => 'text', 'value' => $fields['text']],
+            ['name' => 'list[0]', 'value' => 'a'],
+            ['name' => 'list[k][deep]', 'value' => '0'],
+        ], xoops_unlock_fields($fields));
     }
 
     #[Test]
