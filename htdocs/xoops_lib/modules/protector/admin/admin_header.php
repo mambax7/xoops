@@ -58,20 +58,6 @@ $xoopsTpl->assign('pathIcon16', $pathIcon16);
 
 // Load language files
 
-$moduleDir = $xoopsModule->getVar('dirname');
-$language = $xoopsConfig['language'];
-
-// List of language files to include
-$languageFiles = ['admin.php', 'modinfo.php', 'main.php'];
-
-foreach ($languageFiles as $file) {
-    $languageFile = XOOPS_TRUST_PATH . "/modules/{$moduleDir}/language/{$language}/{$file}";
-    $englishFile = XOOPS_TRUST_PATH . "/modules/{$moduleDir}/language/english/{$file}";
-
-    // Attempt to include the language-specific file, fallback to English if not found
-    if (file_exists($languageFile)) {
-        include_once $languageFile;
-    } else {
-        include_once $englishFile;
-    }
+foreach (['admin', 'modinfo', 'main'] as $file) {
+    xoops_loadLanguage($file, $xoopsModule->getVar('dirname', 'n'));
 }

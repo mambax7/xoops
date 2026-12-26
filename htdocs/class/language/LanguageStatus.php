@@ -14,9 +14,9 @@ declare(strict_types=1);
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 use Xmf\I18n\Locale\LocaleTag;
-use Xmf\I18n\Parser\LegacyDefineParser;
 
 require_once __DIR__ . '/LanguageCatalogs.php';
+require_once __DIR__ . '/LanguageFolder.php';
 require_once __DIR__ . '/LanguageReplacements.php';
 
 /**
@@ -94,12 +94,18 @@ final class XoopsLanguageStatus
     {
         $names = [];
         foreach (['language/english', 'locale/en_US', 'locale/en'] as $folder) {
-            $base = $this->base($dirname) . $folder . '/';
-            foreach (array_merge(glob($base . '*.php') ?: [], glob($base . '*/*.php') ?: []) as $path) {
-                $name = substr($path, strlen($base), -4);
-                // The same names that a replacement can have.
-                if ('index' !== basename($name) && 1 === preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-]+)?$/D', $name) && strlen($name) <= 32) {
-                    $names[$name] = $name;
+            foreach (XoopsLanguageFolder::bases($dirname, $this->rootPath) as $base) {
+                $path  = $base . $folder . '/';
+                $found = array_map(static fn (string $file): string => substr($file, strlen($path), -4), array_merge(glob($path . '*.php') ?: [], glob($path . '*/*.php') ?: []));
+                if ('' !== $dirname && str_starts_with($folder, 'locale/')) {
+                    // A module can have the texts of all files in one, such as locale/en_US/texts.php.
+                    $found = array_merge($found, XoopsLanguageCatalogs::combinedNames($base . 'locale/', basename($folder)));
+                }
+                foreach ($found as $name) {
+                    // The same names that a replacement can have.
+                    if ('index' !== basename($name) && 1 === preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-]+)?$/D', $name) && strlen($name) <= 32) {
+                        $names[$name] = $name;
+                    }
                 }
             }
         }
@@ -197,13 +203,11 @@ final class XoopsLanguageStatus
      */
     private function texts(string $dirname, string $name, string $folder): array
     {
-        $path  = $this->base($dirname) . 'language/' . $folder . '/' . $name . '.php';
+        $path  = XoopsLanguageFolder::file($dirname, $folder, $name, $this->rootPath);
         $texts = XoopsLanguageCatalogs::texts($path, $folder);
         if (is_file($path)) {
             try {
-                foreach ((new LegacyDefineParser())->parseFile($path) as $entry) {
-                    $texts[$entry->key] ??= $entry->value;
-                }
+                $texts += XoopsLanguageFolder::texts($path, $dirname);
             } catch (\Throwable) {
                 // A file that cannot be read has no texts to show.
             }
@@ -219,24 +223,21 @@ final class XoopsLanguageStatus
             return $this->sources[$dirname];
         }
         $this->sources[$dirname] = [];
-        foreach (array_unique(array_filter([$this->tag, (string) LocaleTag::of($this->tag)?->baseLanguage()])) as $tag) {
-            $path = $this->base($dirname) . 'locale/' . $tag . '/sources.json';
-            if (!is_file($path) || filesize($path) > 4 * 1024 * 1024) {
-                continue;
-            }
-            $data = json_decode((string) file_get_contents($path), true, 8);
-            foreach (is_array($data) ? $data : [] as $name => $keys) {
-                if (is_string($name) && is_array($keys)) {
-                    $this->sources[$dirname][$name] = ($this->sources[$dirname][$name] ?? []) + array_filter($keys, 'is_string');
+        foreach (XoopsLanguageFolder::bases($dirname, $this->rootPath) as $base) { // the list of the site comes first
+            foreach (array_unique(array_filter([$this->tag, (string) LocaleTag::of($this->tag)?->baseLanguage()])) as $tag) {
+                $path = $base . 'locale/' . $tag . '/sources.json';
+                if (!is_file($path) || filesize($path) > 4 * 1024 * 1024) {
+                    continue;
+                }
+                $data = json_decode((string) file_get_contents($path), true, 8);
+                foreach (is_array($data) ? $data : [] as $name => $keys) {
+                    if (is_string($name) && is_array($keys)) {
+                        $this->sources[$dirname][$name] = ($this->sources[$dirname][$name] ?? []) + array_filter($keys, 'is_string');
+                    }
                 }
             }
         }
 
         return $this->sources[$dirname];
-    }
-
-    private function base(string $dirname): string
-    {
-        return rtrim($this->rootPath, '/\\') . '/' . ('' === $dirname ? '' : 'modules/' . $dirname . '/');
     }
 }

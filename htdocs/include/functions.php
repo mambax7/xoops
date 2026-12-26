@@ -195,18 +195,24 @@ function xoops_loadLanguage($name, $domain = '', $language = null)
     $path      = ($isGlobal ? '' : "modules/{$domain}/") . 'language';
     $language  = (string) $language;
     $languages = preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', $language) ? array_unique([$language, 'english']) : ['english'];
+    // Protector and similar modules have their texts in xoops_lib.
+    require_once XOOPS_ROOT_PATH . '/class/language/LanguageFolder.php';
+    $trusted = $isGlobal ? '' : XoopsLanguageFolder::trusted((string) $domain);
+    $locate  = static fn (string $folder): string => '' === $trusted
+        ? $GLOBALS['xoops']->path("{$path}/{$folder}/{$name}.php")
+        : XoopsLanguageFolder::file((string) $domain, $folder, $name);
     $fileinc = null;
     foreach ($languages as $candidate) {
-        $file = $GLOBALS['xoops']->path("{$path}/{$candidate}/{$name}.php");
+        $file = $locate($candidate);
         if (file_exists($file)) {
             $fileinc = $file;
             break;
         }
     }
-    $fallback = $GLOBALS['xoops']->path("{$path}/english/{$name}.php");
+    $fallback = $locate('english');
     // The same texts can be in files that return an array: locale/de/main.php.
     require_once XOOPS_ROOT_PATH . '/class/language/LanguageCatalogs.php';
-    $selected = $GLOBALS['xoops']->path("{$path}/{$languages[0]}/{$name}.php");
+    $selected = $locate($languages[0]);
     $english  = XoopsLanguageCatalogs::texts($fallback, 'english');
     if (null === $fileinc && [] === $english && [] === XoopsLanguageCatalogs::texts($selected, $languages[0])) {
         return false;
@@ -216,6 +222,7 @@ function xoops_loadLanguage($name, $domain = '', $language = null)
         xoops_loadLanguage('admin', $domain, $language);
     }
     require_once XOOPS_ROOT_PATH . '/class/language/LanguageReplacements.php';
+    $mydirname = $isGlobal ? '' : (string) $domain; // files in xoops_lib build the names of their constants from it
     XoopsLanguageReplacements::begin($name, $isGlobal ? '' : (string) $domain, $languages[0], [$selected, $fallback]);
     try {
         $ret = null === $fileinc ? true : include_once $fileinc;
@@ -223,18 +230,23 @@ function xoops_loadLanguage($name, $domain = '', $language = null)
         XoopsLanguageReplacements::end();
     }
     XoopsLanguageCatalogs::define($english);
+    // Two modules can share a folder in xoops_lib. The file has run for the first one, so the
+    // constants with the name of the second one are still missing.
+    if ('' !== $trusted && null !== $fileinc && true === $ret) {
+        XoopsLanguageCatalogs::define(XoopsLanguageFolder::texts($fileinc, (string) $domain));
+    }
 
     // An older translation may have the file but lack newly introduced keys.
     // Parse English literals so existing translations are never redefined and
     // fallback PHP is not executed a second time alongside the selected file.
     static $fallbackLoaded = [];
-    if ($fileinc !== $fallback && is_file($fallback) && !isset($fallbackLoaded[$fallback])) {
-        foreach ((new \Xmf\I18n\Parser\LegacyDefineParser())->parseFile($fallback) as $entry) {
-            if (!defined($entry->key)) {
-                define($entry->key, $entry->value);
+    if ($fileinc !== $fallback && is_file($fallback) && !isset($fallbackLoaded[$fallback . $mydirname])) {
+        foreach (XoopsLanguageFolder::texts($fallback, $isGlobal ? '' : (string) $domain) as $key => $text) {
+            if (!defined($key)) {
+                define($key, $text);
             }
         }
-        $fallbackLoaded[$fallback] = true;
+        $fallbackLoaded[$fallback . $mydirname] = true;
     }
 
     return $ret;

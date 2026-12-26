@@ -20,6 +20,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - The Transition admin theme is no longer part of XOOPS. The upgrade selects Modern on sites that used it. Sites with the Default admin theme keep it.
 - Own rules for Modern go into css/site.css. A css/custom.css written for the earlier Modern is not loaded any more. The widgets of modules work as before.
 - New sites show Support Snapshot in the menu of the administration. Before, it appeared only after an update of the System module.
+- Protector can be translated under System > Languages like the other modules, and corrections of its texts work on the site. The same goes for every module that has its language files in xoops_lib.
 - The menus show the name of Protector. In some places they showed the name of a language constant.
 - System > Blocks: the second click on a status icon is saved too. Before, the icon changed, but the block stayed as it was until the page was loaded again.
 - SCEditor: "Grow with its content" is off on new sites. Sites that already have this preference keep their choice.

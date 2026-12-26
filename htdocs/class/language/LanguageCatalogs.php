@@ -255,6 +255,19 @@ final class XoopsLanguageCatalogs
     }
 
     /**
+     * The language files whose texts are in the one file of a module.
+     *
+     * @param string $base   folder "locale" of the module, with a slash at the end
+     * @param string $locale folder of the language, such as "en_US"
+     *
+     * @return list<string> names without extension, such as "main" or "admin/edit"
+     */
+    public static function combinedNames(string $base, string $locale): array
+    {
+        return array_map(strval(...), array_keys(self::combined(str_replace('\\', '/', $base), $locale)));
+    }
+
+    /**
      * Texts of the one file of a module, by language file.
      *
      * @param string $base   folder "locale" with a slash at the end

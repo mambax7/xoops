@@ -14,7 +14,6 @@ declare(strict_types=1);
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 use Xmf\I18n\Locale\LegacyCodes;
-use Xmf\I18n\Parser\LegacyDefineParser;
 use Xmf\I18n\Xoops\Catalog\DbOverrideProvider;
 use Xmf\I18n\Xoops\Registry\LocaleRegistry;
 
@@ -68,6 +67,7 @@ final class XoopsLanguageReplacements
     public static function begin(string $name, string $dirname, string $language, array $files): void
     {
         require_once __DIR__ . '/LanguageCatalogs.php';
+        require_once __DIR__ . '/LanguageFolder.php';
         $files    = array_values(array_unique($files));
         $catalog  = \XoopsLanguageCatalogs::texts($files[0] ?? '', $language);
         $arrays   = [$catalog, \XoopsLanguageCatalogs::texts($files[1] ?? '', 'english')];
@@ -79,12 +79,13 @@ final class XoopsLanguageReplacements
         if ([] !== $texts) {
             $source = '';
             foreach ($files as $file) {
-                $source .= is_file($file) ? (string) file_get_contents($file) : '';
+                $source .= \XoopsLanguageFolder::source($file, $dirname);
             }
             $texts = self::fitting(
                 array_filter($texts, static fn (string $key): bool => isset($original[$key]) || self::defines($source, $key), ARRAY_FILTER_USE_KEY),
                 $files,
                 $arrays,
+                $dirname,
             );
         }
         $texts += $catalog;
@@ -274,10 +275,11 @@ final class XoopsLanguageReplacements
      * @param array<string, string>       $texts  text by key
      * @param list<string>                $files  language files, the most important one first
      * @param list<array<string, string>> $arrays texts of the array file that belongs to each language file
+     * @param string                      $dirname module dirname, or an empty string for the core
      *
      * @return array<string, string>
      */
-    private static function fitting(array $texts, array $files, array $arrays): array
+    private static function fitting(array $texts, array $files, array $arrays, string $dirname): array
     {
         $originals = null;
         foreach ($texts as $key => $text) {
@@ -287,10 +289,7 @@ final class XoopsLanguageReplacements
             if (null === $originals) {
                 $originals = [];
                 foreach ($files as $index => $file) {
-                    $originals += $arrays[$index] ?? [];
-                    foreach (is_file($file) ? (new LegacyDefineParser())->parseFile($file) : [] as $entry) {
-                        $originals[$entry->key] ??= $entry->value;
-                    }
+                    $originals += ($arrays[$index] ?? []) + \XoopsLanguageFolder::texts($file, $dirname);
                 }
             }
             if (!self::placeholdersFit($originals[$key] ?? null, $text)) {

@@ -17,7 +17,10 @@ class ProtectorFilterAbstract
         $lang            = empty($GLOBALS['xoopsConfig']['language']) ? ($this->protector->_conf['default_lang'] ?? '') : $GLOBALS['xoopsConfig']['language'];
         $file_to_include = dirname(__DIR__) . '/language/' . $lang . '/main.php';
 
-        if (file_exists($file_to_include)) {
+        // Some filters run before the functions and the language of the site are known.
+        if (function_exists('xoops_loadLanguage') && isset($GLOBALS['xoops']) && !empty($GLOBALS['xoopsConfig']['language'])) {
+            xoops_loadLanguage('main', $this->protector->mydirname);
+        } elseif (file_exists($file_to_include)) {
             include_once $file_to_include;
         } else {
             trigger_error('File Path Error: ' . $file_to_include . ' does not exist.');
