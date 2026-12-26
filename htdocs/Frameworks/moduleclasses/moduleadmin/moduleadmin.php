@@ -322,6 +322,10 @@ class ModuleAdmin
      */
     public function renderIndex()
     {
+        $workspace = $GLOBALS['moduleWorkspace'] ?? null;
+        if ($workspace instanceof \Xoops\ModuleTools\Admin\ModuleWorkspace && $workspace->modern()) {
+            return $this->renderWorkspaceIndex();
+        }
         $this->addAssets();
         $ret = "<table id='xo-modadmin-index'>\n<tr>\n";
         $ret .= "<td width=\"40%\">\n";
@@ -339,85 +343,8 @@ class ModuleAdmin
             $ret .= _AM_MODULEADMIN_CONFIG;
             $ret .= "</legend>\n";
 
-            // php version
-            $path = XOOPS_URL . '/Frameworks/moduleclasses/icons/16/';
-            if ($this->_obj->getInfo('min_php')) {
-                if (version_compare(phpversion(), strtolower($this->_obj->getInfo('min_php')), '<')) {
-                    $ret .= "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_PHP, $this->_obj->getInfo('min_php'), phpversion()) . "</span>\n";
-                } else {
-                    $ret .= "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_PHP, $this->_obj->getInfo('min_php'), phpversion()) . "</span>\n";
-                }
-                $ret .= '<br>';
-            }
-
-            // Database version
-            $path    = XOOPS_URL . '/Frameworks/moduleclasses/icons/16/';
-            $dbarray = $this->_obj->getInfo('min_db');
-            if ($dbarray!=false) {
-                // changes from redheadedrod to use connector specific version info
-                switch (XOOPS_DB_TYPE) {
-                    // server should be the same in both cases
-                    case 'mysql':
-                    case 'mysqli':
-                        global $xoopsDB;
-                        $dbCurrentVersion = $xoopsDB->getServerVersion();
-                        break;
-                    //case "pdo":
-                    //    global $xoopsDB;
-                    //    $dbCurrentVersion = $xoopsDB->getAttribute(PDO::ATTR_SERVER_VERSION);
-                    //    break;
-                    default: // don't really support anything other than mysql
-                        $dbCurrentVersion = '0';
-                        break;
-                }
-                $currentVerParts   = explode('.', (string)$dbCurrentVersion);
-                $iCurrentVerParts  = array_map('intval', $currentVerParts);
-                $dbRequiredVersion = $dbarray[XOOPS_DB_TYPE];
-                $reqVerParts       = explode('.', (string)$dbRequiredVersion);
-                $iReqVerParts      = array_map('intval', $reqVerParts);
-                $icount            = $j = count($iReqVerParts);
-                $reqVer            = $curVer = 0;
-                for ($i = 0; $i < $icount; ++$i) {
-                    $j--;
-                    $reqVer += $iReqVerParts[$i] * 10 ** $j;
-                    if (isset($iCurrentVerParts[$i])) {
-                        $curVer += $iCurrentVerParts[$i] * 10 ** $j;
-                    } else {
-                        $curVer *= 10 ** $j;
-                    }
-                }
-                if ($reqVer > $curVer) {
-                    $ret .= "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(XOOPS_DB_TYPE . ' ' . _AM_MODULEADMIN_CONFIG_DB, $dbRequiredVersion, $dbCurrentVersion) . "</span><br>\n";
-                } else {
-                    $ret .= "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(strtoupper(XOOPS_DB_TYPE) . ' ' . _AM_MODULEADMIN_CONFIG_DB, $dbRequiredVersion, $dbCurrentVersion) . "</span><br>\n";
-                }
-            }
-
-            // xoops version
-            if ($this->_obj->getInfo('min_xoops')) {
-                $currentXoopsVersion = strtolower(str_replace('XOOPS ', '', XOOPS_VERSION));
-                if ($this->_obj->versionCompare($currentXoopsVersion, strtolower($this->_obj->getInfo('min_xoops')), '<')) {
-                    $ret .= "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_XOOPS, $this->_obj->getInfo('min_xoops'), substr(XOOPS_VERSION, 6, strlen(XOOPS_VERSION) - 6)) . "</span>\n";
-                } else {
-                    $ret .= "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_XOOPS, $this->_obj->getInfo('min_xoops'), substr(XOOPS_VERSION, 6)) . "</span>\n";
-                }
-                $ret .= '<br>';
-            }
-
-            // ModuleAdmin version
-            if ($this->_obj->getInfo('min_admin')) {
-                if ($this->getVersion() < $this->_obj->getInfo('min_admin')) {
-                    $ret .= "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_ADMIN, $this->_obj->getInfo('min_admin'), $this->getVersion()) . "</span>\n";
-                } else {
-                    $ret .= "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_ADMIN, $this->_obj->getInfo('min_admin'), $this->getVersion()) . "</span>\n";
-                }
-                $ret .= '<br>';
-            }
-            if (!empty($this->_itemConfigBoxLine)) {
-                foreach (array_keys($this->_itemConfigBoxLine) as $i) {
-                    $ret .= $this->_itemConfigBoxLine[$i];
-                    $ret .= '<br>';
-                }
+            foreach ($this->checks() as $line) {
+                $ret .= $line . "<br>\n";
             }
             $ret .= "</fieldset>\n";
             $ret .= "</td>\n";
@@ -427,6 +354,128 @@ class ModuleAdmin
 
         return $ret;
     }
+
+    /**
+     * What the module needs, and the lines that it added with addConfigBoxLine().
+     *
+     * @return list<string> HTML
+     */
+    private function checks(): array
+    {
+        $lines = [];
+        $path  = XOOPS_URL . '/Frameworks/moduleclasses/icons/16/';
+
+        // php version
+        if ($this->_obj->getInfo('min_php')) {
+            if (version_compare(phpversion(), strtolower($this->_obj->getInfo('min_php')), '<')) {
+                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_PHP, $this->_obj->getInfo('min_php'), phpversion()) . "</span>";
+            } else {
+                $lines[] = "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_PHP, $this->_obj->getInfo('min_php'), phpversion()) . "</span>";
+            }
+        }
+
+        // Database version
+        $dbarray = $this->_obj->getInfo('min_db');
+        if ($dbarray!=false) {
+            // changes from redheadedrod to use connector specific version info
+            switch (XOOPS_DB_TYPE) {
+                // server should be the same in both cases
+                case 'mysql':
+                case 'mysqli':
+                    global $xoopsDB;
+                    $dbCurrentVersion = $xoopsDB->getServerVersion();
+                    break;
+                //case "pdo":
+                //    global $xoopsDB;
+                //    $dbCurrentVersion = $xoopsDB->getAttribute(PDO::ATTR_SERVER_VERSION);
+                //    break;
+                default: // don't really support anything other than mysql
+                    $dbCurrentVersion = '0';
+                    break;
+            }
+            $currentVerParts   = explode('.', (string)$dbCurrentVersion);
+            $iCurrentVerParts  = array_map('intval', $currentVerParts);
+            $dbRequiredVersion = $dbarray[XOOPS_DB_TYPE];
+            $reqVerParts       = explode('.', (string)$dbRequiredVersion);
+            $iReqVerParts      = array_map('intval', $reqVerParts);
+            $icount            = $j = count($iReqVerParts);
+            $reqVer            = $curVer = 0;
+            for ($i = 0; $i < $icount; ++$i) {
+                $j--;
+                $reqVer += $iReqVerParts[$i] * 10 ** $j;
+                if (isset($iCurrentVerParts[$i])) {
+                    $curVer += $iCurrentVerParts[$i] * 10 ** $j;
+                } else {
+                    $curVer *= 10 ** $j;
+                }
+            }
+            if ($reqVer > $curVer) {
+                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(XOOPS_DB_TYPE . ' ' . _AM_MODULEADMIN_CONFIG_DB, $dbRequiredVersion, $dbCurrentVersion) . "</span>";
+            } else {
+                $lines[] = "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(strtoupper(XOOPS_DB_TYPE) . ' ' . _AM_MODULEADMIN_CONFIG_DB, $dbRequiredVersion, $dbCurrentVersion) . "</span>";
+            }
+        }
+
+        // xoops version
+        if ($this->_obj->getInfo('min_xoops')) {
+            $currentXoopsVersion = strtolower(str_replace('XOOPS ', '', XOOPS_VERSION));
+            if ($this->_obj->versionCompare($currentXoopsVersion, strtolower($this->_obj->getInfo('min_xoops')), '<')) {
+                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_XOOPS, $this->_obj->getInfo('min_xoops'), substr(XOOPS_VERSION, 6, strlen(XOOPS_VERSION) - 6)) . "</span>";
+            } else {
+                $lines[] = "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_XOOPS, $this->_obj->getInfo('min_xoops'), substr(XOOPS_VERSION, 6)) . "</span>";
+            }
+        }
+
+        // ModuleAdmin version
+        if ($this->_obj->getInfo('min_admin')) {
+            if ($this->getVersion() < $this->_obj->getInfo('min_admin')) {
+                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_ADMIN, $this->_obj->getInfo('min_admin'), $this->getVersion()) . "</span>";
+            } else {
+                $lines[] = "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_ADMIN, $this->_obj->getInfo('min_admin'), $this->getVersion()) . "</span>";
+            }
+        }
+
+        return array_merge($lines, array_values(array_filter($this->_itemConfigBoxLine)));
+    }
+
+    /**
+     * The start page inside the shared administration of ModuleTools: the boxes of the module and its checks.
+     * The pages are not listed again, because the tabs above show them.
+     *
+     * @return string
+     */
+    private function renderWorkspaceIndex()
+    {
+        $boxes = '';
+        foreach ($this->_itemInfoBox as $box) {
+            $lines = array_filter($this->_itemInfoBoxLine, static fn (array $line): bool => $line['label'] == $box['title']);
+            $boxes .= '<section class="mt-panel"><h2 dir="auto">' . $box['title'] . "</h2>\n" . implode("<br>\n", array_column($lines, 'line')) . "</section>\n";
+        }
+        $checks = $this->checks();
+        $panel  = '';
+        if ([] !== $checks) {
+            // what is not all right comes first
+            usort($checks, static fn (string $a, string $b): int => str_contains($b, '/0.png') <=> str_contains($a, '/0.png'));
+            $panel = '<section class="mt-panel"><h2 dir="auto">' . _AM_MODULEADMIN_CONFIG . "</h2>\n" . implode("<br>\n", $checks) . "</section>\n";
+        }
+        $html = '' !== $boxes && '' !== $panel
+            ? '<div class="mt-home"><div class="mt-main">' . $boxes . '</div><aside class="mt-main">' . $panel . '</aside></div>'
+            : '<div class="mt-main">' . $boxes . $panel . '</div>';
+
+        // fixed colors cannot be read in dark mode
+        return (string)preg_replace_callback(
+            '/(?<![\w-])color\s*:\s*(green|red|orange|gr[ae]y|blue|navy|black)\b/i',
+            static fn (array $color): string => 'color: ' . match (strtolower($color[1])) {
+                'green'        => 'var(--success, inherit)',
+                'red'          => 'var(--danger, inherit)',
+                'orange'       => 'var(--warning, inherit)',
+                'gray', 'grey' => 'var(--text-secondary, inherit)',
+                default        => 'inherit',
+            },
+            $html
+        );
+    }
+
     //******************************************************************************************************************
     // addInfoBox
     //******************************************************************************************************************

@@ -39,7 +39,7 @@ class ModuleAdminTest extends TestCase
 
     protected function tearDown(): void
     {
-        unset($GLOBALS['xoTheme'], $GLOBALS['xoopsModule'], $GLOBALS['xoopsConfig']);
+        unset($GLOBALS['xoTheme'], $GLOBALS['xoopsModule'], $GLOBALS['xoopsConfig'], $GLOBALS['moduleWorkspace']);
     }
 
     // ---------------------------------------------------------------
@@ -475,6 +475,68 @@ class ModuleAdminTest extends TestCase
         $output = ModuleAdmin::sanitizeChangelogLine('<script>alert(document.cookie)</script>');
 
         $this->assertStringNotContainsString('<script>', $output, 'A poisoned changelog must never emit an executable <script> tag');
+    }
+
+    // ---------------------------------------------------------------
+    // renderIndex tests
+    // ---------------------------------------------------------------
+
+    private function useWorkspace(bool $modern): void
+    {
+        // the methods of the workspace that need a site are not called here
+        $workspace = (new \ReflectionClass(\Xoops\ModuleTools\Admin\ModuleWorkspace::class))->newInstanceWithoutConstructor();
+        (new \ReflectionProperty($workspace, 'modern'))->setValue($workspace, $modern);
+        $GLOBALS['moduleWorkspace'] = $workspace;
+    }
+
+    #[Test]
+    public function renderIndexShowsMenuAndChecksWithoutWorkspace(): void
+    {
+        $this->admin->addInfoBox('Box');
+        $this->admin->addInfoBoxLine('Box', '%s items', '5', 'green');
+        $this->admin->addConfigBoxLine('A line');
+        $html = $this->admin->renderIndex();
+
+        $this->assertStringContainsString("id='xo-modadmin-index'", $html);
+        $this->assertStringContainsString('admin/items.php', $html);
+        $this->assertStringContainsString('A line', $html);
+        $this->assertStringContainsString('color : green', $html);
+    }
+
+    #[Test]
+    public function renderIndexInTheWorkspaceShowsBoxesAndChecksWithoutTheMenu(): void
+    {
+        $this->useWorkspace(true);
+        $this->admin->addInfoBox('Box');
+        $this->admin->addInfoBoxLine('Box', '%s items', '5', 'green');
+        $this->admin->addConfigBoxLine('A line');
+        $html = $this->admin->renderIndex();
+
+        $this->assertStringNotContainsString('xo-modadmin-index', $html);
+        $this->assertStringNotContainsString('admin/items.php', $html);
+        $this->assertStringContainsString('<h2 dir="auto">Box</h2>', $html);
+        $this->assertStringContainsString("color: var(--success, inherit); font-weight : bold;'>5</span> items", $html);
+        $this->assertStringContainsString('A line', $html);
+    }
+
+    #[Test]
+    public function renderIndexInTheWorkspaceShowsProblemsFirst(): void
+    {
+        $this->useWorkspace(true);
+        $this->admin->addConfigBoxLine(__DIR__, 'folder');
+        $this->admin->addConfigBoxLine('/no/such/folder', 'folder');
+        $html = $this->admin->renderIndex();
+
+        $this->assertLessThan(strpos($html, __DIR__), strpos($html, '/no/such/folder'));
+        $this->assertStringContainsString('color: var(--danger, inherit)', $html);
+    }
+
+    #[Test]
+    public function renderIndexKeepsTheOldPageInTheClassicLook(): void
+    {
+        $this->useWorkspace(false);
+
+        $this->assertStringContainsString("id='xo-modadmin-index'", $this->admin->renderIndex());
     }
 
     // ---------------------------------------------------------------
