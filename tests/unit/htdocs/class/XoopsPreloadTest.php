@@ -720,7 +720,12 @@ class XoopsPreloadTest extends TestCase
         $this->withPreload($module, '<?php throw new \\LogicException("first line\nsecond line");', function (string $root) use ($module, $class): void {
             file_put_contents($root . '/preloads/a.php', "<?php class $class { public static function eventCoreHeaderStart(\$args) {} }");
             $preload = new ActiveModulesReadProbe([]); // does not load the module yet
-            $preload->_preloads = [['module' => $module, 'file' => 'a', 'filename' => 'a.php'], ['module' => $module, 'file' => 'core', 'filename' => 'core.php']];
+            $preload->_events = [];
+            $preload->_preloads = [['module' => $module, 'file' => 'a', 'filename' => 'a.php']];
+            $preload->setEvents();
+            self::assertSame(['coreheaderstart' => [['class_name' => $class, 'method' => 'eventCoreHeaderStart']]], $preload->_events);
+
+            $preload->_preloads[] = ['module' => $module, 'file' => 'core', 'filename' => 'core.php'];
             $preload->_events = ['coreheaderstart' => [['class_name' => 'OtherPreload', 'method' => 'eventCoreHeaderStart']]];
             $preload->setEvents();
 
