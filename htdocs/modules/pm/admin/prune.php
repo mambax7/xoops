@@ -19,10 +19,10 @@
 use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
-xoops_cp_header();
+$moduleWorkspace->header(form: true);
 
 $indexAdmin = \Xmf\Module\Admin::getInstance();
-$indexAdmin->displayNavigation(basename(__FILE__));
+$moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
 
 $op         = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'form', 'POST') : Request::getCmd('op', 'form', 'GET');
 /** @var \PmMessageHandler $pm_handler */
@@ -100,7 +100,7 @@ switch ($op) {
             }
             if ($errors === true) {
                 echo implode('<br>', $errormsg);
-                xoops_cp_footer();
+                $moduleWorkspace->footer();
                 exit();
             }
         }

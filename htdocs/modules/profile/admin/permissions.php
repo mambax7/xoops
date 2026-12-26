@@ -78,9 +78,9 @@ $page = new PermissionPage((int) $GLOBALS['xoopsModule']->getVar('mid'), [
 ]);
 $page->handle();
 
-xoops_cp_header();
+$moduleWorkspace->header();
 $indexAdmin = Admin::getInstance();
-$indexAdmin->displayNavigation(basename(__FILE__));
+$moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
 echo '<p><a href="visibility.php">' . _PROFILE_AM_PROF_VISIBLE . '</a></p>';
 echo $page->render();
 include_once __DIR__ . '/admin_footer.php';

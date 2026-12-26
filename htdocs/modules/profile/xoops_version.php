@@ -129,3 +129,7 @@ $modversion['templates'][] = ['file' => 'profile_editprofile.tpl', 'description'
 $modversion['templates'][] = ['file' => 'profile_userform.tpl', 'description' => ''];
 $modversion['templates'][] = ['file' => 'profile_avatar.tpl', 'description' => ''];
 $modversion['templates'][] = ['file' => 'profile_email.tpl', 'description' => ''];
+
+if (class_exists(\Xoops\ModuleTools\Admin\Workspace::class)) {
+    \Xoops\ModuleTools\Admin\Workspace::register($modversion, 'admin/workspace-tools.php');
+}

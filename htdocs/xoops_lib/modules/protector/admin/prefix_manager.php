@@ -585,7 +585,7 @@ if (Request::hasVar('copy', 'POST') && Request::hasVar('old_prefix', 'POST')) {
 }
 
 // begin of Output
-xoops_cp_header();
+$moduleWorkspace->header();
 include __DIR__ . '/mymenu.php';
 
 // query
@@ -599,7 +599,7 @@ if (!$db->isResultSet($srs) || !($srs instanceof \mysqli_result)) {
 }
 if (!$db->getRowsNum($srs)) {
     die('You are not allowed to copy tables');
-    xoops_cp_footer();
+    $moduleWorkspace->footer();
     exit;
 }
 
@@ -658,7 +658,7 @@ foreach ($prefixes as $prefix) {
 
     if ($prefix['name'] == XOOPS_DB_PREFIX || prefixOverlapsWorkingPrefix($prefix['name'], $fold)) {
         $del_button   = '';
-        $style_append = 'background-color:#FFFFFF';
+        $style_append = 'font-weight:bold';
     } else {
         $del_button   = "<input type='submit' name='delete' value='delete' onclick='return confirm(\"" . _AM_CONFIRM_DELETE . "\")' />";
         $style_append = '';
@@ -667,8 +667,8 @@ foreach ($prefixes as $prefix) {
     echo "
     <tr>
         <td class='odd' style='$style_append;'>$prefix4disp</td>
-        <td class='odd' style='text-align:right;$style_append;'>$table_count</td>
-        <td class='odd' style='text-align:right;$style_append;'>{$prefix['updated']}</td>
+        <td class='odd' style='text-align:end;$style_append;'>$table_count</td>
+        <td class='odd' style='text-align:end;$style_append;'>{$prefix['updated']}</td>
         <td class='odd' style='text-align:center;$style_append;' nowrap='nowrap'>
             <form action='?page=prefix_manager' method='POST' style='margin:0;'>
                 $ticket_input
@@ -694,4 +694,4 @@ echo '
 
 ';
 
-xoops_cp_footer();
+$moduleWorkspace->footer();

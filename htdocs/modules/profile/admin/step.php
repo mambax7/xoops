@@ -21,14 +21,16 @@ use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
 require_once dirname(__DIR__) . '/include/functions.php';
-xoops_cp_header();
+$op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', (Request::hasVar('id', 'GET') || Request::hasVar('id', 'POST')) ? 'edit' : 'list', 'GET');
+$isList = in_array($op, ['list'], true);
+$moduleWorkspace->header($isList ? [['label' => _ADD . ' ' . _PROFILE_AM_STEP, 'url' => 'step.php?op=new', 'icon' => 'plus', 'primary' => true]] : [], !$isList && 'order' !== $op);
 $indexAdmin = \Xmf\Module\Admin::getInstance();
 
 $indexAdmin->addItemButton(_ADD . ' ' . _PROFILE_AM_STEP, 'step.php?op=new', 'add', '');
-$indexAdmin->displayNavigation(basename(__FILE__));
-echo $indexAdmin->renderButton('right', '');
-
-$op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', (Request::hasVar('id', 'GET') || Request::hasVar('id', 'POST')) ? 'edit' : 'list', 'GET');
+$moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
+if (!$moduleWorkspace->modern()) {
+    echo $indexAdmin->renderButton('right', '');
+}
 
 $handler = xoops_getModuleHandler('regstep');
 switch ($op) {
@@ -36,6 +38,31 @@ switch ($op) {
         $criteria = new CriteriaCompo();
         $criteria->setSort('step_order');
         $criteria->setOrder('ASC');
+        if ($moduleWorkspace->modern()) {
+            $token = '&XOOPS_TOKEN_REQUEST=' . $GLOBALS['xoopsSecurity']->createToken();
+            $rows  = [];
+            foreach ($handler->getObjects($criteria) as $step) {
+                $id     = (int) $step->getVar('step_id');
+                $rows[] = [
+                    'id'         => $id,
+                    'title'      => profile_resolveLang((string) $step->getVar('step_name', 'n')),
+                    'url'        => "step.php?op=edit&id=$id",
+                    'cells'      => ['order' => (int) $step->getVar('step_order'), 'save' => (int) $step->getVar('step_save') === 1 ? _YES : _NO],
+                    'sortValues' => ['order' => (int) $step->getVar('step_order')],
+                    'actions'    => [
+                        'edit'   => "step.php?op=edit&id=$id",
+                        'toggle' => "step.php?op=toggle&step_id=$id$token",
+                        'delete' => "step.php?op=delete&id=$id",
+                    ],
+                ];
+            }
+            $moduleWorkspace->arrayTable(['title' => _PROFILE_AM_STEPNAME, 'order' => _PROFILE_AM_STEPORDER, 'save' => _PROFILE_AM_STEPSAVE], $rows, ['item' => [
+                'edit'   => ['label' => _EDIT, 'icon' => 'pen'],
+                'toggle' => ['label' => _PROFILE_AM_STEPSAVE, 'icon' => 'floppy-disk'],
+                'delete' => ['label' => _DELETE, 'icon' => 'trash'],
+            ]]);
+            break;
+        }
         $steps = $handler->getObjects($criteria, true, false);
         foreach ($steps as &$step) {
             $step['step_name'] = profile_resolveLang((string) $step['step_name']);

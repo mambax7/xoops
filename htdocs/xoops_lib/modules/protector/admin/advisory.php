@@ -4,12 +4,12 @@ include __DIR__ . '/admin_header.php';
 $db = XoopsDatabaseFactory::getDatabaseConnection();
 
 // begin of Output
-xoops_cp_header();
+$moduleWorkspace->header();
 include __DIR__ . '/mymenu.php';
 
 // open table for ADVISORY
-echo "<style>dd {margin-left: 32px;}</style>\n";
-echo "<br>\n<div style='border: 2px solid #2F5376;padding:8px;width:95%;' class='bg4'>\n";
+echo "<style>dd {margin-inline-start: 32px;}</style>\n";
+echo "<br>\n<div style='border: 1px solid var(--border, #2F5376);padding:8px;width:95%;' class='bg4'>\n";
 
 // calculate the relative path between XOOPS_ROOT_PATH and XOOPS_TRUST_PATH
 $root_paths  = explode('/', XOOPS_ROOT_PATH);
@@ -30,9 +30,9 @@ echo '<dd>' . _AM_ADV_TRUSTPATHPUBLIC . '</b><br><br></dd></dl>';
 echo "<dl><dt>'register_globals' : ";
 $safe = !ini_get('register_globals');
 if ($safe) {
-    echo "off &nbsp; <span style='color:green;font-weight:bold;'>OK</span></dt>\n";
+    echo "off &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n";
 } else {
-    echo "on  &nbsp; <span style='color:red;font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
+    echo "on  &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
     echo '<dd><br><br>' . _AM_ADV_REGISTERGLOBALS . '<br><br>
             ' . XOOPS_ROOT_PATH . '/.htaccess<br><br>
             ' . _AM_ADV_REGISTERGLOBALS2 . '<br><br>
@@ -45,9 +45,9 @@ echo "</b><br><br></dl>\n";
 echo "<dl><dt>'allow_url_fopen' : ";
 $safe = !ini_get('allow_url_fopen');
 if ($safe) {
-    echo "off &nbsp; <span style='color:green;font-weight:bold;'>OK</span></dt>\n";
+    echo "off &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n";
 } else {
-    echo "on  &nbsp; <span style='color:red;font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
+    echo "on  &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
     echo '<dd>' . _AM_ADV_ALLOWURLFOPEN . '</dd>';
 }
 echo "</b><br><br></dl>\n";
@@ -58,9 +58,9 @@ echo "</b><br><br></dl>\n";
 echo "<dl><dt>'session.use_trans_sid' : ";
 $safe = !ini_get('session.use_trans_sid');
 if ($safe) {
-    echo "off &nbsp; <span style='color:green;font-weight:bold;'>OK</span></dt>\n";
+    echo "off &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n";
 } else {
-    echo "on  &nbsp; <span style='color:red;font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
+    echo "on  &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
     echo '<dd>' . _AM_ADV_USETRANSSID . '</dd>';
 }
 echo "</b><br><br></dl>\n";
@@ -69,9 +69,9 @@ echo "</b><br><br></dl>\n";
 echo "<dl><dt>'XOOPS_DB_PREFIX' : ";
 $safe = strtolower(XOOPS_DB_PREFIX) !== 'xoops';
 if ($safe) {
-    echo XOOPS_DB_PREFIX . " &nbsp; <span style='color:green;font-weight:bold;'>OK</span></dt>\n<dd>";
+    echo XOOPS_DB_PREFIX . " &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n<dd>";
 } else {
-    echo XOOPS_DB_PREFIX . " &nbsp; <span style='color:red;font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
+    echo XOOPS_DB_PREFIX . " &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
     echo '<dd>' . _AM_ADV_DBPREFIX . "<br>\n";
 }
 echo "<a href='center.php?page=prefix_manager'>" . _AM_ADV_LINK_TO_PREFIXMAN . '</a></dd>';
@@ -80,13 +80,13 @@ echo "</b><br><br></dl>\n";
 // patch to mainfile.php
 echo "<dl><dt>'mainfile.php' : ";
 if (!defined('PROTECTOR_PRECHECK_INCLUDED')) {
-    echo "missing precheck &nbsp; <span style='color:red;font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
+    echo "missing precheck &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
     echo '<dd>' . _AM_ADV_MAINUNPATCHED . '</dd>';
 } elseif (!defined('PROTECTOR_POSTCHECK_INCLUDED')) {
-    echo "missing postcheck &nbsp; <span style='color:red;font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
+    echo "missing postcheck &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
     echo '<dd>' . _AM_ADV_MAINUNPATCHED . '</dd>';
 } else {
-    echo "patched &nbsp; <span style='color:green;font-weight:bold;'>OK</span></dt>\n";
+    echo "patched &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n";
 }
 echo "</b><br><br></dl>\n";
 
@@ -99,9 +99,9 @@ $versionSubstring = is_string($xoopsVersion) ? substr($xoopsVersion, 6, 3) : '';
 $dbClass = strtolower(get_class($db));
 // Check if the version is valid and the database class is not 'protectormysqldatabase'
 if ($versionSubstring && version_compare($versionSubstring, '2.4', '<') && $dbClass !== 'protectormysqldatabase') {
-    echo "<span style='color:red;font-weight:bold;'>" . _AM_ADV_DBFACTORYUNPATCHED . "</span></dt>\n";
+    echo "<span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_DBFACTORYUNPATCHED . "</span></dt>\n";
 } else {
-    echo _AM_ADV_DBFACTORYPATCHED . "<span style='color:green;font-weight:bold;'> OK</span></dt>\n";
+    echo _AM_ADV_DBFACTORYPATCHED . "<span style='color:var(--success, green);font-weight:bold;'> OK</span></dt>\n";
 }
 
 echo "</dl>\n";
@@ -110,7 +110,7 @@ echo "</dl>\n";
 echo "</div><br>\n";
 
 // open table for PROTECTION CHECK
-echo "<br>\n<div style='border: 2px solid #2F5376;padding:8px;width:95%;' class='bg4'>\n";
+echo "<br>\n<div style='border: 1px solid var(--border, #2F5376);padding:8px;width:95%;' class='bg4'>\n";
 
 echo '<h3>' . _AM_ADV_SUBTITLECHECK . "</h3>\n";
 // Check contaminations
@@ -127,4 +127,4 @@ echo "</dl>\n";
 // close table for PROTECTION CHECK
 echo "</div>\n";
 
-xoops_cp_footer();
+$moduleWorkspace->footer();

@@ -4,7 +4,7 @@ use Xmf\Request;
 
 //require_once XOOPS_ROOT_PATH.'/include/cp_header.php' ;
 include_once __DIR__ . '/admin_header.php'; //mb problem: it shows always the same "Center" tab
-xoops_cp_header();
+$moduleWorkspace->header();
 include __DIR__ . '/mymenu.php';
 require_once XOOPS_ROOT_PATH . '/class/pagenav.php';
 
@@ -199,8 +199,8 @@ echo "<h3 style='text-align:left;'>" . $xoopsModule->name() . "</h3>\n";
 echo '<style>td.log_description {width: 60em; display: inline-block; word-wrap: break-word; white-space: pre-line;}</style>';
 
 // configs writable check
-if (!is_writable(dirname(__DIR__) . '/configs')) {
-    printf("<p style='color:red;font-weight:bold;'>" . _AM_FMT_CONFIGSNOTWRITABLE . "</p>\n", dirname(__DIR__) . '/configs');
+if (!is_writable(XOOPS_VAR_PATH . '/protector')) {
+    printf("<p style='color:var(--danger, red);font-weight:bold;'>" . _AM_FMT_CONFIGSNOTWRITABLE . "</p>\n", XOOPS_VAR_PATH . '/protector');
 }
 
 // bad_ips
@@ -348,7 +348,7 @@ echo "
 </td></tr></table>
 ";
 
-xoops_cp_footer();
+$moduleWorkspace->footer();
 
 /**
  * Callback used by uksort and usort for ip sorting

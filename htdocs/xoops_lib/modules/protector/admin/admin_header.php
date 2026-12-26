@@ -61,3 +61,15 @@ $xoopsTpl->assign('pathIcon16', $pathIcon16);
 foreach (['admin', 'modinfo', 'main'] as $file) {
     xoops_loadLanguage($file, $xoopsModule->getVar('dirname', 'n'));
 }
+
+// The shared administration of ModuleTools
+if (!class_exists(\Xoops\ModuleTools\Admin\ModuleWorkspace::class)) {
+    redirect_header(XOOPS_URL . '/admin.php', 3, 'ModuleTools 1.12.0 or later is required.');
+    exit;
+}
+$workspaceHelper = \Xmf\Module\Helper::getHelper($moduleDir);
+if (!$xoopsUser instanceof XoopsUser || !\Xoops\ModuleTools\Admin\Workspace::canAdminister($workspaceHelper->getModule(), $xoopsUser)) {
+    redirect_header(XOOPS_URL . '/user.php', 1, _NOPERM);
+    exit;
+}
+$moduleWorkspace = new \Xoops\ModuleTools\Admin\ModuleWorkspace($workspaceHelper, $xoopsUser, (require XOOPS_ROOT_PATH . '/modules/' . $moduleDir . '/admin/workspace.php')['pages']);

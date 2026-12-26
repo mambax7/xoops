@@ -23,22 +23,68 @@ include_once __DIR__ . '/admin_header.php';
 require_once dirname(__DIR__) . '/include/functions.php';
 // for the delete below; XoopsPreload loads it only for an active module
 include_once dirname(__DIR__) . '/preloads/core.php';
-xoops_cp_header();
-$indexAdmin = \Xmf\Module\Admin::getInstance();
-$indexAdmin->addItemButton(_PROFILE_AM_ADDUSER, 'user.php?op=new', 'add', '');
-$indexAdmin->displayNavigation(basename(__FILE__));
-echo $indexAdmin->renderButton('right', '');
-
 $op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', 'list', 'GET');
 if ($op === 'editordelete') {
     $op = Request::hasVar('delete', 'POST') ? 'delete' : 'edit';
 }
+$isList = in_array($op, ['list'], true);
+$moduleWorkspace->header($isList ? [['label' => _PROFILE_AM_ADDUSER, 'url' => 'user.php?op=new', 'icon' => 'plus', 'primary' => true]] : [], !$isList && 'order' !== $op);
+$indexAdmin = \Xmf\Module\Admin::getInstance();
+$indexAdmin->addItemButton(_PROFILE_AM_ADDUSER, 'user.php?op=new', 'add', '');
+$moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
+if (!$moduleWorkspace->modern()) {
+    echo $indexAdmin->renderButton('right', '');
+}
+
 /** @var XoopsMemberHandler $handler */
 $handler = xoops_getHandler('member');
 
 switch ($op) {
     default:
     case 'list':
+        if ($moduleWorkspace->modern()) {
+            $level    = Request::getString('level', '', 'GET');
+            $criteria = new CriteriaCompo();
+            if ('0' === $level) {
+                $criteria->add(new Criteria('level', 0));
+            } elseif ('1' === $level) {
+                $criteria->add(new Criteria('level', 0, '>'));
+            } else {
+                $level = '';
+            }
+            $moduleWorkspace->queryTable(
+                xoops_getHandler('user'),
+                $criteria,
+                'uid',
+                [
+                    'title'  => ['label' => _PROFILE_MI_USERS, 'field' => 'uname'],
+                    'email'  => ['label' => _US_EMAIL, 'field' => 'email'],
+                    'joined' => ['label' => _PROFILE_MI_JOINED, 'field' => 'user_regdate'],
+                    'login'  => ['label' => _PROFILE_MI_LAST_LOGIN, 'field' => 'last_login'],
+                    'level'  => ['label' => _PROFILE_MI_ACTIVE, 'field' => 'level'],
+                ],
+                static function (XoopsObject $user): array {
+                    $id = (int) $user->getVar('uid');
+
+                    return [
+                        'id'       => $id,
+                        'title'    => (string) $user->getVar('uname', 'n'),
+                        'url'      => "user.php?op=edit&id=$id",
+                        'subtitle' => (string) $user->getVar('name', 'n'),
+                        'cells'    => [
+                            'email'  => (string) $user->getVar('email', 'n'),
+                            'joined' => formatTimestamp((int) $user->getVar('user_regdate'), 's'),
+                            'login'  => (int) $user->getVar('last_login') > 0 ? formatTimestamp((int) $user->getVar('last_login'), 's') : _PROFILE_MI_NEVER,
+                            'level'  => (int) $user->getVar('level') > 0 ? _YES : _NO,
+                        ],
+                        'actions'  => ['edit' => "user.php?op=edit&id=$id", 'delete' => "user.php?op=delete&id=$id"],
+                    ];
+                },
+                ['item' => ['edit' => ['label' => _EDIT, 'icon' => 'pen'], 'delete' => ['label' => _DELETE, 'icon' => 'trash']]],
+                ['level' => ['label' => _PROFILE_MI_ACTIVE, 'options' => ['' => _ALL, '1' => _YES, '0' => _NO], 'value' => $level]]
+            );
+            break;
+        }
         include_once $GLOBALS['xoops']->path('/class/xoopsformloader.php');
         $form = new XoopsThemeForm(_PROFILE_AM_EDITUSER, 'form', 'user.php');
         $lastUid = \Xmf\Request::getInt('lastuid', 0, 'GET');

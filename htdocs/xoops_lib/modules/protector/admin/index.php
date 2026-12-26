@@ -18,12 +18,34 @@
  */
 
 include_once __DIR__ . '/admin_header.php';
-xoops_cp_header();
+$moduleWorkspace->header();
 
-$indexAdmin = new ModuleAdmin();
+if ($moduleWorkspace->modern()) {
+    require_once dirname(__DIR__) . '/class/protector.php';
+    $protectorLog = $xoopsDB->prefix($moduleDir . '_log');
+    $countSince   = static function (int $seconds) use ($xoopsDB, $protectorLog): int {
+        $result = $xoopsDB->query("SELECT COUNT(*) FROM `{$protectorLog}` WHERE `timestamp` > NOW() - INTERVAL {$seconds} SECOND");
 
-echo $indexAdmin->addNavigation(basename(__FILE__));
-echo $indexAdmin->renderIndex();
+        return $xoopsDB->isResultSet($result) && $result instanceof \mysqli_result ? (int) ($xoopsDB->fetchRow($result)[0] ?? 0) : 0;
+    };
+    $attention = [];
+    if (!defined('PROTECTOR_PRECHECK_INCLUDED') || !defined('PROTECTOR_POSTCHECK_INCLUDED')) {
+        $attention[] = ['label' => _MI_PROTECTOR_HOME_UNPATCHED, 'url' => 'advisory.php', 'icon' => 'triangle-exclamation'];
+    }
+    $configsFolder = XOOPS_VAR_PATH . '/protector';
+    if (!is_writable($configsFolder)) {
+        $attention[] = ['label' => sprintf(_AM_FMT_CONFIGSNOTWRITABLE, $configsFolder), 'url' => 'center.php?page=center', 'icon' => 'folder'];
+    }
+    $moduleWorkspace->home($attention, [
+        _MI_PROTECTOR_HOME_DAY     => $countSince(86400),
+        _MI_PROTECTOR_HOME_WEEK    => $countSince(7 * 86400),
+        _MI_PROTECTOR_HOME_BLOCKED => count(Protector::getInstance()->get_bad_ips()),
+    ], null, '<p>' . htmlspecialchars(XOOPS_VERSION . ' / PHP ' . PHP_VERSION, ENT_QUOTES | ENT_HTML5) . '</p>');
+} else {
+    $indexAdmin = \Xmf\Module\Admin::getInstance();
+    $moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
+    echo $indexAdmin->renderIndex();
+}
 
 include __DIR__ . '/admin_footer.php';
 //xoops_cp_footer();

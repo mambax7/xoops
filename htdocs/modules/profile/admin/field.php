@@ -20,21 +20,25 @@ use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
 require_once dirname(__DIR__) . '/include/functions.php';
-xoops_cp_header();
+$op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', (Request::hasVar('id', 'GET') || Request::hasVar('id', 'POST')) ? 'edit' : 'list', 'GET');
+$isList = in_array($op, ['list'], true);
+$moduleWorkspace->header($isList ? [['label' => _ADD . ' ' . _PROFILE_AM_FIELD, 'url' => 'field.php?op=new', 'icon' => 'plus', 'primary' => true], ['label' => _PROFILE_MI_ORDER, 'url' => 'field.php?op=order', 'icon' => 'arrow-down-1-9']] : [], !$isList && 'order' !== $op);
 $indexAdmin = \Xmf\Module\Admin::getInstance();
 
 $indexAdmin->addItemButton(_ADD . ' ' . _PROFILE_AM_FIELD, 'field.php?op=new', 'add', '');
 
-$indexAdmin->displayNavigation(basename(__FILE__));
-echo $indexAdmin->renderButton('right', '');
+$moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
+if (!$moduleWorkspace->modern()) {
+    echo $indexAdmin->renderButton('right', '');
+}
 
-$op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', (Request::hasVar('id', 'GET') || Request::hasVar('id', 'POST')) ? 'edit' : 'list', 'GET');
 /** @var ProfileFieldHandler $profilefield_handler */
 $profilefield_handler = xoops_getModuleHandler('field');
 
 switch ($op) {
     default:
     case 'list':
+    case 'order':
         $fields = $profilefield_handler->getObjects(null, true, false);
 
         /** @var XoopsModuleHandler $module_handler */
@@ -55,6 +59,7 @@ switch ($op) {
             }
         }
         $GLOBALS['xoopsTpl']->assign('categories', $categories);
+        $categoryNames = $categories;
         unset($categories);
         $valuetypes = [
             XOBJ_DTYPE_ARRAY   => _PROFILE_AM_ARRAY,
@@ -95,8 +100,47 @@ switch ($op) {
             $fields[$i]['canDelete']             = $fields[$i]['field_config'];
             $fields[$i]['fieldtype']             = $fieldtypes[$fields[$i]['field_type']];
             $fields[$i]['valuetype']             = $valuetypes[$fields[$i]['field_valuetype']];
+            $fields[$i]['category']              = $categoryNames[$fields[$i]['cat_id']] ?? _PROFILE_AM_DEFAULT;
             $categories[$fields[$i]['cat_id']][] = $fields[$i];
             $weights[$fields[$i]['cat_id']][]    = $fields[$i]['field_weight'];
+        }
+        if ('order' !== $op && $moduleWorkspace->modern()) {
+            $rows = [];
+            foreach ($fields as $field) {
+                $id      = (int) $field['field_id'];
+                $actions = $field['canEdit'] ? ['edit' => "field.php?op=edit&id=$id"] : [];
+                if ($field['canEdit'] && !empty($field['field_options'])) {
+                    $actions['options'] = "field.php?op=edit-option-strings&id=$id";
+                }
+                if ($field['canDelete']) {
+                    $actions['delete'] = "field.php?op=delete&id=$id";
+                }
+                // Objects as arrays carry values that are already prepared for the page.
+                $title  = html_entity_decode((string) $field['field_title'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $rows[] = [
+                    'id'         => $id,
+                    'title'      => '' !== $title ? $title : (string) $field['field_name'],
+                    'url'        => $actions['edit'] ?? 'field.php',
+                    'subtitle'   => (string) $field['field_name'],
+                    'cells'      => [
+                        'category' => html_entity_decode((string) $field['category'], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                        'type'     => (string) $field['fieldtype'],
+                        'required' => $field['field_required'] ? _YES : _NO,
+                        'weight'   => (int) $field['field_weight'],
+                    ],
+                    'sortValues' => ['weight' => (int) $field['field_weight']],
+                    'actions'    => $actions,
+                ];
+            }
+            $moduleWorkspace->arrayTable([
+                'title' => _PROFILE_AM_TITLE, 'category' => _PROFILE_AM_CATEGORY, 'type' => _PROFILE_AM_TYPE,
+                'required' => _PROFILE_AM_REQUIRED, 'weight' => _PROFILE_AM_WEIGHT,
+            ], $rows, ['item' => [
+                'edit'    => ['label' => _EDIT, 'icon' => 'pen'],
+                'options' => ['label' => _PROFILE_MI_OPTIONS, 'icon' => 'list-check'],
+                'delete'  => ['label' => _DELETE, 'icon' => 'trash'],
+            ]]);
+            break;
         }
         //sort fields order in categories
         foreach (array_keys($categories) as $i) {

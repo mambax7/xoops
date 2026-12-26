@@ -355,7 +355,7 @@ button.formButton,
     padding: 6px 16px;
     margin-inline-start: 0;
     background: var(--primary);
-    color: white;
+    color: var(--m2-on-primary);
     border: none;
     border-radius: var(--radius-sm);
     font-size: 13px;

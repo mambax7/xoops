@@ -21,15 +21,17 @@ use Xmf\Request;
 
 include_once __DIR__ . '/admin_header.php';
 require_once dirname(__DIR__) . '/include/functions.php';
-xoops_cp_header();
+$op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', (Request::hasVar('id', 'GET') || Request::hasVar('id', 'POST')) ? 'edit' : 'list', 'GET');
+$isList = in_array($op, ['list'], true);
+$moduleWorkspace->header($isList ? [['label' => _ADD . ' ' . _PROFILE_AM_CATEGORY, 'url' => 'category.php?op=new', 'icon' => 'plus', 'primary' => true]] : [], !$isList && 'order' !== $op);
 $indexAdmin = \Xmf\Module\Admin::getInstance();
 
 $indexAdmin->addItemButton(_ADD . ' ' . _PROFILE_AM_CATEGORY, 'category.php?op=new', 'add', '');
 
-$indexAdmin->displayNavigation(basename(__FILE__));
-echo $indexAdmin->renderButton('right', '');
-
-$op = Request::hasVar('op', 'POST') ? Request::getCmd('op', 'list', 'POST') : Request::getCmd('op', (Request::hasVar('id', 'GET') || Request::hasVar('id', 'POST')) ? 'edit' : 'list', 'GET');
+$moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
+if (!$moduleWorkspace->modern()) {
+    echo $indexAdmin->renderButton('right', '');
+}
 
 /** @var ProfileCategoryHandler $handler */
 $handler = xoops_getModuleHandler('category');
@@ -39,6 +41,26 @@ switch ($op) {
         $criteria = new CriteriaCompo();
         $criteria->setSort('cat_weight');
         $criteria->setOrder('ASC');
+        if ($moduleWorkspace->modern()) {
+            $rows = [];
+            foreach ($handler->getObjects($criteria) as $category) {
+                $id     = (int) $category->getVar('cat_id');
+                $rows[] = [
+                    'id'         => $id,
+                    'title'      => profile_resolveLang((string) $category->getVar('cat_title', 'n')),
+                    'url'        => "category.php?op=edit&id=$id",
+                    'subtitle'   => profile_resolveLang((string) $category->getVar('cat_description', 'n')),
+                    'cells'      => ['weight' => (int) $category->getVar('cat_weight')],
+                    'sortValues' => ['weight' => (int) $category->getVar('cat_weight')],
+                    'actions'    => ['edit' => "category.php?op=edit&id=$id", 'delete' => "category.php?op=delete&id=$id"],
+                ];
+            }
+            $moduleWorkspace->arrayTable(['title' => _PROFILE_AM_TITLE, 'weight' => _PROFILE_AM_WEIGHT], $rows, ['item' => [
+                'edit'   => ['label' => _EDIT, 'icon' => 'pen'],
+                'delete' => ['label' => _DELETE, 'icon' => 'trash'],
+            ]]);
+            break;
+        }
         $categories = $handler->getObjects($criteria, true, false);
         foreach ($categories as &$category) {
             $category['cat_title'] = profile_resolveLang((string) $category['cat_title']);

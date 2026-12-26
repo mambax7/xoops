@@ -1,62 +1,39 @@
 <div id="help-template" class="outer">
-    <h1 class="head">Help: <a class="ui-corner-all tooltip" href="<{$xoops_url}>/modules/profile/admin/index.php" title="Back to the Administration of Profile"> Profile <img src="<{xoAdminIcons 'home.png'}>" alt="Back to the Administration of Profile"/></a></h1>
-    <!-- -----Help Content ---------- -->
-    <h4 class="odd">DESCRIPTION</h4>
+    <h2 id="overview">Overview</h2>
+    <p>User Profile adds your own fields to the accounts of your members, for example a city or a birthday. You also decide which steps the registration has and which groups can see, edit and search each field.</p>
 
-    <p class="even">The Profile module is for managing custom user profile fields.</p>
-    <h4 class="odd">INSTALL/UNINSTALL</h4>
+    <h2 id="installation">Installation</h2>
+    <p>The module comes with XOOPS.</p>
+    <ol>
+        <li>For an update of XOOPS, back up the database first.</li>
+        <li>Open <strong>System</strong>, <strong>Modules</strong>. Install the module, or update it if it is installed already. Do not uninstall it for an update: that deletes all fields and what your members entered in them.</li>
+    </ol>
 
-    <p>No special measures necessary, follow the standard installation process – extract the /profile folder into the ../modules directory. Install the module through Admin -> System Module -> Modules.</p>
-
-    <p>Detailed instructions on installing modules are available in the <a href="https://www.gitbook.com/book/xoops/xoops-operations-guide/" target="_blank" title="XOOPS Operations Manual">XOOPS Operations Manual</a> <br><br></p>
-    <h4 class="odd">OPERATING INSTRUCTIONS</h4>
-
-    <p class="even">To set up this module you need to:</p>
+    <h2 id="usage">Usage</h2>
+    <h3>First steps for administrators</h3>
+    <ol>
+        <li>Open <strong>Categories</strong>. A category is a group of fields on the profile page. Edit the existing ones or add your own.</li>
+        <li>Open <strong>Fields</strong>. Add a field, choose its type and its category, and decide whether it is required. <strong>Change order</strong> sets the order of the fields.</li>
+        <li>Open <strong>Registration Steps</strong>. A registration can have several pages; you choose the step for each field in the form of the field.</li>
+        <li>Open <strong>Permissions</strong>. Set who can edit and search each field, and whose profiles a group can open. The link <strong>Visibility</strong> leads to the rules for who sees a field.</li>
+    </ol>
+    <h3>Accounts</h3>
+    <p><strong>Users</strong> lists all accounts. The filter shows only accounts that are active, or only those that are not. You can edit and delete an account there.</p>
+    <h3>Fewer spam registrations</h3>
     <ul>
-        <li>Configure your preferences for the module (see ‘Preferences’) and optionally the Profile block if you intend to use it (see ‘Blocks’).</li>
-        <li>Edit existing Categories or add new ones.</li>
-        <li>Edit existing Fields or add new ones. Here you can specify which fields will be visible in which category, and if they will be visible during user registration.</li>
-        <li>Define the order of Registration steps.</li>
-        <li>And finally, you can set permissions for individual fields - which ones are editable, which ones are searchable.<br><br></li>
+        <li>Switch on <strong>Use Captcha after the second Registration step?</strong> in the preferences.</li>
+        <li>Set <strong>Save after step</strong> to No for the first step, so that an account is created only when the registration is complete.</li>
+        <li>In the preferences of the module Protector, choose an action for <strong>Stop Forum Spam</strong>.</li>
     </ul>
-    <h4 class="odd">Anti-Spam measures</h4>
 
-    <p class="even">To minimize spam registrations, do the following:</p>
-
-    <ul>
-        <li> go to the Protector module in Admin, go to Preferences, and then at the bottom, at this option:
-
-            "Stop Forum Spam"
-            Checks POST data against spammers registered on www.stopforumspam.com database. <br>
-            Set it to "Ban the IP (no limit)"
-        </li>
-        <br>
-
-        <li> in /class/captcha/config.php, make sure that the mode is set as "text":<br><br>
-
-    <span style="font-style: italic;">     return $config = array(<br>
-    'disabled' => false, // Disable CAPTCHA<br>
-    'mode' => 'text', // default mode, you can choose 'text', 'image', 'recaptcha'(requires api key)<br>
-    'name' => 'xoopscaptcha', // captcha name<br>
-    'skipmember' => true, // Skip CAPTCHA check for members<br>
-    'maxattempts' => 10, // Maximum attempts for each session<br>
-    );</span></li>
-        <br>
-
-        <li> In the Profile module, go to Admin and in the Basic step located at:<br>
-
-            /modules/profile/admin/step.php?id=1<br>
-
-            set the "Save after stop" to "No"
-        </li>
-        <br><br>
-
-        <li> In Profile Preferences, set the "Use Captcha after the second Registration step" Option to "Yes" (it is the default)</li>
-        <br>
-        <ul>
-
-            <h4 class="odd">TUTORIAL</h4>
-
-            <p class="even">Tutorial coming soon.<br></p>
-            <!-- -----Help Content ---------- -->
+    <h2 id="troubleshooting">Troubleshooting</h2>
+    <h3>A field does not appear on the profile page</h3>
+    <p><strong>Why:</strong> The group of the visitor may not see it, or the field is empty.</p>
+    <p><strong>What to do:</strong> Open <strong>Permissions</strong>, then <strong>Visibility</strong>, and add the group.</p>
+    <h3>A field is missing in the registration</h3>
+    <p><strong>Why:</strong> It belongs to no registration step.</p>
+    <p><strong>What to do:</strong> Open <strong>Fields</strong>, edit the field and choose a step.</p>
+    <h3>Members cannot change a field</h3>
+    <p><strong>Why:</strong> Their group may not edit it.</p>
+    <p><strong>What to do:</strong> Open <strong>Permissions</strong> and allow the group to edit the field.</p>
 </div>

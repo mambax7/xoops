@@ -19,13 +19,13 @@
 include_once dirname(__DIR__, 3) . '/include/cp_header.php';
 include_once dirname(__DIR__, 3) . '/class/xoopsformloader.php';
 include_once __DIR__ . '/admin_header.php';
-xoops_cp_header();
+$moduleWorkspace->header();
 
 $aboutAdmin = \Xmf\Module\Admin::getInstance();
 
-$aboutAdmin->displayNavigation(basename(__FILE__));
+$moduleWorkspace->navigation($aboutAdmin, basename(__FILE__));
 \Xmf\Module\Admin::setPaypal('xoopsfoundation@gmail.com');
-$aboutAdmin->displayAbout(false);
+echo \Xoops\ModuleTools\Admin\Workspace::moduleAbout($workspaceHelper->getModule(), 'xoopsfoundation@gmail.com');
 
 include_once __DIR__ . '/admin_footer.php';
 //xoops_cp_footer();

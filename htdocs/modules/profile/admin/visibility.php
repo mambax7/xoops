@@ -26,7 +26,7 @@ require_once dirname(__DIR__) . '/include/functions.php';
 //this dirty hack will have to do it
 $_SERVER['REQUEST_URI'] = 'admin/permissions.php';
 
-xoops_cp_header();
+$moduleWorkspace->header(active: 'permissions');
 
 $op = Request::getCmd('op', 'visibility');
 

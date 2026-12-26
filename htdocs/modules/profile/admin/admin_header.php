@@ -51,3 +51,16 @@ if (!isset($GLOBALS['xoopsTpl']) || !is_object($GLOBALS['xoopsTpl'])) {
     include_once $GLOBALS['xoops']->path('/class/template.php');
     $GLOBALS['xoopsTpl'] = new XoopsTpl();
 }
+
+// The shared admin workspace of ModuleTools
+if (!class_exists(\Xoops\ModuleTools\Admin\ModuleWorkspace::class)) {
+    redirect_header(XOOPS_URL . '/admin.php', 3, 'ModuleTools 1.12.0 or later is required.');
+    exit;
+}
+$workspaceHelper = \Xmf\Module\Helper::getHelper('profile');
+$workspaceUser   = $GLOBALS['xoopsUser'] ?? null;
+if (!\Xoops\ModuleTools\Admin\Workspace::canAdminister($workspaceHelper->getModule(), $workspaceUser instanceof XoopsUser ? $workspaceUser : null)) {
+    \Xoops\ModuleTools\Common\Output::sendResponse('text/plain', status: 403);
+    exit;
+}
+$moduleWorkspace = new \Xoops\ModuleTools\Admin\ModuleWorkspace($workspaceHelper, $workspaceUser, (require __DIR__ . '/workspace.php')['pages']);

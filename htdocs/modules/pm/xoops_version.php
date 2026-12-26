@@ -111,3 +111,7 @@ $modversion['config'][] = [
     'valuetype'   => 'text',
     'default'     => _MI_PM_PRUNEMESSAGEDEFAULT,
 ];
+
+if (class_exists(\Xoops\ModuleTools\Admin\Workspace::class)) {
+    \Xoops\ModuleTools\Admin\Workspace::register($modversion, 'admin/workspace-tools.php');
+}

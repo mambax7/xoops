@@ -421,3 +421,7 @@ $modversion['hasNotification'] = 0;
 $modversion['onInstall']   = 'oninstall.php';
 $modversion['onUpdate']    = 'onupdate.php';
 $modversion['onUninstall'] = 'onuninstall.php';
+
+if (class_exists(\Xoops\ModuleTools\Admin\Workspace::class)) {
+    \Xoops\ModuleTools\Admin\Workspace::register($modversion, 'admin/workspace-tools.php');
+}

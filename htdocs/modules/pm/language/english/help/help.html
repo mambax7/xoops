@@ -1,27 +1,30 @@
 <div id="help-template" class="outer">
-    <h1 class="head">Help: <a class="ui-corner-all tooltip" href="<{$xoops_url}>/modules/pm/admin/admin.php" title="Back to the administration of PM">
-        Private Messaging <img src="<{xoAdminIcons 'home.png'}>" alt="Back to the administration of PM"/></a></h1>
-    <!-- -----Help Content ---------- -->
-    <h4 class="odd">DESCRIPTION</h4>
+    <h2 id="overview">Overview</h2>
+    <p>Private Messaging lets the members of your site write messages to each other. Every member has an inbox, an outbox and a savebox.</p>
 
-    <p class="even">The PM module is for private messaging between users</p>
-    <h4 class="odd">INSTALL/UNINSTALL</h4>
+    <h2 id="installation">Installation</h2>
+    <p>The module comes with XOOPS.</p>
+    <ol>
+        <li>For an update of XOOPS, back up the database first.</li>
+        <li>Open <strong>System</strong>, <strong>Modules</strong>. Install the module, or update it if it is installed already.</li>
+    </ol>
 
-    <p>No special measures necessary, follow the standard installation process – extract the /pm folder into the ../modules directory. Install the
-        module through Admin -> System Module -> Modules.</p>
+    <h2 id="usage">Usage</h2>
+    <h3>First steps for administrators</h3>
+    <ol>
+        <li>Open the <strong>Preferences</strong> of the module. Set how many messages one page shows and how many messages a member can save.</li>
+        <li>Open <strong>System</strong>, <strong>Groups</strong> and give the groups that may write messages the access right for the module.</li>
+    </ol>
+    <h3>Delete old messages</h3>
+    <p>Open <strong>Prune Messages</strong> and choose the period. You decide whether only messages that were read are deleted, and whether saved messages stay. The members can get a message about it; you write its text in the preferences. Deleted messages cannot be restored.</p>
+    <h3>For members</h3>
+    <p>Open the inbox from the user menu. To write to somebody, use the message link on the page of that member.</p>
 
-    <p>Detailed instructions on installing modules are available in the <a href="https://www.gitbook.com/book/xoops/xoops-operations-guide/" target="_blank" title="XOOPS Operations Manual">XOOPS Operations
-        Manual</a></p>
-    <h4 class="odd">OPERATING INSTRUCTIONS</h4>
-
-    <p class="even">To set up this module you need to:</p>
-    <ul>
-        <li>You enter your Inbox directly from the front page, or by clicking on the top link “Go to module” in the PM's Admin area.</li>
-        <li>Configure your preferences for the module (see “Preferences”) and optionally the PM block if you intend to use it (see “Blocks”).</li>
-        <li>You can do mass deleting of your messages by using the “Prune” Messages" tab.</li>
-    </ul>
-    <h4 class="odd">TUTORIAL</h4>
-
-    <p class="even">Tutorial coming soon.</p>
-    <!-- -----Help Content ---------- -->
+    <h2 id="troubleshooting">Troubleshooting</h2>
+    <h3>A member cannot save another message</h3>
+    <p><strong>Why:</strong> The savebox is full.</p>
+    <p><strong>What to do:</strong> The member deletes saved messages, or you raise <strong>Maximum items in savebox</strong> in the preferences.</p>
+    <h3>Members cannot open their messages</h3>
+    <p><strong>Why:</strong> Their group has no access right for the module.</p>
+    <p><strong>What to do:</strong> Open <strong>System</strong>, <strong>Groups</strong> and give the group the access right.</p>
 </div>

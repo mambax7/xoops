@@ -19,7 +19,7 @@ require $mydirpath . '/mytrustdirname.php' ; // set $mytrustdirname
 
 require XOOPS_TRUST_PATH . '/modules/' . $mytrustdirname . '/admin/admin_header.php';
 
-xoops_cp_header();
+$moduleWorkspace->header();
 
 $queryFormat = "SELECT `type`, '%s' as age, COUNT(*) as count FROM `" . $xoopsDB->prefix($mydirname . '_log')
                . '` WHERE `timestamp` > NOW() - INTERVAL %d SECOND GROUP BY `type`, 2 ';
@@ -145,7 +145,7 @@ $GLOBALS['xoTheme']->addStylesheet('', [], $styles);
 
 $moduleAdmin = \Xmf\Module\Admin::getInstance();
 
-$moduleAdmin->displayNavigation(basename(__FILE__));
+$moduleWorkspace->navigation($moduleAdmin, basename(__FILE__));
 
 echo '<h3>' . _AM_ADMINSTATS_TITLE . '</h3>';
 echo '<div class="ct-chart xct-minor-seventh"></div>';
@@ -176,7 +176,7 @@ new Chartist.Bar('.ct-chart', {
   }
 });
 */
-xoops_cp_footer();
+$moduleWorkspace->footer();
 
 /*
 SELECT `type`, 'month', COUNT(*) FROM `wvgw_protector_log` WHERE `timestamp` < NOW() - 30*24*60*60 GROUP BY `type`, 2
