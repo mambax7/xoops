@@ -220,4 +220,15 @@ final class MyTextSanitizerMissingExtensionTest extends TestCase
         $this->expectExceptionMessage("Text sanitizer extension 'censor' is not available");
         $this->capture(fn() => $myts->censorString($text));
     }
+
+    #[Test]
+    public function censorStringHandsBackAValueWithoutTextInsteadOfReportingAMissingExtension(): void
+    {
+        $myts = $this->sanitizer();
+
+        foreach ([false, null, ''] as $value) {
+            $text = $value;
+            self::assertSame($value, $myts->censorString($text));
+        }
+    }
 }

@@ -131,6 +131,30 @@ final class XoopsModuleLoadInfoLanguageTest extends TestCase
         self::assertSame('english', $this->loadedWith('..'));
     }
 
+    #[Test]
+    public function variablesOfAManifestDoNotChangeTheModule(): void
+    {
+        $this->put('modules/' . $this->dirname . '/xoops_version.php', '<?php $modversion = ["name" => $dirname, "dirname" => $dirname, "site" => $xoopsConfig["sitename"]]; $dirname = "system"; $file = $modVersions = $verbose = "changed";');
+        $GLOBALS['xoopsConfig'] = ['language' => 'english', 'sitename' => 'My site'];
+
+        foreach (['first', 'from the cache'] as $time) {
+            $module = new \XoopsModule();
+            self::assertTrue($module->loadInfo($this->dirname, false));
+            self::assertSame([$this->dirname, $this->dirname, 'My site'], [$module->getInfo('dirname'), $module->getInfo('name'), $module->getInfo('site')], $time);
+        }
+    }
+
+    #[Test]
+    public function aManifestWithoutModversionGivesAnEmptyModule(): void
+    {
+        $this->put('modules/' . $this->dirname . '/xoops_version.php', '<?php $modversion = "broken";');
+        $GLOBALS['xoopsConfig'] = ['language' => 'english'];
+        $module = new \XoopsModule();
+
+        self::assertTrue($module->loadInfo($this->dirname, false));
+        self::assertSame(['dirname' => $this->dirname], $module->getInfo());
+    }
+
     /** Protector has no language folder of its own: its xoops_version.php loads the texts. */
     #[Test]
     public function aNameThatOnlyTheManifestCanTranslateIsShown(): void

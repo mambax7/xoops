@@ -203,8 +203,16 @@ class XoopsLocalAbstract
             return $date;
         }
 
-        if (($format === 'elapse' || $format === 'e') && $time < time()) {
-            $elapse = time() - $time;
+        if ($format === 'elapse' || $format === 'e') {
+            $elapse = time() - (int) $time;
+            if ($elapse < -60) {
+                // Not over yet: show the date. Otherwise "elapse" itself would be read as a date format.
+                $format = 'l';
+            }
+        }
+        if ($format === 'elapse' || $format === 'e') {
+            // Clocks of servers differ a little, so the last minute before a time counts as now.
+            $elapse = max(0, $elapse);
             if ($days = floor($elapse / (24 * 3600))) {
                 $num = $days > 1 ? sprintf(_DAYS, $days) : _DAY;
             } elseif ($hours = floor(($elapse % (24 * 3600)) / 3600)) {

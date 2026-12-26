@@ -808,6 +808,11 @@ class MyTextSanitizer
      */
     public function &censorString(&$text)
     {
+        // Nothing to censor. A setting can hold false, and the extension hands it back unchanged, so without
+        // this the false would be taken for a missing extension and stop the installation of the module.
+        if (!is_string($text) || $text === '') {
+            return $text;
+        }
         $ret = $this->executeExtension('censor', $text);
         if ($ret === false) {
             // MytsCensor::load() never returns false: the extension did not load (damaged install).

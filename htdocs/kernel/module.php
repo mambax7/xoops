@@ -302,6 +302,26 @@ class XoopsModule extends XoopsObject
     }
 
     /**
+     * Run a manifest and return its $modversion.
+     *
+     * In a method of its own, so that a manifest with a variable such as $dirname cannot change
+     * how loadInfo() goes on. $dirname and $xoopsConfig are there because manifests read them.
+     *
+     * @param string $manifestPath full path of xoops_version.php
+     * @param string $dirname      folder of the module
+     *
+     * @return array<string, mixed> empty if the manifest sets no $modversion
+     */
+    private static function readManifest(string $manifestPath, string $dirname): array
+    {
+        global $xoopsConfig;
+        $modversion = [];
+        include $manifestPath;
+
+        return is_array($modversion) ? $modversion : [];
+    }
+
+    /**
      * Load the module info for this module
      *
      * @param string $dirname Module directory
@@ -343,11 +363,7 @@ class XoopsModule extends XoopsObject
 
             return false;
         }
-        // Initialised before the include so it is defined on every path even if a
-        // malformed xoops_version.php never assigns it; the include below overwrites it
-        // for a well-formed manifest.
-        $modversion = [];
-        include $file;
+        $modversion = self::readManifest($file, $dirname);
         // Keep the manifest's own spelling of its dirname only when it names THE SAME
         // FOLDER this was loaded from, compared case-insensitively -- that is what a
         // case-insensitive filesystem treats as one directory, and a module's own casing
@@ -356,8 +372,7 @@ class XoopsModule extends XoopsObject
         // ($dirname, already basename()'d above). This blocks a hostile package from
         // poisoning every getInfo('dirname') consumer and, via loadInfoAsVar(), the
         // persisted xoops_modules.dirname column, or from pointing metadata loads at
-        // another module's directory. $modversion was initialised to an array above and a
-        // well-formed manifest keeps it one, so no further type guard is needed here.
+        // another module's directory. readManifest() always returns an array.
         $declared = isset($modversion['dirname']) ? (string) $modversion['dirname'] : '';
         if (0 !== strcasecmp($declared, $dirname)) {
             $modversion['dirname'] = $dirname;
