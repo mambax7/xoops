@@ -28,10 +28,12 @@
     let busy = false;
     let retryAt = 0;
     let dismissed = -1;
-    let remembered = config.remember; // until the server asks for the password all the same
     let state = '';
     let box = null;
     write('contact', contact);
+    // "Remember me" belongs to the last sign-in of this browser, so all tabs share it.
+    let remembered = config.remember;
+    write('remember', Number(remembered));
 
     const touch = event => {
         // Browsers also report a move when the page moves under a mouse that lies still.
@@ -58,12 +60,15 @@
         const asked = Date.now();
         try {
             const answer = await call({});
-            if (answer.locked) remembered = false;
             // An answer that says no is old when somebody has signed in since the question.
             if (answer.signedIn || !(read('contact') > asked)) {
                 // Locked: the password is enough. Otherwise nobody is signed in any more.
                 contact = answer.signedIn ? Date.now() : answer.locked ? Date.now() - life : 0;
                 write('contact', contact);
+                if (answer.locked) { // the server asks for the password all the same
+                    remembered = false;
+                    write('remember', 0);
+                }
             }
             retryAt = 0;
         } catch {
@@ -167,6 +172,7 @@
         const known = read('contact');
         // 0: the server has told one of the tabs that nobody is signed in any more.
         contact = known === 0 ? 0 : Math.min(now, Math.max(contact, known ?? 0));
+        remembered = Boolean(read('remember') ?? remembered);
         const left = contact + life - now;
         const here = remembered || Math.max(touched, read('touched')) > contact;
         if (left > lead) {
