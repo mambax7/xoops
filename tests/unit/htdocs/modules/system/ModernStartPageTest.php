@@ -7,12 +7,17 @@ namespace modulessystem;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+require_once dirname(__DIR__, 4) . '/fixtures/user-timestamp.php';
 require_once XOOPS_ROOT_PATH . '/class/database/mysqldatabase.php';
 require_once XOOPS_ROOT_PATH . '/kernel/module.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernActivity.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernDashboard.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/language/english/main.php';
 
+/**
+ * @copyright   (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license     GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
 final class ModernStartPageTest extends TestCase
 {
     #[Test]
@@ -64,6 +69,49 @@ final class ModernStartPageTest extends TestCase
         self::assertSame('newbb_posts', (new \ModernDashboard($this->database(['x_bb_posts', 'x_newbb_posts'], []), []))->table('newbb_posts'));
     }
 
+    #[Test]
+    public function aFailedCountIsNeitherShownNorKept(): void
+    {
+        xoops_load('XoopsCache');
+        \XoopsCache::delete('modern_waiting');
+        try {
+            $modules = [$this->module('contact'), $this->module('publisher')];
+            $tables  = ['x_contact', 'x_publisher_items'];
+            $failing = new \ModernDashboard($this->database($tables, null), $modules);
+            self::assertSame([], $failing->waiting());
+            self::assertSame([], $failing->counts());
+
+            self::assertSame(['contact' => 4, 'publisher' => 4], (new \ModernDashboard($this->database($tables, [4]), $modules))->waiting());
+            // From now on the number is kept, until the module itself is open.
+            $changed = $this->database($tables, [7]);
+            self::assertSame(['contact' => 4, 'publisher' => 4], (new \ModernDashboard($changed, $modules))->waiting());
+            self::assertSame(['contact' => 7, 'publisher' => 4], (new \ModernDashboard($changed, $modules))->waiting('contact'));
+            self::assertSame(['contact' => 7, 'publisher' => 7], (new \ModernDashboard($changed, $modules))->waiting('', true));
+
+            // A count ends after five minutes, although another one was written later.
+            \XoopsCache::write('modern_waiting', ['contact' => ['count' => 1, 'time' => time() - 301], 'publisher' => ['count' => 2, 'time' => time() - 60]], 300);
+            self::assertSame(['contact' => 7, 'publisher' => 2], (new \ModernDashboard($changed, $modules))->waiting());
+        } finally {
+            \XoopsCache::delete('modern_waiting');
+        }
+    }
+
+    #[Test]
+    public function eventsOfBothModulesAreShownInTheirOrder(): void
+    {
+        $now       = time();
+        $database  = $this->database(['x_wgevents_event', 'x_extcal_event'], null, [
+            'x_wgevents_event' => [['id' => 1, 'title' => 'Second', 'start' => $now + 2 * 86400, 'allday' => 0], ['id' => 2, 'title' => 'Fourth', 'start' => $now + 9 * 86400, 'allday' => 1]],
+            'x_extcal_event'   => [['id' => 3, 'title' => 'First', 'start' => $now + 86400, 'allday' => 0], ['id' => 4, 'title' => 'Third', 'start' => $now + 3 * 86400, 'allday' => 0], ['id' => 5, 'title' => 'Fifth', 'start' => $now + 20 * 86400, 'allday' => 0]],
+        ]);
+        $modules   = [$this->module('extcal'), $this->module('wgevents')];
+        $events    = (new \ModernActivity($database, new \ModernDashboard($database, $modules), $modules, []))->events();
+
+        self::assertNotNull($events);
+        self::assertSame(['First', 'Second', 'Third', 'Fourth'], array_column($events['events'], 'title'));
+        self::assertNull((new \ModernActivity($database, new \ModernDashboard($database, []), [], []))->events());
+    }
+
     private function module(string $dirname): \XoopsModule
     {
         $module = $this->createStub(\XoopsModule::class);
@@ -74,22 +122,31 @@ final class ModernStartPageTest extends TestCase
 
     /**
      * @param list<string> $tables names with the prefix x_
-     * @param list<int>    $row    answer to every other query
+     * @param list<int>|null $row  answer to every other query, null when they fail
+     * @param array<string, list<array<string, mixed>>> $records of a table
      */
-    private function database(array $tables, array $row): \XoopsDatabase
+    private function database(array $tables, ?array $row, array $records = []): \XoopsDatabase
     {
         $rows     = [];
         $database = $this->createStub(\XoopsMySQLDatabase::class);
         $database->method('prefix')->willReturnCallback(static fn(string $table = ''): string => '' === $table ? 'x' : 'x_' . $table);
-        $database->method('isResultSet')->willReturn(true);
-        $database->method('query')->willReturnCallback(static function (string $sql) use (&$rows, $tables, $row): bool {
-            $rows = str_starts_with($sql, 'SHOW TABLES') ? array_map(static fn(string $table): array => [$table], $tables) : [$row];
+        $database->method('isResultSet')->willReturnCallback(static fn(mixed $result): bool => true === $result);
+        $database->method('query')->willReturnCallback(static function (string $sql) use (&$rows, $tables, $row, $records): bool {
+            $found = array_filter($records, static fn(string $table): bool => str_contains($sql, $table), ARRAY_FILTER_USE_KEY);
+            $rows  = match (true) {
+                str_starts_with($sql, 'SHOW TABLES') => array_map(static fn(string $table): array => [$table], $tables),
+                [] !== $found => reset($found),
+                null === $row => [],
+                default => [$row],
+            };
 
-            return true;
+            return [] !== $rows;
         });
-        $database->method('fetchRow')->willReturnCallback(static function () use (&$rows): array|false {
+        $next = static function () use (&$rows): array|false {
             return array_shift($rows) ?? false;
-        });
+        };
+        $database->method('fetchRow')->willReturnCallback($next);
+        $database->method('fetchArray')->willReturnCallback($next);
 
         return $database;
     }

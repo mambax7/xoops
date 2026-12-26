@@ -5,8 +5,12 @@
  *
  * Only modules that the current user may administer are asked.
  *
- * @copyright   (c) 2000-2026 XOOPS Project (www.xoops.org)
+ * @category    Theme
+ * @package     Modern Theme
+ * @author      XOOPS Development Team
+ * @copyright   (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license     GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link        https://xoops.org
  */
 class ModernDashboard
 {
@@ -31,7 +35,7 @@ class ModernDashboard
         'wgevents'      => ['table' => 'wgevents_event', 'label' => '_MODERN_EVENTS', 'where' => 'status IN (3, 4, 5)', 'date' => 'datecreated', 'card' => '_MODERN_CARD_EVENTS', 'new' => 'admin/event.php?op=new'],
         'wggallery'     => ['table' => 'wggallery_images', 'label' => '_MODERN_IMAGES', 'where' => 'img_state = 1', 'date' => 'img_date', 'card' => '_MODERN_CARD_IMAGES', 'new' => 'upload.php'],
         'wgteams'       => ['table' => 'wgteams_members', 'label' => '_MODERN_MEMBERS'],
-        'xnewsletter'   => ['table' => 'xnewsletter_letter', 'label' => '_MODERN_LETTERS', 'date' => 'letter_created', 'card' => '_MODERN_CARD_LETTERS', 'new' => 'admin/letter.php?op=new_letter'],
+        'xnewsletter'   => ['table' => 'xnewsletter_letter', 'label' => '_MODERN_LETTERS', 'where' => 'letter_sent > 0', 'date' => 'letter_sent', 'card' => '_MODERN_CARD_LETTERS', 'new' => 'admin/letter.php?op=new_letter'],
         'xoopsfaq'      => ['table' => 'xoopsfaq_contents', 'label' => '_MODERN_ANSWERS', 'where' => 'contents_active = 1'],
         'xoopspartners' => ['table' => 'partners', 'label' => '_MODERN_PARTNERS', 'where' => 'status = 1'],
         'xoopspoll'     => ['table' => 'xoopspoll_desc', 'label' => '_MODERN_POLLS', 'date' => 'start_time', 'card' => '_MODERN_CARD_POLLS'],
@@ -52,7 +56,7 @@ class ModernDashboard
     /** Seconds that the menu keeps a counter. The start page and the module itself always count again. */
     private const KEEP_WAITING = 300;
 
-    /** @var array<string, array{total: int, recent: int}> */
+    /** @var array<string, array{total: int, recent: int}|null> */
     private array $stats = [];
 
     /** @var array<string, int>|null */
@@ -123,17 +127,24 @@ class ModernDashboard
         }
         xoops_load('XoopsCache');
         $kept          = XoopsCache::read('modern_waiting');
-        $kept          = is_array($kept) ? array_map(intval(...), $kept) : []; // the cache returns text
+        $kept          = is_array($kept) ? $kept : [];
         $counts        = $kept;
         $this->waiting = [];
         foreach (self::WAITING as $dirname => [$table, $condition]) {
             if (!isset($this->modules[$dirname])) {
                 continue;
             }
-            if ($all || $dirname === $current || !isset($counts[$dirname])) {
-                $counts[$dirname] = $this->count($this->table($table), $condition);
+            // Every count has its own time, because writing the list again keeps the older ones longer.
+            $old = (int) ($counts[$dirname]['time'] ?? 0) <= time() - self::KEEP_WAITING;
+            if ($all || $old || $dirname === $current) {
+                $count = $this->count($this->table($table), $condition);
+                if (null === $count) {
+                    unset($counts[$dirname]); // the database did not answer: nothing is shown and nothing is kept
+                    continue;
+                }
+                $counts[$dirname] = ['count' => $count, 'time' => time()];
             }
-            $this->waiting[$dirname] = $counts[$dirname];
+            $this->waiting[$dirname] = (int) $counts[$dirname]['count']; // the cache returns text
         }
         if ($counts !== $kept) {
             XoopsCache::write('modern_waiting', $counts, self::KEEP_WAITING);
@@ -151,12 +162,13 @@ class ModernDashboard
     {
         $rest = [];
         foreach (self::CONTENT as $dirname => $content) {
-            if (isset($content['card'], $this->modules[$dirname]) && '' !== $this->table($content['table']) && $this->stats($dirname)['total'] > 0) {
-                $rest[$dirname] = $this->stats($dirname)['total'];
+            $total = isset($content['card'], $this->modules[$dirname]) ? ($this->stats($dirname)['total'] ?? 0) : 0;
+            if ($total > 0) {
+                $rest[$dirname] = $total;
             }
         }
         arsort($rest);
-        $first = array_filter(['publisher', 'newbb', 'users'], fn(string $name): bool => isset($rest[$name]) || ('users' === $name && $this->isAllowed(XOOPS_SYSTEM_USER)));
+        $first = array_filter(['publisher', 'newbb', 'users'], fn(string $name): bool => isset($rest[$name]) || ('users' === $name && $this->isAllowed(XOOPS_SYSTEM_USER) && null !== $this->stats($name)));
         $names = array_slice(array_unique([...$first, ...array_keys($rest)]), 0, self::CARDS);
 
         return array_map(fn(string $name): array => [
@@ -185,16 +197,19 @@ class ModernDashboard
         return $conditions ? implode(' AND ', $conditions) : '1 = 1';
     }
 
-    /** @return array{total: int, recent: int} visible records, and those of the last 30 days */
-    private function stats(string $name): array
+    /** @return array{total: int, recent: int}|null visible records, and those of the last 30 days; null when the number is not known */
+    private function stats(string $name): ?array
     {
-        if (!isset($this->stats[$name])) {
+        if (!array_key_exists($name, $this->stats)) {
             $content = $this->content($name);
+            if ('' === $this->table($content['table'])) {
+                return $this->stats[$name] = null;
+            }
             $recent  = isset($content['date']) ? sprintf('SUM(`%s` > %d)', $content['date'], time() - 30 * 86400) : '0';
             $result  = $this->db->query("SELECT COUNT(*), $recent FROM " . $this->db->prefix($this->table($content['table'])) . ' WHERE ' . $this->visible($name));
             $row     = $this->db->isResultSet($result) ? $this->db->fetchRow($result) : false;
 
-            $this->stats[$name] = ['total' => $row ? (int) $row[0] : 0, 'recent' => $row ? (int) $row[1] : 0];
+            $this->stats[$name] = $row ? ['total' => (int) $row[0], 'recent' => (int) $row[1]] : null;
         }
 
         return $this->stats[$name];
@@ -235,8 +250,9 @@ class ModernDashboard
     {
         $counts = [];
         foreach (self::CONTENT as $dirname => $content) {
-            if (isset($this->modules[$dirname]) && '' !== $this->table($content['table'])) {
-                $counts[$dirname] = sprintf(constant($content['label']), $this->stats($dirname)['total']);
+            $stats = isset($this->modules[$dirname]) ? $this->stats($dirname) : null;
+            if (null !== $stats) {
+                $counts[$dirname] = sprintf(constant($content['label']), $stats['total']);
             }
         }
 
@@ -285,6 +301,8 @@ class ModernDashboard
     /**
      * NewBB before version 5 has its posts in bb_posts. Another module with a known dirname can have other tables.
      *
+     * @param string $name name in the lists above, without the prefix
+     *
      * @return string an empty string when the site has no such table
      */
     public function table(string $name): string
@@ -306,8 +324,8 @@ class ModernDashboard
         return '';
     }
 
-    /** The parameters come from the lists above, never from a request. */
-    private function count(string $table, string $condition = '1 = 1'): int
+    /** The parameters come from the lists above, never from a request. Null when the query fails. */
+    private function count(string $table, string $condition = '1 = 1'): ?int
     {
         if ('' === $table) {
             return 0;
@@ -315,10 +333,16 @@ class ModernDashboard
         $result = $this->db->query('SELECT COUNT(*) FROM ' . $this->db->prefix($table) . ' WHERE ' . $condition);
         $row    = $this->db->isResultSet($result) ? $this->db->fetchRow($result) : false;
 
-        return $row ? (int) $row[0] : 0;
+        return $row ? (int) $row[0] : null;
     }
 
-    /** May this administrator open the section of the System module? */
+    /**
+     * May this administrator open the section of the System module?
+     *
+     * @param int $category one of the constants XOOPS_SYSTEM_...
+     *
+     * @return bool
+     */
     public function isAllowed(int $category): bool
     {
         require_once XOOPS_ROOT_PATH . '/modules/system/constants.php';

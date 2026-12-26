@@ -48,10 +48,12 @@ class ModernThemeWidgetLoader
      * instantiates each one, checks if it implements ModernThemeWidgetInterface
      * and is enabled, then collects and sorts widget data by priority.
      *
+     * @param list<string>|null $dirnames only the widgets of these modules, null for all
+     *
      * @return array Associative array of widget data keyed by module dirname,
      *               sorted by priority (lower number = higher priority)
      */
-    public function loadWidgets()
+    public function loadWidgets(?array $dirnames = null)
     {
         /** @var XoopsModuleHandler $module_handler */
         $module_handler = xoops_getHandler('module');
@@ -64,6 +66,9 @@ class ModernThemeWidgetLoader
 
         foreach ($modules as $module) {
             $dirname = $module->getVar('dirname');
+            if (null !== $dirnames && !in_array($dirname, $dirnames, true)) {
+                continue;
+            }
             $widgetFile = XOOPS_ROOT_PATH . '/modules/' . $dirname . '/class/ModernThemeWidget.php';
 
             // Validate resolved path is within the modules directory

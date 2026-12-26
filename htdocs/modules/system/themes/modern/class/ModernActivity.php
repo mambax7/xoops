@@ -5,8 +5,12 @@
  *
  * Only modules that the current user may administer are asked.
  *
- * @copyright   (c) 2000-2026 XOOPS Project (www.xoops.org)
+ * @category    Theme
+ * @package     Modern Theme
+ * @author      XOOPS Development Team
+ * @copyright   (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license     GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link        https://xoops.org
  */
 class ModernActivity
 {
@@ -30,8 +34,10 @@ class ModernActivity
     private array $modules = [];
 
     /**
-     * @param list<XoopsModule>    $modules
-     * @param array<string, array> $widgets what the modules deliver with ModernThemeWidget
+     * @param XoopsDatabase        $db
+     * @param ModernDashboard      $dashboard knows the tables and the rights
+     * @param list<XoopsModule>    $modules   that this user may administer
+     * @param array<string, array> $widgets   what the modules deliver with ModernThemeWidget
      */
     public function __construct(private readonly XoopsDatabase $db, private readonly ModernDashboard $dashboard, array $modules, private readonly array $widgets)
     {
@@ -63,16 +69,20 @@ class ModernActivity
     }
 
     /**
+     * The next ones of all modules with events.
+     *
      * @return array{all: string, events: list<array{title: string, link: string, start: string, date: string, allday: bool}>}|null null without a module for events
      */
     public function events(): ?array
     {
+        $all    = null;
+        $events = [];
         foreach (self::EVENT_SOURCES as $dirname => [$sql, $page]) {
             if (!$this->has($dirname, self::EVENT_TABLES[$dirname])) {
                 continue;
             }
-            $base   = XOOPS_URL . "/modules/$dirname/";
-            $events = [];
+            $base = XOOPS_URL . "/modules/$dirname/";
+            $all ??= $base . 'index.php';
             foreach ($this->rows(sprintf($sql, $this->db->prefix(self::EVENT_TABLES[$dirname]), time()), self::EVENTS) as $row) {
                 $events[] = [
                     'title'  => (string) $row['title'],
@@ -82,18 +92,21 @@ class ModernActivity
                     'allday' => (bool) $row['allday'],
                 ];
             }
-
-            return ['all' => $base . 'index.php', 'events' => $events];
         }
+        usort($events, static fn(array $a, array $b): int => $a['start'] <=> $b['start']);
 
-        return null;
+        return null === $all ? null : ['all' => $all, 'events' => array_slice($events, 0, self::EVENTS)];
     }
 
     /**
      * One row in HTML. Names and titles come from members, so they are escaped here.
      *
      * @param string $text  text of the language file with %1$s for the name and %2$s for the title
+     * @param string $name  of the member or guest
+     * @param string $title of the entry
      * @param string $link  of the title, or of the name when the text has no title; may be empty
+     *
+     * @return string HTML
      */
     public static function sentence(string $text, string $name, string $title, string $link): string
     {
@@ -173,7 +186,7 @@ class ModernActivity
             return [];
         }
         $rows = [];
-        foreach ($this->rows(sprintf('SELECT com_id, com_title, com_uid, com_created FROM %s WHERE com_status = 2 ORDER BY com_created DESC', $this->db->prefix('xoopscomments'))) as $row) {
+        foreach ($this->rows(sprintf('SELECT com_id, com_title, com_uid, com_created FROM %s WHERE com_status = 2 AND com_created <= %d ORDER BY com_created DESC', $this->db->prefix('xoopscomments'), time())) as $row) {
             $rows[] = $this->systemRow('chat', _MODERN_DID_COMMENT, (string) $row['com_title'], '/modules/system/admin.php?fct=comments&op=comments_jump&com_id=' . (int) $row['com_id'], _MODERN_COMMENTS, (int) $row['com_created'], (int) $row['com_uid']);
         }
 
@@ -187,7 +200,7 @@ class ModernActivity
             return [];
         }
         $rows = [];
-        foreach ($this->rows(sprintf('SELECT uid, uname, user_regdate FROM %s WHERE level > 0 ORDER BY user_regdate DESC', $this->db->prefix('users'))) as $row) {
+        foreach ($this->rows(sprintf('SELECT uid, uname, user_regdate FROM %s WHERE level > 0 AND user_regdate <= %d ORDER BY user_regdate DESC', $this->db->prefix('users'), time())) as $row) {
             $rows[] = $this->systemRow('user', _MODERN_DID_JOIN, (string) $row['uname'], '/userinfo.php?uid=' . (int) $row['uid'], _MODERN_CARD_MEMBERS, (int) $row['user_regdate'], (int) $row['uid']);
         }
 

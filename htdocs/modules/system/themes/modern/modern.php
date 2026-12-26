@@ -335,6 +335,6 @@ class XoopsGuiModern extends XoopsSystemGui
 
         $own = array_map(static fn(XoopsModule $module): string => (string) $module->getVar('dirname', 'n'), $modules);
 
-        return array_intersect_key((new ModernThemeWidgetLoader())->loadWidgets(), array_flip($own));
+        return (new ModernThemeWidgetLoader())->loadWidgets($own);
     }
 }
