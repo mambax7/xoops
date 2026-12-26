@@ -13,6 +13,7 @@
         </div>
     </div>
     <div class="clear"></div>
+    <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-comment-sorter" cellspacing="1" class="outer tablesorter">
         <thead>
         <tr>

@@ -23,6 +23,7 @@
         </td>
     </tr>
 </table>
+<{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
 <{if isset($banner_count) && $banner_count == true}>
     <table id="xo-bannerslist-sorter" cellspacing="1" class="outer tablesorter">
         <thead>

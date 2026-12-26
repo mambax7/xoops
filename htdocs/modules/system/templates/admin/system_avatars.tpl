@@ -50,6 +50,7 @@
 <{/if}>
 <!-- Display Avatar list for each category -->
 <{if !empty($avatars_list)}>
+    <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <{foreach item=avatar from=$avatars_list|default:null}>
         <div class="floatleft">
             <div class="ui-corner-all xo-thumb txtcenter">

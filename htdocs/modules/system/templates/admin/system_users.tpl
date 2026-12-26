@@ -19,6 +19,7 @@
         </div>
     </div>
     <div class="clear">&nbsp;</div>
+    <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-users-sorter" cellspacing="1" class="outer tablesorter">
         <thead>
         <tr>

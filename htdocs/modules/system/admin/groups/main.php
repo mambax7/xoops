@@ -28,7 +28,8 @@ if (!is_object($xoopsUser) || !is_object($xoopsModule) || !$xoopsUser->isAdmin($
     exit(_NOPERM);
 }
 // Parameters
-$nb_group = xoops_getModuleOption('groups_pager', 'system');
+require_once XOOPS_ROOT_PATH . '/modules/system/class/PerPage.php';
+$perPage = SystemPerPage::fromRequest('groups', (int) xoops_getModuleOption('groups_pager', 'system'));
 // Get Action type
 $op = Request::hasVar('op', 'POST') ? Request::getString('op', 'list', 'POST') : Request::getString('op', 'list', 'GET');
 // Get groups handler
@@ -68,10 +69,11 @@ switch ($op) {
         $criteria = new CriteriaCompo();
         $criteria->setSort('groupid');
         $criteria->setOrder('ASC');
-        $criteria->setStart($start);
-        $criteria->setLimit($nb_group);
         // Count group
         $groups_count = $groups_Handler->getCount($criteria);
+        $start = $perPage->start($groups_count, $start);
+        $criteria->setStart($start);
+        $criteria->setLimit($perPage->limit);
         $groups_arr   = $groups_Handler->getAll($criteria);
         // Assign Template variables
         $xoopsTpl->assign('groups_count', $groups_count);
@@ -103,10 +105,9 @@ switch ($op) {
             }
         }
         // Display Page Navigation
-        if ($groups_count > $nb_group) {
-            $nav = new XoopsPageNav($groups_count, $nb_group, $start, 'start', 'fct=groups&amp;op=list');
-            $xoopsTpl->assign('nav_menu', $nav->renderNav(4));
-        }
+        $query = ['fct' => 'groups', 'op' => 'list'];
+        $xoopsTpl->assign('per_page', $perPage->bar($groups_count, $start, $query));
+        $xoopsTpl->assign('nav_menu', $perPage->nav($groups_count, $start, $query));
         break;
 
         //Add a group

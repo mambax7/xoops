@@ -87,6 +87,7 @@ define('_AM_SYSTEM_SNAPSHOT', 'Support Snapshot');
 define('_AM_SYSTEM_SNAPSHOT_DESC', 'A read-only report of this site: what is installed, what needs attention, and a version of it that is safe to share when asking for help.');
 
 // Number of entries on one page, and texts to copy
+define('_AM_SYSTEM_PER_PAGE', 'Per page');
 define('_AM_SYSTEM_PER_PAGE_SHOWN', '%1$d to %2$d of %3$d');
 define('_AM_SYSTEM_PER_PAGE_SHOW', 'Show');
 define('_AM_SYSTEM_COPY', 'Copy');

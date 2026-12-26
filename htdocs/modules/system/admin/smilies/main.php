@@ -28,7 +28,8 @@ if (!xoops_getModuleOption('active_smilies', 'system')) {
 }
 
 // Parameters
-$nb_smilies  = xoops_getModuleOption('smilies_pager', 'system');
+require_once XOOPS_ROOT_PATH . '/modules/system/class/PerPage.php';
+$perPage = SystemPerPage::fromRequest('smilies', (int) xoops_getModuleOption('smilies_pager', 'system'));
 $mimetypes   = ['image/gif', 'image/jpeg', 'image/pjpeg', 'image/x-png', 'image/png'];
 $upload_size = 500000;
 // Get Action type
@@ -77,10 +78,11 @@ switch ($op) {
         $criteria = new CriteriaCompo();
         $criteria->setSort('id');
         $criteria->setOrder('ASC');
-        $criteria->setStart($start);
-        $criteria->setLimit($nb_smilies);
         // Count smilies
         $smilies_count = $smilies_Handler->getCount($criteria);
+        $start = $perPage->start($smilies_count, $start);
+        $criteria->setStart($start);
+        $criteria->setLimit($perPage->limit);
         $smilies_arr   = $smilies_Handler->getAll($criteria);
         // Assign Template variables
         $xoopsTpl->assign('smilies_count', $smilies_count);
@@ -102,10 +104,9 @@ switch ($op) {
             }
         }
         // Display Page Navigation
-        if ($smilies_count > $nb_smilies) {
-            $nav = new XoopsPageNav($smilies_count, $nb_smilies, $start, 'start', 'fct=smilies&amp;op=list');
-            $xoopsTpl->assign('nav_menu', $nav->renderNav(4));
-        }
+        $query = ['fct' => 'smilies', 'op' => 'list'];
+        $xoopsTpl->assign('per_page', $perPage->bar($smilies_count, $start, $query));
+        $xoopsTpl->assign('nav_menu', $perPage->nav($smilies_count, $start, $query));
         break;
 
         // New smilie

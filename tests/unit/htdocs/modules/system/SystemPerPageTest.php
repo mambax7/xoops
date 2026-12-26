@@ -63,7 +63,7 @@ final class SystemPerPageTest extends TestCase
     #[Test]
     public function anotherPreferenceJoinsTheList(): void
     {
-        self::assertSame([15, 20, 30, 60, 120], \SystemPerPage::fromRequest('images', 20)->bar(87, 0, '', [])['choices']);
+        self::assertSame([15, 20, 30, 60, 120], \SystemPerPage::fromRequest('images', 20)->bar(87, 0, [])['choices']);
         self::assertSame(15, \SystemPerPage::fromRequest('images', 0)->limit, 'an empty preference');
     }
 
@@ -73,8 +73,23 @@ final class SystemPerPageTest extends TestCase
         $perPage = \SystemPerPage::fromRequest('images', 60);
 
         self::assertSame([0, 60, 60, 0, 0], [$perPage->start(87, 45), $perPage->start(87, 75), $perPage->start(87, 5000), $perPage->start(87, -3), $perPage->start(0, 10)]);
-        $bar = $perPage->bar(87, 60, 'Images', ['fct' => 'images']);
+        $bar = $perPage->bar(87, 60, ['fct' => 'images']);
         self::assertSame(['61 to 87 of 87', true, ['fct' => 'images', 'start' => '60']], [$bar['shown'], $bar['show'], $bar['query']]);
-        self::assertFalse($perPage->bar(15, 0, '', [])['show'], 'every choice would show the same');
+        self::assertFalse($perPage->bar(15, 0, [])['show'], 'every choice would show the same');
+    }
+
+    #[Test]
+    public function aSearchWithSpecialCharactersAndSeveralGroupsIsKept(): void
+    {
+        $perPage = \SystemPerPage::fromRequest('users', 15);
+        $query   = ['fct' => 'users', 'uname' => 'Tom & "Jerry"', 'selgroups' => [2, 5]];
+
+        self::assertSame(
+            ['fct' => 'users', 'uname' => 'Tom & "Jerry"', 'selgroups[0]' => '2', 'selgroups[1]' => '5', 'from' => '15'],
+            $perPage->bar(40, 15, $query, 'from')['query'],
+        );
+        $several = $perPage->bar(40, null, $query);
+        self::assertSame(['', false], [$several['shown'], isset($several['query']['start'])], 'a page with several lists');
+        self::assertSame('', $perPage->nav(15, 0, $query), 'one page needs no numbers');
     }
 }

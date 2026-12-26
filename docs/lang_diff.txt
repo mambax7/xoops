@@ -7,13 +7,13 @@ Below are language differences from one version to the next.
 Version 2.8.0 after Alpha 4
 ================================
 /htdocs/modules/system/language/english/admin.php
+- added define('_AM_SYSTEM_PER_PAGE', 'Per page');
 - added define('_AM_SYSTEM_PER_PAGE_SHOWN', '%1$d to %2$d of %3$d');
 - added define('_AM_SYSTEM_PER_PAGE_SHOW', 'Show');
 - added define('_AM_SYSTEM_COPY', 'Copy');
 - added define('_AM_SYSTEM_COPIED', 'Copied');
 
 /htdocs/modules/system/language/english/admin/images.php
-- added define('_AM_SYSTEM_IMAGES_PER_PAGE', 'Images per page');
 - added define('_AM_SYSTEM_IMAGES_ADDRESS', 'Address of the image');
 
 /htdocs/modules/system/themes/modern/language/english/main.php

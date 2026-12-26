@@ -19,9 +19,11 @@ use Xmf\Request;
  * The administrator chooses the number above the list. XOOPS keeps the choice until this
  * administrator signs out. Without a choice, the preference of the list counts.
  *
- *     $perPage = SystemPerPage::fromRequest('images', (int) xoops_getModuleOption('images_pager', 'system'));
+ *     $perPage = SystemPerPage::fromRequest('smilies', (int) xoops_getModuleOption('smilies_pager', 'system'));
  *     $start   = $perPage->start($total, Request::getInt('start', 0, 'GET'));
- *     $xoopsTpl->assign('per_page', $perPage->bar($total, $start, _AM_SYSTEM_IMAGES_PER_PAGE, ['fct' => 'images']));
+ *     $query   = ['fct' => 'smilies', 'op' => 'list'];
+ *     $xoopsTpl->assign('per_page', $perPage->bar($total, $start, $query));
+ *     $xoopsTpl->assign('nav_menu', $perPage->nav($total, $start, $query));
  *
  *     <{include file=$per_page.template}>
  *
@@ -83,23 +85,48 @@ final class SystemPerPage
     /**
      * The values for the template per_page.tpl.
      *
-     * @param int                   $total number of all entries
-     * @param int                   $start first entry of this page, from 0
-     * @param string                $label text before the choice
-     * @param array<string, string> $query other parameters of the address
+     * @param int                  $total     number of all entries; of the longest list, if a page has several
+     * @param int|null             $start     first entry of this page, from 0; null if a page has several lists
+     * @param array<string, mixed> $query     other parameters of the address
+     * @param string               $startName name of the parameter for the first entry
      *
      * @return array<string, mixed>
      */
-    public function bar(int $total, int $start, string $label, array $query): array
+    public function bar(int $total, ?int $start, array $query, string $startName = 'start'): array
     {
+        $fields = [];
+        foreach (explode('&', http_build_query(null === $start ? $query : $query + [$startName => $start])) as $pair) {
+            [$name, $value] = array_map(urldecode(...), explode('=', $pair, 2));
+            $fields[$name]  = $value;
+        }
+
         return [
             'template' => dirname(__DIR__) . '/templates/admin/per_page.tpl',
             'show'     => $total > $this->choices[0],
-            'label'    => $label,
             'choices'  => $this->choices,
             'limit'    => $this->limit,
-            'query'    => $query + ['start' => (string) $start],
-            'shown'    => sprintf(_AM_SYSTEM_PER_PAGE_SHOWN, $start + 1, min($total, $start + $this->limit), $total),
+            'query'    => $fields,
+            'shown'    => null === $start ? '' : sprintf(_AM_SYSTEM_PER_PAGE_SHOWN, $start + 1, min($total, $start + $this->limit), $total),
         ];
+    }
+
+    /**
+     * The page numbers.
+     *
+     * @param int                  $total     number of all entries
+     * @param int                  $start     first entry of this page, from 0
+     * @param array<string, mixed> $query     other parameters of the address
+     * @param string               $startName name of the parameter for the first entry
+     *
+     * @return string HTML; empty if everything is on one page
+     */
+    public function nav(int $total, int $start, array $query, string $startName = 'start'): string
+    {
+        if ($total <= $this->limit) {
+            return '';
+        }
+        require_once XOOPS_ROOT_PATH . '/class/pagenav.php';
+
+        return (string) (new XoopsPageNav($total, $this->limit, $start, $startName, http_build_query($query, '', '&amp;')))->renderNav(4);
     }
 }

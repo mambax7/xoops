@@ -47,7 +47,6 @@ $xoTheme->addScript('modules/system/js/admin.js');
 include_once $GLOBALS['xoops']->path('/include/comment_constants.php');
 xoops_loadLanguage('comment');
 
-$limit_array     = [20, 50, 100];
 $status_array    = [XOOPS_COMMENT_PENDING => _CM_PENDING, XOOPS_COMMENT_ACTIVE => _CM_ACTIVE, XOOPS_COMMENT_HIDDEN => _CM_HIDDEN];
 $status_array2   = [
     XOOPS_COMMENT_PENDING => '<span style="text-decoration: none; font-weight: bold; color: #008000;">' . _CM_PENDING . '</span>',
@@ -235,12 +234,10 @@ switch ($op) {
         $xoopsTpl->assign('comments_count', $comments_count);
 
         if ($comments_count > 0) {
-            $comments_start = Request::getInt('comments_start', 0, 'GET');
-            $comments_limit = Request::getInt('comments_limit', 0, 'GET');
-            if (!in_array($comments_limit, $limit_array)) {
-                $comments_limit = xoops_getModuleOption('comments_pager', 'system');
-            }
-            $criteria->setLimit($comments_limit);
+            require_once XOOPS_ROOT_PATH . '/modules/system/class/PerPage.php';
+            $perPage        = SystemPerPage::fromRequest('comments', (int) xoops_getModuleOption('comments_pager', 'system'));
+            $comments_start = $perPage->start($comments_count, Request::getInt('comments_start', 0, 'GET'));
+            $criteria->setLimit($perPage->limit);
             $criteria->setStart($comments_start);
 
             $comments_arr = $comments_Handler->getObjects($criteria, true);
@@ -266,14 +263,6 @@ switch ($op) {
             $form .= '<option value="' . $k . '"' . $sel . '>' . $v . '</option>';
         }
 
-        $form .= '</select>&nbsp;<select name="comments_limit">';
-        foreach ($limit_array as $k) {
-            $sel = '';
-            if (isset($limit) && $k == $limit) {
-                $sel = ' selected';
-            }
-            $form .= '<option value="' . $k . '"' . $sel . '>' . $k . '</option>';
-        }
         $form .= '</select>&nbsp;<input type="hidden" name="fct" value="comments" /><input type="submit" value="' . _GO . '" name="selsubmit" /></form>';
 
         $xoopsTpl->assign('form_sort', $form);
@@ -338,11 +327,9 @@ switch ($op) {
                 unset($comments);
             }
 
-            if ($comments_count > $comments_limit) {
-                include_once XOOPS_ROOT_PATH . '/class/pagenav.php';
-                $nav = new XoopsPageNav($comments_count, $comments_limit, $comments_start, 'comments_start', 'fct=comments&amp;comments_module=' . $comments_module . '&amp;comments_status=' . $comments_status);
-                $xoopsTpl->assign('nav', $nav->renderNav());
-            }
+            $query = ['fct' => 'comments', 'comments_module' => $comments_module, 'comments_status' => $comments_status];
+            $xoopsTpl->assign('per_page', $perPage->bar($comments_count, $comments_start, $query, 'comments_start'));
+            $xoopsTpl->assign('nav', $perPage->nav($comments_count, $comments_start, $query, 'comments_start'));
         }
         break;
 }
