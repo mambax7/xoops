@@ -4,6 +4,12 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
+Version 2.8.0 after Alpha 4
+================================
+/htdocs/language/english/admin.php
+- added define('_AD_WARNING_MODULE_FAILED', 'The module %1$s could not be loaded and is switched off for now: %2$s<br>Update the module, or deactivate it under System > Modules.');
+
+================================
 2026-12-25: Version 2.8.0 Alpha 4
 ================================
 /htdocs/modules/system/language/english/admin.php

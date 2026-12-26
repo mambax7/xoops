@@ -65,6 +65,15 @@ xoops_cp_header();
  */
 // Define Stylesheet
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
+// Not one of the warnings that can be switched off: the module does not work.
+foreach (XoopsPreload::getInstance()->getFailedModules() as $failedModule => $failedReason) {
+    xoops_error(sprintf(
+        _AD_WARNING_MODULE_FAILED,
+        htmlspecialchars($failedModule, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        htmlspecialchars(str_replace(XOOPS_ROOT_PATH, '', $failedReason), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+    ));
+    echo '<br>';
+}
 if (!isset($xoopsConfig['admin_warnings_enable']) || $xoopsConfig['admin_warnings_enable']) {
     // The warnings are findings of the diagnostics collector (class/diagnostics),
     // printed with the same texts and in the same order as before. The checks

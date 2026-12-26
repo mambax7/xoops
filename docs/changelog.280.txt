@@ -5,6 +5,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 - ModuleTools 1.12.0 (before: 1.11.0).
 - Templates can use <{$id|intval}> again. Smarty 5 stopped with "unknown modifier".
+- A module that cannot be loaded no longer stops the whole site. XOOPS leaves it out, writes the reason into the PHP error log and names the module on the first page of the administration. Protector is the exception: a site does not run without it unnoticed.
 - altsys is no longer part of XOOPS. System > Blocks, Templates and Preferences have done its work for a long time. A site with an old module that still needs altsys can keep its folder xoops_lib/libs/altsys; without such a module, delete the folder after the update.
 - XML-RPC is removed, as announced with 2.7.5: xmlrpc.php, the setting xmlrpc_enabled and the classes in class/xml/rpc. It was off by default. Delete xmlrpc.php and class/xml/rpc on an updated site.
 - Installer: a step that fails shows its error, and "Continue" stays off until it has worked. "Retry" repeats the step; the installer first removes what the failed attempt has left behind. An existing site is not touched. Before, the installer could reach its last page without any data stored.

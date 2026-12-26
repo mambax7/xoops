@@ -678,4 +678,54 @@ class XoopsPreloadTest extends TestCase
 
         $prop->setValue($instance, $events);
     }
+
+    /** Sets up modules/<name>/preloads/core.php in the real modules folder and removes it again. */
+    private function withPreload(string $module, string $code, callable $check): void
+    {
+        $root = XOOPS_ROOT_PATH . '/modules/' . $module;
+        self::assertDirectoryDoesNotExist($root);
+        mkdir($root . '/preloads', 0777, true);
+        file_put_contents($root . '/preloads/core.php', $code);
+        $log = ini_set('error_log', $root . '/error.log');
+        try {
+            $check($root);
+        } finally {
+            ini_set('error_log', (string) $log);
+            array_map(unlink(...), array_merge(glob($root . '/preloads/*') ?: [], glob($root . '/*.log') ?: []));
+            rmdir($root . '/preloads');
+            rmdir($root);
+        }
+    }
+
+    public function testAModuleThatCannotBeLoadedIsLeftOutAndNamed(): void
+    {
+        $module = 'brokendemo' . bin2hex(random_bytes(3));
+        $this->withPreload($module, '<?php \\Not\\There\\Anywhere::start();', function (string $root) use ($module): void {
+            $preload = new ActiveModulesReadProbe([$module]);
+            $preload->_preloads = [['module' => $module, 'file' => 'core', 'filename' => 'core.php']];
+            $preload->_events = [];
+            $preload->setEvents();
+
+            self::assertSame([], $preload->_events);
+            self::assertSame([$module], array_keys($preload->getFailedModules()));
+            self::assertStringContainsString('Not\\There\\Anywhere', $preload->getFailedModules()[$module]);
+            self::assertStringContainsString($module, (string) file_get_contents($root . '/error.log'));
+        });
+    }
+
+    public function testProtectorIsNeverLeftOutSilently(): void
+    {
+        $name = 'unittest' . bin2hex(random_bytes(3));
+        $file = XOOPS_ROOT_PATH . '/modules/protector/preloads/' . $name . '.php';
+        file_put_contents($file, "<?php throw new \\LogicException('$name');");
+        try {
+            $preload = new ActiveModulesReadProbe([]);
+            $preload->_preloads = [['module' => 'protector', 'file' => $name, 'filename' => $name . '.php']];
+            $this->expectException(\LogicException::class);
+            $this->expectExceptionMessage($name);
+            $preload->setEvents();
+        } finally {
+            unlink($file);
+        }
+    }
 }

@@ -51,6 +51,9 @@ class XoopsPreload
 
     private bool $activeModuleListAvailable = true;
 
+    /** @var array<string, string> dirname => why the module was left out of this request */
+    private array $failedModules = [];
+
     /**
      * Constructor
      *
@@ -123,6 +126,16 @@ class XoopsPreload
     public function hasActiveModuleList(): bool
     {
         return $this->activeModuleListAvailable;
+    }
+
+    /**
+     * Active modules whose preload failed. Their events do not run in this request.
+     *
+     * @return array<string, string> dirname => message of the error
+     */
+    public function getFailedModules(): array
+    {
+        return $this->failedModules;
     }
 
     /**
@@ -239,7 +252,21 @@ class XoopsPreload
                 continue;
             }
 
-            include_once $path;
+            if (isset($this->failedModules[$preload['module']])) {
+                continue;
+            }
+            try {
+                include_once $path;
+            } catch (\Throwable $error) {
+                // A site must not run without its protection and not know it.
+                if ('protector' === $preload['module']) {
+                    throw $error;
+                }
+                // One module must not stop the site, or nobody could deactivate it.
+                $this->failedModules[$preload['module']] = $error->getMessage();
+                error_log(sprintf('XOOPS: module %s was left out, its preload %s failed: %s in %s:%d', $preload['module'], $filename, $error->getMessage(), $error->getFile(), $error->getLine()));
+                continue;
+            }
             $class_name = ucfirst($preload['module']) . ucfirst($preload['file']) . 'Preload';
             if (!class_exists($class_name)) {
                 continue;
