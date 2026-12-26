@@ -101,7 +101,15 @@
 
 <details class="m2-card m2-fold">
     <summary><{$smarty.const._MODERN_SYSTEM_INFORMATION}></summary>
-    <dl class="m2-facts"><{foreach key=name item=value from=$m2_system}><div><dt><{$name|escape}></dt><dd><{$value|escape}></dd></div><{/foreach}></dl>
+    <div class="m2-info">
+        <{foreach item=part from=$m2_system}>
+        <section>
+            <h3><{m2icon icon=$part.icon}><{$part.title|escape}></h3>
+            <dl class="m2-facts"><{foreach key=name item=value from=$part.facts}><div><dt><{$name|escape}></dt><dd><bdi><{$value|escape}></bdi></dd></div><{/foreach}></dl>
+        </section>
+        <{/foreach}>
+    </div>
+    <{if $m2_snapshot}><p class="m2-info-link"><a href="<{$xoops_url}>/modules/system/admin.php?fct=snapshot"><{$smarty.const._MODERN_OPEN_SNAPSHOT}></a></p><{/if}>
 </details>
 <{if !empty($composerPackages)}>
 <details class="m2-card m2-fold"<{if !empty($composerAdvisoriesAffected)}> open<{/if}>>

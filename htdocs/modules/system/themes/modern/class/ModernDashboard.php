@@ -340,6 +340,37 @@ class ModernDashboard
     }
 
     /**
+     * What the section "System Information" shows. Checks and details are in the Support Snapshot.
+     *
+     * @param string $server version that the database reports
+     * @param string $smarty version of Smarty
+     *
+     * @return list<array{title: string, icon: string, facts: array<string, string>}>
+     */
+    public static function systemInformation(string $server, string $smarty): array
+    {
+        // MariaDB reports for example 10.6.22-MariaDB, or 5.5.5-10.6.22-MariaDB-log
+        $database = preg_match('/([\d.]+)-MariaDB/i', $server, $found) ? ['MariaDB' => $found[1]] : ['MySQL' => $server];
+        $limits   = [
+            _MODERN_MEMORY_LIMIT       => (string) ini_get('memory_limit'),
+            _MODERN_UPLOAD_MAX_SIZE    => (string) ini_get('upload_max_filesize'),
+            _MODERN_POST_MAX_SIZE      => (string) ini_get('post_max_size'),
+            _MODERN_MAX_EXECUTION_TIME => ini_get('max_execution_time') . ' s',
+        ];
+
+        return [
+            ['title' => _MODERN_CORE_AND_SERVER, 'icon' => 'info', 'facts' => [
+                'XOOPS'                  => (string) preg_replace('/^XOOPS\s+/i', '', XOOPS_VERSION),
+                'PHP'                    => PHP_VERSION . ' (' . PHP_SAPI . ')',
+            ] + $database + [
+                'Smarty'                 => $smarty,
+                _MODERN_OPERATING_SYSTEM => 'Darwin' === PHP_OS_FAMILY ? 'macOS' : PHP_OS_FAMILY,
+            ]],
+            ['title' => _MODERN_PHP_LIMITS, 'icon' => 'sliders', 'facts' => $limits],
+        ];
+    }
+
+    /**
      * May this administrator open the section of the System module?
      *
      * @param int $category one of the constants XOOPS_SYSTEM_...

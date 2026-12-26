@@ -301,19 +301,18 @@ class XoopsGuiModern extends XoopsSystemGui
             'm2_counts'    => $dashboard->counts(),
             'm2_create'    => $dashboard->createLinks(),
             'm2_widgets'   => $widgets,
-            'm2_system'    => [
-                'XOOPS'                       => XOOPS_VERSION,
-                'PHP'                         => PHP_VERSION . ' (' . PHP_SAPI . ')',
-                'MySQL'                       => $xoopsDB->conn ? mysqli_get_server_info($xoopsDB->conn) : '',
-                'Smarty'                      => $tpl::SMARTY_VERSION,
-                _MODERN_OPERATING_SYSTEM      => PHP_OS,
-                _MODERN_MEMORY_LIMIT          => ini_get('memory_limit'),
-                _MODERN_UPLOAD_MAX_SIZE       => ini_get('upload_max_filesize'),
-                _MODERN_POST_MAX_SIZE         => ini_get('post_max_size'),
-                _MODERN_MAX_EXECUTION_TIME    => ini_get('max_execution_time') . ' s',
-            ],
+            'm2_system'    => ModernDashboard::systemInformation($xoopsDB->conn ? mysqli_get_server_info($xoopsDB->conn) : '', $tpl::SMARTY_VERSION),
+            'm2_snapshot'  => $this->mayOpenSnapshot($dashboard),
         ]);
         ComposerInfo::getComposerInfo($tpl);
+    }
+
+    private function mayOpenSnapshot(ModernDashboard $dashboard): bool
+    {
+        require_once XOOPS_ROOT_PATH . '/modules/system/constants.php';
+        $active = xoops_getModuleOption('active_snapshot', 'system');
+
+        return (false === $active || (bool) $active) && $dashboard->isAllowed(XOOPS_SYSTEM_SNAPSHOT);
     }
 
     /**

@@ -24,6 +24,9 @@ Version 2.8.0 after Alpha 4
 - added define('_MODERN_DID_PICTURE', '%1$s added the picture %2$s');
 - added define('_MODERN_DID_PICTURE_TO', '%1$s added a picture to %2$s');
 - added define('_MODERN_DID_PICTURES', '%1$s added %3$d pictures to %2$s');
+- added define('_MODERN_CORE_AND_SERVER', 'Core and server');
+- added define('_MODERN_PHP_LIMITS', 'PHP limits');
+- added define('_MODERN_OPEN_SNAPSHOT', 'Open Support Snapshot');
 - added define('_MODERN_DID_JOIN', '%1$s joined the site');
 - added define('_MODERN_UPCOMING', 'Upcoming events');
 - added define('_MODERN_ALL_EVENTS', 'All events');

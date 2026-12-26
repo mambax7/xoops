@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 require_once dirname(__DIR__, 4) . '/fixtures/user-timestamp.php';
 require_once XOOPS_ROOT_PATH . '/class/database/mysqldatabase.php';
 require_once XOOPS_ROOT_PATH . '/kernel/module.php';
+require_once XOOPS_ROOT_PATH . '/kernel/user.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernActivity.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernDashboard.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernIcons.php';
@@ -139,11 +140,19 @@ final class ModernStartPageTest extends TestCase
         $picture  = static fn(int $number, string $title, int $ago): array => ['img_submitter' => 5, 'img_albid' => 7, 'pictures' => $number, 'added' => $now - $ago, 'title' => $title, 'album' => 'Around the campus'];
         $database = $this->database(['x_wggallery_images'], null, [
             'x_wggallery_images' => [$picture(12, 'IMG_1', 60), $picture(1, 'The old gate', 90000), $picture(1, '', 180000)],
-            'x_users'            => [['uid' => 5, 'uname' => 'anna', 'name' => 'Anna']],
+            'x_users'            => [['uid' => 5, 'uname' => 'anna', 'name' => 'Anna', 'user_regdate' => 0]],
         ]);
         $modules  = [$this->module('wggallery')];
 
-        $rows = (new \ModernActivity($database, new \ModernDashboard($database, $modules), $modules, []))->recent();
+        $before = $GLOBALS['xoopsUser'] ?? null;
+        $admin  = $this->createStub(\XoopsUser::class);
+        $admin->method('getGroups')->willReturn([XOOPS_GROUP_ADMIN]);
+        $GLOBALS['xoopsUser'] = $admin;
+        try {
+            $rows = (new \ModernActivity($database, new \ModernDashboard($database, $modules), $modules, []))->recent();
+        } finally {
+            $GLOBALS['xoopsUser'] = $before;
+        }
 
         self::assertSame(
             ['Anna added 12 pictures to Around the campus', 'Anna added the picture The old gate', 'Anna added a picture to Around the campus'],
@@ -151,6 +160,19 @@ final class ModernStartPageTest extends TestCase
         );
         self::assertStringContainsString('/modules/wggallery/images.php?op=list&amp;alb_id=7"', $rows[0]['html']);
         self::assertSame('image', $rows[0]['icon']);
+    }
+
+    #[Test]
+    public function theDatabaseHasItsOwnName(): void
+    {
+        $facts = static fn(string $server): array => \ModernDashboard::systemInformation($server, '5.8.0')[0]['facts'];
+
+        self::assertSame('8.4.10', $facts('8.4.10')['MySQL']);
+        self::assertSame('10.6.22', $facts('10.6.22-MariaDB')['MariaDB']);
+        self::assertSame('10.11.6', $facts('5.5.5-10.11.6-MariaDB-log')['MariaDB']);
+        self::assertArrayNotHasKey('MySQL', $facts('10.6.22-MariaDB'));
+        self::assertStringNotContainsString('XOOPS', $facts('8.4.10')['XOOPS']);
+        self::assertSame('5.8.0', $facts('8.4.10')['Smarty']);
     }
 
     private function module(string $dirname): \XoopsModule

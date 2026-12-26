@@ -15,6 +15,9 @@ defined('_MODERN_SYSTEM_INFORMATION') || define('_MODERN_SYSTEM_INFORMATION', 'S
 defined('_MODERN_COMPOSER_PACKAGES') || define('_MODERN_COMPOSER_PACKAGES', 'Composer Packages');
 defined('_MODERN_COMPOSER_ADVISORIES_NONE') || define('_MODERN_COMPOSER_ADVISORIES_NONE', 'No published security advisory covers an installed version (checked with Packagist).');
 defined('_MODERN_COMPOSER_ADVISORIES_UNAVAILABLE') || define('_MODERN_COMPOSER_ADVISORIES_UNAVAILABLE', 'Advisory check unavailable.');
+defined('_MODERN_CORE_AND_SERVER') || define('_MODERN_CORE_AND_SERVER', 'Core and server');
+defined('_MODERN_PHP_LIMITS') || define('_MODERN_PHP_LIMITS', 'PHP limits');
+defined('_MODERN_OPEN_SNAPSHOT') || define('_MODERN_OPEN_SNAPSHOT', 'Open Support Snapshot');
 defined('_MODERN_OPERATING_SYSTEM') || define('_MODERN_OPERATING_SYSTEM', 'Operating System');
 defined('_MODERN_MEMORY_LIMIT') || define('_MODERN_MEMORY_LIMIT', 'Memory Limit');
 defined('_MODERN_UPLOAD_MAX_SIZE') || define('_MODERN_UPLOAD_MAX_SIZE', 'Upload Max Size');
