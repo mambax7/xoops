@@ -524,8 +524,9 @@ if (!empty($_SESSION['xoopsUserId'])) {
         });
     }
 }
+unset($factorRow, $endSession);
 $sess_handler->keepFor(XoopsAdminSession::keepFor($_SESSION, time(), $adminLifetime));
-unset($factorRow, $endSession, $adminLifetime);
+unset($adminLifetime);
 // Cookie is handled by session_set_cookie_params() in the session handler (PHP 8.2+)
 // user characteristics are established
 $xoopsPreload->triggerEvent('core.include.common.auth.success');

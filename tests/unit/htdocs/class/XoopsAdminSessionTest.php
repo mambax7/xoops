@@ -12,8 +12,12 @@ require_once XOOPS_ROOT_PATH . '/class/XoopsAdminSession.php';
 require_once XOOPS_ROOT_PATH . '/include/unlocksession.php';
 
 /**
+ * @category  Test
+ * @package   XOOPS
+ * @author    XOOPS Development Team
  * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
  */
 final class XoopsAdminSessionTest extends TestCase
 {
@@ -51,7 +55,7 @@ final class XoopsAdminSessionTest extends TestCase
     #[Test]
     public function theTimeCountsFromTheLastRequest(): void
     {
-        $session = self::session(self::LIFETIME);
+        $session = self::session(self::LIFETIME + 60); // the note can be a minute older than the request
 
         self::assertSame($session, \XoopsAdminSession::expire($session, self::NOW, self::LIFETIME));
     }
@@ -59,18 +63,18 @@ final class XoopsAdminSessionTest extends TestCase
     #[Test]
     public function aLockedSessionShowsNothingOfTheAccount(): void
     {
-        $session = \XoopsAdminSession::expire(self::session(self::LIFETIME + 1), self::NOW, self::LIFETIME);
+        $session = \XoopsAdminSession::expire(self::session(self::LIFETIME + 61), self::NOW, self::LIFETIME);
 
         self::assertCount(1, $session);
         self::assertArrayNotHasKey('xoopsUserId', $session);
         self::assertSame(5, \XoopsAdminSession::locked($session, self::NOW)['uid'] ?? null);
-        self::assertSame(\XoopsAdminSession::KEEP_LOCKED - 1, \XoopsAdminSession::keepFor($session, self::NOW, self::LIFETIME));
+        self::assertSame(\XoopsAdminSession::KEEP_LOCKED - 61, \XoopsAdminSession::keepFor($session, self::NOW, self::LIFETIME));
     }
 
     #[Test]
     public function unlockingBringsEverythingBack(): void
     {
-        $before = self::session(self::LIFETIME + 1);
+        $before = self::session(self::LIFETIME + 61);
         $locked = \XoopsAdminSession::locked(\XoopsAdminSession::expire($before, self::NOW, self::LIFETIME), self::NOW);
         self::assertNotNull($locked);
 
@@ -84,7 +88,7 @@ final class XoopsAdminSessionTest extends TestCase
     #[Test]
     public function aLockEndsAfterThreeDaysAndAfterFiveWrongPasswords(): void
     {
-        $session = \XoopsAdminSession::expire(self::session(self::LIFETIME + 1), self::NOW, self::LIFETIME);
+        $session = \XoopsAdminSession::expire(self::session(self::LIFETIME + 61), self::NOW, self::LIFETIME);
         $later   = self::NOW + \XoopsAdminSession::KEEP_LOCKED;
         self::assertSame([], \XoopsAdminSession::expire($session, $later, self::LIFETIME));
         self::assertSame([], \XoopsAdminSession::expire(self::session(self::LIFETIME + \XoopsAdminSession::KEEP_LOCKED), self::NOW, self::LIFETIME));
@@ -131,7 +135,7 @@ final class XoopsAdminSessionTest extends TestCase
     #[Test]
     public function onlyAFormOfThisSessionIsRecognized(): void
     {
-        $locked = \XoopsAdminSession::locked(\XoopsAdminSession::expire(self::session(self::LIFETIME + 1), self::NOW, self::LIFETIME), self::NOW);
+        $locked = \XoopsAdminSession::locked(\XoopsAdminSession::expire(self::session(self::LIFETIME + 61), self::NOW, self::LIFETIME), self::NOW);
         self::assertNotNull($locked);
 
         self::assertTrue(\XoopsAdminSession::ownsForm($locked, ['title' => 'x', 'XOOPS_TOKEN_REQUEST' => 'known']));
@@ -142,7 +146,7 @@ final class XoopsAdminSessionTest extends TestCase
     #[Test]
     public function rememberMeKeepsOnlyTheTokensOfTheSameAccount(): void
     {
-        $locked = \XoopsAdminSession::locked(\XoopsAdminSession::expire(self::session(self::LIFETIME + 1), self::NOW, self::LIFETIME), self::NOW);
+        $locked = \XoopsAdminSession::locked(\XoopsAdminSession::expire(self::session(self::LIFETIME + 61), self::NOW, self::LIFETIME), self::NOW);
         self::assertNotNull($locked);
 
         self::assertSame(['xoopsUserId', 'XOOPS_TOKEN_SESSION'], array_keys(\XoopsAdminSession::keepTokens(['xoopsUserId' => 5], $locked)));

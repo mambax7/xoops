@@ -135,6 +135,7 @@ function xoops_getHandler(string $name): object
             }
         },
         'config' => new class { public function getConfigsByCat(int $category): array { return ['auth_method' => 'xoops', 'ldap_users_bypass' => []]; } },
+        'groupperm' => new class { public function getItemIds(string $name, array $groups): array { return []; } },
         'notification' => new class { public function doLoginMaintenance(int $uid): void {} },
         default => throw new RuntimeException('Unexpected handler: ' . $name),
     };
@@ -213,6 +214,7 @@ if (isset($job['cookie'])) {
     $_COOKIE['remember'] = Xmf\Jwt\TokenFactory::build($key, $claims, 3600);
 }
 if ($job['request'] === 'common') {
+    require_once XOOPS_ROOT_PATH . '/class/XoopsAdminSession.php';
     $member_handler = xoops_getHandler('member');
     $xoopsDB = $db;
     $xoopsConfig = $GLOBALS['xoopsConfig'];

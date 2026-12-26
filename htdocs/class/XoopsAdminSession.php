@@ -89,7 +89,8 @@ final class XoopsAdminSession
             return $session;
         }
         $seen = (int) ($state['seen'] ?? 0);
-        if ($now - $seen <= $lifetime) {
+        // The note can be up to NOTE_AFTER older than the last request: never lock too early.
+        if ($now - $seen <= $lifetime + self::NOTE_AFTER) {
             return $session;
         }
         $until = $seen + $lifetime + self::KEEP_LOCKED;
@@ -174,6 +175,8 @@ final class XoopsAdminSession
      *
      * @param array{session: array<string, mixed>} $locked see locked()
      * @param array<array-key, mixed>              $post   the fields that were sent
+     *
+     * @return bool
      */
     public static function ownsForm(array $locked, array $post): bool
     {

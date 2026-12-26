@@ -121,6 +121,7 @@ return [
     '_US_TIMEZONE' => 'Time Zone',
     '_US_TYPEPASSTWICE' => '(type a new password twice to change it)',
     '_US_UNEEDAGREE' => 'Sorry, you have to agree to our disclaimer to get registered.',
+    '_US_UNLOCK_AGAIN' => 'The session could not be opened right now. Please try again.',
     '_US_UNLOCK_CONTINUE' => 'Continue',
     '_US_UNLOCK_FILES' => 'Files cannot be kept. Please choose them again afterward.',
     '_US_UNLOCK_FORM' => 'Your sign-in time is over. Enter your password, and what you typed is sent.',

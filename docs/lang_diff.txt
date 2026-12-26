@@ -57,6 +57,7 @@ Version 2.8.0 after Alpha 4
 - added define('_US_UNLOCK_FORM', 'Your sign-in time is over. Enter your password, and what you typed is sent.');
 - added define('_US_UNLOCK_FILES', 'Files cannot be kept. Please choose them again afterward.');
 - added define('_US_UNLOCK_WRONG', 'This password is not right. Please try again.');
+- added define('_US_UNLOCK_AGAIN', 'The session could not be opened right now. Please try again.');
 - added define('_US_UNLOCK_CONTINUE', 'Continue');
 - added define('_US_UNLOCK_LEAVE', 'Sign out');
 - added define('_US_UNLOCK_SCRIPT', 'Your sign-in time is over. Reload the page and enter your password.');

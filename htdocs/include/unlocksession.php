@@ -40,7 +40,8 @@ const XOOPS_UNLOCK_FIELDS = ['xoops_unlock', 'xoops_unlock_pass', 'xoops_unlock_
  */
 function xoops_unlock_session(array $locked, object $memberHandler): void
 {
-    $answer = 'POST' === \Xmf\Request::getMethod() && isset($_POST['xoops_unlock']);
+    // Another site must not answer for the administrator: no sign-out, no wrong password.
+    $answer = 'POST' === \Xmf\Request::getMethod() && isset($_POST['xoops_unlock']) && !xoops_login_is_cross_site();
     if (!$answer && !xoops_unlock_is_needed($locked)) {
         return;
     }
@@ -61,7 +62,10 @@ function xoops_unlock_session(array $locked, object $memberHandler): void
     if ($answer) {
         require_once XOOPS_ROOT_PATH . '/include/twofactor.php';
         $authenticated = xoops_2fa_reauthenticate($user, ...xoops_login_posted_passwords('xoops_unlock_pass'));
-        if (false !== $authenticated && xoops_unlock_open($locked, $authenticated)) {
+        if (false !== $authenticated) {
+            if (!xoops_unlock_open($locked, $authenticated)) {
+                xoops_unlock_page($user, _US_UNLOCK_AGAIN);
+            }
             $form = isset($_POST['xoops_unlock_form']);
             foreach (XOOPS_UNLOCK_FIELDS as $field) {
                 unset($_POST[$field], $_REQUEST[$field]);
@@ -126,7 +130,9 @@ function xoops_unlock_is_page(): bool
  */
 function xoops_unlock_open(array $locked, XoopsUser $user): bool
 {
-    if (!$GLOBALS['sess_handler']->regenerate_id(true)) {
+    // regenerate_id() reports success without a new identifier when rotation is turned off.
+    $previous = session_id();
+    if (!$GLOBALS['sess_handler']->regenerate_id(true) || '' === session_id() || session_id() === $previous) {
         return false;
     }
     $_SESSION = XoopsAdminSession::unlock($locked, time());

@@ -158,6 +158,7 @@ define('_US_UNLOCK_PAGE', 'Your sign-in time is over. Enter your password, and t
 define('_US_UNLOCK_FORM', 'Your sign-in time is over. Enter your password, and what you typed is sent.');
 define('_US_UNLOCK_FILES', 'Files cannot be kept. Please choose them again afterward.');
 define('_US_UNLOCK_WRONG', 'This password is not right. Please try again.');
+define('_US_UNLOCK_AGAIN', 'The session could not be opened right now. Please try again.');
 define('_US_UNLOCK_CONTINUE', 'Continue');
 define('_US_UNLOCK_LEAVE', 'Sign out');
 define('_US_UNLOCK_SCRIPT', 'Your sign-in time is over. Reload the page and enter your password.');
