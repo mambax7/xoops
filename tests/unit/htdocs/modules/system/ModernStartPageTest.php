@@ -80,6 +80,9 @@ final class ModernStartPageTest extends TestCase
             $failing = new \ModernDashboard($this->database($tables, null), $modules);
             self::assertSame([], $failing->waiting());
             self::assertSame([], $failing->counts());
+            // The same when the list of tables is not delivered.
+            self::assertSame([], (new \ModernDashboard($this->database([], [4]), $modules))->waiting());
+            self::assertFalse(\XoopsCache::read('modern_waiting'));
 
             self::assertSame(['contact' => 4, 'publisher' => 4], (new \ModernDashboard($this->database($tables, [4]), $modules))->waiting());
             // From now on the number is kept, until the module itself is open.
@@ -110,6 +113,22 @@ final class ModernStartPageTest extends TestCase
         self::assertNotNull($events);
         self::assertSame(['First', 'Second', 'Third', 'Fourth'], array_column($events['events'], 'title'));
         self::assertNull((new \ModernActivity($database, new \ModernDashboard($database, []), [], []))->events());
+    }
+
+    #[Test]
+    public function eventsOfTheSameMinuteKeepTheirOrder(): void
+    {
+        $minute   = intdiv(time(), 60) * 60 + 86400;
+        $late     = static fn(int $id): array => ['id' => $id, 'title' => 'Late ' . $id, 'start' => $minute + 40 + $id, 'allday' => 0];
+        $database = $this->database(['x_wgevents_event', 'x_extcal_event'], null, [
+            'x_wgevents_event' => array_map($late, [1, 2, 3, 4]),
+            'x_extcal_event'   => [['id' => 5, 'title' => 'Early', 'start' => $minute + 5, 'allday' => 0]],
+        ]);
+        $modules  = [$this->module('extcal'), $this->module('wgevents')];
+
+        $events = (new \ModernActivity($database, new \ModernDashboard($database, $modules), $modules, []))->events();
+
+        self::assertSame(['Early', 'Late 1', 'Late 2', 'Late 3'], array_column($events['events'] ?? [], 'title'));
     }
 
     private function module(string $dirname): \XoopsModule

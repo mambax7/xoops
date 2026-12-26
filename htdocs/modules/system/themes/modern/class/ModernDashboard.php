@@ -308,10 +308,13 @@ class ModernDashboard
     public function table(string $name): string
     {
         if (null === $this->tables) {
+            $prefix = $this->db->prefix() . '_';
+            $result = $this->db->query('SHOW TABLES LIKE ' . $this->db->quote(addcslashes($prefix, '\\_%') . '%'));
+            if (!$this->db->isResultSet($result)) {
+                return '';
+            }
             $this->tables = [];
-            $prefix       = $this->db->prefix() . '_';
-            $result       = $this->db->query("SHOW TABLES LIKE '" . addcslashes($prefix, '\\_%') . "%'");
-            while ($this->db->isResultSet($result) && $row = $this->db->fetchRow($result)) {
+            while ($row = $this->db->fetchRow($result)) {
                 $this->tables[substr((string) $row[0], strlen($prefix))] = true;
             }
         }
@@ -328,7 +331,7 @@ class ModernDashboard
     private function count(string $table, string $condition = '1 = 1'): ?int
     {
         if ('' === $table) {
-            return 0;
+            return null === $this->tables ? null : 0; // no answer, or no such table
         }
         $result = $this->db->query('SELECT COUNT(*) FROM ' . $this->db->prefix($table) . ' WHERE ' . $condition);
         $row    = $this->db->isResultSet($result) ? $this->db->fetchRow($result) : false;

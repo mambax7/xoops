@@ -75,8 +75,8 @@ class ModernActivity
      */
     public function events(): ?array
     {
-        $all    = null;
-        $events = [];
+        $all  = null;
+        $rows = [];
         foreach (self::EVENT_SOURCES as $dirname => [$sql, $page]) {
             if (!$this->has($dirname, self::EVENT_TABLES[$dirname])) {
                 continue;
@@ -84,18 +84,21 @@ class ModernActivity
             $base = XOOPS_URL . "/modules/$dirname/";
             $all ??= $base . 'index.php';
             foreach ($this->rows(sprintf($sql, $this->db->prefix(self::EVENT_TABLES[$dirname]), time()), self::EVENTS) as $row) {
-                $events[] = [
-                    'title'  => (string) $row['title'],
-                    'link'   => $base . $page . (int) $row['id'],
-                    'start'  => date('Y-m-d\TH:i', (int) xoops_getUserTimestamp((int) $row['start'])),
-                    'date'   => (string) formatTimestamp((int) $row['start'], 's'),
-                    'allday' => (bool) $row['allday'],
-                ];
+                $rows[] = ['link' => $base . $page . (int) $row['id']] + $row;
             }
         }
-        usort($events, static fn(array $a, array $b): int => $a['start'] <=> $b['start']);
+        if (null === $all) {
+            return null;
+        }
+        usort($rows, static fn(array $a, array $b): int => (int) $a['start'] <=> (int) $b['start']);
 
-        return null === $all ? null : ['all' => $all, 'events' => array_slice($events, 0, self::EVENTS)];
+        return ['all' => $all, 'events' => array_map(static fn(array $row): array => [
+            'title'  => (string) $row['title'],
+            'link'   => $row['link'],
+            'start'  => date('Y-m-d\TH:i', (int) xoops_getUserTimestamp((int) $row['start'])),
+            'date'   => (string) formatTimestamp((int) $row['start'], 's'),
+            'allday' => (bool) $row['allday'],
+        ], array_slice($rows, 0, self::EVENTS))];
     }
 
     /**
