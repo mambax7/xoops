@@ -72,6 +72,8 @@ class XoopsTpl extends \Smarty\Smarty
         $this->registerPlugin('modifier', 'trim', 'trim');
         // Assuming $smarty is your Smarty instance
         $this->registerPlugin('modifier', 'file_exists', 'file_exists');
+        // Templates of older modules write <{$id|intval}>
+        $this->registerPlugin('modifier', 'intval', 'intval');
         // Smarty 4 deprecates unregistered PHP functions used as modifiers.
         $this->registerPlugin('modifier', 'sprintf', 'sprintf');
 
