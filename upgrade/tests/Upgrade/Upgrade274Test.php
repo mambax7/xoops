@@ -397,7 +397,7 @@ final class Upgrade274Test extends TestCase
         self::assertTrue($patch->apply_editorprefs());
         self::assertCount(1, $this->exec);
         self::assertStringStartsWith('INSERT INTO `xoops_config` ', $this->exec[0]);
-        self::assertStringContainsString("'sceditor_autoexpand', '_MD_AM_SCEDITOR_AUTOEXPAND', '1'", $this->exec[0]);
+        self::assertStringContainsString("'sceditor_autoexpand', '_MD_AM_SCEDITOR_AUTOEXPAND', '0'", $this->exec[0]);
     }
 
     #[Test]
