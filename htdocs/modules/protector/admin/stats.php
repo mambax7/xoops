@@ -121,7 +121,6 @@ EOS;
 
 $GLOBALS['xoTheme']->addStylesheet('modules/protector/assets/css/chartist.min.css');
 $GLOBALS['xoTheme']->addScript('modules/protector/assets/js/chartist.min.js');
-$GLOBALS['xoTheme']->addScript('', [], $script);
 $styles = <<<EOSS
 .ct-series-a .ct-bar { stroke: grey; }
 .ct-series-b .ct-bar { stroke: orange; }

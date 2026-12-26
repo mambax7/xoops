@@ -51,7 +51,7 @@ function profile_getFieldForm(ProfileField $field, $action = false)
     $category_handler = xoops_getModuleHandler('category');
     $cat_select       = new XoopsFormSelect(_PROFILE_AM_CATEGORY, 'field_category', $fieldcat_id);
     $cat_select->addOption(0, _PROFILE_AM_DEFAULT);
-    $cat_select->addOptionArray($category_handler->getList());
+    $cat_select->addOptionArray(array_map(profile_resolveLang(...), $category_handler->getList()));
     $form->addElement($cat_select);
     $form->addElement(new XoopsFormText(_PROFILE_AM_WEIGHT, 'field_weight', 10, 10, $field->getVar('field_weight', 'e')));
     if ($field->getVar('field_config') || $field->isNew()) {
@@ -294,7 +294,7 @@ function profile_getFieldForm(ProfileField $field, $action = false)
         $regstep_select = new XoopsFormSelect(_PROFILE_AM_PROF_REGISTER, 'step_id', $field->getVar('step_id', 'e'));
         $regstep_select->addOption(0, _NO);
         $regstep_handler = xoops_getModuleHandler('regstep');
-        $regstep_select->addOptionArray($regstep_handler->getList());
+        $regstep_select->addOptionArray(array_map(profile_resolveLang(...), $regstep_handler->getList()));
         $form->addElement($regstep_select);
     }
     $form->addElement(new XoopsFormHidden('op', 'save'));

@@ -10,6 +10,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - A module that cannot be loaded no longer stops the whole site. XOOPS leaves it out, writes the reason into the PHP error log and names the module on the first page of the administration. The first page also opens when the dashboard widget of a module fails. Protector is the exception: a site does not run without it unnoticed.
 - Private Messaging, User Profile and Protector use the shared administration of ModuleTools: the same tabs, start page, search and About page as the other new modules, in Modern and in Default. Their help pages have the same sections as the others.
 - The start page of modules with the old ModuleAdmin boxes fits into the shared administration: boxes and checks as panels, problems first, colors that can be read in dark mode, and no second list of the pages. Modules need no change for it.
+- User Profile: the form of a field shows the names of the categories and registration steps, not their internal keys. Protector: the chart of the overview is drawn once; before, a first try failed in the browser.
 - Protector tests whether its folder in xoops_data is writable. Before, it tested a folder that it no longer uses.
 - Modern, dark mode: plain buttons of modules have readable text.
 - altsys is no longer part of XOOPS. System > Blocks, Templates and Preferences have done its work for a long time. A site with an old module that still needs altsys can keep its folder xoops_lib/libs/altsys; without such a module, delete the folder after the update.
