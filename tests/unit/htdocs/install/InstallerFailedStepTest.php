@@ -46,7 +46,7 @@ class InstallerFailedStepTest extends TestCase
     {
         foreach (['TABLE_CREATED', 'ROWS_INSERTED', 'TABLE_ALTERED', 'TABLE_DROPPED',
                   'TABLE_NOT_CREATED', 'ROWS_FAILED', 'TABLE_NOT_ALTERED', 'TABLE_NOT_DROPPED'] as $name) {
-            defined($name) || define($name, '%s %s');
+            defined($name) || define($name, str_starts_with($name, 'ROWS_') ? '%s %s' : '%s');
         }
         require_once XOOPS_ROOT_PATH . '/install/class/dbmanager.php';
 
@@ -91,6 +91,16 @@ class InstallerFailedStepTest extends TestCase
                 $this->statements[] = $sql;
 
                 return !in_array($sql, $this->refused, true);
+            }
+
+            public function error(): string
+            {
+                return "Duplicate entry '<" . count($this->statements) . ">' for key 'PRIMARY'";
+            }
+
+            public function getInsertId(): int
+            {
+                return count($this->statements);
             }
         };
 
@@ -140,6 +150,7 @@ class InstallerFailedStepTest extends TestCase
 
         self::assertFalse($manager->emptyTables(XOOPS_ROOT_PATH . '/install/sql/mysql.structure.sql'));
         self::assertSame(['drop' => ['x_users' => 1]], $manager->f_tables);
+        self::assertStringContainsString('x_users <code>Duplicate entry', $manager->report(), 'with the error of the database');
         self::assertSame('SET FOREIGN_KEY_CHECKS = 1', end($manager->db->statements), 'the check of foreign keys is on again');
     }
 
@@ -154,6 +165,20 @@ class InstallerFailedStepTest extends TestCase
         self::assertSame(['insert' => ['x_ranks' => 1]], $manager->f_tables, 'the report names the table');
         self::assertFalse($this->manager(['SELECT 1 FROM x_ranks LIMIT 1'])->tablesAreEmpty($file), 'a missing table');
         self::assertFalse($this->manager()->tablesAreEmpty(XOOPS_ROOT_PATH . '/install/sql/no-such-file.sql'));
+    }
+
+    #[Test]
+    public function theReportShowsTheFirstErrorOfATable(): void
+    {
+        $manager = $this->manager(['INSERT INTO x_configoption VALUES (36)', 'INSERT INTO x_configoption VALUES (37)']);
+
+        self::assertSame(1, $manager->insert('configoption', 'VALUES (35)'));
+        self::assertFalse($manager->insert('configoption', 'VALUES (36)'));
+        self::assertFalse($manager->insert('configoption', 'VALUES (37)'));
+
+        $report = $manager->report();
+        self::assertStringContainsString("2 x_configoption <code>Duplicate entry &#039;&lt;2&gt;&#039; for key &#039;PRIMARY&#039;</code></li>", $report);
+        self::assertSame(1, substr_count($report, '<code>'), 'only for the table that failed, and only once');
     }
 
     #[Test]
