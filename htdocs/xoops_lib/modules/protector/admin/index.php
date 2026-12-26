@@ -25,10 +25,10 @@ if ($moduleWorkspace->modern()) {
     // The names of the texts begin with the folder of the module, which a second copy changes.
     $homeText     = static fn (string $key): string => constant('_MI_' . strtoupper($moduleDir) . '_HOME_' . $key);
     $protectorLog = $xoopsDB->prefix($moduleDir . '_log');
-    $countSince   = static function (int $seconds) use ($xoopsDB, $protectorLog): int {
+    $countSince   = static function (int $seconds) use ($xoopsDB, $protectorLog): ?int {
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `{$protectorLog}` WHERE `timestamp` > NOW() - INTERVAL {$seconds} SECOND");
 
-        return $xoopsDB->isResultSet($result) && $result instanceof \mysqli_result ? (int) ($xoopsDB->fetchRow($result)[0] ?? 0) : 0;
+        return $xoopsDB->isResultSet($result) && $result instanceof \mysqli_result ? (int) ($xoopsDB->fetchRow($result)[0] ?? 0) : null;
     };
     $attention = [];
     if (!defined('PROTECTOR_PRECHECK_INCLUDED') || !defined('PROTECTOR_POSTCHECK_INCLUDED')) {
@@ -38,11 +38,12 @@ if ($moduleWorkspace->modern()) {
     if (!is_writable($configsFolder)) {
         $attention[] = ['label' => sprintf(_AM_FMT_CONFIGSNOTWRITABLE, $configsFolder), 'url' => 'center.php?page=center', 'icon' => 'folder'];
     }
-    $moduleWorkspace->home($attention, [
+    // A number that cannot be read is left out: a zero would say that nothing has happened.
+    $moduleWorkspace->home($attention, array_filter([
         $homeText('DAY')     => $countSince(86400),
         $homeText('WEEK')    => $countSince(7 * 86400),
         $homeText('BLOCKED') => count(Protector::getInstance()->get_bad_ips()),
-    ], null, '<p>' . htmlspecialchars(XOOPS_VERSION . ' / PHP ' . PHP_VERSION, ENT_QUOTES | ENT_HTML5) . '</p>');
+    ], is_int(...)), null, '<p>' . htmlspecialchars(XOOPS_VERSION . ' / PHP ' . PHP_VERSION, ENT_QUOTES | ENT_HTML5) . '</p>');
 } else {
     $indexAdmin = \Xmf\Module\Admin::getInstance();
     $moduleWorkspace->navigation($indexAdmin, basename(__FILE__));

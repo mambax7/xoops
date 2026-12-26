@@ -48,7 +48,8 @@ switch ($op) {
                     'title'      => profile_resolveLang((string) $step->getVar('step_name', 'n')),
                     'url'        => "step.php?op=edit&id=$id",
                     'cells'      => ['order' => (int) $step->getVar('step_order'), 'save' => (int) $step->getVar('step_save') === 1 ? _YES : _NO],
-                    'sortValues' => ['order' => (int) $step->getVar('step_order')],
+                    // '' is the order without a choice: as set by the administrator
+                    'sortValues' => ['order' => (int) $step->getVar('step_order'), '' => -count($rows)],
                     'actions'    => [
                         'edit'   => "step.php?op=edit&id=$id",
                         'toggle' => "step.php?op=toggle&step_id=$id$token",

@@ -51,7 +51,8 @@ switch ($op) {
                     'url'        => "category.php?op=edit&id=$id",
                     'subtitle'   => profile_resolveLang((string) $category->getVar('cat_description', 'n')),
                     'cells'      => ['weight' => (int) $category->getVar('cat_weight')],
-                    'sortValues' => ['weight' => (int) $category->getVar('cat_weight')],
+                    // '' is the order without a choice: as set by the administrator
+                    'sortValues' => ['weight' => (int) $category->getVar('cat_weight'), '' => -count($rows)],
                     'actions'    => ['edit' => "category.php?op=edit&id=$id", 'delete' => "category.php?op=delete&id=$id"],
                 ];
             }

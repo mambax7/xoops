@@ -105,6 +105,13 @@ switch ($op) {
             $weights[$fields[$i]['cat_id']][]    = $fields[$i]['field_weight'];
         }
         if ('order' !== $op && $moduleWorkspace->modern()) {
+            $place = static fn(array $field): array => [
+                isset($cats[$field['cat_id']]) ? (int) $cats[$field['cat_id']]->getVar('cat_weight') : -1,
+                (int) $field['cat_id'],
+                (int) $field['field_weight'],
+                (int) $field['field_id'],
+            ];
+            usort($fields, static fn(array $a, array $b): int => $place($a) <=> $place($b));
             $rows = [];
             foreach ($fields as $field) {
                 $id      = (int) $field['field_id'];
@@ -128,7 +135,8 @@ switch ($op) {
                         'required' => $field['field_required'] ? _YES : _NO,
                         'weight'   => (int) $field['field_weight'],
                     ],
-                    'sortValues' => ['weight' => (int) $field['field_weight']],
+                    // '' is the order without a choice: categories and fields as set by the administrator
+                    'sortValues' => ['weight' => (int) $field['field_weight'], '' => -count($rows)],
                     'actions'    => $actions,
                 ];
             }
