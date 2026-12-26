@@ -810,7 +810,7 @@ class MyTextSanitizer
     {
         // Nothing to censor. A setting can hold false, and the extension hands it back unchanged, so without
         // this the false would be taken for a missing extension and stop the installation of the module.
-        if (!is_string($text) || $text === '') {
+        if ($text === false || $text === null || $text === '') {
             return $text;
         }
         $ret = $this->executeExtension('censor', $text);
