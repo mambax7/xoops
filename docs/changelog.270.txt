@@ -3,6 +3,8 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.7.x after 2.7.7             unreleased
 ===================================
+- A module whose setting has the default value false can be installed and updated again. Before, the module stayed half updated.
+- Elapsed times: an entry of this second shows "1 second ago", and a time in the future shows its date. Before, the visitor saw a garbled date.
 - Installer: mainfile.php and secure.php are read-only after the last page, if the server allows it. Before, this only happened when the page could not write its cleanup script.
 - Installer: the database numbers the options of the preferences, so they no longer collide with rows that are already there. If a row cannot be stored, the page shows the error of the database.
 - Small copies of PNG images keep their background, for example in the Image Manager. Before, a plain background became transparent, and an image of one color was empty. Reload the page with Ctrl+F5 to see the new copies.
