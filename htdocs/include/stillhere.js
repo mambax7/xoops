@@ -28,6 +28,7 @@
     let busy = false;
     let retryAt = 0;
     let dismissed = -1;
+    let remembered = config.remember; // until the server asks for the password all the same
     let state = '';
     let box = null;
     write('contact', contact);
@@ -57,6 +58,7 @@
         const asked = Date.now();
         try {
             const answer = await call({});
+            if (answer.locked) remembered = false;
             // An answer that says no is old when somebody has signed in since the question.
             if (answer.signedIn || !(read('contact') > asked)) {
                 // Locked: the password is enough. Otherwise nobody is signed in any more.
@@ -166,7 +168,7 @@
         // 0: the server has told one of the tabs that nobody is signed in any more.
         contact = known === 0 ? 0 : Math.min(now, Math.max(contact, known ?? 0));
         const left = contact + life - now;
-        const here = config.remember || Math.max(touched, read('touched')) > contact;
+        const here = remembered || Math.max(touched, read('touched')) > contact;
         if (left > lead) {
             close();
             if (here && now - contact > life / 3 && now >= retryAt) renew();
@@ -178,7 +180,7 @@
                 const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
                 show('ask', texts.ask, texts.left.replace('%s', clock), texts.why, texts.stay, texts.leave);
             }
-        } else if (config.remember && contact) {
+        } else if (remembered && contact) {
             if (now >= retryAt) renew(); // after sleep: this device signs in again by itself
         } else if (dismissed !== contact) {
             show(contact ? 'locked' : 'gone', texts.over, '', contact ? texts.locked : texts.gone, texts.signIn, texts.close);
