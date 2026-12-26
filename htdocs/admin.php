@@ -87,7 +87,8 @@ if (!isset($xoopsConfig['admin_warnings_enable']) || $xoopsConfig['admin_warning
             $diagnosticsContext,
             \Xoops\Diagnostics\CheckRegistry::legacyBannerChecks($diagnosticsContext)
         );
-        echo (new \Xoops\Diagnostics\Render\LegacyBannerRenderer())->render($diagnosticsFindings);
+        // The id lets an admin theme show these notes together. Other messages stay outside.
+        echo '<div id="xo-security-notes">' . (new \Xoops\Diagnostics\Render\LegacyBannerRenderer())->render($diagnosticsFindings) . '</div>';
         $diagnosticsCritical = 0;
         $diagnosticsWarning  = 0;
         foreach ($diagnosticsFindings as $diagnosticsFinding) {
@@ -112,7 +113,7 @@ if (!isset($xoopsConfig['admin_warnings_enable']) || $xoopsConfig['admin_warning
         }
         if ($diagnosticsLink && $diagnosticsCritical + $diagnosticsWarning > 0) {
             xoops_loadLanguage('admin/snapshot', 'system');
-            echo '<p><a href="' . XOOPS_URL . '/modules/system/admin.php?fct=snapshot">'
+            echo '<p id="xo-security-link"><a href="' . XOOPS_URL . '/modules/system/admin.php?fct=snapshot">'
                 . htmlspecialchars(sprintf(
                     defined('_AM_SYSTEM_SNAPSHOT_DASHBOARD') ? _AM_SYSTEM_SNAPSHOT_DASHBOARD : 'Critical: %1$d, warnings: %2$d. Open the Support Snapshot',
                     $diagnosticsCritical,

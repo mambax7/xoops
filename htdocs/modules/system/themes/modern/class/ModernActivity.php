@@ -18,6 +18,9 @@ class ModernActivity
 
     private const EVENTS = 4;
 
+    /** So many of the newest pictures are looked at: a large gallery must not slow the page down. */
+    private const PICTURES = 5000;
+
     /**
      * Modules with events: query for the coming ones, public page of one event.
      *
@@ -53,7 +56,7 @@ class ModernActivity
      */
     public function recent(): array
     {
-        $rows = [...$this->posts(), ...$this->articles(), ...$this->messages(), ...$this->comments(), ...$this->members(), ...$this->fromWidgets()];
+        $rows = [...$this->posts(), ...$this->articles(), ...$this->pictures(), ...$this->messages(), ...$this->comments(), ...$this->members(), ...$this->fromWidgets()];
         $rows = array_filter($rows, static fn(array $row): bool => $row['time'] > 0 && $row['time'] <= time());
         usort($rows, static fn(array $a, array $b): int => $b['time'] <=> $a['time']);
         $rows  = array_slice($rows, 0, self::ROWS);
@@ -61,7 +64,7 @@ class ModernActivity
 
         return array_map(static fn(array $row): array => [
             'icon'  => $row['icon'],
-            'html'  => self::sentence($row['text'], '' !== $row['name'] ? $row['name'] : ($names[$row['uid']] ?? (string) ($GLOBALS['xoopsConfig']['anonymous'] ?? '')), $row['title'], $row['link']),
+            'html'  => self::sentence($row['text'], '' !== $row['name'] ? $row['name'] : ($names[$row['uid']] ?? (string) ($GLOBALS['xoopsConfig']['anonymous'] ?? '')), $row['title'], $row['link'], $row['number'] ?? 1),
             'where' => $row['where'],
             'time'  => gmdate('Y-m-d\TH:i:s\Z', $row['time']),
             'date'  => (string) formatTimestamp($row['time'], 's'),
@@ -104,14 +107,15 @@ class ModernActivity
     /**
      * One row in HTML. Names and titles come from members, so they are escaped here.
      *
-     * @param string $text  text of the language file with %1$s for the name and %2$s for the title
-     * @param string $name  of the member or guest
-     * @param string $title of the entry
-     * @param string $link  of the title, or of the name when the text has no title; may be empty
+     * @param string $text   text of the language file with %1$s for the name, %2$s for the title and %3$d for the number
+     * @param string $name   of the member or guest
+     * @param string $title  of the entry
+     * @param string $link   of the title, or of the name when the text has no title; may be empty
+     * @param int    $number of the entries in this row
      *
      * @return string HTML
      */
-    public static function sentence(string $text, string $name, string $title, string $link): string
+    public static function sentence(string $text, string $name, string $title, string $link, int $number = 1): string
     {
         $escape = static fn(string $part): string => htmlspecialchars($part, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8', false);
         $name   = '<strong><bdi>' . $escape($name) . '</bdi></strong>';
@@ -125,7 +129,7 @@ class ModernActivity
             }
         }
 
-        return sprintf($escape($text), $name, $title);
+        return sprintf($escape($text), $name, $title, $number);
     }
 
     private function has(string $dirname, string $table): bool
@@ -163,6 +167,44 @@ class ModernActivity
         $rows = [];
         foreach ($this->rows(sprintf('SELECT itemid, title, uid, author_alias, datesub FROM %s WHERE status = 2 AND datesub <= %d ORDER BY datesub DESC', $this->db->prefix('publisher_items'), time())) as $row) {
             $rows[] = $this->row('publisher', _MODERN_DID_PUBLISH, (string) $row['title'], 'item.php?itemid=' . (int) $row['itemid'], (int) $row['datesub'], (int) $row['uid'], (string) $row['author_alias']);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * One row for each member, album and day.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pictures(): array
+    {
+        if (!$this->has('wggallery', 'wggallery_images')) {
+            return [];
+        }
+        $images = $this->db->prefix('wggallery_images');
+        $newest = (int) ($this->rows('SELECT MAX(img_id) AS newest FROM ' . $images, 1)[0]['newest'] ?? 0);
+        $now    = time();
+        $zone   = (int) xoops_getUserTimestamp($now) - $now + (int) date('Z', $now); // a day begins at midnight of this user
+        $rows   = [];
+        foreach ($this->rows(sprintf(
+            'SELECT i.img_submitter, i.img_albid, COUNT(*) AS pictures, MAX(i.img_date) AS added, MAX(i.img_title) AS title, MAX(a.alb_name) AS album'
+            . ' FROM %s i INNER JOIN %s a ON a.alb_id = i.img_albid WHERE i.img_state = 1 AND a.alb_state = 1 AND i.img_date <= %d AND i.img_id > %d'
+            . ' GROUP BY i.img_submitter, i.img_albid, FLOOR((i.img_date + (%d)) / 86400) ORDER BY added DESC',
+            $images,
+            $this->db->prefix('wggallery_albums'),
+            $now,
+            $newest - self::PICTURES,
+            $zone
+        )) as $row) {
+            $number = (int) $row['pictures'];
+            $title  = 1 === $number ? trim((string) $row['title']) : '';
+            $text   = match (true) {
+                $number > 1   => _MODERN_DID_PICTURES,
+                '' !== $title => _MODERN_DID_PICTURE,
+                default       => _MODERN_DID_PICTURE_TO,
+            };
+            $rows[] = ['number' => $number] + $this->row('wggallery', $text, '' !== $title ? $title : (string) $row['album'], 'images.php?op=list&alb_id=' . (int) $row['img_albid'], (int) $row['added'], (int) $row['img_submitter']);
         }
 
         return $rows;

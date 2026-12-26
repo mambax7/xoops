@@ -185,6 +185,10 @@ a { color: var(--primary); }
 .m2-attention li:first-child { border-top: 0; }
 .m2-attention .m2-chip { justify-self: start; }
 .m2-attention li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.m2-notes { grid-column: span 2; min-width: 0; overflow-wrap: anywhere; }
+.m2-notes > summary { color: var(--text-primary); font-weight: 600; cursor: pointer; }
+.m2-notes > div > span { display: block; padding: 8px 0; border-bottom: 1px solid var(--border-light); }
+.m2-notes > p { margin: 8px 0 0; text-align: start; }
 .m2-attention li > a { font-weight: 600; text-decoration: none; }
 .m2-attention li > a:hover { text-decoration: underline; }
 .m2-two { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
@@ -225,6 +229,14 @@ a { color: var(--primary); }
 .m2-fold[open] > summary { margin-bottom: 12px; }
 .m2-facts, .m2-widgets dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 24px; margin: 0; }
 .m2-facts > div, .m2-widgets dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border-light); }
+.m2-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.m2-info > section { padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+.m2-info h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: var(--text-primary); font-size: 14px; font-weight: 600; }
+.m2-info h3 .m2-icon { color: var(--primary); }
+.m2-info .m2-facts { display: block; }
+.m2-info .m2-facts > div:last-child { border-bottom: 0; }
+.m2-info .m2-facts dd { color: var(--text-primary); font-weight: 500; }
+.m2-card .m2-info-link { margin: 12px 0 0; }
 .m2-facts dt, .m2-widgets dt { color: var(--text-secondary); }
 .m2-facts dd, .m2-widgets dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
 .m2-widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 20px; }
@@ -307,6 +319,8 @@ body.m2-compact .m2-attention li { padding-block: 5px; }
     .m2-sections { position: static; display: flex; overflow-x: auto; }
     .m2-sections a { flex: none; }
     .m2-attention li { grid-template-columns: 1fr; gap: 3px; }
+    .m2-notes { grid-column: auto; }
+    .m2-info { grid-template-columns: minmax(0, 1fr); }
     .m2-tiles, .m2-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .m2-numbers { gap: 0 10px; }
     .m2-number { grid-template-columns: minmax(0, 1fr); }

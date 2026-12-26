@@ -15,6 +15,9 @@ defined('_MODERN_SYSTEM_INFORMATION') || define('_MODERN_SYSTEM_INFORMATION', 'S
 defined('_MODERN_COMPOSER_PACKAGES') || define('_MODERN_COMPOSER_PACKAGES', 'Composer Packages');
 defined('_MODERN_COMPOSER_ADVISORIES_NONE') || define('_MODERN_COMPOSER_ADVISORIES_NONE', 'No published security advisory covers an installed version (checked with Packagist).');
 defined('_MODERN_COMPOSER_ADVISORIES_UNAVAILABLE') || define('_MODERN_COMPOSER_ADVISORIES_UNAVAILABLE', 'Advisory check unavailable.');
+defined('_MODERN_CORE_AND_SERVER') || define('_MODERN_CORE_AND_SERVER', 'Core and server');
+defined('_MODERN_PHP_LIMITS') || define('_MODERN_PHP_LIMITS', 'PHP limits');
+defined('_MODERN_OPEN_SNAPSHOT') || define('_MODERN_OPEN_SNAPSHOT', 'Open Support Snapshot');
 defined('_MODERN_OPERATING_SYSTEM') || define('_MODERN_OPERATING_SYSTEM', 'Operating System');
 defined('_MODERN_MEMORY_LIMIT') || define('_MODERN_MEMORY_LIMIT', 'Memory Limit');
 defined('_MODERN_UPLOAD_MAX_SIZE') || define('_MODERN_UPLOAD_MAX_SIZE', 'Upload Max Size');
@@ -52,6 +55,8 @@ defined('_MODERN_NEW') || define('_MODERN_NEW', 'New');
 defined('_MODERN_ATTENTION') || define('_MODERN_ATTENTION', 'Needs you');
 defined('_MODERN_ALL_DONE') || define('_MODERN_ALL_DONE', 'Nothing needs you right now.');
 defined('_MODERN_KIND_SECURITY') || define('_MODERN_KIND_SECURITY', 'Security');
+defined('_MODERN_SECURITY_NOTES') || define('_MODERN_SECURITY_NOTES', '%d security notes');
+defined('_MODERN_SECURITY_OFF') || define('_MODERN_SECURITY_OFF', 'On a test site you can switch these notes off: set admin_warnings_enable to 0 in xoops_data/configs/xoopsconfig.php.');
 defined('_MODERN_KIND_REVIEW') || define('_MODERN_KIND_REVIEW', 'Review');
 defined('_MODERN_KIND_UPDATE') || define('_MODERN_KIND_UPDATE', 'Update');
 defined('_MODERN_WAITING') || define('_MODERN_WAITING', '%1$s: %2$d waiting for approval');
@@ -74,6 +79,10 @@ defined('_MODERN_DID_PUBLISH') || define('_MODERN_DID_PUBLISH', '%1$s published 
 defined('_MODERN_DID_WRITE') || define('_MODERN_DID_WRITE', '%1$s wrote a message: %2$s');
 defined('_MODERN_DID_COMMENT') || define('_MODERN_DID_COMMENT', '%1$s commented: %2$s');
 defined('_MODERN_DID_ADD') || define('_MODERN_DID_ADD', '%1$s added %2$s');
+// Pictures: %2$s is the title of the picture, or the name of the album; %3$d is their number
+defined('_MODERN_DID_PICTURE') || define('_MODERN_DID_PICTURE', '%1$s added the picture %2$s');
+defined('_MODERN_DID_PICTURE_TO') || define('_MODERN_DID_PICTURE_TO', '%1$s added a picture to %2$s');
+defined('_MODERN_DID_PICTURES') || define('_MODERN_DID_PICTURES', '%1$s added %3$d pictures to %2$s');
 defined('_MODERN_DID_JOIN') || define('_MODERN_DID_JOIN', '%1$s joined the site');
 defined('_MODERN_UPCOMING') || define('_MODERN_UPCOMING', 'Upcoming events');
 defined('_MODERN_ALL_EVENTS') || define('_MODERN_ALL_EVENTS', 'All events');

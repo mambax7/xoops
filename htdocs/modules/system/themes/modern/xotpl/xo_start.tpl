@@ -11,7 +11,7 @@
 
 <section class="m2-card m2-attention">
     <h2><{$smarty.const._MODERN_ATTENTION}></h2>
-    <ul id="m2-attention" data-security="<{$smarty.const._MODERN_KIND_SECURITY|escape}>">
+    <ul id="m2-attention" data-security="<{$smarty.const._MODERN_KIND_SECURITY|escape}>" data-notes="<{$smarty.const._MODERN_SECURITY_NOTES|escape}>" data-off="<{$smarty.const._MODERN_SECURITY_OFF|escape}>">
         <{foreach item=entry from=$m2_attention}>
         <li>
             <span class="m2-chip <{if $entry.kind == 'review'}>m2-amber<{else}>m2-blue<{/if}>"><{if $entry.kind == 'review'}><{$smarty.const._MODERN_KIND_REVIEW}><{else}><{$smarty.const._MODERN_KIND_UPDATE}><{/if}></span>
@@ -101,7 +101,15 @@
 
 <details class="m2-card m2-fold">
     <summary><{$smarty.const._MODERN_SYSTEM_INFORMATION}></summary>
-    <dl class="m2-facts"><{foreach key=name item=value from=$m2_system}><div><dt><{$name|escape}></dt><dd><{$value|escape}></dd></div><{/foreach}></dl>
+    <div class="m2-info">
+        <{foreach item=part from=$m2_system}>
+        <section>
+            <h3><{m2icon icon=$part.icon}><{$part.title|escape}></h3>
+            <dl class="m2-facts"><{foreach key=name item=value from=$part.facts}><div><dt><{$name|escape}></dt><dd><bdi><{$value|escape}></bdi></dd></div><{/foreach}></dl>
+        </section>
+        <{/foreach}>
+    </div>
+    <{if $m2_snapshot}><p class="m2-info-link"><a href="<{$xoops_url}>/modules/system/admin.php?fct=snapshot"><{$smarty.const._MODERN_OPEN_SNAPSHOT}></a></p><{/if}>
 </details>
 <{if !empty($composerPackages)}>
 <details class="m2-card m2-fold"<{if !empty($composerAdvisoriesAffected)}> open<{/if}>>
@@ -112,15 +120,45 @@
 <script>
 (() => { // the warnings of the core become rows of the list
     const list = document.querySelector('#m2-attention'), box = document.querySelector('#m2-messages');
-    for (const message of [...box.querySelectorAll('.errorMsg')].filter(m => !m.parentElement.closest('.errorMsg')).reverse()) {
-        const row = document.createElement('li'), chip = document.createElement('span'), text = document.createElement('span');
+    const rows = [], notes = [], warnings = box.querySelector('#xo-security-notes');
+    const addRow = content => {
+        const row = document.createElement('li'), chip = document.createElement('span');
         chip.className = 'm2-chip m2-red';
         chip.textContent = list.dataset.security;
+        row.append(chip, content);
+        rows.push(row);
+    };
+    for (const message of [...box.querySelectorAll('.errorMsg')].filter(m => !m.parentElement.closest('.errorMsg'))) {
+        const text = document.createElement('span');
         text.append(...message.querySelectorAll(':scope > div > *, :scope > div')[0]?.childNodes ?? message.childNodes);
-        row.append(chip, text);
-        list.prepend(row);
+        if (warnings?.contains(message)) notes.push(text); else addRow(text);
         message.remove();
     }
+    warnings?.remove();
+    // Several security notes are one line. It is open as long as one of them is new to this browser.
+    if (notes.length) {
+        const key = 'm2.notes.' + document.body.dataset.m2User, now = notes.map(note => note.textContent.trim());
+        let seen = [];
+        try {
+            const kept = JSON.parse(localStorage.getItem(key));
+            if (Array.isArray(kept)) seen = kept;
+            localStorage.setItem(key, JSON.stringify(now));
+        } catch { /* stays open */ }
+        if (notes.length === 1) {
+            addRow(notes[0]);
+        } else {
+            const all = document.createElement('details'), summary = document.createElement('summary'), entries = document.createElement('div'), off = document.createElement('p');
+            all.className = 'm2-notes';
+            all.open = now.some(note => !seen.includes(note));
+            summary.textContent = list.dataset.notes.replace('%d', notes.length);
+            entries.append(...notes);
+            off.className = 'm2-muted';
+            off.textContent = list.dataset.off;
+            all.append(summary, entries, ...[box.querySelector('#xo-security-link')].filter(Boolean), off);
+            addRow(all);
+        }
+    }
+    list.prepend(...rows);
     document.querySelector('#m2-done').hidden = list.childElementCount > 0;
     const hour = new Date().getHours(), hello = document.querySelector('#m2-hello');
     hello.textContent = hour < 4 || hour >= 18 ? hello.dataset.evening : hour < 12 ? hello.dataset.morning : hello.dataset.afternoon;
