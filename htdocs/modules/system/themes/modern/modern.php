@@ -10,6 +10,7 @@
  */
 
 xoops_load('gui', 'system');
+require_once __DIR__ . '/class/ModernActivity.php';
 require_once __DIR__ . '/class/ModernDashboard.php';
 require_once __DIR__ . '/class/ModernIcons.php';
 
@@ -26,6 +27,8 @@ require_once __DIR__ . '/class/ModernIcons.php';
  */
 class XoopsGuiModern extends XoopsSystemGui
 {
+    private ?ModernDashboard $dashboard = null;
+
     /**
      * @return bool
      */
@@ -207,6 +210,7 @@ class XoopsGuiModern extends XoopsSystemGui
         }
 
         // Modules: any number, by name
+        $waiting  = $this->dashboard($modules)->waiting(is_object($xoopsModule) ? (string) $xoopsModule->getVar('dirname', 'n') : '', $isHome);
         $menu     = [];
         $endpoint = '';
         foreach ($modules as $module) {
@@ -224,6 +228,7 @@ class XoopsGuiModern extends XoopsSystemGui
                 'icon'    => ModernIcons::forModule($dirname),
                 'letter'  => mb_strtoupper(mb_substr($name, 0, 1)),
                 'active'  => $active,
+                'waiting' => $waiting[$dirname] ?? 0,
             ];
             // every connected module answers for all of them
             if ('' === $endpoint && is_file(XOOPS_ROOT_PATH . "/modules/$dirname/admin/workspace-tools.php")) {
@@ -285,13 +290,17 @@ class XoopsGuiModern extends XoopsSystemGui
         global $xoopsDB;
         include_once dirname(__DIR__) . '/ComposerInfo.php';
 
-        $dashboard = new ModernDashboard($xoopsDB, $modules);
+        $dashboard = $this->dashboard($modules);
+        $widgets   = $this->widgets($modules);
+        $activity  = new ModernActivity($xoopsDB, $dashboard, $modules, $widgets);
         $tpl->assign([
             'm2_attention' => $dashboard->attention(),
-            'm2_weeks'     => $dashboard->weeks(),
+            'm2_cards'     => $dashboard->cards(),
+            'm2_activity'  => $activity->recent(),
+            'm2_events'    => $activity->events(),
             'm2_counts'    => $dashboard->counts(),
             'm2_create'    => $dashboard->createLinks(),
-            'm2_widgets'   => $this->widgets(),
+            'm2_widgets'   => $widgets,
             'm2_system'    => [
                 'XOOPS'                       => XOOPS_VERSION,
                 'PHP'                         => PHP_VERSION . ' (' . PHP_SAPI . ')',
@@ -308,12 +317,24 @@ class XoopsGuiModern extends XoopsSystemGui
     }
 
     /**
+     * @param list<XoopsModule> $modules
+     */
+    private function dashboard(array $modules): ModernDashboard
+    {
+        return $this->dashboard ??= new ModernDashboard($GLOBALS['xoopsDB'], $modules);
+    }
+
+    /**
+     * @param list<XoopsModule> $modules of this administrator: the others stay out
+     *
      * @return array<string, array> what the modules show with their class ModernThemeWidget
      */
-    private function widgets(): array
+    private function widgets(array $modules): array
     {
         require_once __DIR__ . '/class/WidgetLoader.php';
 
-        return (new ModernThemeWidgetLoader())->loadWidgets();
+        $own = array_map(static fn(XoopsModule $module): string => (string) $module->getVar('dirname', 'n'), $modules);
+
+        return (new ModernThemeWidgetLoader())->loadWidgets($own);
     }
 }

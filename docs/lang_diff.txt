@@ -6,6 +6,41 @@ Below are language differences from one version to the next.
 ================================
 Version 2.8.0 after Alpha 4
 ================================
+/htdocs/modules/system/themes/modern/language/english/main.php
+- added define('_MODERN_WAITING_ANSWER', '%1$s: %2$d waiting for an answer');
+- added define('_MODERN_ANSWER', 'Answer');
+- added define('_MODERN_COUNT_WAITING', '%d waiting for you');
+- added define('_MODERN_NEW_IN_30_DAYS', '+%d in 30 days');
+- added define('_MODERN_ACTIVITY', 'Recent activity');
+- added define('_MODERN_ACTIVITY_EMPTY', 'What members write and publish appears here.');
+- added define('_MODERN_DID_REPLY', '%1$s replied in %2$s');
+- added define('_MODERN_DID_START', '%1$s started %2$s');
+- added define('_MODERN_DID_PUBLISH', '%1$s published %2$s');
+- added define('_MODERN_DID_WRITE', '%1$s wrote a message: %2$s');
+- added define('_MODERN_DID_COMMENT', '%1$s commented: %2$s');
+- added define('_MODERN_DID_ADD', '%1$s added %2$s');
+- added define('_MODERN_DID_JOIN', '%1$s joined the site');
+- added define('_MODERN_UPCOMING', 'Upcoming events');
+- added define('_MODERN_ALL_EVENTS', 'All events');
+- added define('_MODERN_NO_EVENTS', 'No events are planned.');
+- added define('_MODERN_ALL_DAY', 'all day');
+- added define('_MODERN_CARD_ARTICLES', 'Articles');
+- added define('_MODERN_CARD_POSTS', 'Forum posts');
+- added define('_MODERN_CARD_MEMBERS', 'Members');
+- added define('_MODERN_CARD_PROFILES', 'Alumni profiles');
+- added define('_MODERN_CARD_JOBS', 'Jobs');
+- added define('_MODERN_CARD_PRODUCTS', 'Products');
+- added define('_MODERN_CARD_QUOTES', 'Quotes');
+- added define('_MODERN_CARD_FILES', 'Downloads');
+- added define('_MODERN_CARD_EVENTS', 'Events');
+- added define('_MODERN_CARD_IMAGES', 'Images');
+- added define('_MODERN_CARD_LETTERS', 'Newsletters');
+- added define('_MODERN_CARD_POLLS', 'Polls');
+- added define('_MODERN_CARD_VIDEOS', 'Videos');
+- removed define('_MODERN_WEEKS')
+- removed define('_MODERN_WEEKS_NOTE')
+- removed define('_MODERN_WEEK_OF')
+
 /htdocs/language/english/admin.php
 - added define('_AD_WARNING_MODULE_FAILED', 'The module %1$s could not be loaded and is switched off for now: %2$s<br>Update the module, or deactivate it under System > Modules.');
 

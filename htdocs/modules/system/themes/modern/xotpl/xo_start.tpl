@@ -23,21 +23,54 @@
     <p class="m2-muted" id="m2-done"><{$smarty.const._MODERN_ALL_DONE}></p>
 </section>
 
+<{if $m2_cards}>
+<div class="m2-numbers">
+    <{foreach item=card from=$m2_cards}>
+    <a class="m2-card m2-number" href="<{$card.link|escape}>">
+        <span class="m2-number-title"><{m2icon icon=$card.icon}><{$card.title|escape}></span>
+        <strong><{$card.total}></strong>
+        <small><{$smarty.const._MODERN_NEW_IN_30_DAYS|sprintf:$card.recent|escape}></small>
+        <span class="m2-bars" aria-hidden="true"><{foreach item=height from=$card.weeks}><i style="height:<{$height}>%"></i><{/foreach}></span>
+    </a>
+    <{/foreach}>
+</div>
+<{/if}>
+
 <div class="m2-two">
     <section class="m2-card">
-        <h2><{$smarty.const._MODERN_WEEKS}></h2>
-        <p class="m2-muted"><{$smarty.const._MODERN_WEEKS_NOTE|sprintf:$m2_weeks.total}></p>
-        <ol class="m2-chart">
-            <{foreach item=week from=$m2_weeks.weeks}>
-            <li tabindex="0" data-m2-tip="<{$smarty.const._MODERN_WEEK_OF|sprintf:$week.label:$week.count|escape}>" aria-label="<{$smarty.const._MODERN_WEEK_OF|sprintf:$week.label:$week.count|escape}>"><i style="height:<{$week.height}>%"></i><small><{$week.label|escape}></small></li>
+        <h2><{$smarty.const._MODERN_ACTIVITY}></h2>
+        <{if $m2_activity}>
+        <ul class="m2-activity">
+            <{foreach item=entry from=$m2_activity}>
+            <{* html is escaped in ModernActivity::sentence() *}>
+            <li><{m2icon icon=$entry.icon}><p><{$entry.html}><small><{$entry.where|escape}> · <time datetime="<{$entry.time}>"><{$entry.date|escape}></time></small></p></li>
             <{/foreach}>
-        </ol>
+        </ul>
+        <{else}>
+        <p class="m2-muted"><{$smarty.const._MODERN_ACTIVITY_EMPTY}></p>
+        <{/if}>
     </section>
-    <section class="m2-card">
-        <h2><{$smarty.const._MODERN_CONTINUE}></h2>
-        <ul class="m2-recent" id="m2-recent"></ul>
-        <p class="m2-muted" id="m2-recent-empty"><{$smarty.const._MODERN_CONTINUE_EMPTY}></p>
-    </section>
+    <div>
+        <{if $m2_events}>
+        <section class="m2-card">
+            <div class="m2-card-head"><h2><{$smarty.const._MODERN_UPCOMING}></h2><a href="<{$m2_events.all|escape}>"><{$smarty.const._MODERN_ALL_EVENTS}></a></div>
+            <{if $m2_events.events}>
+            <ul class="m2-events">
+                <{foreach item=event from=$m2_events.events}>
+                <li><time class="m2-date" datetime="<{$event.start}>"<{if $event.allday}> data-m2-allday="<{$smarty.const._MODERN_ALL_DAY|escape}>"<{/if}>><{$event.date|escape}></time><p><a href="<{$event.link|escape}>"><bdi><{$event.title|escape:'html':'UTF-8':false}></bdi></a><small></small></p></li>
+                <{/foreach}>
+            </ul>
+            <{else}>
+            <p class="m2-muted"><{$smarty.const._MODERN_NO_EVENTS}></p>
+            <{/if}>
+        </section>
+        <{/if}>
+        <section class="m2-card">
+            <h2><{$smarty.const._MODERN_CONTINUE}></h2>
+            <ul class="m2-recent" id="m2-recent"></ul>
+            <p class="m2-muted" id="m2-recent-empty"><{$smarty.const._MODERN_CONTINUE_EMPTY}></p>
+        </section>
+    </div>
 </div>
 
 <{if $m2_modules}>
@@ -105,5 +138,23 @@
         place.append(row);
     }
     document.querySelector('#m2-recent-empty').hidden = place.childElementCount > 0;
+    // Dates in the words of the language of the page
+    const lang = document.documentElement.lang || undefined, ago = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+    for (const time of document.querySelectorAll('.m2-activity time')) {
+        const minutes = Math.round((Date.now() - new Date(time.dateTime)) / 60000);
+        time.title = new Date(time.dateTime).toLocaleString(lang);
+        if (minutes < 60) time.textContent = ago.format(-Math.max(0, minutes), 'minute');
+        else if (minutes < 1440) time.textContent = ago.format(-Math.floor(minutes / 60), 'hour');
+        else if (minutes < 43200) time.textContent = ago.format(-Math.floor(minutes / 1440), 'day');
+    }
+    for (const time of document.querySelectorAll('.m2-date')) { // already in the time zone of the user
+        const start = new Date(time.dateTime + ':00Z'), part = options => new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...options }).format(start);
+        const month = document.createElement('span'), day = document.createElement('b');
+        month.textContent = part({ month: 'short' });
+        day.textContent = part({ day: 'numeric' });
+        time.title = part({ dateStyle: 'full' });
+        time.replaceChildren(month, day);
+        time.nextElementSibling.querySelector('small').textContent = part({ weekday: 'long' }) + ', ' + (time.dataset.m2Allday ?? part({ timeStyle: 'short' }));
+    }
 })();
 </script>
