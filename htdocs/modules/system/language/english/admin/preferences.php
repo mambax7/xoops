@@ -56,6 +56,13 @@ define('_MD_AM_SESSNAMEDSC', "The name of session (Valid only when 'use custom s
 define('_MD_AM_SESSEXPIRE', 'Session expiration');
 define('_MD_AM_SESSEXPIREDSC', "Maximum duration of session idle time in minutes (Valid only when 'use custom session' is enabled.)");
 // 2.7.0
+define('_MD_AM_ADMINSESSEXPIRE', 'Sign-in time of administrators');
+define('_MD_AM_ADMINSESSEXPIRE_DSC', 'How long administrators stay signed in after their last click. Then XOOPS asks only for the password and goes on where they were, with what they typed. Members keep the time of "Session expiration".');
+define('_MD_AM_ADMINSESS_60', '1 hour');
+define('_MD_AM_ADMINSESS_120', '2 hours');
+define('_MD_AM_ADMINSESS_240', '4 hours');
+define('_MD_AM_ADMINSESS_480', '8 hours');
+define('_MD_AM_ADMINSESS_720', '12 hours');
 define('_MD_AM_SESSSAMESITE', 'Session cookie SameSite');
 define('_MD_AM_SESSSAMESITE_DSC', 'SameSite attribute for the session cookie. Use "None" only when needed; it requires Secure=true in modern browsers.');
 define('_MD_AM_SAMESITE_LAX', 'Lax');

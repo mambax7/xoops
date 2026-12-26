@@ -56,8 +56,8 @@ final class Upgrade280IdempotencyTest extends TestCase
         self::assertTrue($patch->check_userlanguage());
         self::assertTrue($patch->check_labelkeys());
 
-        // One CREATE TABLE per new table, one ALTER TABLE for the users column.
-        self::assertCount(3, $db->ddlCalls());
+        // One CREATE TABLE per new table, one ALTER TABLE each for the users and session columns.
+        self::assertCount(4, $db->ddlCalls());
     }
 
     #[Test]
@@ -108,6 +108,40 @@ final class Upgrade280IdempotencyTest extends TestCase
 
         self::assertFalse($result, 'apply() must fail rather than issue blind DDL');
         self::assertSame([], $db->execLog, 'zero exec() calls when information_schema cannot be read');
+    }
+
+    #[Test]
+    public function theSessionColumnGrowsOnlyOnce(): void
+    {
+        $db    = new FakeXoopsMySQLDatabase();
+        $patch = $this->makePatch($db);
+
+        self::assertFalse($patch->check_sessiondata());
+        self::assertTrue($patch->apply_sessiondata());
+        self::assertTrue($patch->check_sessiondata());
+        self::assertTrue($patch->apply_sessiondata());
+        self::assertCount(1, $db->execLog);
+    }
+
+    /** @return array<string, array{0: ?int, 1: int}> options before, statements */
+    public static function adminSessionPreferences(): array
+    {
+        return ['missing' => [null, 3], 'interrupted before the choices' => [0, 2], 'interrupted between the choices' => [2, 2], 'complete' => [5, 0]];
+    }
+
+    #[Test]
+    #[DataProvider('adminSessionPreferences')]
+    public function theSignInTimeOfAdministratorsIsAddedOnce(?int $options, int $statements): void
+    {
+        $db                      = new FakeXoopsMySQLDatabase();
+        $db->adminSessionOptions = $options;
+        $patch                   = $this->makePatch($db);
+
+        self::assertSame(5 === $options, $patch->check_adminsession());
+        self::assertTrue($patch->apply_adminsession());
+        self::assertTrue($patch->check_adminsession());
+        self::assertSame(5, $db->adminSessionOptions);
+        self::assertCount($statements, $db->execLog);
     }
 
     /** @return array<string, array{0: ?string, 1: ?string}> */

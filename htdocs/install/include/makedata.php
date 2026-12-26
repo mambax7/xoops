@@ -548,6 +548,7 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     $dbm->insert('config', $cfgCols . " VALUES (142, 1, 0, 'browser_language', '_MI_SYSTEM_PREFERENCE_BROWSER_LANGUAGE', '0', '', 'hidden', 'int', 147)");
     $dbm->insert('config', $cfgCols . " VALUES (143, 1, 0, 'translators_send', '_MI_SYSTEM_PREFERENCE_TRANSLATORS_SEND', '0', '', 'hidden', 'int', 148)");
     $dbm->insert('config', $cfgCols . " VALUES (144, 1, 0, 'active_snapshot', '_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT', '1', '_MI_SYSTEM_PREFERENCE_ACTIVE_SNAPSHOT_DESC', 'yesno', 'int', 149)");
+    $dbm->insert('config', $cfgCols . " VALUES (145, 0, 1, 'admin_session_expire', '_MD_AM_ADMINSESSEXPIRE', '240', '_MD_AM_ADMINSESSEXPIRE_DSC', 'select', 'int', 22)");
 
     require_once XOOPS_ROOT_PATH . '/class/xoopslists.php';
     // A language pack can bring a folder with nothing but texts for an editor that is not installed.
@@ -599,6 +600,11 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     ++$conf;
     $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MI_DEFAULT_NOTIFICATION_METHOD_EMAIL', '2', 135)");
     ++$conf;
+    // Sign-in time of administrators in minutes (conf_id 145)
+    foreach ([60, 120, 240, 480, 720] as $minutes) {
+        $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MD_AM_ADMINSESS_$minutes', '$minutes', 145)");
+        ++$conf;
+    }
     // Session cookie SameSite options (conf_id 136)
     $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MD_AM_SAMESITE_LAX', 'Lax', 136)");
     ++$conf;
@@ -612,10 +618,10 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MD_AM_TWOFACTORMODE_OPTIONAL', 'optional', 140)");
     ++$conf;
 
-    // Editors preferences (category 8, conf_id 145+; 141 to 144 are 2.8's language settings): SCEditorConfig is the single
+    // Editors preferences (category 8, conf_id 146+; 141 to 145 belong to 2.8): SCEditorConfig is the single
     // definition, shared with the 2.7.4 upgrade and the editor itself.
     require_once XOOPS_ROOT_PATH . '/class/xoopseditor/sceditor/class/SCEditorConfig.php';
-    $confId = 145;
+    $confId = 146;
     foreach (SCEditorConfig::items() as $name => $item) {
         if (false === $dbm->insert('config', $cfgCols . ' VALUES (' . $confId . ', 0, ' . SCEditorConfig::CATEGORY . ", '" . $name . "', '"
             . $item['title'] . "', '" . addslashes($item['value']) . "', '" . $item['desc'] . "', '"

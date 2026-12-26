@@ -59,13 +59,16 @@ class XoopsSessionHandler implements
      */
     protected array $rowExistedAtRead = [];
 
+    /** Seconds the row of this session has to stay after this request; 0 for the usual time. */
+    private int $keepFor = 0;
+
     public function __construct(XoopsDatabase $db)
     {
         global $xoopsConfig;
         $this->db = $db;
 
         $lifetime = ($xoopsConfig['use_mysession'] && $xoopsConfig['session_name'] != '')
-            ? $xoopsConfig['session_expire'] * 60
+            ? 0 // PHP sends the cookie only once: with a time it would end during the work; the session table counts from the last request
             : ini_get('session.cookie_lifetime');
 
         $host = parse_url(XOOPS_URL, PHP_URL_HOST);
@@ -251,7 +254,7 @@ class XoopsSessionHandler implements
     {
         $remoteAddress = \Xmf\IPAddress::fromRequest()->asReadable();
         $sid = $this->db->quote($sessionId);
-        $now = time();
+        $now = $this->updatedAt();
 
         // A session this request read from an existing row is only updated:
         // if a parallel request destroyed it (logout), zero rows change, and
@@ -496,7 +499,7 @@ class XoopsSessionHandler implements
      */
     public function updateTimestamp(string $id, string $data): bool
     {
-        $now = time();
+        $now = $this->updatedAt();
         if (!empty($this->rowExistedAtRead[$id])) {
             $sql = sprintf(
                 'UPDATE %s SET sess_updated = %u WHERE sess_id = %s',
@@ -521,6 +524,43 @@ class XoopsSessionHandler implements
             $now
         );
         return (bool)$this->db->exec($sql);
+    }
+
+    // --- Lifetime of single sessions ---
+
+    /**
+     * Keep the session of this request longer than the others.
+     *
+     * @param int $seconds from now, 0 for the usual time
+     *
+     * @return void
+     */
+    public function keepFor(int $seconds): void
+    {
+        $this->keepFor = max(0, $seconds);
+    }
+
+    /**
+     * Seconds that the session of this request lives after it.
+     *
+     * @return int
+     */
+    public function lifetime(): int
+    {
+        return max($this->maxLifetime(), $this->keepFor);
+    }
+
+    /**
+     * The time to store for this request.
+     *
+     * Reading and garbage collection use one lifetime for all rows. A session
+     * that has to stay longer gets a later time, so that they need no change.
+     *
+     * @return int
+     */
+    private function updatedAt(): int
+    {
+        return time() + $this->lifetime() - $this->maxLifetime();
     }
 
     // --- Helpers (same behavior as your current code) ---

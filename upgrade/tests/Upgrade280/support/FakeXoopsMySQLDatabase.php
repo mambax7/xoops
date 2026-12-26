@@ -40,6 +40,12 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
         /** Saved admin theme; null means that the preference does not exist. */
         public ?string $adminTheme = null;
 
+        /** Type of the column with the contents of a session. */
+        public string $sessionDataType = 'text';
+
+        /** Number of choices of the sign-in time of administrators; null without the preference. */
+        public ?int $adminSessionOptions = null;
+
         /** @var string[] every exec() statement, in call order */
         public array $execLog = [];
 
@@ -73,6 +79,13 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
 
             if (!$this->infoSchemaReadable && stripos($sql, 'information_schema') !== false) {
                 return false;
+            }
+
+            if (str_contains($sql, "COLUMN_NAME = 'sess_data'")) {
+                return $this->result([[$this->sessionDataType]]);
+            }
+            if (str_contains($sql, "conf_name = 'admin_session_expire'")) {
+                return $this->result(null === $this->adminSessionOptions ? [] : [[145, $this->adminSessionOptions]]);
             }
 
             if (preg_match('/information_schema\.TABLES/i', $sql)
@@ -147,6 +160,16 @@ if (!class_exists('FakeXoopsMySQLDatabase', false)) {
                 }
 
                 return true;
+            }
+
+            if (str_contains($sql, 'MODIFY `sess_data` mediumtext')) {
+                $this->sessionDataType = 'mediumtext';
+            } elseif (str_starts_with($sql, 'INSERT INTO `xoops_config` ') && str_contains($sql, "'admin_session_expire'")) {
+                $this->adminSessionOptions = 0;
+            } elseif (str_starts_with($sql, 'DELETE FROM `xoops_configoption` WHERE conf_id = 145')) {
+                $this->adminSessionOptions = 0;
+            } elseif (str_starts_with($sql, 'INSERT INTO `xoops_configoption` ')) {
+                $this->adminSessionOptions += substr_count($sql, ', 145)');
             }
 
             // INSERT IGNORE seeding — always "succeeds" (idempotent by UNIQUE KEY in real SQL).

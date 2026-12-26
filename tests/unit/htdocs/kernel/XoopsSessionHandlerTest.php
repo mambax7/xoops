@@ -315,6 +315,34 @@ class XoopsSessionHandlerTest extends KernelTestCase
         $this->assertStringContainsString('test_data_payload', $sqlCaptured);
     }
 
+    public function testASessionThatStaysLongerGetsALaterTime(): void
+    {
+        $times = [];
+        $this->db->method('quote')->willReturn("'x'");
+        $this->db->method('exec')->willReturnCallback(static function (string $sql) use (&$times): bool {
+            preg_match('/\b(\d{10})\b/', $sql, $found);
+            $times[] = (int) ($found[1] ?? 0) - time();
+
+            return true;
+        });
+        $usual = $this->handler->lifetime();
+
+        $this->handler->write('sess_1', 'data');
+        $this->handler->keepFor($usual + 5000);
+        $this->handler->write('sess_1', 'data');
+        $this->handler->updateTimestamp('sess_1', 'data');
+        $this->assertSame($usual + 5000, $this->handler->lifetime());
+        // Shorter than the usual time changes nothing.
+        $this->handler->keepFor(1);
+        $this->handler->write('sess_1', 'data');
+
+        $this->assertSame($usual, $this->handler->lifetime());
+        $this->assertCount(4, $times);
+        foreach ([0, 5000, 5000, 0] as $i => $expected) {
+            $this->assertEqualsWithDelta($expected, $times[$i], 2);
+        }
+    }
+
     /**
      * A session read from an existing row is updated, never upserted: when a
      * parallel logout deleted the row, an upsert would bring it back with
