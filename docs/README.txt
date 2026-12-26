@@ -20,6 +20,9 @@ Changes in 2.7.7 (since 2.7.6)
 - Protector: copy, backup and delete of the prefix "old" leave the tables of
   another site with the prefix "old_test" alone.
 - System > Blocks: the second click on a status icon is saved too.
+- Nobody is signed out 15 minutes after the sign-in while working. The time of
+  the preference "Session expiration" now counts from the last click.
+- SCEditor: "Grow with its content" is off on new sites.
 
 A backup that was made with the prefix manager of 2.7.6 or earlier still has the
 old faults. Make a new one after the update.

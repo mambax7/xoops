@@ -261,6 +261,13 @@ class XoopsSessionHandlerPhp86Test extends KernelTestCase
             $handler = new \XoopsSessionHandler($this->db);
 
             $this->assertSame($this->db, $handler->db);
+
+            // Own session settings: the cookie does not end while the visitor is active.
+            $GLOBALS['xoopsConfig'] = ['use_mysession' => 1, 'session_name' => 'xoops_test', 'session_expire' => 15] + $GLOBALS['xoopsConfig'];
+            session_set_cookie_params(900);
+            new \XoopsSessionHandler($this->db);
+            $this->assertSame(0, session_get_cookie_params()['lifetime']);
+
             $this->assertSame(
                 '1',
                 ini_get('session.use_strict_mode'),
