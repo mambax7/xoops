@@ -58,8 +58,9 @@ $xoopsTpl->assign('pathIcon16', $pathIcon16);
 
 // Load language files
 
+$moduleDir = (string) $xoopsModule->getVar('dirname', 'n');
 foreach (['admin', 'modinfo', 'main'] as $file) {
-    xoops_loadLanguage($file, $xoopsModule->getVar('dirname', 'n'));
+    xoops_loadLanguage($file, $moduleDir);
 }
 
 // The shared administration of ModuleTools
