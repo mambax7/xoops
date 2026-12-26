@@ -3,6 +3,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.7.x after 2.7.7             unreleased
 ===================================
+- Composer: XOOPS 2.7.x uses XMF below 1.8, because XMF 1.8 belongs to XOOPS 2.8 and needs PHP 8.4. If you have your own xoops_lib/composer.json, change the range of xoops/xmf there to "^1.5.0 <1.8".
 - A module whose setting has the default value false can be installed and updated again. Before, the module stayed half updated.
 - Elapsed times: an entry of this second shows "1 second ago", and a time in the future shows its date. Before, the visitor saw a garbled date.
 - Installer: mainfile.php and secure.php are read-only after the last page, if the server allows it. Before, this only happened when the page could not write its cleanup script.

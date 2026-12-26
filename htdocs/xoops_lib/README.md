@@ -29,6 +29,7 @@ Power users may use Composer to manage or customize dependencies.
 - `composer.dist.json` lists all required libraries directly. Starting with XOOPS 2.7.0, the external `xoops/base-requires25` metapackage has been dropped; all dependencies are now defined inline in `composer.dist.json`.
 - When XOOPS is updated, `composer.dist.json` may change, but your custom `composer.json` will not be overwritten.
 - You are responsible for merging any upstream changes into your customized file.
+- **After 2.7.7:** change `"xoops/xmf": "^1.5.0"` in your `composer.json` to `"xoops/xmf": "^1.5.0 <1.8"`. XMF 1.8 belongs to XOOPS 2.8 and needs PHP 8.4. Then run `composer update xoops/xmf --prefer-dist --no-dev`.
 
 ### Build Script
 
