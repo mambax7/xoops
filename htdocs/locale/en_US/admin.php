@@ -18,6 +18,7 @@ return [
     '_AD_WARNINGNOTWRITEABLE' => 'WARNING: Folder %s is not writeable by the server. <br>Please change the permission of this folder.<br> in Unix (777), in Win32 (writable)',
     '_AD_WARNINGWRITEABLE' => 'WARNING: File %s is writeable by the server. <br>Please change the permission of this file for security reasons.<br> in Unix (444), in Win32 (read-only)',
     '_AD_WARNINGXOOPSLIBINSIDE' => 'WARNING: Folder %s is inside DocumentRoot! <br>For security considerations it is highly suggested to move it out of DocumentRoot.',
+    '_AD_WARNING_MODULE_FAILED' => 'The module %1$s could not be loaded and is switched off for now: %2$s<br>Update the module, or deactivate it under System > Modules.',
     '_AD_WARNING_NO_XML' => 'The PHP XML Extension is required for this function.',
     '_AD_WARNING_OLD_PHP' => 'WARNING: Consider upgrading to a newer version of PHP. Version %s or newer is recommended and will be required in future XOOPS versions.',
 ];
