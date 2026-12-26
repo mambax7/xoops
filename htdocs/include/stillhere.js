@@ -20,7 +20,7 @@
     const life = config.life * 1000;
     const lead = Math.min(300000, life / 5); // the question stays this long
     const key = name => 'xoops.session.' + config.path + '.' + name;
-    const read = name => { try { return Number(localStorage.getItem(key(name))) || 0; } catch { return 0; } };
+    const read = name => { try { const value = localStorage.getItem(key(name)); return value === null ? null : Number(value) || 0; } catch { return null; } };
     const write = (name, value) => { try { localStorage.setItem(key(name), value); } catch { /* this tab alone */ } };
 
     let contact = Date.now(); // last answer of the server to this account
@@ -159,22 +159,22 @@
     const tick = () => {
         const now = Date.now();
         const known = read('contact');
-        // 0 from another tab: the server has said that nobody is signed in.
-        contact = Math.min(now, contact && known === 0 ? contact : Math.max(contact, known));
+        // 0: the server has told one of the tabs that nobody is signed in any more.
+        contact = known === 0 ? 0 : Math.min(now, Math.max(contact, known ?? 0));
         const left = contact + life - now;
         const here = config.remember || Math.max(touched, read('touched')) > contact;
         if (left > lead) {
             close();
             if (here && now - contact > life / 3 && now >= retryAt) renew();
         } else if (left > 0) {
-            if (here && state !== 'ask' && now >= retryAt) {
-                renew();
+            if (here && now >= retryAt) {
+                renew(); // also when somebody begins to work in another tab while this one asks
             } else if (!here || state === 'ask') {
                 const seconds = Math.ceil(left / 1000);
                 const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
                 show('ask', texts.ask, texts.left.replace('%s', clock), texts.why, texts.stay, texts.leave);
             }
-        } else if (!config.remember && dismissed !== contact) {
+        } else if ((!config.remember || !contact) && dismissed !== contact) {
             show(contact ? 'locked' : 'gone', texts.over, '', contact ? texts.locked : texts.gone, texts.signIn, texts.close);
         }
     };

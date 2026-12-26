@@ -26,8 +26,12 @@ $xoopsLogger->activated = false;
 header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=UTF-8');
 
-// Another site must not keep anybody signed in.
-if ('POST' !== \Xmf\Request::getMethod() || xoops_login_is_cross_site()) {
+// Another site must not keep anybody signed in: it cannot send this header without permission.
+if (
+    'POST' !== \Xmf\Request::getMethod()
+    || 'XMLHttpRequest' !== \Xmf\Request::getString('HTTP_X_REQUESTED_WITH', '', 'SERVER')
+    || xoops_login_is_cross_site()
+) {
     http_response_code(403);
     exit('{}');
 }
