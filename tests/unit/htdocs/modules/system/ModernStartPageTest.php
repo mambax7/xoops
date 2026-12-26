@@ -12,6 +12,7 @@ require_once XOOPS_ROOT_PATH . '/class/database/mysqldatabase.php';
 require_once XOOPS_ROOT_PATH . '/kernel/module.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernActivity.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernDashboard.php';
+require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernIcons.php';
 require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/language/english/main.php';
 
 /**
@@ -129,6 +130,27 @@ final class ModernStartPageTest extends TestCase
         $events = (new \ModernActivity($database, new \ModernDashboard($database, $modules), $modules, []))->events();
 
         self::assertSame(['Early', 'Late 1', 'Late 2', 'Late 3'], array_column($events['events'] ?? [], 'title'));
+    }
+
+    #[Test]
+    public function picturesOfOneDayAreOneRow(): void
+    {
+        $now      = time();
+        $picture  = static fn(int $number, string $title, int $ago): array => ['img_submitter' => 5, 'img_albid' => 7, 'pictures' => $number, 'added' => $now - $ago, 'title' => $title, 'album' => 'Around the campus'];
+        $database = $this->database(['x_wggallery_images'], null, [
+            'x_wggallery_images' => [$picture(12, 'IMG_1', 60), $picture(1, 'The old gate', 90000), $picture(1, '', 180000)],
+            'x_users'            => [['uid' => 5, 'uname' => 'anna', 'name' => 'Anna']],
+        ]);
+        $modules  = [$this->module('wggallery')];
+
+        $rows = (new \ModernActivity($database, new \ModernDashboard($database, $modules), $modules, []))->recent();
+
+        self::assertSame(
+            ['Anna added 12 pictures to Around the campus', 'Anna added the picture The old gate', 'Anna added a picture to Around the campus'],
+            array_map(strip_tags(...), array_column($rows, 'html'))
+        );
+        self::assertStringContainsString('/modules/wggallery/images.php?op=list&amp;alb_id=7"', $rows[0]['html']);
+        self::assertSame('image', $rows[0]['icon']);
     }
 
     private function module(string $dirname): \XoopsModule

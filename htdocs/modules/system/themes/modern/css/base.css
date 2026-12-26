@@ -185,6 +185,10 @@ a { color: var(--primary); }
 .m2-attention li:first-child { border-top: 0; }
 .m2-attention .m2-chip { justify-self: start; }
 .m2-attention li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.m2-notes { grid-column: span 2; min-width: 0; overflow-wrap: anywhere; }
+.m2-notes > summary { color: var(--text-primary); font-weight: 600; cursor: pointer; }
+.m2-notes > div > span { display: block; padding: 8px 0; border-bottom: 1px solid var(--border-light); }
+.m2-notes > p { margin: 8px 0 0; text-align: start; }
 .m2-attention li > a { font-weight: 600; text-decoration: none; }
 .m2-attention li > a:hover { text-decoration: underline; }
 .m2-two { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
@@ -307,6 +311,7 @@ body.m2-compact .m2-attention li { padding-block: 5px; }
     .m2-sections { position: static; display: flex; overflow-x: auto; }
     .m2-sections a { flex: none; }
     .m2-attention li { grid-template-columns: 1fr; gap: 3px; }
+    .m2-notes { grid-column: auto; }
     .m2-tiles, .m2-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .m2-numbers { gap: 0 10px; }
     .m2-number { grid-template-columns: minmax(0, 1fr); }
