@@ -294,7 +294,8 @@ function imageCacheKey(array $query, string $imageFilename): string
     }
     ksort($params);
 
-    return 'editedimage_' . md5(serialize($params)) . '_' . $imageFilename;
+    // The number counts up when the same request gives another picture than before.
+    return 'editedimage_2_' . md5(serialize($params)) . '_' . $imageFilename;
 }
 
 /**
@@ -692,13 +693,8 @@ imagecopyresampled($destination_image, $sourceImage, 0, 0, $offset_x, $offset_y,
 
 // Set background color
 if (in_array($imageMimetype, ['image/gif', 'image/png', 'image/webp'])) {
-    if (!$color) {
-        // If this is a GIF or a PNG, we need to set up transparency
-        imagealphablending($destination_image, false);
-        imagesavealpha($destination_image, true);
-        $png_transparency = imagecolorallocatealpha($destination_image, 0, 0, 0, 127);
-        imagefill($destination_image, 0, 0, $png_transparency);
-    } else {
+    // Without a color, the transparent parts stay transparent, as the canvas was from the start.
+    if ($color) {
         // Fill the background with the specified color for matting purposes
         if ($color[0] === '#') {
             $color = substr($color, 1);

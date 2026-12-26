@@ -1,6 +1,11 @@
 XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
+2.7.x after 2.7.7             unreleased
+===================================
+- Small copies of PNG images keep their background, for example in the Image Manager. Before, a plain background became transparent, and an image of one color was empty. Reload the page with Ctrl+F5 to see the new copies.
+
+===================================
 2.7.7                         2026-12-26
 ===================================
 - The installer uses one database connection for each step instead of a new one for almost every query. It no longer stops with "mysqli object is already closed" on servers that limit connections, and fills the data much faster where connecting is slow.
