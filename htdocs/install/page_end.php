@@ -46,6 +46,10 @@ $key = \Xmf\Jwt\KeyFactory::build('install');
 $key->kill();
 defined('XOOPS_INSTALL') || die('XOOPS Installation wizard die');
 
+// Here and not in the cleanup script: that one runs in the browser of the visitor, and
+// cleanup.php is only the fallback for it.
+install_protectFiles(XOOPS_ROOT_PATH . '/mainfile.php', XOOPS_VAR_PATH . '/data/secure.php');
+
 $install_rename_suffix = bin2hex(random_bytes(8));
 $installer_modified    = 'install_remove_' . $install_rename_suffix;
 // cleanup.php (the fallback) only renames for the suffix this session issued.

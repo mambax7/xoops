@@ -63,14 +63,27 @@ function install_acceptUser()
 }
 
 /**
+ * Make files read-only at the end of the installation.
+ *
+ * Some servers do not allow this. The site works all the same, so the installer goes on.
+ *
+ * @param string ...$files full paths
+ */
+function install_protectFiles(string ...$files): void
+{
+    foreach ($files as $file) {
+        if (is_file($file)) {
+            @chmod($file, 0444);
+        }
+    }
+}
+
+/**
  * @param $installer_modified
  */
 function install_finalize($installer_modified)
 {
-    // Set mainfile.php readonly
-    @chmod(XOOPS_ROOT_PATH . '/mainfile.php', 0444);
-    // Set Secure file readonly
-    @chmod(XOOPS_VAR_PATH . '/data/secure.php', 0444);
+    install_protectFiles(XOOPS_ROOT_PATH . '/mainfile.php', XOOPS_VAR_PATH . '/data/secure.php');
 
     // Close session to release file locks before renaming.
     // This is the final installation step so no further session data is needed.

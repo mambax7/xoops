@@ -481,53 +481,40 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
 
     require_once XOOPS_ROOT_PATH . '/class/xoopslists.php';
     $editors = XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/class/xoopseditor');
-    $conf    = 36;
+    // The database numbers the options. A fixed number would fail if anything else, such as
+    // the data file of a language, has stored an option before.
     foreach ($editors as $dir) {
-        $dbm->insert('configoption', ' (confop_id, confop_name, confop_value, conf_id) VALUES (' . $conf . ", '" . $dir . "', '" . $dir . "', 126)");
-        ++$conf;
+        $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('" . $dir . "', '" . $dir . "', 126)");
     }
     foreach ($editors as $dir) {
-        $dbm->insert('configoption', ' (confop_id, confop_name, confop_value, conf_id) VALUES (' . $conf . ", '" . $dir . "', '" . $dir . "', 127)");
-        ++$conf;
+        $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('" . $dir . "', '" . $dir . "', 127)");
     }
     foreach ($editors as $dir) {
-        $dbm->insert('configoption', ' (confop_id, confop_name, confop_value, conf_id) VALUES (' . $conf . ", '" . $dir . "', '" . $dir . "', 128)");
-        ++$conf;
+        $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('" . $dir . "', '" . $dir . "', 128)");
     }
     $icons = XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/modules/system/images/icons');
     foreach ($icons as $dir) {
-        $dbm->insert('configoption', ' (confop_id, confop_name, confop_value, conf_id) VALUES (' . $conf . ", '" . $dir . "', '" . $dir . "', 98)");
-        ++$conf;
+        $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('" . $dir . "', '" . $dir . "', 98)");
     }
     $breadcrumb = XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/modules/system/images/breadcrumb');
     foreach ($breadcrumb as $dir) {
-        $dbm->insert('configoption', ' (confop_id, confop_name, confop_value, conf_id) VALUES (' . $conf . ", '" . $dir . "', '" . $dir . "', 99)");
-        ++$conf;
+        $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('" . $dir . "', '" . $dir . "', 99)");
     }
     $jqueryui = XoopsLists::getDirListAsArray(XOOPS_ROOT_PATH . '/modules/system/css/ui');
     foreach ($jqueryui as $dir) {
-        $dbm->insert('configoption', ' (confop_id, confop_name, confop_value, conf_id) VALUES (' . $conf . ", '" . $dir . "', '" . $dir . "', 131)");
-        ++$conf;
+        $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('" . $dir . "', '" . $dir . "', 131)");
     }
     //notification method
-    $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MI_DEFAULT_NOTIFICATION_METHOD_DISABLE', '0', 135)");
-    ++$conf;
-    $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MI_DEFAULT_NOTIFICATION_METHOD_PM', '1', 135)");
-    ++$conf;
-    $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MI_DEFAULT_NOTIFICATION_METHOD_EMAIL', '2', 135)");
-    ++$conf;
+    $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('_MI_DEFAULT_NOTIFICATION_METHOD_DISABLE', '0', 135)");
+    $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('_MI_DEFAULT_NOTIFICATION_METHOD_PM', '1', 135)");
+    $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('_MI_DEFAULT_NOTIFICATION_METHOD_EMAIL', '2', 135)");
     // Session cookie SameSite options (conf_id 136)
-    $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, 'Lax', 'Lax', 136)");
-    ++$conf;
-    $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, 'Strict', 'Strict', 136)");
-    ++$conf;
-    $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, 'None', 'None', 136)");
-    ++$conf;
+    $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('Lax', 'Lax', 136)");
+    $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('Strict', 'Strict', 136)");
+    $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('None', 'None', 136)");
     // Two-factor authentication policy (conf_id 140)
-    $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MD_AM_TWOFACTORMODE_OFF', 'off', 140)");
-    ++$conf;
-    $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '_MD_AM_TWOFACTORMODE_OPTIONAL', 'optional', 140)");
-    ++$conf;
+    $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('_MD_AM_TWOFACTORMODE_OFF', 'off', 140)");
+    $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('_MD_AM_TWOFACTORMODE_OPTIONAL', 'optional', 140)");
 
     // Editors preferences (category 8, conf_id 141+): SCEditorConfig is the single
     // definition, shared with the 2.7.4 upgrade and the editor itself.
@@ -541,11 +528,10 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
             return false;
         }
         foreach ($item['options'] as $option) {
-            if (false === $dbm->insert('configoption', " (confop_id, confop_name, confop_value, conf_id) VALUES ($conf, '" . $option . "', '" . $option . "', $confId)")) {
+            if (false === $dbm->insert('configoption', " (confop_name, confop_value, conf_id) VALUES ('" . $option . "', '" . $option . "', $confId)")) {
                 trigger_error(sprintf('Failed to seed editor preference option "%s" during install.', $option), E_USER_WARNING);
                 return false;
             }
-            ++$conf;
         }
         ++$confId;
     }

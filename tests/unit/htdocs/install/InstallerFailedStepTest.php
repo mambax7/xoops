@@ -92,6 +92,16 @@ class InstallerFailedStepTest extends TestCase
 
                 return !in_array($sql, $this->refused, true);
             }
+
+            public function error(): string
+            {
+                return "Duplicate entry '<" . count($this->statements) . ">' for key 'PRIMARY'";
+            }
+
+            public function getInsertId(): int
+            {
+                return count($this->statements);
+            }
         };
 
         return $manager;
@@ -154,6 +164,20 @@ class InstallerFailedStepTest extends TestCase
         self::assertSame(['insert' => ['x_ranks' => 1]], $manager->f_tables, 'the report names the table');
         self::assertFalse($this->manager(['SELECT 1 FROM x_ranks LIMIT 1'])->tablesAreEmpty($file), 'a missing table');
         self::assertFalse($this->manager()->tablesAreEmpty(XOOPS_ROOT_PATH . '/install/sql/no-such-file.sql'));
+    }
+
+    #[Test]
+    public function theReportShowsTheFirstErrorOfATable(): void
+    {
+        $manager = $this->manager(['INSERT INTO x_configoption VALUES (36)', 'INSERT INTO x_configoption VALUES (37)']);
+
+        self::assertSame(1, $manager->insert('configoption', 'VALUES (35)'));
+        self::assertFalse($manager->insert('configoption', 'VALUES (36)'));
+        self::assertFalse($manager->insert('configoption', 'VALUES (37)'));
+
+        $report = $manager->report();
+        self::assertStringContainsString("2 x_configoption <code>Duplicate entry &#039;&lt;2&gt;&#039; for key &#039;PRIMARY&#039;</code></li>", $report);
+        self::assertSame(1, substr_count($report, '<code>'), 'only for the table that failed, and only once');
     }
 
     #[Test]
