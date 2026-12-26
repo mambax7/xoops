@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace modulessystem;
+
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+require_once XOOPS_ROOT_PATH . '/class/database/mysqldatabase.php';
+require_once XOOPS_ROOT_PATH . '/kernel/module.php';
+require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernActivity.php';
+require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/class/ModernDashboard.php';
+require_once XOOPS_ROOT_PATH . '/modules/system/themes/modern/language/english/main.php';
+
+final class ModernStartPageTest extends TestCase
+{
+    #[Test]
+    public function namesAndTitlesOfMembersAreEscaped(): void
+    {
+        $html = \ModernActivity::sentence('%1$s replied in %2$s', '<script>alert(1)</script>', 'A "b" & 100% <i>c</i>', 'https://example.org/?a=1&b=2');
+
+        self::assertSame(
+            '<strong><bdi>&lt;script&gt;alert(1)&lt;/script&gt;</bdi></strong> replied in '
+            . '<a href="https://example.org/?a=1&amp;b=2"><bdi>A &quot;b&quot; &amp; 100% &lt;i&gt;c&lt;/i&gt;</bdi></a>',
+            $html
+        );
+    }
+
+    #[Test]
+    public function titlesThatAreStoredEscapedAreNotEscapedTwice(): void
+    {
+        self::assertStringContainsString('<bdi>Q &amp; A</bdi>', \ModernActivity::sentence('%2$s', '', 'Q &amp; A', ''));
+    }
+
+    #[Test]
+    public function onlyWebAddressesBecomeLinks(): void
+    {
+        self::assertStringNotContainsString('<a ', \ModernActivity::sentence('%1$s added %2$s', 'Anna', 'Title', 'javascript:alert(1)'));
+    }
+
+    #[Test]
+    public function theNameIsTheLinkWhenTheTextHasNoTitle(): void
+    {
+        self::assertSame(
+            '<a href="https://example.org/"><strong><bdi>Anna</bdi></strong></a> joined the site',
+            \ModernActivity::sentence('%1$s joined the site', 'Anna', 'anna', 'https://example.org/')
+        );
+    }
+
+    #[Test]
+    public function aKnownDirnameWithOtherTablesHasNoNumber(): void
+    {
+        $dashboard = new \ModernDashboard($this->database(['x_publisher_items'], [3, 2]), [$this->module('jobs'), $this->module('publisher')]);
+
+        self::assertSame(['publisher' => sprintf(_MODERN_ARTICLES, 3)], $dashboard->counts());
+        self::assertSame('', $dashboard->table('jobs_jobs'));
+    }
+
+    #[Test]
+    public function postsOfOldNewbbVersionsAreFound(): void
+    {
+        self::assertSame('bb_posts', (new \ModernDashboard($this->database(['x_bb_posts'], []), []))->table('newbb_posts'));
+        self::assertSame('newbb_posts', (new \ModernDashboard($this->database(['x_bb_posts', 'x_newbb_posts'], []), []))->table('newbb_posts'));
+    }
+
+    private function module(string $dirname): \XoopsModule
+    {
+        $module = $this->createStub(\XoopsModule::class);
+        $module->method('getVar')->willReturn($dirname);
+
+        return $module;
+    }
+
+    /**
+     * @param list<string> $tables names with the prefix x_
+     * @param list<int>    $row    answer to every other query
+     */
+    private function database(array $tables, array $row): \XoopsDatabase
+    {
+        $rows     = [];
+        $database = $this->createStub(\XoopsMySQLDatabase::class);
+        $database->method('prefix')->willReturnCallback(static fn(string $table = ''): string => '' === $table ? 'x' : 'x_' . $table);
+        $database->method('isResultSet')->willReturn(true);
+        $database->method('query')->willReturnCallback(static function (string $sql) use (&$rows, $tables, $row): bool {
+            $rows = str_starts_with($sql, 'SHOW TABLES') ? array_map(static fn(string $table): array => [$table], $tables) : [$row];
+
+            return true;
+        });
+        $database->method('fetchRow')->willReturnCallback(static function () use (&$rows): array|false {
+            return array_shift($rows) ?? false;
+        });
+
+        return $database;
+    }
+}

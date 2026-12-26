@@ -61,13 +61,43 @@ defined('_MODERN_FINISH_UPDATE') || define('_MODERN_FINISH_UPDATE', '%1$s: the f
 defined('_MODERN_UPDATE') || define('_MODERN_UPDATE', 'Finish the update');
 defined('_MODERN_NEW_RELEASE') || define('_MODERN_NEW_RELEASE', '%1$s: version %2$s is available');
 defined('_MODERN_LOOK') || define('_MODERN_LOOK', 'See what changed');
-defined('_MODERN_WEEKS') || define('_MODERN_WEEKS', 'New content per week');
-defined('_MODERN_WEEKS_NOTE') || define('_MODERN_WEEKS_NOTE', 'Last 12 weeks, %d in total');
-defined('_MODERN_WEEK_OF') || define('_MODERN_WEEK_OF', 'Week of %1$s: %2$d');
+defined('_MODERN_WAITING_ANSWER') || define('_MODERN_WAITING_ANSWER', '%1$s: %2$d waiting for an answer');
+defined('_MODERN_ANSWER') || define('_MODERN_ANSWER', 'Answer');
+defined('_MODERN_COUNT_WAITING') || define('_MODERN_COUNT_WAITING', '%d waiting for you');
+defined('_MODERN_NEW_IN_30_DAYS') || define('_MODERN_NEW_IN_30_DAYS', '+%d in 30 days');
+defined('_MODERN_ACTIVITY') || define('_MODERN_ACTIVITY', 'Recent activity');
+defined('_MODERN_ACTIVITY_EMPTY') || define('_MODERN_ACTIVITY_EMPTY', 'What members write and publish appears here.');
+// %1$s is a name, %2$s a title
+defined('_MODERN_DID_REPLY') || define('_MODERN_DID_REPLY', '%1$s replied in %2$s');
+defined('_MODERN_DID_START') || define('_MODERN_DID_START', '%1$s started %2$s');
+defined('_MODERN_DID_PUBLISH') || define('_MODERN_DID_PUBLISH', '%1$s published %2$s');
+defined('_MODERN_DID_WRITE') || define('_MODERN_DID_WRITE', '%1$s wrote a message: %2$s');
+defined('_MODERN_DID_COMMENT') || define('_MODERN_DID_COMMENT', '%1$s commented: %2$s');
+defined('_MODERN_DID_ADD') || define('_MODERN_DID_ADD', '%1$s added %2$s');
+defined('_MODERN_DID_JOIN') || define('_MODERN_DID_JOIN', '%1$s joined the site');
+defined('_MODERN_UPCOMING') || define('_MODERN_UPCOMING', 'Upcoming events');
+defined('_MODERN_ALL_EVENTS') || define('_MODERN_ALL_EVENTS', 'All events');
+defined('_MODERN_NO_EVENTS') || define('_MODERN_NO_EVENTS', 'No events are planned.');
+defined('_MODERN_ALL_DAY') || define('_MODERN_ALL_DAY', 'all day');
 defined('_MODERN_CONTINUE') || define('_MODERN_CONTINUE', 'Continue where you left off');
 defined('_MODERN_CONTINUE_EMPTY') || define('_MODERN_CONTINUE_EMPTY', 'The pages you open appear here.');
 defined('_MODERN_YOUR_MODULES') || define('_MODERN_YOUR_MODULES', 'Your modules');
 defined('_MODERN_MODULE_DETAILS') || define('_MODERN_MODULE_DETAILS', 'Details from the modules');
+
+// Titles of the cards with numbers
+defined('_MODERN_CARD_ARTICLES') || define('_MODERN_CARD_ARTICLES', 'Articles');
+defined('_MODERN_CARD_POSTS') || define('_MODERN_CARD_POSTS', 'Forum posts');
+defined('_MODERN_CARD_MEMBERS') || define('_MODERN_CARD_MEMBERS', 'Members');
+defined('_MODERN_CARD_PROFILES') || define('_MODERN_CARD_PROFILES', 'Alumni profiles');
+defined('_MODERN_CARD_JOBS') || define('_MODERN_CARD_JOBS', 'Jobs');
+defined('_MODERN_CARD_PRODUCTS') || define('_MODERN_CARD_PRODUCTS', 'Products');
+defined('_MODERN_CARD_QUOTES') || define('_MODERN_CARD_QUOTES', 'Quotes');
+defined('_MODERN_CARD_FILES') || define('_MODERN_CARD_FILES', 'Downloads');
+defined('_MODERN_CARD_EVENTS') || define('_MODERN_CARD_EVENTS', 'Events');
+defined('_MODERN_CARD_IMAGES') || define('_MODERN_CARD_IMAGES', 'Images');
+defined('_MODERN_CARD_LETTERS') || define('_MODERN_CARD_LETTERS', 'Newsletters');
+defined('_MODERN_CARD_POLLS') || define('_MODERN_CARD_POLLS', 'Polls');
+defined('_MODERN_CARD_VIDEOS') || define('_MODERN_CARD_VIDEOS', 'Videos');
 
 // Counts and new records
 defined('_MODERN_PROFILES') || define('_MODERN_PROFILES', '%d profiles');

@@ -12,35 +12,54 @@ class ModernDashboard
 {
     private const WEEKS = 12;
 
+    private const CARDS = 4;
+
     /**
-     * Content of known modules: table, column with the time of creation (or ''), language constant, page for a new record.
+     * Content of known modules. Only what visitors can see is counted: "where", and a date that has been reached.
      *
-     * @var array<string, array{0: string, 1: string, 2: string, 3?: string}>
+     * @var array<string, array{table: string, label: string, where?: string, date?: string, card?: string, new?: string}>
      */
     private const CONTENT = [
-        'alumni'        => ['alumni_profiles', 'created', '_MODERN_PROFILES'],
-        'coursereview'  => ['coursereview_offerings', '', '_MODERN_COURSES'],
-        'jobs'          => ['jobs_jobs', 'created', '_MODERN_JOBS'],
-        'newbb'         => ['newbb_posts', 'post_time', '_MODERN_POSTS'],
-        'oledrion'      => ['oledrion_products', 'product_submitted', '_MODERN_PRODUCTS'],
-        'publisher'     => ['publisher_items', 'datesub', '_MODERN_ARTICLES', 'admin/item.php?op=mod'],
-        'quotes'        => ['quotes_quote', 'created', '_MODERN_QUOTES'],
-        'wfdownloads'   => ['wfdownloads_downloads', 'published', '_MODERN_DOWNLOADS'],
-        'wgevents'      => ['wgevents_event', 'datecreated', '_MODERN_EVENTS', 'admin/event.php?op=new'],
-        'wggallery'     => ['wggallery_images', 'img_date', '_MODERN_IMAGES', 'upload.php'],
-        'wgteams'       => ['wgteams_members', '', '_MODERN_MEMBERS'],
-        'xnewsletter'   => ['xnewsletter_letter', 'letter_created', '_MODERN_LETTERS', 'admin/letter.php?op=new_letter'],
-        'xoopsfaq'      => ['xoopsfaq_contents', '', '_MODERN_ANSWERS'],
-        'xoopspartners' => ['partners', '', '_MODERN_PARTNERS'],
-        'xoopspoll'     => ['xoopspoll_desc', 'start_time', '_MODERN_POLLS'],
-        'xoopstube'     => ['xoopstube_videos', 'published', '_MODERN_VIDEOS'],
+        'publisher'     => ['table' => 'publisher_items', 'label' => '_MODERN_ARTICLES', 'where' => 'status = 2', 'date' => 'datesub', 'card' => '_MODERN_CARD_ARTICLES', 'new' => 'admin/item.php?op=mod'],
+        'newbb'         => ['table' => 'newbb_posts', 'label' => '_MODERN_POSTS', 'where' => 'approved = 1', 'date' => 'post_time', 'card' => '_MODERN_CARD_POSTS'],
+        'alumni'        => ['table' => 'alumni_profiles', 'label' => '_MODERN_PROFILES', 'where' => "status = 'active'", 'date' => 'created', 'card' => '_MODERN_CARD_PROFILES'],
+        'coursereview'  => ['table' => 'coursereview_offerings', 'label' => '_MODERN_COURSES'],
+        'jobs'          => ['table' => 'jobs_jobs', 'label' => '_MODERN_JOBS', 'where' => "status = 'active'", 'date' => 'created', 'card' => '_MODERN_CARD_JOBS'],
+        'oledrion'      => ['table' => 'oledrion_products', 'label' => '_MODERN_PRODUCTS', 'where' => 'product_online = 1', 'date' => 'product_submitted', 'card' => '_MODERN_CARD_PRODUCTS'],
+        'quotes'        => ['table' => 'quotes_quote', 'label' => '_MODERN_QUOTES', 'where' => 'online = 1', 'date' => 'created', 'card' => '_MODERN_CARD_QUOTES'],
+        'wfdownloads'   => ['table' => 'wfdownloads_downloads', 'label' => '_MODERN_DOWNLOADS', 'where' => 'status > 0 AND offline = 0 AND published > 0', 'date' => 'published', 'card' => '_MODERN_CARD_FILES'],
+        'wgevents'      => ['table' => 'wgevents_event', 'label' => '_MODERN_EVENTS', 'where' => 'status IN (3, 4, 5)', 'date' => 'datecreated', 'card' => '_MODERN_CARD_EVENTS', 'new' => 'admin/event.php?op=new'],
+        'wggallery'     => ['table' => 'wggallery_images', 'label' => '_MODERN_IMAGES', 'where' => 'img_state = 1', 'date' => 'img_date', 'card' => '_MODERN_CARD_IMAGES', 'new' => 'upload.php'],
+        'wgteams'       => ['table' => 'wgteams_members', 'label' => '_MODERN_MEMBERS'],
+        'xnewsletter'   => ['table' => 'xnewsletter_letter', 'label' => '_MODERN_LETTERS', 'date' => 'letter_created', 'card' => '_MODERN_CARD_LETTERS', 'new' => 'admin/letter.php?op=new_letter'],
+        'xoopsfaq'      => ['table' => 'xoopsfaq_contents', 'label' => '_MODERN_ANSWERS', 'where' => 'contents_active = 1'],
+        'xoopspartners' => ['table' => 'partners', 'label' => '_MODERN_PARTNERS', 'where' => 'status = 1'],
+        'xoopspoll'     => ['table' => 'xoopspoll_desc', 'label' => '_MODERN_POLLS', 'date' => 'start_time', 'card' => '_MODERN_CARD_POLLS'],
+        'xoopstube'     => ['table' => 'xoopstube_videos', 'label' => '_MODERN_VIDEOS', 'where' => 'status > 0 AND offline = 0 AND published > 0', 'date' => 'published', 'card' => '_MODERN_CARD_VIDEOS'],
     ];
 
-    /** Records that wait for a decision: table, condition, page. */
+    /** The members of the site have a card like the content of a module. */
+    private const USERS = ['table' => 'users', 'label' => '_MODERN_MEMBERS', 'where' => 'level > 0', 'date' => 'user_regdate', 'card' => '_MODERN_CARD_MEMBERS'];
+
+    /** Records that wait for a decision: table, condition, page, text, button. */
     private const WAITING = [
-        'newbb'     => ['newbb_posts', 'approved = 0', 'admin/index.php'],
-        'publisher' => ['publisher_items', 'status = 1', 'admin/item.php'],
+        'alumni'    => ['alumni_profiles', "status = 'pending'", 'admin/profiles.php', '_MODERN_WAITING', '_MODERN_REVIEW'],
+        'contact'   => ['contact', 'contact_reply = 0', 'admin/main.php', '_MODERN_WAITING_ANSWER', '_MODERN_ANSWER'],
+        'newbb'     => ['newbb_posts', 'approved = 0', 'admin/index.php', '_MODERN_WAITING', '_MODERN_REVIEW'],
+        'publisher' => ['publisher_items', 'status = 1', 'admin/item.php', '_MODERN_WAITING', '_MODERN_REVIEW'],
     ];
+
+    /** Seconds that the menu keeps a counter. The start page and the module itself always count again. */
+    private const KEEP_WAITING = 300;
+
+    /** @var array<string, array{total: int, recent: int}> */
+    private array $stats = [];
+
+    /** @var array<string, int>|null */
+    private ?array $waiting = null;
+
+    /** @var array<string, true>|null names of the tables of this site, without the prefix */
+    private ?array $tables = null;
 
     /** @var array<string, XoopsModule> */
     private array $modules = [];
@@ -61,11 +80,9 @@ class ModernDashboard
     public function attention(): array
     {
         $items = [];
-        foreach (self::WAITING as $dirname => [$table, $condition, $page]) {
-            $count = isset($this->modules[$dirname]) ? $this->count($this->table($table), $condition) : 0;
-            if ($count) {
-                $items[] = $this->item('review', sprintf(_MODERN_WAITING, $this->name($dirname), $count), "/modules/$dirname/$page", _MODERN_REVIEW);
-            }
+        foreach (array_filter($this->waiting('', true)) as $dirname => $count) {
+            [, , $page, $text, $action] = self::WAITING[$dirname];
+            $items[] = $this->item('review', sprintf(constant($text), $this->name($dirname), $count), "/modules/$dirname/$page", constant($action));
         }
         $comments = $this->isAllowed(XOOPS_SYSTEM_COMMENT) ? $this->count('xoopscomments', 'com_status = 1') : 0;
         if ($comments) {
@@ -92,44 +109,123 @@ class ModernDashboard
     }
 
     /**
-     * New content of the last weeks, the current one last.
+     * How many records wait in the modules of this administrator. The menu shows it on every page.
      *
-     * @return array{max: int, total: int, weeks: list<array{label: string, count: int, height: int}>}
+     * @param string $current dirname of the module that is open: there the number must be right at once
+     * @param bool   $all     count everything again
+     *
+     * @return array<string, int> dirname => number
      */
-    public function weeks(): array
+    public function waiting(string $current = '', bool $all = false): array
     {
-        $monday = strtotime('monday this week');
-        $start  = strtotime('-' . (self::WEEKS - 1) . ' weeks', $monday);
-        // Calendar weeks: a week with a change of the clock is an hour longer or shorter.
-        $starts = array_map(static fn(int $week): int => (int) strtotime("+$week weeks", $start), range(0, self::WEEKS - 1));
-        $counts = array_fill(0, self::WEEKS, 0);
-        foreach (self::CONTENT as $dirname => [$table, $column]) {
-            if ('' === $column || !isset($this->modules[$dirname])) {
+        if (null !== $this->waiting) {
+            return $this->waiting;
+        }
+        xoops_load('XoopsCache');
+        $kept          = XoopsCache::read('modern_waiting');
+        $kept          = is_array($kept) ? array_map(intval(...), $kept) : []; // the cache returns text
+        $counts        = $kept;
+        $this->waiting = [];
+        foreach (self::WAITING as $dirname => [$table, $condition]) {
+            if (!isset($this->modules[$dirname])) {
                 continue;
             }
-            $result = $this->db->query(sprintf(
-                'SELECT INTERVAL(%1$s, %5$s) - 1 AS week, COUNT(*) AS records FROM %3$s WHERE %1$s BETWEEN %2$d AND %4$d GROUP BY week',
-                "`$column`",
-                $start,
-                $this->db->prefix($this->table($table)),
-                time(),
-                implode(', ', $starts)
-            ));
-            while ($this->db->isResultSet($result) && $row = $this->db->fetchArray($result)) {
-                $counts[(int) $row['week']] += (int) $row['records'];
+            if ($all || $dirname === $current || !isset($counts[$dirname])) {
+                $counts[$dirname] = $this->count($this->table($table), $condition);
             }
+            $this->waiting[$dirname] = $counts[$dirname];
         }
-        $max   = max(1, ...$counts);
-        $weeks = [];
-        foreach ($counts as $week => $count) {
-            $weeks[] = [
-                'label'  => date('M j', $starts[$week]),
-                'count'  => $count,
-                'height' => (int) round(100 * $count / $max),
-            ];
+        if ($counts !== $kept) {
+            XoopsCache::write('modern_waiting', $counts, self::KEEP_WAITING);
         }
 
-        return ['max' => $max, 'total' => array_sum($counts), 'weeks' => $weeks];
+        return $this->waiting;
+    }
+
+    /**
+     * The cards with numbers: articles, posts and members first, then the modules with the most content.
+     *
+     * @return list<array{title: string, icon: string, link: string, total: int, recent: int, weeks: list<int>}>
+     */
+    public function cards(): array
+    {
+        $rest = [];
+        foreach (self::CONTENT as $dirname => $content) {
+            if (isset($content['card'], $this->modules[$dirname]) && '' !== $this->table($content['table']) && $this->stats($dirname)['total'] > 0) {
+                $rest[$dirname] = $this->stats($dirname)['total'];
+            }
+        }
+        arsort($rest);
+        $first = array_filter(['publisher', 'newbb', 'users'], fn(string $name): bool => isset($rest[$name]) || ('users' === $name && $this->isAllowed(XOOPS_SYSTEM_USER)));
+        $names = array_slice(array_unique([...$first, ...array_keys($rest)]), 0, self::CARDS);
+
+        return array_map(fn(string $name): array => [
+            'title' => constant($this->content($name)['card']),
+            'icon'  => 'users' === $name ? 'users' : ModernIcons::forModule($name),
+            'link'  => XOOPS_URL . ('users' === $name ? '/modules/system/admin.php?fct=users' : "/modules/$name/" . ($this->modules[$name]->getInfo('adminindex') ?: 'index.php')),
+            'weeks' => $this->weeks($name),
+        ] + $this->stats($name), $names);
+    }
+
+    /** @return array{table: string, label: string, where?: string, date?: string, card?: string, new?: string} */
+    private function content(string $name): array
+    {
+        return 'users' === $name ? self::USERS : self::CONTENT[$name];
+    }
+
+    /** What visitors can see, as a condition for the database. */
+    private function visible(string $name): string
+    {
+        $content    = $this->content($name);
+        $conditions = isset($content['where']) ? [$content['where']] : [];
+        if (isset($content['date'])) {
+            $conditions[] = "`{$content['date']}` <= " . time();
+        }
+
+        return $conditions ? implode(' AND ', $conditions) : '1 = 1';
+    }
+
+    /** @return array{total: int, recent: int} visible records, and those of the last 30 days */
+    private function stats(string $name): array
+    {
+        if (!isset($this->stats[$name])) {
+            $content = $this->content($name);
+            $recent  = isset($content['date']) ? sprintf('SUM(`%s` > %d)', $content['date'], time() - 30 * 86400) : '0';
+            $result  = $this->db->query("SELECT COUNT(*), $recent FROM " . $this->db->prefix($this->table($content['table'])) . ' WHERE ' . $this->visible($name));
+            $row     = $this->db->isResultSet($result) ? $this->db->fetchRow($result) : false;
+
+            $this->stats[$name] = ['total' => $row ? (int) $row[0] : 0, 'recent' => $row ? (int) $row[1] : 0];
+        }
+
+        return $this->stats[$name];
+    }
+
+    /**
+     * New records in each of the last weeks, the current one last.
+     *
+     * @return list<int> heights of the bars, 0 to 100
+     */
+    private function weeks(string $name): array
+    {
+        $content = $this->content($name);
+        // Calendar weeks: a week with a change of the clock is an hour longer or shorter.
+        $start  = strtotime('-' . (self::WEEKS - 1) . ' weeks', strtotime('monday this week'));
+        $starts = array_map(static fn(int $week): int => (int) strtotime("+$week weeks", $start), range(0, self::WEEKS - 1));
+        $counts = array_fill(0, self::WEEKS, 0);
+        $result = $this->db->query(sprintf(
+            'SELECT INTERVAL(`%1$s`, %2$s) - 1 AS week, COUNT(*) AS records FROM %3$s WHERE `%1$s` >= %4$d AND %5$s GROUP BY week',
+            $content['date'],
+            implode(', ', $starts),
+            $this->db->prefix($this->table($content['table'])),
+            $start,
+            $this->visible($name)
+        ));
+        while ($this->db->isResultSet($result) && $row = $this->db->fetchArray($result)) {
+            $counts[(int) $row['week']] = (int) $row['records'];
+        }
+        $max = max(1, ...$counts);
+
+        return array_map(static fn(int $count): int => (int) round(100 * $count / $max), $counts);
     }
 
     /**
@@ -138,9 +234,9 @@ class ModernDashboard
     public function counts(): array
     {
         $counts = [];
-        foreach (self::CONTENT as $dirname => [$table, , $label]) {
-            if (isset($this->modules[$dirname])) {
-                $counts[$dirname] = sprintf(constant($label), $this->count($this->table($table)));
+        foreach (self::CONTENT as $dirname => $content) {
+            if (isset($this->modules[$dirname]) && '' !== $this->table($content['table'])) {
+                $counts[$dirname] = sprintf(constant($content['label']), $this->stats($dirname)['total']);
             }
         }
 
@@ -154,10 +250,10 @@ class ModernDashboard
     {
         $links = [];
         foreach (self::CONTENT as $dirname => $content) {
-            if (isset($content[3], $this->modules[$dirname])) {
+            if (isset($content['new'], $this->modules[$dirname])) {
                 $links[] = [
-                    'title' => constant($content[2] . '_NEW'),
-                    'link'  => XOOPS_URL . "/modules/$dirname/" . $content[3],
+                    'title' => constant($content['label'] . '_NEW'),
+                    'link'  => XOOPS_URL . "/modules/$dirname/" . $content['new'],
                 ];
             }
         }
@@ -186,27 +282,44 @@ class ModernDashboard
         return strtolower((string) preg_replace('/[\s_-]?(stable|final)$/i', '', trim($version)));
     }
 
-    /** NewBB before version 5 has its posts in bb_posts. */
-    private function table(string $name): string
+    /**
+     * NewBB before version 5 has its posts in bb_posts. Another module with a known dirname can have other tables.
+     *
+     * @return string an empty string when the site has no such table
+     */
+    public function table(string $name): string
     {
-        if ('newbb_posts' !== $name) {
-            return $name;
+        if (null === $this->tables) {
+            $this->tables = [];
+            $prefix       = $this->db->prefix() . '_';
+            $result       = $this->db->query("SHOW TABLES LIKE '" . addcslashes($prefix, '\\_%') . "%'");
+            while ($this->db->isResultSet($result) && $row = $this->db->fetchRow($result)) {
+                $this->tables[substr((string) $row[0], strlen($prefix))] = true;
+            }
         }
-        static $posts = null;
+        foreach ('newbb_posts' === $name ? [$name, 'bb_posts'] : [$name] as $table) {
+            if (isset($this->tables[$table])) {
+                return $table;
+            }
+        }
 
-        return $posts ??= (new \Xmf\Database\Tables())->useTable('newbb_posts') ? 'newbb_posts' : 'bb_posts';
+        return '';
     }
 
     /** The parameters come from the lists above, never from a request. */
     private function count(string $table, string $condition = '1 = 1'): int
     {
+        if ('' === $table) {
+            return 0;
+        }
         $result = $this->db->query('SELECT COUNT(*) FROM ' . $this->db->prefix($table) . ' WHERE ' . $condition);
         $row    = $this->db->isResultSet($result) ? $this->db->fetchRow($result) : false;
 
         return $row ? (int) $row[0] : 0;
     }
 
-    private function isAllowed(int $category): bool
+    /** May this administrator open the section of the System module? */
+    public function isAllowed(int $category): bool
     {
         require_once XOOPS_ROOT_PATH . '/modules/system/constants.php';
         $groups = $GLOBALS['xoopsUser']->getGroups();

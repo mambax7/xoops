@@ -27,7 +27,7 @@
             <summary><span><{$smarty.const._MODERN_MODULES}></span><small><{$m2_modules|@count}></small><i class="m2-arrow"><{m2icon icon='chevron'}></i></summary>
             <{foreach item=entry from=$m2_modules}>
                 <div class="m2-row" data-m2-module="<{$entry.dirname|escape}>">
-                    <a class="m2-link" href="<{$entry.link|escape}>"<{if $entry.active}> aria-current="page"<{/if}> title="<{$entry.name|escape}>"><{m2icon icon=$entry.icon letter=$entry.letter}><span><{$entry.name|escape}></span></a>
+                    <a class="m2-link" href="<{$entry.link|escape}>"<{if $entry.active}> aria-current="page"<{/if}> title="<{$entry.name|escape}>"><{m2icon icon=$entry.icon letter=$entry.letter}><span><{$entry.name|escape}></span><{if $entry.waiting}><em class="m2-count"><span aria-hidden="true"><{if $entry.waiting > 99}>99+<{else}><{$entry.waiting}><{/if}></span><span class="m2-sr"><{$smarty.const._MODERN_COUNT_WAITING|sprintf:$entry.waiting|escape}></span></em><{/if}></a>
                     <button type="button" class="m2-pin" aria-pressed="false" aria-label="<{$smarty.const._MODERN_PIN|sprintf:$entry.name|escape}>" title="<{$smarty.const._MODERN_PIN|sprintf:$entry.name|escape}>"><{m2icon icon='pin'}></button>
                 </div>
             <{/foreach}>

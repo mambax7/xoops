@@ -45,7 +45,8 @@ interface ModernThemeWidgetInterface
      *         'today' => 12
      *     ],
      *     'recent' => [
-     *         ['title' => 'Item 1', 'date' => time(), 'author' => 'User'],
+     *         // 'url' is optional: the full address of the item, it makes the title a link
+     *         ['title' => 'Item 1', 'date' => time(), 'author' => 'User', 'url' => XOOPS_URL . '/modules/mymodule/item.php?id=1'],
      *         ['title' => 'Item 2', 'date' => time(), 'author' => 'Admin']
      *     ],
      *     'actions' => [
