@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d7fb1162a477957c509253181fa85cab",
+    "content-hash": "f06570df248e64a06f2d8a0538a57113",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
