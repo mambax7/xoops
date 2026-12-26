@@ -67,6 +67,7 @@ class XoopsLocalAbstractTest extends TestCase
             // include/functions.php cannot be loaded here. This test runs in a process of its own.
             eval('function xoops_getUserTimestamp($time, $timeoffset = "") { return (int) $time; }');
         }
+        $GLOBALS['xoopsConfig']['default_TZ'] = '0'; // read for the date
         $now = sprintf(_ELAPSE, _SECOND);
         foreach (['e', 'elapse'] as $format) {
             // The test may be held up, so any number of seconds is right.
