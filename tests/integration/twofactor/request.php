@@ -214,7 +214,7 @@ if (isset($job['cookie'])) {
     $_COOKIE['remember'] = Xmf\Jwt\TokenFactory::build($key, $claims, 3600);
 }
 if ($job['request'] === 'common') {
-    require_once XOOPS_ROOT_PATH . '/class/XoopsAdminSession.php';
+    require_once XOOPS_ROOT_PATH . '/class/XoopsSessionLock.php';
     $member_handler = xoops_getHandler('member');
     $xoopsDB = $db;
     $xoopsConfig = $GLOBALS['xoopsConfig'];

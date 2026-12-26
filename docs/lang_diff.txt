@@ -50,6 +50,18 @@ Version 2.8.0 after Alpha 4
 - added define('_MD_AM_ADMINSESS_480', '8 hours');
 - added define('_MD_AM_ADMINSESS_720', '12 hours');
 
+/htdocs/language/english/global.php
+- added define('_STILLHERE_ASK', 'Are you still here?');
+- added define('_STILLHERE_LEFT', 'You will be signed out in %s');
+- added define('_STILLHERE_WHY', 'To keep your account safe, we check from time to time whether you are still here.');
+- added define('_STILLHERE_STAY', 'Keep me signed in');
+- added define('_STILLHERE_LEAVE', 'Sign out');
+- added define('_STILLHERE_FAILED', 'The site does not answer. Please try again.');
+- added define('_STILLHERE_OVER', 'You have been signed out');
+- added define('_STILLHERE_LOCKED', 'What you typed is still on this page. Sign in again with your password, then go on where you were.');
+- added define('_STILLHERE_GONE', 'The page is still open. Copy what you have not saved yet, then sign in again.');
+- added define('_STILLHERE_SIGNIN', 'Sign in');
+
 /htdocs/language/english/user.php
 - added define('_US_UNLOCK_TITLE', 'Enter your password');
 - added define('_US_UNLOCK_HELLO', 'Welcome back, %s');

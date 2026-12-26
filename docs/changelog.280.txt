@@ -12,6 +12,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - Admin themes: a new Modern is the standard on new sites. The start page shows first what needs attention, the menu can be opened, closed and pinned, and one search (Ctrl+K) finds pages, settings and content. It has a dark mode, four colors and a compact view, and works on phones and in right-to-left languages.
 - The start page of Modern shows real numbers: articles, forum posts, members and other content with the new ones of the last 30 days, what happened lately, and the next events of wgEvents or extCal. The menu shows how many records wait for you in Alumni, Contact, NewBB and Publisher.
 - Administrators stay signed in for 4 hours after their last click; Preferences > General Settings offers 1 to 12 hours. Then XOOPS asks only for the password and goes on where they were, with what they typed.
+- Before the sign-in time ends, XOOPS asks "Are you still here?" and waits some minutes. Whoever types, clicks or moves the mouse is not asked and stays signed in. All tabs of the browser know of the answer.
+- Members do not lose what they typed either: for a day after their time has ended, only their password is needed, and the open form is saved.
 - The session cookie no longer ends 15 minutes after the sign-in while somebody is working. The time of the preference "Session expiration" now counts from the last click.
 - A session can hold up to 16 MB in place of 64 KB.
 - The Transition admin theme is no longer part of XOOPS. The upgrade selects Modern on sites that used it. Sites with the Default admin theme keep it.

@@ -391,13 +391,13 @@ if (PHP_SESSION_ACTIVE !== session_status()) {
     unset($sessionStarted);
 }
 /**
- * Sign-in time of administrators: a session whose time is over is locked.
+ * Sign-in time: the session of an account whose time is over is locked.
  * The handler must know early how long to keep it, a request can end anywhere.
  */
-require_once XOOPS_ROOT_PATH . '/class/XoopsAdminSession.php';
-$adminLifetime = XoopsAdminSession::lifetime($xoopsConfig);
-$_SESSION      = XoopsAdminSession::expire($_SESSION ?? [], time(), $adminLifetime);
-$sess_handler->keepFor(XoopsAdminSession::keepFor($_SESSION, time(), $adminLifetime));
+require_once XOOPS_ROOT_PATH . '/class/XoopsSessionLock.php';
+$sessionTimes = XoopsSessionLock::times($xoopsConfig, (int) ini_get('session.gc_maxlifetime'));
+$_SESSION     = XoopsSessionLock::expire($_SESSION ?? [], time(), $sessionTimes);
+$sess_handler->keepFor(XoopsSessionLock::keepFor($_SESSION, time(), $sessionTimes));
 $xoopsPreload->triggerEvent('core.behavior.session.start');
 /**
  * Remove expired session for xoopsUserId
@@ -415,11 +415,11 @@ if ($xoopsConfig['use_mysession']
  * (xoops_login_restore_remembered() in include/loginsession.php).
  */
 require_once XOOPS_ROOT_PATH . '/include/loginsession.php';
-$lockedSession     = XoopsAdminSession::locked($_SESSION, time());
+$lockedSession     = XoopsSessionLock::locked($_SESSION, time());
 $rememberedSession = xoops_login_restore_remembered($member_handler);
 if (null !== $lockedSession) {
     if ('restored' === $rememberedSession) {
-        $_SESSION = XoopsAdminSession::keepTokens($_SESSION, $lockedSession);
+        $_SESSION = XoopsSessionLock::keepTokens($_SESSION, $lockedSession);
     } else {
         // Asks for the password where the account is needed; elsewhere the visitor is a guest.
         xoops_loadLanguage('user');
@@ -514,7 +514,7 @@ if (!empty($_SESSION['xoopsUserId'])) {
         // session copy stays populated for code that reads it directly.
         $_SESSION['xoopsUserGroups'] = $xoopsUser->getGroups();
         $xoopsUserIsAdmin = $xoopsUser->isAdmin();
-        $_SESSION = XoopsAdminSession::note($_SESSION, time(), $_SESSION['xoopsUserGroups'], static function (array $groups): bool {
+        $_SESSION = XoopsSessionLock::note($_SESSION, time(), $_SESSION['xoopsUserGroups'], static function (array $groups): bool {
             /** @var XoopsGroupPermHandler $rights */
             $rights = xoops_getHandler('groupperm');
 
@@ -525,8 +525,8 @@ if (!empty($_SESSION['xoopsUserId'])) {
     }
 }
 unset($factorRow, $endSession);
-$sess_handler->keepFor(XoopsAdminSession::keepFor($_SESSION, time(), $adminLifetime));
-unset($adminLifetime);
+$sess_handler->keepFor(XoopsSessionLock::keepFor($_SESSION, time(), $sessionTimes));
+unset($sessionTimes);
 // Cookie is handled by session_set_cookie_params() in the session handler (PHP 8.2+)
 // user characteristics are established
 $xoopsPreload->triggerEvent('core.include.common.auth.success');

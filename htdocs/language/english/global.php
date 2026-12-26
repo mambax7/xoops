@@ -284,3 +284,15 @@ define('_XOBJ_ERR_LEVEL_UNREADABLE', 'The account was not saved: its current lev
 define('_XOBJ_ERR_LEVEL_DEVICES', 'The account was not activated: its remembered devices could not be forgotten. Please try again.');
 define('_XOBJ_ERR_LEVEL_CHANGED', 'The account was not saved: its level was changed by someone else in the meantime. Reload the account and try again.');
 define('_XOBJ_ERR_LEVEL_NOT_SAVED', 'The account could not be saved.');
+
+// 2.8.0: the question before the sign-in time ends
+define('_STILLHERE_ASK', 'Are you still here?');
+define('_STILLHERE_LEFT', 'You will be signed out in %s');
+define('_STILLHERE_WHY', 'To keep your account safe, we check from time to time whether you are still here.');
+define('_STILLHERE_STAY', 'Keep me signed in');
+define('_STILLHERE_LEAVE', 'Sign out');
+define('_STILLHERE_FAILED', 'The site does not answer. Please try again.');
+define('_STILLHERE_OVER', 'You have been signed out');
+define('_STILLHERE_LOCKED', 'What you typed is still on this page. Sign in again with your password, then go on where you were.');
+define('_STILLHERE_GONE', 'The page is still open. Copy what you have not saved yet, then sign in again.');
+define('_STILLHERE_SIGNIN', 'Sign in');
