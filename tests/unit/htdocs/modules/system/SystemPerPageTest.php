@@ -50,9 +50,10 @@ final class SystemPerPageTest extends TestCase
     #[Test]
     public function onlyNumbersOfTheListAreAccepted(): void
     {
-        foreach (['100000', '0', '-15', '17', 'all'] as $limit) {
+        $_SESSION['system_per_page'] = ['images' => 60];
+        foreach (['100000', '0', '-15', '17', 'all', '', '15abc', '15.5', '015'] as $limit) {
             $_GET['limit'] = $limit;
-            self::assertSame(30, \SystemPerPage::fromRequest('images', 30)->limit, $limit);
+            self::assertSame(60, \SystemPerPage::fromRequest('images', 30)->limit, 'the choice stays: ' . $limit);
         }
         $_SESSION['system_per_page'] = ['images' => 5000];
         $_GET                        = [];

@@ -260,7 +260,7 @@ switch ($op) {
         }
         $xoopsTpl->assign('per_page', $perPage->bar($imgcount, $start, _AM_SYSTEM_IMAGES_PER_PAGE, ['fct' => 'images', 'op' => 'listimg', 'imgcat_id' => (string) $imgcat_id]));
         if ($imgcount > $perPage->limit) {
-            $nav = new XoopsPageNav($imgcount, $perPage->limit, $start, 'start', 'fct=images&amp;op=listimg&amp;imgcat_id=' . $imgcat_id . '&amp;limit=' . $perPage->limit);
+            $nav = new XoopsPageNav($imgcount, $perPage->limit, $start, 'start', 'fct=images&amp;op=listimg&amp;imgcat_id=' . $imgcat_id);
             $xoopsTpl->assign('nav_menu', $nav->renderNav(4));
         }
 

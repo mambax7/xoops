@@ -294,7 +294,8 @@ function imageCacheKey(array $query, string $imageFilename): string
     }
     ksort($params);
 
-    return 'editedimage_' . md5(serialize($params)) . '_' . $imageFilename;
+    // The number counts up when the same request gives another picture than before.
+    return 'editedimage_2_' . md5(serialize($params)) . '_' . $imageFilename;
 }
 
 /**

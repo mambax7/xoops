@@ -1,4 +1,13 @@
 <?php
+/*
+ * You may not change or alter any portion of this comment or credits
+ * of supporting developers from this source code or any supporting source code
+ * which is considered copyrighted (c) material of the original comment or credit authors.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ */
 
 declare(strict_types=1);
 
@@ -46,9 +55,9 @@ final class SystemPerPage
         $choices = array_values(array_unique([...self::CHOICES, $default]));
         sort($choices);
         $saved  = is_array($_SESSION[self::SESSION] ?? null) ? $_SESSION[self::SESSION] : [];
-        $chosen = Request::getInt('limit', 0, 'GET');
-        if (in_array($chosen, $choices, true)) {
-            $saved[$list]            = $chosen;
+        $chosen = array_search(Request::getString('limit', '', 'GET'), array_map(strval(...), $choices), true);
+        if (false !== $chosen) {
+            $saved[$list]            = $choices[$chosen];
             $_SESSION[self::SESSION] = $saved;
         }
         $limit = $saved[$list] ?? $default;

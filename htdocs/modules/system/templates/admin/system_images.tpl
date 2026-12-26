@@ -118,7 +118,7 @@
             </div>
             <div id="dialog<{$img.image_id}>" title="<{$img.image_nicename}>" style='display:none;'>
                 <div class="xo-copy">
-                    <input type="text" readonly aria-label="<{$smarty.const._AM_SYSTEM_IMAGES_ADDRESS|escape}>" value="<{if empty($db_store)}><{$xoops_upload_url}>/<{$img.image_name}><{else}><{$xoops_url}>/image.php?id=<{$img.image_id}><{/if}>">
+                    <input type="text" readonly aria-label="<{$smarty.const._AM_SYSTEM_IMAGES_ADDRESS|escape}>" value="<{if empty($db_store)}><{$xoops_upload_url}>/<{$img.image_name|escape}><{else}><{$xoops_url}>/image.php?id=<{$img.image_id}><{/if}>">
                     <button type="button" onclick="xo_copy(this)" data-copied="<{$smarty.const._AM_SYSTEM_COPIED|escape}>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg><span role="status"><{$smarty.const._AM_SYSTEM_COPY}></span></button>
                 </div>
             </div>
