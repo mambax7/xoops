@@ -64,8 +64,11 @@ class XoopsSessionHandler implements
         global $xoopsConfig;
         $this->db = $db;
 
+        // PHP does not renew the cookie with each page: with a lifetime it would end
+        // while the visitor is still active. read() ends a session that is not used
+        // for the time of the preference, so the cookie needs none.
         $lifetime = ($xoopsConfig['use_mysession'] && $xoopsConfig['session_name'] != '')
-            ? $xoopsConfig['session_expire'] * 60
+            ? 0
             : ini_get('session.cookie_lifetime');
 
         $host = parse_url(XOOPS_URL, PHP_URL_HOST);
