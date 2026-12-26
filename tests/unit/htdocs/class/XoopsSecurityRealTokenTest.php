@@ -258,7 +258,7 @@ ini_set('session.gc_maxlifetime', '1200');
 \$now = time();
 \$_SESSION = [
     'XOOPS_TOKEN_SESSION' => [['token' => 'open', 'expire' => \$now + 5], ['token' => 'expired', 'expire' => \$now - 5]],
-    'OTHER_SESSION'       => [['token' => 'longer', 'expire' => \$now + 9000]],
+    'OTHER_SESSION'       => [['token' => 'longer', 'expire' => \$now + 9000], ['token' => 'short', 'expire' => \$now + 5]],
     'mine'                => ['expire' => 1],
 ];
 (new XoopsSecurity())->renewTokens();
@@ -266,6 +266,7 @@ echo json_encode([
     'open'    => \$_SESSION['XOOPS_TOKEN_SESSION'][0]['expire'] - \$now,
     'expired' => \$_SESSION['XOOPS_TOKEN_SESSION'][1]['expire'] - \$now,
     'longer'  => \$_SESSION['OTHER_SESSION'][0]['expire'] - \$now,
+    'short'   => \$_SESSION['OTHER_SESSION'][1]['expire'] - \$now,
     'mine'    => \$_SESSION['mine'],
 ]);
 PHP;
@@ -280,6 +281,7 @@ PHP;
         $result = json_decode((string) end($lines), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertEqualsWithDelta(1200, $result['open'], 3);
+        self::assertEqualsWithDelta(1200, $result['short'], 3, 'the lists of modules too');
         self::assertSame(-5, $result['expired']);
         self::assertSame(9000, $result['longer'], 'a longer time is not cut');
         self::assertSame(['expire' => 1], $result['mine'], 'other session data is left alone');

@@ -54,11 +54,15 @@
     const renew = async () => {
         if (busy) return;
         busy = true;
+        const asked = Date.now();
         try {
             const answer = await call({});
-            // Locked: the password is enough. Otherwise nobody is signed in any more.
-            contact = answer.signedIn ? Date.now() : answer.locked ? Date.now() - life : 0;
-            write('contact', contact);
+            // An answer that says no is old when somebody has signed in since the question.
+            if (answer.signedIn || !(read('contact') > asked)) {
+                // Locked: the password is enough. Otherwise nobody is signed in any more.
+                contact = answer.signedIn ? Date.now() : answer.locked ? Date.now() - life : 0;
+                write('contact', contact);
+            }
             retryAt = 0;
         } catch {
             retryAt = Date.now() + 10000;
@@ -174,7 +178,9 @@
                 const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
                 show('ask', texts.ask, texts.left.replace('%s', clock), texts.why, texts.stay, texts.leave);
             }
-        } else if ((!config.remember || !contact) && dismissed !== contact) {
+        } else if (config.remember && contact) {
+            if (now >= retryAt) renew(); // after sleep: this device signs in again by itself
+        } else if (dismissed !== contact) {
             show(contact ? 'locked' : 'gone', texts.over, '', contact ? texts.locked : texts.gone, texts.signIn, texts.close);
         }
     };
