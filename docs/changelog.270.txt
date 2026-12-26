@@ -3,7 +3,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.7.x after 2.7.7             unreleased
 ===================================
-- Small copies of PNG images keep their background, for example in the Image Manager. Before, a plain background became transparent, and an image of one color was empty. Clear the caches under System > Maintenance to get new copies.
+- Small copies of PNG images keep their background, for example in the Image Manager. Before, a plain background became transparent, and an image of one color was empty. Reload the page with Ctrl+F5 to see the new copies.
 
 ===================================
 2.7.7                         2026-12-26

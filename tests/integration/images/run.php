@@ -184,8 +184,10 @@ try {
         imagefilledrectangle($canvas, 30, 30, 49, 49, (int) imagecolorallocate($canvas, 200, 30, 30));
         imagepng($canvas, $site->docroot . "/uploads/$name.png");
         $page = $site->request("/image.php?src=/uploads/$name.png&width=40", $visitor);
-        $seen = [explode(',', imgtPixel($page['body'], 2, 2))[3], imgtPixel($page['body'], 20, 20)];
-        imgtCheck($seen === [(string) $alpha, '200,30,30,0'], "The resized copy of a PNG with a $name background is wrong: " . implode(' | ', $seen));
+        imgtCheck(array_slice((array) getimagesizefromstring($page['body']), 0, 2) === [40, 40], "The copy of $name.png has the wrong size");
+        $corner = imgtPixel($page['body'], 2, 2);
+        $seen   = [127 === $alpha ? explode(',', $corner)[3] : $corner, imgtPixel($page['body'], 20, 20)];
+        imgtCheck($seen === [127 === $alpha ? '127' : '255,255,255,0', '200,30,30,0'], "The resized copy of a PNG with a $name background is wrong: " . implode(' | ', $seen));
     }
     imgtQuiet($site, 'visitor requests');
     echo "PASS: a visitor gets images of categories Anonymous may read, and a blank image for the others\n";
