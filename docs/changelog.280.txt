@@ -22,6 +22,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - New sites show Support Snapshot in the menu of the administration. Before, it appeared only after an update of the System module.
 - The menus show the name of Protector. In some places they showed the name of a language constant.
 - System > Blocks: the second click on a status icon is saved too. Before, the icon changed, but the block stayed as it was until the page was loaded again.
+- SCEditor: "Grow with its content" is off on new sites. Sites that already have this preference keep their choice.
 - Protector: after a copy or a deletion, the prefix manager shows its own page again. Before, the overview of Protector opened.
 - docs/README.txt names two old template files of 2.5.11 that stop the check before the upgrade.
 - Composer on a site keeps the fonts for PDF files: the release has them in xoops_lib/pdf-fonts and copies them back after every update.
