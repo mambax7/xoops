@@ -725,11 +725,15 @@ class XoopsPreloadTest extends TestCase
             $preload->setEvents();
             self::assertSame(['coreheaderstart' => [['class_name' => $class, 'method' => 'eventCoreHeaderStart']]], $preload->_events);
 
+            $later = ucfirst($module) . 'ZPreload';
+            file_put_contents($root . '/preloads/z.php', "<?php class $later { public static function eventCoreHeaderStart(\$args) {} }");
             $preload->_preloads[] = ['module' => $module, 'file' => 'core', 'filename' => 'core.php'];
+            $preload->_preloads[] = ['module' => $module, 'file' => 'z', 'filename' => 'z.php'];
             $preload->_events = ['coreheaderstart' => [['class_name' => 'OtherPreload', 'method' => 'eventCoreHeaderStart']]];
             $preload->setEvents();
 
             self::assertTrue(class_exists($class, false));
+            self::assertFalse(class_exists($later, false), 'the preloads after the failing one are not loaded');
             self::assertSame(['coreheaderstart' => [['class_name' => 'OtherPreload', 'method' => 'eventCoreHeaderStart']]], $preload->_events);
             $log = (string) file_get_contents($root . '/error.log');
             self::assertStringContainsString('first line second line', $log);
