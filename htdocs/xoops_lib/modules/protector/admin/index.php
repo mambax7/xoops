@@ -22,6 +22,8 @@ $moduleWorkspace->header();
 
 if ($moduleWorkspace->modern()) {
     require_once dirname(__DIR__) . '/class/protector.php';
+    // The names of the texts begin with the folder of the module, which a second copy changes.
+    $homeText     = static fn (string $key): string => constant('_MI_' . strtoupper($moduleDir) . '_HOME_' . $key);
     $protectorLog = $xoopsDB->prefix($moduleDir . '_log');
     $countSince   = static function (int $seconds) use ($xoopsDB, $protectorLog): int {
         $result = $xoopsDB->query("SELECT COUNT(*) FROM `{$protectorLog}` WHERE `timestamp` > NOW() - INTERVAL {$seconds} SECOND");
@@ -30,16 +32,16 @@ if ($moduleWorkspace->modern()) {
     };
     $attention = [];
     if (!defined('PROTECTOR_PRECHECK_INCLUDED') || !defined('PROTECTOR_POSTCHECK_INCLUDED')) {
-        $attention[] = ['label' => _MI_PROTECTOR_HOME_UNPATCHED, 'url' => 'advisory.php', 'icon' => 'triangle-exclamation'];
+        $attention[] = ['label' => $homeText('UNPATCHED'), 'url' => 'advisory.php', 'icon' => 'triangle-exclamation'];
     }
     $configsFolder = XOOPS_VAR_PATH . '/protector';
     if (!is_writable($configsFolder)) {
         $attention[] = ['label' => sprintf(_AM_FMT_CONFIGSNOTWRITABLE, $configsFolder), 'url' => 'center.php?page=center', 'icon' => 'folder'];
     }
     $moduleWorkspace->home($attention, [
-        _MI_PROTECTOR_HOME_DAY     => $countSince(86400),
-        _MI_PROTECTOR_HOME_WEEK    => $countSince(7 * 86400),
-        _MI_PROTECTOR_HOME_BLOCKED => count(Protector::getInstance()->get_bad_ips()),
+        $homeText('DAY')     => $countSince(86400),
+        $homeText('WEEK')    => $countSince(7 * 86400),
+        $homeText('BLOCKED') => count(Protector::getInstance()->get_bad_ips()),
     ], null, '<p>' . htmlspecialchars(XOOPS_VERSION . ' / PHP ' . PHP_VERSION, ENT_QUOTES | ENT_HTML5) . '</p>');
 } else {
     $indexAdmin = \Xmf\Module\Admin::getInstance();

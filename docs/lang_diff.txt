@@ -6,6 +6,32 @@ Below are language differences from one version to the next.
 ================================
 Version 2.8.0 after Alpha 4
 ================================
+/htdocs/modules/pm/language/english/modinfo.php
+- added define('_MI_PM_HELP', 'Help');
+- added define('_MI_PM_MESSAGES', 'Messages');
+- added define('_MI_PM_UNREAD', 'Unread');
+- added define('_MI_PM_SAVED', 'Saved');
+- added define('_MI_PM_THIS_WEEK', 'Last 7 days');
+
+/htdocs/modules/profile/language/english/modinfo.php
+- added define('_PROFILE_MI_HELP', 'Help');
+- added define('_PROFILE_MI_ADD', 'Add');
+- added define('_PROFILE_MI_ORDER', 'Change order');
+- added define('_PROFILE_MI_OPTIONS', 'Edit options');
+- added define('_PROFILE_MI_INACTIVE', '{count} accounts are not active');
+- added define('_PROFILE_MI_JOINED', 'Joined');
+- added define('_PROFILE_MI_LAST_LOGIN', 'Last sign-in');
+- added define('_PROFILE_MI_ACTIVE', 'Active');
+- added define('_PROFILE_MI_NOT_ACTIVE', 'Not active');
+- added define('_PROFILE_MI_NEVER', 'Never');
+
+/htdocs/xoops_lib/modules/protector/language/english/modinfo.php
+- added define('_MI_PROTECTOR_HELP', 'Help');
+- added define('_MI_PROTECTOR_HOME_UNPATCHED', 'Protector does not check requests early enough: see Security Advisory');
+- added define('_MI_PROTECTOR_HOME_DAY', 'Log entries, last 24 hours');
+- added define('_MI_PROTECTOR_HOME_WEEK', 'Log entries, last 7 days');
+- added define('_MI_PROTECTOR_HOME_BLOCKED', 'Blocked IP addresses');
+
 /htdocs/modules/system/language/english/admin.php
 - added define('_AM_SYSTEM_PER_PAGE', 'Per page');
 - added define('_AM_SYSTEM_PER_PAGE_SHOWN', '%1$d to %2$d of %3$d');

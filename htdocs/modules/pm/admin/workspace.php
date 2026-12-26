@@ -24,17 +24,6 @@ use Xoops\ModuleTools\Admin\Workspace;
 
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
-// New texts; a language pack may define them first.
-foreach ([
-    '_MI_PM_HELP'       => 'Help',
-    '_MI_PM_MESSAGES'   => 'Messages',
-    '_MI_PM_UNREAD'     => 'Unread',
-    '_MI_PM_SAVED'      => 'Saved',
-    '_MI_PM_THIS_WEEK'  => 'Last 7 days',
-] as $name => $text) {
-    defined($name) || define($name, $text);
-}
-
 $workspaceModule = \Xmf\Module\Helper::getHelper('pm')->getModule();
 
 return ['pages' => [

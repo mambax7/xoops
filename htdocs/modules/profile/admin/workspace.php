@@ -24,22 +24,6 @@ use Xoops\ModuleTools\Admin\Workspace;
 
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
-// New texts; a language pack may define them first.
-foreach ([
-    '_PROFILE_MI_HELP' => 'Help',
-    '_PROFILE_MI_ADD' => 'Add',
-    '_PROFILE_MI_ORDER' => 'Change order',
-    '_PROFILE_MI_OPTIONS' => 'Edit options',
-    '_PROFILE_MI_INACTIVE' => '{count} accounts are not active',
-    '_PROFILE_MI_JOINED' => 'Joined',
-    '_PROFILE_MI_LAST_LOGIN' => 'Last sign-in',
-    '_PROFILE_MI_ACTIVE' => 'Active',
-    '_PROFILE_MI_NOT_ACTIVE' => 'Not active',
-    '_PROFILE_MI_NEVER' => 'Never',
-] as $name => $text) {
-    defined($name) || define($name, $text);
-}
-
 $workspaceModule = \Xmf\Module\Helper::getHelper('profile')->getModule();
 
 return ['pages' => [

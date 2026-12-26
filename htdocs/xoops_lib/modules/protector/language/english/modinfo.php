@@ -127,4 +127,10 @@ if (defined('FOR_XOOPS_LANG_CHECKER') || !defined($constpref . '_LOADED')) {
     // 3.6.3
     define($constpref . '_DISABLE_XMLRPC', 'XML-RPC');
     define($constpref . '_DISABLE_XMLRPC_BUGS', 'XML-RPC and XOOPS 2.0.9.2 vulnerabilities');
+    // 2.8.0
+    define($constpref . '_HELP', 'Help');
+    define($constpref . '_HOME_UNPATCHED', 'Protector does not check requests early enough: see Security Advisory');
+    define($constpref . '_HOME_DAY', 'Log entries, last 24 hours');
+    define($constpref . '_HOME_WEEK', 'Log entries, last 7 days');
+    define($constpref . '_HOME_BLOCKED', 'Blocked IP addresses');
 }

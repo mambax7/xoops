@@ -45,3 +45,14 @@ define('_PROFILE_MI_HOME', 'Home');
 //1.86
 define('_PROFILE_MI_PROFILE_CAPTCHA_STEP1', 'Use Captcha after the second Registration step?');
 define('_PROFILE_MI_PROFILE_CAPTCHA_STEP1_DESC', "Select 'Yes' to add extra measure against Spam registration by bots");
+//2.8.0
+define('_PROFILE_MI_HELP', 'Help');
+define('_PROFILE_MI_ADD', 'Add');
+define('_PROFILE_MI_ORDER', 'Change order');
+define('_PROFILE_MI_OPTIONS', 'Edit options');
+define('_PROFILE_MI_INACTIVE', '{count} accounts are not active');
+define('_PROFILE_MI_JOINED', 'Joined');
+define('_PROFILE_MI_LAST_LOGIN', 'Last sign-in');
+define('_PROFILE_MI_ACTIVE', 'Active');
+define('_PROFILE_MI_NOT_ACTIVE', 'Not active');
+define('_PROFILE_MI_NEVER', 'Never');

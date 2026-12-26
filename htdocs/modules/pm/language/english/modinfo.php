@@ -22,3 +22,9 @@ define('_MI_PM_PERPAGE', 'Messages per page');
 define('_MI_PM_PERPAGE_DESC', '');
 //1.07
 define('_MI_PM_ABOUT', 'About');
+//2.8.0
+define('_MI_PM_HELP', 'Help');
+define('_MI_PM_MESSAGES', 'Messages');
+define('_MI_PM_UNREAD', 'Unread');
+define('_MI_PM_SAVED', 'Saved');
+define('_MI_PM_THIS_WEEK', 'Last 7 days');
