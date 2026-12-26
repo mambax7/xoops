@@ -228,7 +228,10 @@ class Db_manager
     /** Keep the first error of a table for the report: the errors after it are often only its result. */
     private function noteReason(string $table): void
     {
-        $this->reasons[$table] ??= (string) $this->db->error();
+        $error = (string) $this->db->error();
+        if ('' !== $error) {
+            $this->reasons[$table] ??= $error;
+        }
     }
 
     /**
@@ -370,6 +373,7 @@ class Db_manager
             } else {
                 $allSucceeded                   = false;
                 $this->f_tables['drop'][$table] = 1;
+                $this->noteReason($table);
             }
         }
 
@@ -394,6 +398,7 @@ class Db_manager
             if (!$this->db->isResultSet($result) || 0 < $this->db->getRowsNum($result)) {
                 $allEmpty                         = false;
                 $this->f_tables['insert'][$table] = 1;
+                $this->noteReason($table);
             }
         }
 
@@ -432,6 +437,7 @@ class Db_manager
             if (!$this->db->exec('TRUNCATE TABLE ' . $table)) {
                 $allSucceeded                   = false;
                 $this->f_tables['drop'][$table] = 1;
+                $this->noteReason($table);
             }
         }
 

@@ -46,7 +46,7 @@ class InstallerFailedStepTest extends TestCase
     {
         foreach (['TABLE_CREATED', 'ROWS_INSERTED', 'TABLE_ALTERED', 'TABLE_DROPPED',
                   'TABLE_NOT_CREATED', 'ROWS_FAILED', 'TABLE_NOT_ALTERED', 'TABLE_NOT_DROPPED'] as $name) {
-            defined($name) || define($name, '%s %s');
+            defined($name) || define($name, str_starts_with($name, 'ROWS_') ? '%s %s' : '%s');
         }
         require_once XOOPS_ROOT_PATH . '/install/class/dbmanager.php';
 
@@ -150,6 +150,7 @@ class InstallerFailedStepTest extends TestCase
 
         self::assertFalse($manager->emptyTables(XOOPS_ROOT_PATH . '/install/sql/mysql.structure.sql'));
         self::assertSame(['drop' => ['x_users' => 1]], $manager->f_tables);
+        self::assertStringContainsString('x_users <code>Duplicate entry', $manager->report(), 'with the error of the database');
         self::assertSame('SET FOREIGN_KEY_CHECKS = 1', end($manager->db->statements), 'the check of foreign keys is on again');
     }
 
