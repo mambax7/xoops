@@ -261,6 +261,14 @@ function checkArchive(string $zipPath, array $devPackages): array
         $found || $problems[] = "lacks $entry";
     }
 
+    // Every font that the release brings must also be installed.
+    foreach (array_keys($names) as $name) {
+        $font = 'htdocs/xoops_lib/pdf-fonts/fonts/';
+        if (str_starts_with($name, $font) && !isset($names[VENDOR . '/tecnickcom/tc-lib-pdf-font/target/fonts/' . substr($name, strlen($font))])) {
+            $problems[] = "does not install $name";
+        }
+    }
+
     // The first twenty are enough to see what went wrong.
     return array_slice($problems, 0, 20);
 }

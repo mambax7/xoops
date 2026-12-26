@@ -19,8 +19,9 @@ if ('cli' !== PHP_SAPI) {
 }
 
 $source  = __DIR__ . '/fonts';
-$onSite  = 'packages' !== basename(dirname(__DIR__));
-$vendor  = $onSite ? dirname(__DIR__) . '/vendor' : dirname(__DIR__, 2) . '/htdocs/xoops_lib/vendor';
+$library = dirname(__DIR__, 2) . '/htdocs/xoops_lib';
+$onSite  = !is_dir($library);
+$vendor  = ($onSite ? dirname(__DIR__) : $library) . '/vendor';
 $package = $vendor . '/tecnickcom/tc-lib-pdf-font';
 
 if (!is_dir($package)) {
