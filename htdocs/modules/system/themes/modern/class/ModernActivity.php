@@ -18,6 +18,9 @@ class ModernActivity
 
     private const EVENTS = 4;
 
+    /** So many of the newest pictures are looked at: a large gallery must not slow the page down. */
+    private const PICTURES = 5000;
+
     /**
      * Modules with events: query for the coming ones, public page of one event.
      *
@@ -179,16 +182,19 @@ class ModernActivity
         if (!$this->has('wggallery', 'wggallery_images')) {
             return [];
         }
-        $now  = time();
-        $zone = (int) xoops_getUserTimestamp($now) - $now + (int) date('Z', $now); // a day begins at midnight of this user
-        $rows = [];
+        $images = $this->db->prefix('wggallery_images');
+        $newest = (int) ($this->rows('SELECT MAX(img_id) AS newest FROM ' . $images, 1)[0]['newest'] ?? 0);
+        $now    = time();
+        $zone   = (int) xoops_getUserTimestamp($now) - $now + (int) date('Z', $now); // a day begins at midnight of this user
+        $rows   = [];
         foreach ($this->rows(sprintf(
             'SELECT i.img_submitter, i.img_albid, COUNT(*) AS pictures, MAX(i.img_date) AS added, MAX(i.img_title) AS title, MAX(a.alb_name) AS album'
-            . ' FROM %s i INNER JOIN %s a ON a.alb_id = i.img_albid WHERE i.img_state = 1 AND a.alb_state = 1 AND i.img_date <= %d'
+            . ' FROM %s i INNER JOIN %s a ON a.alb_id = i.img_albid WHERE i.img_state = 1 AND a.alb_state = 1 AND i.img_date <= %d AND i.img_id > %d'
             . ' GROUP BY i.img_submitter, i.img_albid, FLOOR((i.img_date + (%d)) / 86400) ORDER BY added DESC',
-            $this->db->prefix('wggallery_images'),
+            $images,
             $this->db->prefix('wggallery_albums'),
             $now,
+            $newest - self::PICTURES,
             $zone
         )) as $row) {
             $number = (int) $row['pictures'];
