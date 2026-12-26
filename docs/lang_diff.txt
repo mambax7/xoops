@@ -41,6 +41,27 @@ Version 2.8.0 after Alpha 4
 - removed define('_MODERN_WEEKS_NOTE')
 - removed define('_MODERN_WEEK_OF')
 
+/htdocs/modules/system/language/english/admin/preferences.php
+- added define('_MD_AM_ADMINSESSEXPIRE', 'Sign-in time of administrators');
+- added define('_MD_AM_ADMINSESSEXPIRE_DSC', 'How long administrators stay signed in after their last click. Then XOOPS asks only for the password and goes on where they were, with what they typed. Members keep the time of "Session expiration".');
+- added define('_MD_AM_ADMINSESS_60', '1 hour');
+- added define('_MD_AM_ADMINSESS_120', '2 hours');
+- added define('_MD_AM_ADMINSESS_240', '4 hours');
+- added define('_MD_AM_ADMINSESS_480', '8 hours');
+- added define('_MD_AM_ADMINSESS_720', '12 hours');
+
+/htdocs/language/english/user.php
+- added define('_US_UNLOCK_TITLE', 'Enter your password');
+- added define('_US_UNLOCK_HELLO', 'Welcome back, %s');
+- added define('_US_UNLOCK_PAGE', 'Your sign-in time is over. Enter your password, and the page opens.');
+- added define('_US_UNLOCK_FORM', 'Your sign-in time is over. Enter your password, and what you typed is sent.');
+- added define('_US_UNLOCK_FILES', 'Files cannot be kept. Please choose them again afterward.');
+- added define('_US_UNLOCK_WRONG', 'This password is not right. Please try again.');
+- added define('_US_UNLOCK_AGAIN', 'The session could not be opened right now. Please try again.');
+- added define('_US_UNLOCK_CONTINUE', 'Continue');
+- added define('_US_UNLOCK_LEAVE', 'Sign out');
+- added define('_US_UNLOCK_SCRIPT', 'Your sign-in time is over. Reload the page and enter your password.');
+
 /htdocs/language/english/admin.php
 - added define('_AD_WARNING_MODULE_FAILED', 'The module %1$s could not be loaded and is switched off for now: %2$s<br>Update the module, or deactivate it under System > Modules.');
 

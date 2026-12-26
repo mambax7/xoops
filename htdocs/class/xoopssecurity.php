@@ -64,6 +64,10 @@ class XoopsSecurity
         if ($timeout == 0) {
             $expire  = @ini_get('session.gc_maxlifetime');
             $timeout = ($expire > 0) ? $expire : 900;
+            // A form stays valid as long as the session: administrators have more time.
+            if (($GLOBALS['sess_handler'] ?? null) instanceof XoopsSessionHandler) {
+                $timeout = max((int) $timeout, $GLOBALS['sess_handler']->lifetime());
+            }
         }
         // The token is CSPRNG output handed to the browser as is and compared
         // with hash_equals() in validateToken(). It is no longer derived from a

@@ -118,7 +118,7 @@ final class FilesCookiesAndFiltersContractTest extends TestCase
         // forces it on behind a TLS proxy that sends no X-Forwarded-Proto).
         self::assertStringContainsString("\$sessionSecure = (Request::getInt('session_cookie_secure', 0, 'POST') === 1 || session_get_cookie_params()['secure']) ? true : null;", $source);
         // SameSite is passed too: left out, the helper falls back to Lax even when Strict is configured.
-        self::assertStringContainsString("xoops_setcookie(\$new_session_name, session_id(), time() + (60 * \$new_session_expire), '/', XOOPS_COOKIE_DOMAIN, \$sessionSecure, true, \$sessionSameSite);", $source);
+        self::assertStringContainsString("xoops_setcookie(\$new_session_name, session_id(), 0, '/', XOOPS_COOKIE_DOMAIN, \$sessionSecure, true, \$sessionSameSite);", $source);
         self::assertStringContainsString("\$sessionSameSite = Request::getString('session_cookie_samesite', '', 'POST');", $source);
         self::assertStringContainsString("session_get_cookie_params()['samesite']", $source);
     }

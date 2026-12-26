@@ -151,3 +151,14 @@ define('_US_FORGETDEVICES_FAILED', 'Your remembered devices could not be forgott
 define('_US_REMEMBER_NOT_CLEARED', 'A remembered sign-in on this device could not be cleared on the server. Its owner can stop it with "Forget remembered devices" in their account settings.');
 define('_US_LOGOUT_UNCONFIRMED', 'This device is logged out, but the site could not confirm that its remembered sign-in was cancelled. If you think the cookie was copied, use "Forget remembered devices" or change your password.');
 define('_US_REMEMBER_NOT_SAVED', 'You are signed in, but this device could not be remembered. You will be asked for your password next time.');
+// The sign-in time of an administrator is over
+define('_US_UNLOCK_TITLE', 'Enter your password');
+define('_US_UNLOCK_HELLO', 'Welcome back, %s');
+define('_US_UNLOCK_PAGE', 'Your sign-in time is over. Enter your password, and the page opens.');
+define('_US_UNLOCK_FORM', 'Your sign-in time is over. Enter your password, and what you typed is sent.');
+define('_US_UNLOCK_FILES', 'Files cannot be kept. Please choose them again afterward.');
+define('_US_UNLOCK_WRONG', 'This password is not right. Please try again.');
+define('_US_UNLOCK_AGAIN', 'The session could not be opened right now. Please try again.');
+define('_US_UNLOCK_CONTINUE', 'Continue');
+define('_US_UNLOCK_LEAVE', 'Sign out');
+define('_US_UNLOCK_SCRIPT', 'Your sign-in time is over. Reload the page and enter your password.');

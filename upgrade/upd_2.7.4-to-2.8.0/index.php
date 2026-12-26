@@ -44,6 +44,8 @@ require_once $labelMigratorPath;
  *  3. userlanguage  — add users.user_language.
  *  4. labelkeys     — relink known shipped labels through the shared migration service.
  *  5. admintheme    — sites with a removed admin theme (Transition, Dark) get Modern.
+ *  6. sessiondata   — a session can hold more than 64 KB.
+ *  7. adminsession  — add the preference for the sign-in time of administrators.
  *
  * @category     Upgrade
  * @copyright    (c) 2000-2026 XOOPS Project (https://xoops.org)
@@ -68,6 +70,8 @@ class Upgrade_280 extends XoopsUpgrade
             'userlanguage',
             'labelkeys',
             'admintheme',
+            'sessiondata',
+            'adminsession',
         ];
         $this->usedFiles = [];
     }
@@ -337,6 +341,109 @@ class Upgrade_280 extends XoopsUpgrade
     private static function adminThemePreference(): string
     {
         return "conf_modid = 0 AND conf_name = 'cpanel'";
+    }
+
+    // =========================================================================
+    // Task 6: sessiondata
+    // =========================================================================
+
+    /**
+     * Can a session hold more than 64 KB?
+     *
+     * @return bool false also when the column cannot be read
+     */
+    public function check_sessiondata(): bool
+    {
+        return in_array($this->sessionDataType(), ['mediumtext', 'longtext'], true);
+    }
+
+    /** Make the column larger. Its contents stay. */
+    public function apply_sessiondata(): bool
+    {
+        $table = $this->db->prefix('session');
+        $type  = $this->sessionDataType();
+        if (null === $type) {
+            $this->warnUnreadableSchema($table, 'sess_data');
+
+            return false;
+        }
+        if (!$this->check_sessiondata() && false === $this->db->exec('ALTER TABLE `' . $table . '` MODIFY `sess_data` mediumtext')) {
+            return false;
+        }
+
+        return $this->check_sessiondata();
+    }
+
+    /** @return string|null type in lower case, null when it cannot be read */
+    private function sessionDataType(): ?string
+    {
+        $result = $this->db->query('SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()'
+            . ' AND TABLE_NAME = ' . $this->db->quote($this->db->prefix('session')) . " AND COLUMN_NAME = 'sess_data'");
+        if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
+            return null;
+        }
+        $row = $this->db->fetchRow($result);
+
+        return is_array($row) ? strtolower((string) $row[0]) : null;
+    }
+
+    // =========================================================================
+    // Task 7: adminsession
+    // =========================================================================
+
+    /** Minutes that the preference offers, as in install/include/makedata.php. */
+    private const ADMIN_SESSION_MINUTES = [60, 120, 240, 480, 720];
+
+    /** Does the preference exist, with all its choices? */
+    public function check_adminsession(): bool
+    {
+        $preference = $this->adminSessionPreference();
+
+        return is_array($preference) && count(self::ADMIN_SESSION_MINUTES) === $preference['options'];
+    }
+
+    /** Add the preference. A value that the site has chosen stays. */
+    public function apply_adminsession(): bool
+    {
+        $preference = $this->adminSessionPreference();
+        if (false === $preference) {
+            return false; // unknown is not missing: a second preference of this name would stay
+        }
+        if (null === $preference) {
+            $sql = 'INSERT INTO `' . $this->db->prefix('config') . '` (conf_modid, conf_catid, conf_name, conf_title, conf_value, conf_desc, conf_formtype, conf_valuetype, conf_order)'
+                . " VALUES (0, 1, 'admin_session_expire', '_MD_AM_ADMINSESSEXPIRE', '240', '_MD_AM_ADMINSESSEXPIRE_DSC', 'select', 'int', 22)";
+            if (false === $this->db->exec($sql)) {
+                return false;
+            }
+            $preference = $this->adminSessionPreference();
+            if (!is_array($preference)) {
+                return false;
+            }
+        }
+        if (count(self::ADMIN_SESSION_MINUTES) !== $preference['options']) {
+            $table = '`' . $this->db->prefix('configoption') . '`';
+            $rows  = implode(', ', array_map(static fn(int $minutes): string => "('_MD_AM_ADMINSESS_$minutes', '$minutes', {$preference['id']})", self::ADMIN_SESSION_MINUTES));
+            if (false === $this->db->exec("DELETE FROM $table WHERE conf_id = {$preference['id']}")
+                || false === $this->db->exec("INSERT INTO $table (confop_name, confop_value, conf_id) VALUES $rows")) {
+                return false;
+            }
+        }
+
+        return $this->check_adminsession();
+    }
+
+    /** @return array{id: int, options: int}|false|null null when it does not exist, false when that is not known */
+    private function adminSessionPreference(): array|false|null
+    {
+        $result = $this->db->query('SELECT c.conf_id, COUNT(o.confop_id) FROM `' . $this->db->prefix('config') . '` c'
+            . ' LEFT JOIN `' . $this->db->prefix('configoption') . '` o ON o.conf_id = c.conf_id'
+            . " WHERE c.conf_modid = 0 AND c.conf_name = 'admin_session_expire' GROUP BY c.conf_id");
+        if (!$this->db->isResultSet($result) || !($result instanceof \mysqli_result)) {
+            return false;
+        }
+        $row = $this->db->fetchRow($result);
+
+        return is_array($row) ? ['id' => (int) $row[0], 'options' => (int) $row[1]] : null;
     }
 
     // =========================================================================

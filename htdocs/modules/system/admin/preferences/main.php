@@ -540,7 +540,7 @@ switch ($op) {
             if ('None' === $sessionSameSite) {
                 $sessionSecure = true; // browsers drop SameSite=None without Secure
             }
-            xoops_setcookie($new_session_name, session_id(), time() + (60 * $new_session_expire), '/', XOOPS_COOKIE_DOMAIN, $sessionSecure, true, $sessionSameSite);
+            xoops_setcookie($new_session_name, session_id(), 0, '/', XOOPS_COOKIE_DOMAIN, $sessionSecure, true, $sessionSameSite);
         }
 
         // Clean cached files, may take long time
