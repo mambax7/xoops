@@ -398,7 +398,7 @@ $modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_IMAGES_PAGER';
 $modversion['config'][$i]['description'] = '';
 $modversion['config'][$i]['formtype']    = 'textbox';
 $modversion['config'][$i]['valuetype']   = 'int';
-$modversion['config'][$i]['default']     = 15;
+$modversion['config'][$i]['default']     = 30;
 ++$i;
 $modversion['config'][$i]['name']        = 'smilies_pager';
 $modversion['config'][$i]['title']       = '_MI_SYSTEM_PREFERENCE_SMILIES_PAGER';

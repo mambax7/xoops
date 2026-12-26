@@ -104,6 +104,83 @@ form {
     height: 120px;
 }
 
+.xo-thumb .xo-actions .spacer {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A button that looks like the icons next to it */
+button.xo-icon-button {
+    display: inline;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    line-height: inherit;
+    vertical-align: baseline;
+    cursor: pointer;
+}
+
+/* Number of entries on one page */
+.xo-per-page {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 16px;
+    clear: both;
+    margin: 0 10px 10px;
+}
+
+.xo-per-page select {
+    width: auto;
+    margin-inline-start: 6px;
+}
+
+/* A text to copy */
+.xo-copy {
+    display: flex;
+    gap: 8px;
+    padding: 8px 0;
+}
+
+.xo-copy input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 6px 10px;
+}
+
+.xo-copy button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #8a8f98;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.xo-copy button:hover,
+.xo-copy button:focus-visible {
+    border-color: currentColor;
+}
+
+.xo-copy svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
 /* Blocks Administration */
 #xo-block-managment td {
     vertical-align: top;
