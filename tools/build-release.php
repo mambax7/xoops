@@ -34,6 +34,9 @@ const REQUIRED_ENTRIES = [
     VENDOR . '/autoload.php',
     'htdocs/xoops_lib/composer.dist.json',
     'htdocs/xoops_lib/composer.dist.lock',
+    'htdocs/xoops_lib/pdf-fonts/install.php',
+    'htdocs/xoops_lib/pdf-fonts/fonts/core/helvetica.json',
+    'htdocs/xoops_lib/pdf-fonts/fonts/dejavu/dejavusans.json',
     VENDOR . '/xoops/xmf/src/Request.php',
     VENDOR . '/ezyang/htmlpurifier/library/HTMLPurifier.auto.php',
     VENDOR . '/smarty/smarty/LICENSE',
@@ -167,10 +170,14 @@ function writeSiteManifest(string $staging): void
     $helper = str_replace('htdocs/xoops_lib/', '', $manifest['scripts']['remove-phpmailer-oauth-helper']);
     $manifest['scripts'] = [
         'remove-phpmailer-oauth-helper' => $helper,
-        'post-install-cmd' => '@remove-phpmailer-oauth-helper',
-        'post-update-cmd' => '@remove-phpmailer-oauth-helper',
+        'install-pdf-fonts' => '@php pdf-fonts/install.php',
+        'post-install-cmd' => ['@remove-phpmailer-oauth-helper', '@install-pdf-fonts'],
+        'post-update-cmd' => ['@remove-phpmailer-oauth-helper', '@install-pdf-fonts'],
     ];
     unset($manifest['require-dev'], $manifest['config']['vendor-dir'], $manifest['config']['allow-plugins']);
+
+    // Composer on a site replaces the font package, whose own copy has no fonts.
+    rename("$staging/packages/pdf-fonts", "$staging/htdocs/xoops_lib/pdf-fonts") || fail('cannot place the PDF fonts');
 
     $work = "$staging/site-manifest";
     mkdir($work) || fail("cannot create $work");
@@ -252,6 +259,14 @@ function checkArchive(string $zipPath, array $devPackages): array
             ? (bool) array_filter(array_keys($names), static fn (string $name): bool => str_starts_with($name, $entry))
             : isset($names[$entry]);
         $found || $problems[] = "lacks $entry";
+    }
+
+    // Every font that the release brings must also be installed.
+    foreach (array_keys($names) as $name) {
+        $font = 'htdocs/xoops_lib/pdf-fonts/fonts/';
+        if (str_starts_with($name, $font) && !isset($names[VENDOR . '/tecnickcom/tc-lib-pdf-font/target/fonts/' . substr($name, strlen($font))])) {
+            $problems[] = "does not install $name";
+        }
     }
 
     // The first twenty are enough to see what went wrong.

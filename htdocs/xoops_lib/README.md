@@ -11,7 +11,7 @@ You do **not** need Composer to run XOOPS. The release package ships with all li
 
 ### Adding your own libraries
 
-The release package has `composer.dist.json` and `composer.dist.lock` in this folder. Copy them to `composer.json` and `composer.lock`, add your libraries there and run Composer here. An upgrade replaces only the `.dist` files, so your own `composer.json` stays. A `composer.json` from XOOPS 2.7 asks for Smarty 4: start again from the new `.dist` files and add your libraries to it. If an update replaces `tecnickcom/tc-lib-pdf-font`, copy its `target/fonts` folder back from the release package; PDF output needs it.
+The release package has `composer.dist.json` and `composer.dist.lock` in this folder. Copy them to `composer.json` and `composer.lock`, add your libraries there and run Composer here. An upgrade replaces only the `.dist` files, so your own `composer.json` stays. A `composer.json` from XOOPS 2.7 asks for Smarty 4: start again from the new `.dist` files and add your libraries to it. Composer then also copies the fonts for PDF files from `pdf-fonts` into `vendor`, because the package does not bring them. If your `composer.json` is older than XOOPS 2.8.0 Beta 1, take over the `scripts` part of the new `.dist` file, or run `php pdf-fonts/install.php` after an update.
 
 ### Upgrading
 
