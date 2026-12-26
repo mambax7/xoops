@@ -244,9 +244,11 @@ switch ($op) {
         $criteria->setSort('image_weight ASC, image_id');
         $criteria->setOrder('DESC');
         $imgcount = $image_handler->getCount($criteria);
-        $start    = Request::getInt('start', 0, 'GET');
+        require_once XOOPS_ROOT_PATH . '/modules/system/class/PerPage.php';
+        $perPage = SystemPerPage::fromRequest('images', (int) xoops_getModuleOption('images_pager', 'system'));
+        $start   = $perPage->start($imgcount, Request::getInt('start', 0, 'GET'));
         $criteria->setStart($start);
-        $criteria->setLimit(xoops_getModuleOption('images_pager', 'system'));
+        $criteria->setLimit($perPage->limit);
         $images = $image_handler->getObjects($criteria, true, false);
 
         if ($imagecategory->getVar('imgcat_storetype') === 'db') {
@@ -256,8 +258,9 @@ switch ($op) {
         foreach ($images as $listImage) {
             $xoopsTpl->append('images', $listImage->toArray());
         }
-        if ($imgcount > 0  && $imgcount > xoops_getModuleOption('images_pager', 'system')) {
-            $nav = new XoopsPageNav($imgcount, xoops_getModuleOption('images_pager', 'system'), $start, 'start', 'fct=images&amp;op=listimg&amp;imgcat_id=' . $imgcat_id);
+        $xoopsTpl->assign('per_page', $perPage->bar($imgcount, $start, _AM_SYSTEM_IMAGES_PER_PAGE, ['fct' => 'images', 'op' => 'listimg', 'imgcat_id' => (string) $imgcat_id]));
+        if ($imgcount > $perPage->limit) {
+            $nav = new XoopsPageNav($imgcount, $perPage->limit, $start, 'start', 'fct=images&amp;op=listimg&amp;imgcat_id=' . $imgcat_id);
             $xoopsTpl->assign('nav_menu', $nav->renderNav(4));
         }
 

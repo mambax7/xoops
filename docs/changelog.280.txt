@@ -22,6 +22,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - New sites show Support Snapshot in the menu of the administration. Before, it appeared only after an update of the System module.
 - Protector can be translated under System > Languages like the other modules, and corrections of its texts work on the site. The same goes for every module that has its language files in xoops_lib.
 - The menus show the name of Protector. In some places they showed the name of a language constant.
+- System > Image Manager: the administrator chooses above the list how many images one page shows (15, 30, 60 or 120). New sites start with 30. The address of an image has a button to copy it, and its window closes with a click outside. Long names are cut correctly.
+- Small copies of PNG images keep their background, for example in the Image Manager. Before, a plain background became transparent, and an image of one color was empty. Reload the page with Ctrl+F5 to see the new copies.
 - System > Blocks: the second click on a status icon is saved too. Before, the icon changed, but the block stayed as it was until the page was loaded again.
 - SCEditor: "Grow with its content" is off on new sites. Sites that already have this preference keep their choice.
 - Protector: after a copy or a deletion, the prefix manager shows its own page again. Before, the overview of Protector opened.

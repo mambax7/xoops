@@ -87,6 +87,7 @@
     <{/if}>
 <{/if}>
 <{if !empty($images)}>
+    <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <!-- Image list -->
     <div id="xo-category-add" class="">
         <{foreach item=img from=$images|default:null}>
@@ -94,10 +95,10 @@
                 <div class="ui-corner-all xo-thumb txtcenter">
                     <div class="xo-thumbimg">
                         <img class="tooltip" src="<{$xoops_url}>/image.php?id=<{$img.image_id}>&amp;width=120&amp;height=120" alt="<{$img.image_nicename}>"
-                             title="<{$img.image_nicename}>" style="max-width:120px; max-height:120px;"/>
+                             title="<{$img.image_nicename}>" loading="lazy" style="max-width:120px; max-height:120px;"/>
                     </div>
                     <div class="xo-actions txtcenter">
-                        <div class="spacer bold"><{$img.image_nicename|truncate:18:'…':true}></div>
+                        <div class="spacer bold"><{$img.image_nicename}></div>
 						<img id="loading_img<{$img.image_id}>" src="./images/spinner.gif" style="display:none;" alt="<{$smarty.const._AM_SYSTEM_LOADING}>"/>
 						<img class="cursorpointer tooltip" id="img<{$img.image_id}>"
 							onclick="system_setStatus( { fct: 'images', op: 'display_img', image_id: '<{$img.image_id}>' }, 'img<{$img.image_id}>', 'admin.php' )"
@@ -111,17 +112,14 @@
 						<img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_VIEW}>"/></a>
 						<a class="tooltip" href="admin.php?fct=images&amp;op=editimg&amp;image_id=<{$img.image_id}>" title="<{$smarty.const._EDIT}>"><img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._EDIT}>"/></a>
                         <a class="tooltip" href="admin.php?fct=images&amp;op=delfile&amp;image_id=<{$img.image_id}>" title="<{$smarty.const._DELETE}>"><img src="<{xoAdminIcons 'delete.png'}>" alt="<{$smarty.const._DELETE}>"/></a>
-						<img class="tooltip" onclick="display_dialog(<{$img.image_id}>, true, true, 'slide', 'slide', 120, 350);" src="<{xoAdminIcons 'url.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_URL}>" title="<{$smarty.const._AM_SYSTEM_IMAGES_URL}>"/>
+						<button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$img.image_id}>, true, true, 'slide', 'slide', 'auto', 620);" title="<{$smarty.const._AM_SYSTEM_IMAGES_URL}>"><img src="<{xoAdminIcons 'url.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_URL}>"/></button>
                     </div>
                 </div>
             </div>
             <div id="dialog<{$img.image_id}>" title="<{$img.image_nicename}>" style='display:none;'>
-                <div class="center">
-                    <{if empty($db_store)}>
-                        <{$xoops_upload_url}>/<{$img.image_name}>
-                    <{else}>
-                        <{$xoops_url}>/image.php?id=<{$img.image_id}>
-                    <{/if}>
+                <div class="xo-copy">
+                    <input type="text" readonly aria-label="<{$smarty.const._AM_SYSTEM_IMAGES_ADDRESS|escape}>" value="<{if empty($db_store)}><{$xoops_upload_url}>/<{$img.image_name|escape}><{else}><{$xoops_url}>/image.php?id=<{$img.image_id}><{/if}>">
+                    <button type="button" onclick="xo_copy(this)" data-copied="<{$smarty.const._AM_SYSTEM_COPIED|escape}>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg><span role="status"><{$smarty.const._AM_SYSTEM_COPY}></span></button>
                 </div>
             </div>
         <{/foreach}>

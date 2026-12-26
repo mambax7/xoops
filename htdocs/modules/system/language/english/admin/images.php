@@ -46,3 +46,7 @@ define('_AM_SYSTEM_IMAGES_FAILUNLINK', 'Failed deleting image %s from the server
 define('_AM_SYSTEM_IMAGES_SCATDELNG', "Can't delete this category");
 // Tips
 define('_AM_SYSTEM_IMAGES_TIPS', '<ul><li>Manage categories of images and users permissions</li></ul>');
+
+//2.8.0
+define('_AM_SYSTEM_IMAGES_PER_PAGE', 'Images per page');
+define('_AM_SYSTEM_IMAGES_ADDRESS', 'Address of the image');

@@ -176,12 +176,54 @@ function display_dialog(id, bgiframe, modal, hide, show, height, width) {
             hide: hide,
             show: show,
             height: height,
-            width: width,
-            autoOpen: false
+            minHeight: 0,
+            width: Math.min(width, $(window).width() - 20),
+            autoOpen: false,
+            open: function () {
+                var dialog = $(this);
+                // These windows only show something, so a click anywhere outside closes them.
+                $(".ui-widget-overlay").last().on("click", function () {
+                    dialog.dialog("close");
+                });
+                dialog.find("input[readonly]").first().trigger("focus").trigger("select");
+            }
         });
         $("#dialog" + id).dialog("open");
     });
 }
+
+/**
+ * Copies the text of the field before a button.
+ *
+ * @param {HTMLButtonElement} button its attribute data-copied has the text to show afterwards
+ */
+function xo_copy(button) {
+    var field = button.parentNode.querySelector("input"), text = button.querySelector("span");
+    var done = function () {
+        if (!button.dataset.label) {
+            button.dataset.label = text.textContent;
+        }
+        text.textContent = button.dataset.copied;
+        clearTimeout(button.xoTimer);
+        button.xoTimer = setTimeout(function () {
+            text.textContent = button.dataset.label;
+        }, 2000);
+    };
+    // Browsers offer the clipboard only to pages with https and on localhost.
+    var select = function () {
+        field.focus();
+        field.select();
+        if (document.execCommand("copy")) {
+            done();
+        }
+    };
+    if (window.isSecureContext && navigator.clipboard) {
+        navigator.clipboard.writeText(field.value).then(done, select);
+    } else {
+        select();
+    }
+}
+
 function xo_toggle(object) {
     $(object).toggle();
 }
