@@ -11,8 +11,12 @@ require_once XOOPS_ROOT_PATH . '/class/language/LanguageFolder.php';
 require_once XOOPS_ROOT_PATH . '/class/language/LanguageStatus.php';
 
 /**
+ * @category  Test
+ * @package   Language
+ * @author    XOOPS Development Team
  * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
  */
 final class LanguageFolderTest extends TestCase
 {
@@ -40,12 +44,12 @@ final class LanguageFolderTest extends TestCase
     #[Test]
     public function theTrustPathIsUsedOnlyForModulesThatNameIt(): void
     {
-        $base = fn (string $dirname): string => \XoopsLanguageFolder::base($dirname, $this->root . '/site', $this->root . '/lib');
+        $bases = fn (string $dirname): array => \XoopsLanguageFolder::bases($dirname, $this->root . '/site', $this->root . '/lib');
 
-        self::assertSame($this->root . '/site/', $base(''));
-        self::assertSame($this->root . '/site/modules/news/', $base('news'));
-        self::assertSame($this->root . '/lib/modules/protector/', $base('guard'));
-        self::assertSame($this->root . '/site/modules/protector/', $base('protector'), 'not installed under this name');
+        self::assertSame([$this->root . '/site/'], $bases(''));
+        self::assertSame([$this->root . '/site/modules/news/'], $bases('news'));
+        self::assertSame([$this->root . '/site/modules/guard/', $this->root . '/lib/modules/protector/'], $bases('guard'));
+        self::assertSame([$this->root . '/site/modules/protector/'], $bases('protector'), 'not installed under this name');
     }
 
     #[Test]
@@ -60,12 +64,16 @@ final class LanguageFolderTest extends TestCase
     }
 
     #[Test]
-    public function aModuleWithItsNamesInTheUsualPlaceIsReadFromThere(): void
+    public function ownFilesOfASiteComeFirstOneByOne(): void
     {
-        $this->write('site/modules/both/mytrustdirname.php', "<?php\n\$mytrustdirname = 'protector';\n");
-        $this->write('site/modules/both/language/english/modinfo.php', "<?php\ndefine('_MI_BOTH_NAME', 'Both');\n");
+        $file = fn (string $language, string $name): string => substr(\XoopsLanguageFolder::file('guard', $language, $name, $this->root . '/site', $this->root . '/lib'), strlen($this->root));
+        $this->write('site/modules/guard/language/english/modinfo.php', "<?php\ndefine('_MI_GUARD_NAME', 'Own name');\n");
+        $this->write('site/modules/guard/locale/de/main.php', "<?php\nreturn ['_MD_GUARD_HELLO' => 'Hallo'];\n");
 
-        self::assertSame('', \XoopsLanguageFolder::trusted('both', $this->root . '/site', $this->root . '/lib'));
+        self::assertSame('/site/modules/guard/language/english/modinfo.php', $file('english', 'modinfo'));
+        self::assertSame('/lib/modules/protector/language/english/admin.php', $file('english', 'admin'));
+        self::assertSame('/lib/modules/protector/language/german/modinfo.php', $file('german', 'modinfo'));
+        self::assertSame('/site/modules/guard/language/german/main.php', $file('german', 'main'), 'its array file counts too');
     }
 
     #[Test]
@@ -90,6 +98,15 @@ final class LanguageFolderTest extends TestCase
         self::assertSame('Wächter', $rows['_MI_PROTECTOR_NAME']['replacement']);
         self::assertTrue($rows['_MI_PROTECTOR_NAME']['editable']);
         self::assertArrayNotHasKey('_MI_PROTECTOR_LOADED', $rows);
+    }
+
+    #[Test]
+    public function arrayFilesInTheTrustPathAreEnough(): void
+    {
+        $this->write('site/modules/arrays/mytrustdirname.php', "<?php\n\$mytrustdirname = 'arrays';\n");
+        $this->write('lib/modules/arrays/locale/en_US/main.php', "<?php\nreturn ['_MD_ARRAYS_HELLO' => 'Hello'];\n");
+
+        self::assertSame($this->root . '/lib/modules/arrays', \XoopsLanguageFolder::trusted('arrays', $this->root . '/site', $this->root . '/lib'));
     }
 
     private function write(string $path, string $code): void

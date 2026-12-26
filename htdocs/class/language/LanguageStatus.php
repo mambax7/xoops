@@ -94,12 +94,14 @@ final class XoopsLanguageStatus
     {
         $names = [];
         foreach (['language/english', 'locale/en_US', 'locale/en'] as $folder) {
-            $base = $this->base($dirname) . $folder . '/';
-            foreach (array_merge(glob($base . '*.php') ?: [], glob($base . '*/*.php') ?: []) as $path) {
-                $name = substr($path, strlen($base), -4);
-                // The same names that a replacement can have.
-                if ('index' !== basename($name) && 1 === preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-]+)?$/D', $name) && strlen($name) <= 32) {
-                    $names[$name] = $name;
+            foreach (XoopsLanguageFolder::bases($dirname, $this->rootPath) as $base) {
+                $base .= $folder . '/';
+                foreach (array_merge(glob($base . '*.php') ?: [], glob($base . '*/*.php') ?: []) as $path) {
+                    $name = substr($path, strlen($base), -4);
+                    // The same names that a replacement can have.
+                    if ('index' !== basename($name) && 1 === preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-]+)?$/D', $name) && strlen($name) <= 32) {
+                        $names[$name] = $name;
+                    }
                 }
             }
         }
@@ -197,7 +199,7 @@ final class XoopsLanguageStatus
      */
     private function texts(string $dirname, string $name, string $folder): array
     {
-        $path  = $this->base($dirname) . 'language/' . $folder . '/' . $name . '.php';
+        $path  = XoopsLanguageFolder::file($dirname, $folder, $name, $this->rootPath);
         $texts = XoopsLanguageCatalogs::texts($path, $folder);
         if (is_file($path)) {
             try {
@@ -218,23 +220,20 @@ final class XoopsLanguageStatus
         }
         $this->sources[$dirname] = [];
         foreach (array_unique(array_filter([$this->tag, (string) LocaleTag::of($this->tag)?->baseLanguage()])) as $tag) {
-            $path = $this->base($dirname) . 'locale/' . $tag . '/sources.json';
-            if (!is_file($path) || filesize($path) > 4 * 1024 * 1024) {
-                continue;
-            }
-            $data = json_decode((string) file_get_contents($path), true, 8);
-            foreach (is_array($data) ? $data : [] as $name => $keys) {
-                if (is_string($name) && is_array($keys)) {
-                    $this->sources[$dirname][$name] = ($this->sources[$dirname][$name] ?? []) + array_filter($keys, 'is_string');
+            foreach (XoopsLanguageFolder::bases($dirname, $this->rootPath) as $base) {
+                $path = $base . 'locale/' . $tag . '/sources.json';
+                if (!is_file($path) || filesize($path) > 4 * 1024 * 1024) {
+                    continue;
+                }
+                $data = json_decode((string) file_get_contents($path), true, 8);
+                foreach (is_array($data) ? $data : [] as $name => $keys) {
+                    if (is_string($name) && is_array($keys)) {
+                        $this->sources[$dirname][$name] = ($this->sources[$dirname][$name] ?? []) + array_filter($keys, 'is_string');
+                    }
                 }
             }
         }
 
         return $this->sources[$dirname];
-    }
-
-    private function base(string $dirname): string
-    {
-        return XoopsLanguageFolder::base($dirname, $this->rootPath);
     }
 }

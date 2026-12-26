@@ -501,11 +501,14 @@ final class SystemLanguageAdminService
             || !PathGuard::isSafeComponent($row->legacyFolder)) {
             return [];
         }
-        $base = XoopsLanguageFolder::base($dirname, $this->rootPath) . 'language/';
         // "core" is the name XMF uses for global.php of the core; a module can have a core.php.
-        $name = '/' . ('' === $dirname && 'core' === $domain ? 'global' : $domain) . '.php';
+        $name  = '' === $dirname && 'core' === $domain ? 'global' : $domain;
+        $paths = [];
+        foreach ([$row->legacyFolder, 'english'] as $folder) {
+            $paths[$folder] = XoopsLanguageFolder::file($dirname, $folder, $name, $this->rootPath);
+        }
 
-        return [$row->legacyFolder => $base . $row->legacyFolder . $name, 'english' => $base . 'english' . $name];
+        return $paths;
     }
 
     /**
@@ -515,18 +518,18 @@ final class SystemLanguageAdminService
      */
     private function languageFile(string $path, string $folder, string $dirname): array
     {
-        if (!isset($this->languageFiles[$path])) {
-            $this->languageFiles[$path] = XoopsLanguageCatalogs::texts($path, $folder);
+        if (!isset($this->languageFiles[$dirname . ':' . $path])) {
+            $this->languageFiles[$dirname . ':' . $path] = XoopsLanguageCatalogs::texts($path, $folder);
             if (is_file($path) && !is_link($path)) {
                 try {
-                    $this->languageFiles[$path] += XoopsLanguageFolder::texts($path, $dirname);
+                    $this->languageFiles[$dirname . ':' . $path] += XoopsLanguageFolder::texts($path, $dirname);
                 } catch (\Throwable) {
                     // A file that cannot be read has no texts to show.
                 }
             }
         }
 
-        return $this->languageFiles[$path];
+        return $this->languageFiles[$dirname . ':' . $path];
     }
 
     /**
