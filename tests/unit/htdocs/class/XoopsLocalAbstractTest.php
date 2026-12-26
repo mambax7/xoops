@@ -6,6 +6,8 @@ namespace xoopsclass;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use XoopsLocalAbstract;
 
@@ -52,6 +54,29 @@ class XoopsLocalAbstractTest extends TestCase
     // ---------------------------------------------------------------
     //  substr() tests — single-byte path (XOOPS_USE_MULTIBYTES = 0)
     // ---------------------------------------------------------------
+
+    /** A time of this second, or of a clock that is a little ahead, is no date format. */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testElapsedTimeOfThisMomentIsText(): void
+    {
+        foreach (['_ELAPSE' => '%s ago', '_SECOND' => '1 second', '_SECONDS' => '%s seconds', '_DATESTRING' => 'Y/n/j G:i:s'] as $name => $text) {
+            defined($name) || define($name, $text);
+        }
+        if (!function_exists('xoops_getUserTimestamp')) {
+            // include/functions.php cannot be loaded here. This test runs in a process of its own.
+            eval('function xoops_getUserTimestamp($time, $timeoffset = "") { return (int) $time; }');
+        }
+        $GLOBALS['xoopsConfig']['default_TZ'] = '0'; // read for the date
+        $now = sprintf(_ELAPSE, _SECOND);
+        foreach (['e', 'elapse'] as $format) {
+            // The test may be held up, so any number of seconds is right.
+            $this->assertMatchesRegularExpression('/^(1 second|(?!1 )\d+ seconds) ago$/', XoopsLocalAbstract::formatTimestamp(time(), $format));
+            $this->assertSame($now, XoopsLocalAbstract::formatTimestamp(time() + 30, $format));
+            $future = 4102444800; // 2100
+            $this->assertSame(XoopsLocalAbstract::formatTimestamp($future, 'l'), XoopsLocalAbstract::formatTimestamp($future, $format), 'a time far ahead is shown as a date');
+        }
+    }
 
     /**
      * A short string that fits entirely within the length limit should be
