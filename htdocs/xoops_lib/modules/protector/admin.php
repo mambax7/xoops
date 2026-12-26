@@ -35,31 +35,9 @@ if (!isset($xoopsUser) || !is_object($xoopsUser) || !$moduleperm_handler->checkR
 $xoopsOption['pagetype'] = 'admin';
 require XOOPS_ROOT_PATH . '/include/cp_functions.php';
 
-// language files (admin.php)
-//$language = empty( $xoopsConfig['language'] ) ? 'english' : $xoopsConfig['language'] ;  //hack by Trabis
-if (file_exists("$mydirpath/language/$language/admin.php")) {
-    // user customized language file
-    include_once "$mydirpath/language/$language/admin.php";
-} elseif (file_exists("$mytrustdirpath/language/$language/admin.php")) {
-    // default language file
-    include_once "$mytrustdirpath/language/$language/admin.php";
-} else {
-    // fallback english
-    include_once "$mytrustdirpath/language/english/admin.php";
-}
-
-// language files (main.php)
-//$language = empty( $xoopsConfig['language'] ) ? 'english' : $xoopsConfig['language'] ;  //hack by Trabis
-if (file_exists("$mydirpath/language/$language/main.php")) {
-    // user customized language file
-    include_once "$mydirpath/language/$language/main.php";
-} elseif (file_exists("$mytrustdirpath/language/$language/main.php")) {
-    // default language file
-    include_once "$mytrustdirpath/language/$language/main.php";
-} else {
-    // fallback english
-    include_once "$mytrustdirpath/language/english/main.php";
-}
+// language files of this module, with the replacements of System > Languages
+xoops_loadLanguage('admin', $mydirname);
+xoops_loadLanguage('main', $mydirname);
 
 // fork each pages of this module
 $page = preg_replace('/[^a-zA-Z0-9_-]/', '', Request::getString('page', '', 'GET'));

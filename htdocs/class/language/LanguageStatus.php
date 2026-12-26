@@ -14,9 +14,9 @@ declare(strict_types=1);
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 use Xmf\I18n\Locale\LocaleTag;
-use Xmf\I18n\Parser\LegacyDefineParser;
 
 require_once __DIR__ . '/LanguageCatalogs.php';
+require_once __DIR__ . '/LanguageFolder.php';
 require_once __DIR__ . '/LanguageReplacements.php';
 
 /**
@@ -201,9 +201,7 @@ final class XoopsLanguageStatus
         $texts = XoopsLanguageCatalogs::texts($path, $folder);
         if (is_file($path)) {
             try {
-                foreach ((new LegacyDefineParser())->parseFile($path) as $entry) {
-                    $texts[$entry->key] ??= $entry->value;
-                }
+                $texts += XoopsLanguageFolder::texts($path, $dirname);
             } catch (\Throwable) {
                 // A file that cannot be read has no texts to show.
             }
@@ -237,6 +235,6 @@ final class XoopsLanguageStatus
 
     private function base(string $dirname): string
     {
-        return rtrim($this->rootPath, '/\\') . '/' . ('' === $dirname ? '' : 'modules/' . $dirname . '/');
+        return XoopsLanguageFolder::base($dirname, $this->rootPath);
     }
 }

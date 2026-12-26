@@ -19,18 +19,8 @@ $mytrustdirpath = __DIR__;
 // check permission of 'module_read' of this module
 // (already checked by common.php)
 
-// language files
-// $language = empty( $xoopsConfig['language'] ) ? 'english' : $xoopsConfig['language'] ; //hack by Trabis
-if (file_exists("$mydirpath/language/$language/main.php")) {
-    // user customized language file (already read by common.php)
-    // include_once "$mydirpath/language/$language/main.php" ;
-} elseif (file_exists("$mytrustdirpath/language/$language/main.php")) {
-    // default language file
-    include_once "$mytrustdirpath/language/$language/main.php";
-} else {
-    // fallback english
-    include_once "$mytrustdirpath/language/english/main.php";
-}
+// language file of this module, with the replacements of System > Languages
+xoops_loadLanguage('main', $mydirname);
 
 // fork each page
 $page = 'index';

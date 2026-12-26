@@ -444,7 +444,7 @@ class XoopsModule extends XoopsObject
         }
 
         $dirname = (string) parent::getVar('dirname', 'n');
-        // Protector keeps its texts in xoops_lib; only its xoops_version.php can load them.
+        // The name can come from xoops_version.php, when no language file has it.
         if ('' !== $dirname && !isset($this->modinfo) && XoopsLabelResolver::resolve($raw, $dirname) === $raw) {
             $this->loadInfo($dirname, false);
         }
