@@ -520,6 +520,17 @@ class ModuleAdminTest extends TestCase
     }
 
     #[Test]
+    public function renderIndexInTheWorkspaceChangesColorsOnlyInStyles(): void
+    {
+        $this->useWorkspace(true);
+        $line = '<a data-style="color:red" href="help.php?example=color:red">Write color:red</a>';
+        $this->admin->addConfigBoxLine($line . '<b style="color:red">!</b>');
+        $html = $this->admin->renderIndex();
+
+        $this->assertStringContainsString($line . '<b style="color: var(--danger, inherit)">!</b>', $html);
+    }
+
+    #[Test]
     public function renderIndexInTheWorkspaceShowsProblemsFirst(): void
     {
         $this->useWorkspace(true);

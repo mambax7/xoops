@@ -462,16 +462,18 @@ class ModuleAdmin
             ? '<div class="mt-home"><div class="mt-main">' . $boxes . '</div><aside class="mt-main">' . $panel . '</aside></div>'
             : '<div class="mt-main">' . $boxes . $panel . '</div>';
 
-        // fixed colors cannot be read in dark mode
+        // Fixed colors cannot be read in dark mode. Only inside style attributes: links and texts stay as they are.
+        $themeColors = static fn (array $color): string => 'color: ' . match (strtolower($color[1])) {
+            'green'        => 'var(--success, inherit)',
+            'red'          => 'var(--danger, inherit)',
+            'orange'       => 'var(--warning, inherit)',
+            'gray', 'grey' => 'var(--text-secondary, inherit)',
+            default        => 'inherit',
+        };
+
         return (string)preg_replace_callback(
-            '/(?<![\w-])color\s*:\s*(green|red|orange|gr[ae]y|blue|navy|black)\b/i',
-            static fn (array $color): string => 'color: ' . match (strtolower($color[1])) {
-                'green'        => 'var(--success, inherit)',
-                'red'          => 'var(--danger, inherit)',
-                'orange'       => 'var(--warning, inherit)',
-                'gray', 'grey' => 'var(--text-secondary, inherit)',
-                default        => 'inherit',
-            },
+            '/(?<=\s)style\s*=\s*(["\'])(.*?)\1/is',
+            static fn (array $style): string => (string)preg_replace_callback('/(?<![\w-])color\s*:\s*(green|red|orange|gr[ae]y|blue|navy|black)\b/i', $themeColors, $style[0]),
             $html
         );
     }
