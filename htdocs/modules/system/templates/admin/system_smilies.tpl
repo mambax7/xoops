@@ -13,6 +13,7 @@
             </a>
         </div>
     </div>
+    <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-smilies-sorter" cellspacing="1" class="outer tablesorter">
         <thead>
         <tr>

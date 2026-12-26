@@ -33,7 +33,8 @@ if (!xoops_getModuleOption('active_userrank', 'system')) {
 }
 
 // Parameters
-$nb_rank     = xoops_getModuleOption('userranks_pager', 'system');
+require_once XOOPS_ROOT_PATH . '/modules/system/class/PerPage.php';
+$perPage = SystemPerPage::fromRequest('userranks', (int) xoops_getModuleOption('userranks_pager', 'system'));
 $mimetypes   = ['image/gif', 'image/jpeg', 'image/pjpeg', 'image/x-png', 'image/png'];
 $upload_size = 500000;
 // Get Action type
@@ -81,10 +82,11 @@ switch ($op) {
         $criteria = new CriteriaCompo();
         $criteria->setSort('rank_id');
         $criteria->setOrder('ASC');
-        $criteria->setStart($start);
-        $criteria->setLimit($nb_rank);
         // Count rank
         $userrank_count = $userrank_Handler->getCount($criteria);
+        $start = $perPage->start($userrank_count, $start);
+        $criteria->setStart($start);
+        $criteria->setLimit($perPage->limit);
         $userrank_arr   = $userrank_Handler->getAll($criteria);
         // Assign Template variables
         $xoopsTpl->assign('userrank_count', $userrank_count);
@@ -103,10 +105,9 @@ switch ($op) {
             }
         }
         // Display Page Navigation
-        if ($userrank_count > $nb_rank) {
-            $nav = new XoopsPageNav($userrank_count, $nb_rank, $start, 'start', 'fct=userrank&amp;op=list');
-            $xoopsTpl->assign('nav_menu', $nav->renderNav(4));
-        }
+        $query = ['fct' => 'userrank', 'op' => 'list'];
+        $xoopsTpl->assign('per_page', $perPage->bar($userrank_count, $start, $query));
+        $xoopsTpl->assign('nav_menu', $perPage->nav($userrank_count, $start, $query));
         // Call Footer
         xoops_cp_footer();
         break;

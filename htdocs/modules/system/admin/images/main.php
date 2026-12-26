@@ -258,11 +258,9 @@ switch ($op) {
         foreach ($images as $listImage) {
             $xoopsTpl->append('images', $listImage->toArray());
         }
-        $xoopsTpl->assign('per_page', $perPage->bar($imgcount, $start, _AM_SYSTEM_IMAGES_PER_PAGE, ['fct' => 'images', 'op' => 'listimg', 'imgcat_id' => (string) $imgcat_id]));
-        if ($imgcount > $perPage->limit) {
-            $nav = new XoopsPageNav($imgcount, $perPage->limit, $start, 'start', 'fct=images&amp;op=listimg&amp;imgcat_id=' . $imgcat_id);
-            $xoopsTpl->assign('nav_menu', $nav->renderNav(4));
-        }
+        $query = ['fct' => 'images', 'op' => 'listimg', 'imgcat_id' => $imgcat_id];
+        $xoopsTpl->assign('per_page', $perPage->bar($imgcount, $start, $query));
+        $xoopsTpl->assign('nav_menu', $perPage->nav($imgcount, $start, $query));
 
         if (file_exists(XOOPS_ROOT_PATH . '/modules/system/language/' . $GLOBALS['xoopsConfig']['language'] . '/images/lightbox-btn-close.gif')) {
             $xoopsTpl->assign('xoops_language', $GLOBALS['xoopsConfig']['language']);

@@ -528,7 +528,6 @@ case 'users_save':
             );
             $order_select = new XoopsFormSelect(_AM_SYSTEM_USERS_ORDER, 'user_order');
             $order_select->addOptionArray(['ASC' => _AM_SYSTEM_USERS_ASC, 'DESC' => _AM_SYSTEM_USERS_DESC]);
-            $limit_text    = new XoopsFormText(_AM_SYSTEM_USERS_LIMIT, 'user_limit', 6, 2, 20);
             $submit_button = new XoopsFormButton('', 'user_submit', _SUBMIT, 'submit');
 
             $form = new XoopsThemeForm(_AM_SYSTEM_USERS_FINDUS, 'user_findform', 'admin.php?fct=users', 'post', true);
@@ -555,7 +554,6 @@ case 'users_save':
             $form->addElement($sort_select);
             $form->addElement($order_select);
             //$form->addElement($fct_hidden);
-            $form->addElement($limit_text);
             //$form->addElement($op_hidden);
 
             // if this is to find users for a specific group
@@ -573,7 +571,7 @@ case 'users_save':
             $xoBreadCrumb->addTips(_AM_SYSTEM_USERS_NAV_TIPS);
             $xoBreadCrumb->render();
 
-            $requete_pagenav = '';
+            $query = ['fct' => 'users', 'op' => 'list']; // the search, for the page numbers and the choice above the list
 
             $user_uname = Request::getString('uname');
             $user_uname_match = Request::getInt('user_uname_match', 0);
@@ -595,7 +593,8 @@ case 'users_save':
                         $criteria->add(new Criteria('uname', '%' . Request::getString('uname', '') . '%', 'LIKE'));
                         break;
                 }
-                $requete_pagenav .= '&amp;uname=' . htmlspecialchars($user_uname, ENT_QUOTES | ENT_HTML5) . '&amp;user_uname_match=' . htmlspecialchars($user_uname_match, ENT_QUOTES | ENT_HTML5);
+                $query['uname'] = $user_uname;
+                $query['user_uname_match'] = $user_uname_match;
             }
             $user_name = Request::getString('user_name');
             $user_name_match = Request::getInt('user_name_match', 0);
@@ -612,10 +611,11 @@ case 'users_save':
                         $criteria->add(new Criteria('name', Request::getString('user_name', '')));
                         break;
                     case XOOPS_MATCH_CONTAIN:
-                        $criteria->add(new Criteria('name', '%' . Request::getString('user_name', '', 'POST') . '%', 'LIKE'));
+                        $criteria->add(new Criteria('name', '%' . Request::getString('user_name', '') . '%', 'LIKE'));
                         break;
                 }
-                $requete_pagenav .= '&amp;user_name=' . htmlspecialchars($user_name, ENT_QUOTES | ENT_HTML5) . '&amp;user_name_match=' . htmlspecialchars(Request::getString('user_name_match'), ENT_QUOTES | ENT_HTML5);
+                $query['user_name'] = $user_name;
+                $query['user_name_match'] = Request::getString('user_name_match');
             }
             $user_email = Request::getString('user_email');
             $user_email_match = Request::getInt('user_email_match', 0);
@@ -635,14 +635,15 @@ case 'users_save':
                         $criteria->add(new Criteria('email', '%' . Request::getString('user_email', '') . '%', 'LIKE'));
                         break;
                 }
-                $requete_pagenav .= '&amp;user_email=' . htmlspecialchars($user_email, ENT_QUOTES | ENT_HTML5) . '&amp;user_email_match=' . htmlspecialchars($user_email_match, ENT_QUOTES | ENT_HTML5);
+                $query['user_email'] = $user_email;
+                $query['user_email_match'] = $user_email_match;
             }
             $user_url = Request::getString('user_url');
             $user_url_match = Request::getInt('user_url_match', 0);
             if (Request::hasVar('user_url')) {
                 $url = formatURL(Request::getUrl('user_url'));
                 $criteria->add(new Criteria('url', '%' . Request::getString('user_url', '') . '%', 'LIKE'));
-                $requete_pagenav .= '&amp;user_url=' . htmlspecialchars(Request::getString('user_url'), ENT_QUOTES | ENT_HTML5);
+                $query['user_url'] = Request::getString('user_url');
             }
             $user_icq = Request::getString('user_icq');
             $user_icq_match = Request::getString('user_icq_match');
@@ -662,7 +663,8 @@ case 'users_save':
                         $criteria->add(new Criteria('user_icq', '%' . Request::getString('user_icq', '') . '%', 'LIKE'));
                         break;
                 }
-                $requete_pagenav .= '&amp;user_icq=' . htmlspecialchars($user_icq, ENT_QUOTES | ENT_HTML5) . '&amp;user_icq_match=' . htmlspecialchars($user_icq_match, ENT_QUOTES | ENT_HTML5);
+                $query['user_icq'] = $user_icq;
+                $query['user_icq_match'] = $user_icq_match;
             }
 
             $user_aim = Request::getString('user_aim');
@@ -683,7 +685,8 @@ case 'users_save':
                         $criteria->add(new Criteria('user_aim', '%' . Request::getString('user_aim', '') . '%', 'LIKE'));
                         break;
                 }
-                $requete_pagenav .= '&amp;user_aim=' . htmlspecialchars($user_aim, ENT_QUOTES | ENT_HTML5) . '&amp;user_aim_match=' . htmlspecialchars($user_aim_match, ENT_QUOTES | ENT_HTML5);
+                $query['user_aim'] = $user_aim;
+                $query['user_aim_match'] = $user_aim_match;
             }
             $user_yim = Request::getString('user_yim');
             $user_yim_match = Request::getString('user_yim_match');
@@ -703,7 +706,8 @@ case 'users_save':
                         $criteria->add(new Criteria('user_yim', '%' . Request::getString('user_yim') . '%', 'LIKE'));
                         break;
                 }
-                $requete_pagenav .= '&amp;user_yim=' . htmlspecialchars(Request::getString('user_yim'), ENT_QUOTES | ENT_HTML5) . '&amp;user_yim_match=' . htmlspecialchars(Request::getString('user_yim_match'), ENT_QUOTES | ENT_HTML5);
+                $query['user_yim'] = Request::getString('user_yim');
+                $query['user_yim_match'] = Request::getString('user_yim_match');
             }
 
             $user_msnm = Request::getString('user_msnm');
@@ -724,41 +728,42 @@ case 'users_save':
                         $criteria->add(new Criteria('user_msnm', '%' . Request::getString('user_msnm', '') . '%', 'LIKE'));
                         break;
                 }
-                $requete_pagenav .= '&amp;user_msnm=' . htmlspecialchars($user_msnm . '&amp;user_msnm_match=' . htmlspecialchars($user_msnm_match, ENT_QUOTES | ENT_HTML5), ENT_QUOTES | ENT_HTML5);
+                $query['user_msnm'] = $user_msnm;
+                $query['user_msnm_match'] = $user_msnm_match;
             }
 
             if (Request::hasVar('user_from')) {
                 $criteria->add(new Criteria('user_from', '%' . Request::getString('user_from') . '%', 'LIKE'));
-                $requete_pagenav .= '&amp;user_from=' . htmlspecialchars(Request::getString('user_from'), ENT_QUOTES | ENT_HTML5);
+                $query['user_from'] = Request::getString('user_from');
             }
 
             if (Request::hasVar('user_intrest')) {
                 $criteria->add(new Criteria('user_intrest', '%' . Request::getString('user_intrest') . '%', 'LIKE'));
-                $requete_pagenav .= '&amp;user_intrest=' . htmlspecialchars(Request::getString('user_intrest'), ENT_QUOTES | ENT_HTML5);
+                $query['user_intrest'] = Request::getString('user_intrest');
             }
 
             if (Request::hasVar('user_occ')) {
                 $criteria->add(new Criteria('user_occ', '%' . Request::getString('user_occ') . '%', 'LIKE'));
-                $requete_pagenav .= '&amp;user_occ=' . htmlspecialchars(Request::getString('user_occ'), ENT_QUOTES | ENT_HTML5);
+                $query['user_occ'] = Request::getString('user_occ');
             }
 
-            if (Request::hasVar('user_lastlog_more','POST')) {
-                $f_user_lastlog_more = Request::getInt('user_lastlog_more', 0, 'POST');
+            if (Request::hasVar('user_lastlog_more')) {
+                $f_user_lastlog_more = Request::getInt('user_lastlog_more', 0);
                 $time                = time() - (60 * 60 * 24 * $f_user_lastlog_more);
                 if ($time > 0) {
                     $criteria->add(new Criteria('last_login', $time, '<'));
                 }
-                $requete_pagenav .= '&amp;user_lastlog_more=' . htmlspecialchars(Request::getString('user_lastlog_more'), ENT_QUOTES | ENT_HTML5);
+                $query['user_lastlog_more'] = Request::getString('user_lastlog_more');
             }
 
-            if (Request::hasVar('user_lastlog_less','POST')) {
-                $f_user_lastlog_less = Request::getInt('user_lastlog_less', 0, 'POST');
+            if (Request::hasVar('user_lastlog_less')) {
+                $f_user_lastlog_less = Request::getInt('user_lastlog_less', 0);
                 if ($f_user_lastlog_less > 0) {
                     $time                = time() - (60 * 60 * 24 * $f_user_lastlog_less);
                     if ($time > 0) {
                         $criteria->add(new Criteria('last_login', $time, '>'));
                     }
-                    $requete_pagenav .= '&amp;user_lastlog_less=' . htmlspecialchars(Request::getString('user_lastlog_less'), ENT_QUOTES | ENT_HTML5);
+                    $query['user_lastlog_less'] = Request::getString('user_lastlog_less');
                 }
             }
 
@@ -768,7 +773,7 @@ case 'users_save':
                 if ($time > 0) {
                     $criteria->add(new Criteria('user_regdate', $time, '<'));
                 }
-                $requete_pagenav .= '&amp;user_regdate=' . htmlspecialchars(Request::getString('user_regdate'), ENT_QUOTES | ENT_HTML5);
+                $query['user_reg_more'] = Request::getString('user_reg_more');
             }
 
 
@@ -778,17 +783,17 @@ case 'users_save':
                 if ($time > 0) {
                     $criteria->add(new Criteria('user_regdate', $time, '>'));
                 }
-                $requete_pagenav .= '&amp;user_reg_less=' . htmlspecialchars(Request::getString('user_reg_less'), ENT_QUOTES | ENT_HTML5);
+                $query['user_reg_less'] = Request::getString('user_reg_less');
             }
 
             if (Request::hasVar('user_posts_more') && is_numeric(Request::getString('user_posts_more'))) {
                 $criteria->add(new Criteria('posts', (int) Request::getString('user_posts_more'), '>'));
-                $requete_pagenav .= '&amp;user_posts_more=' . htmlspecialchars(Request::getString('user_posts_more'), ENT_QUOTES | ENT_HTML5);
+                $query['user_posts_more'] = Request::getString('user_posts_more');
             }
 
             if (Request::hasVar('user_posts_less') && is_numeric(Request::getString('user_posts_less'))) {
                 $criteria->add(new Criteria('posts', (int) Request::getString('user_posts_less'), '<'));
-                $requete_pagenav .= '&amp;user_posts_less=' . htmlspecialchars(Request::getString('user_posts_less'), ENT_QUOTES | ENT_HTML5);
+                $query['user_posts_less'] = Request::getString('user_posts_less');
             }
 
             if (Request::hasVar('user_mailok')) {
@@ -799,7 +804,7 @@ case 'users_save':
                 } else {
                     $criteria->add(new Criteria('user_mailok', 0, '>='));
                 }
-                $requete_pagenav .= '&amp;user_mailok=' . htmlspecialchars(Request::getString('user_mailok'), ENT_QUOTES | ENT_HTML5);
+                $query['user_mailok'] = Request::getString('user_mailok');
             }
 
             if (Request::hasVar('user_type')) {
@@ -810,7 +815,7 @@ case 'users_save':
                     $criteria->add(new Criteria('level', 0, '>'));
                     $user_type = 'actv';
                 }
-                $requete_pagenav .= '&amp;user_type=' . htmlspecialchars(Request::getString('user_type'), ENT_QUOTES | ENT_HTML5);
+                $query['user_type'] = Request::getString('user_type');
             } else {
                 $criteria->add(new Criteria('level', 0, '>='));
                 $user_type = '';
@@ -820,27 +825,22 @@ case 'users_save':
             if (Request::hasVar('user_sort')) {
                 $userSort = Request::getString('user_sort');
                 $sort = (!in_array($userSort, $validsort)) ? 'uid' : $userSort;
-                $requete_pagenav .= '&amp;user_sort=' . htmlspecialchars($userSort, ENT_QUOTES | ENT_HTML5);
+                $query['user_sort'] = $userSort;
             } else {
                 $sort = 'uid';
-                $requete_pagenav .= '&amp;user_sort=uid';
+                $query['user_sort'] = 'uid';
             }
 
             $order = 'DESC';
             if (Request::hasVar('user_order') && Request::getString('user_order') === 'ASC') {
-                $requete_pagenav .= '&amp;user_order=ASC';
+                $query['user_order'] = 'ASC';
             } else {
                 //$order = "ASC";
-                $requete_pagenav .= '&amp;user_order=DESC';
+                $query['user_order'] = 'DESC';
             }
 
-            $user_limit = (int) xoops_getModuleOption('users_pager', 'system');
-            if (Request::hasVar('user_limit')) {
-                $user_limit = Request::getInt('user_limit');
-                $requete_pagenav .= '&amp;user_limit=' . htmlspecialchars(Request::getString('user_limit'), ENT_QUOTES | ENT_HTML5);
-            } else {
-                $requete_pagenav .= '&amp;user_limit=' . xoops_getModuleOption('users_pager', 'system');
-            }
+            require_once XOOPS_ROOT_PATH . '/modules/system/class/PerPage.php';
+            $perPage = SystemPerPage::fromRequest('users', (int) xoops_getModuleOption('users_pager', 'system'));
 
             $start = Request::getInt('start');
             $groups = [];
@@ -856,7 +856,7 @@ case 'users_save':
                 } else {
                     $groups = array_map('intval', $selgroups);
                 }
-                $requete_pagenav .= '&amp;selgroups=' . htmlspecialchars(implode(',', $selgroups), ENT_QUOTES | ENT_HTML5);
+                $query['selgroups'] = $groups;
             }
             //print_r($groups);
             /** @var XoopsMemberHandler $member_handler */
@@ -867,11 +867,12 @@ case 'users_save':
             } else {
                 $users_count = $member_handler->getUserCountByGroupLink($groups, $criteria);
             }
+            $start = $perPage->start($users_count, $start);
             if ($start < $users_count) {
                 echo sprintf(_AM_SYSTEM_USERS_USERSFOUND, $users_count) . '<br>';
                 $criteria->setSort($sort);
                 $criteria->setOrder($order);
-                $criteria->setLimit($user_limit);
+                $criteria->setLimit($perPage->limit);
                 $criteria->setStart($start);
                 $users_arr = $member_handler->getUsersByGroupLink($groups, $criteria, true);
                 $ucount    = 0;
@@ -880,8 +881,6 @@ case 'users_save':
             $xoopsTpl->assign('users_count', $users_count);
             $xoopsTpl->assign('users_display', true);
 
-            //User limit
-            $user_limit = Request::getInt('user_limit', 20);
             //User type
             $user_type = Request::getString('user_type');
             //selgroups
@@ -906,11 +905,6 @@ case 'users_save':
                     <option value="" ' . ($user_type === '' ? ' selected': '') . '>' . _AM_SYSTEM_USERS_ALLUSER . '</option>
                     <option value="actv" ' . ($user_type === 'actv' ? ' selected': '') . '>' . _AM_SYSTEM_USERS_ACTIVEUSER . '</option>
                     <option value="inactv" ' . ($user_type === 'inactv' ? ' selected': '') . '>' . _AM_SYSTEM_USERS_INACTIVEUSER . '</option>
-                </select>&nbsp;
-                <select name="user_limit">
-                    <option value="20" ' . ($user_limit == 20 ? ' selected': '') . '>20</option>
-                    <option value="50" ' . ($user_limit == 50 ? ' selected': '') . '>50</option>
-                    <option value="100" ' . ($user_limit == 100 ? ' selected': '') . '>100</option>
                 </select>&nbsp;
                 <input type="hidden" name="user_uname_match" value="XOOPS_MATCH_START" />
                 <input type="submit" value="' . _AM_SYSTEM_USERS_SEARCH . '" name="speed_search">&nbsp;
@@ -1025,11 +1019,8 @@ case 'users_save':
                 $xoopsTpl->assign('users_no_found', true);
             }
  
-            if ($users_count > $user_limit) {
-                include_once XOOPS_ROOT_PATH . '/class/pagenav.php';
-                $nav = new XoopsPageNav($users_count, $user_limit, $start, 'start', 'fct=users&amp;op=list' . $requete_pagenav);
-                $xoopsTpl->assign('nav', $nav->renderNav());
-            }
+            $xoopsTpl->assign('per_page', $perPage->bar($users_count, $start, $query));
+            $xoopsTpl->assign('nav', $perPage->nav($users_count, $start, $query));
         }
         break;
 }

@@ -113,8 +113,11 @@ switch ($op) {
         $criteria = new Criteria('avatar_type', $type);
         $avtcount = $avt_handler->getCount($criteria);
         // Get avatar list
+        require_once XOOPS_ROOT_PATH . '/modules/system/class/PerPage.php';
+        $perPage = SystemPerPage::fromRequest('avatars', (int) xoops_getModuleOption('avatars_pager', 'system'));
+        $start   = $perPage->start($avtcount, $start);
         $criteria->setStart($start);
-        $criteria->setLimit(xoops_getModuleOption('avatars_pager', 'system'));
+        $criteria->setLimit($perPage->limit);
         $avatars = $avt_handler->getObjects($criteria, true);
         // Construct avatars array
         $avatar_list = [];
@@ -132,16 +135,9 @@ switch ($op) {
         }
         $xoopsTpl->assign('avatars_list', $avatar_list);
         // Display Page Navigation
-        if ($avtcount > xoops_getModuleOption('avatars_pager')) {
-            $nav = new XoopsPageNav(
-                $avtcount,
-                xoops_getModuleOption('avatars_pager', 'system'),
-                $start,
-                'start',
-                'fct=avatars&amp;type=' . $type . '&amp;op=listavt',
-            );
-            $xoopsTpl->assign('nav_menu', $nav->renderNav(4));
-        }
+        $query = ['fct' => 'avatars', 'op' => 'listavt', 'type' => $type];
+        $xoopsTpl->assign('per_page', $perPage->bar($avtcount, $start, $query));
+        $xoopsTpl->assign('nav_menu', $perPage->nav($avtcount, $start, $query));
         // Call Footer
         xoops_cp_footer();
         break;

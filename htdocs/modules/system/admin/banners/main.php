@@ -28,7 +28,8 @@ if (!xoops_getModuleOption('active_banners', 'system')) {
     redirect_header('admin.php', 2, _AM_SYSTEM_NOTACTIVE);
 }
 // Parameters
-$nb_aff = xoops_getModuleOption('banners_pager', 'system');
+require_once XOOPS_ROOT_PATH . '/modules/system/class/PerPage.php';
+$perPage = SystemPerPage::fromRequest('banners', (int) xoops_getModuleOption('banners_pager', 'system'));
 // Classes
 /** @var  SystemBannerHandler $banner_Handler */
 $banner_Handler        = xoops_getModuleHandler('banner', 'system');
@@ -317,15 +318,26 @@ switch ($op) {
         $start = Request::getInt('start', 0);
         $startF = Request::getInt('startF', 0);
         $startC = Request::getInt('startC', 0);
+        $banner_count        = $banner_Handler->getCount();
+        $banner_finish_count = $banner_finish_Handler->getCount();
+        $banner_client_count = $banner_client_Handler->getCount();
+        $start  = $perPage->start($banner_count, $start);
+        $startF = $perPage->start($banner_finish_count, $startF);
+        $startC = $perPage->start($banner_client_count, $startC);
+        // The three lists share one choice, and each keeps its own page.
+        $query = ['fct' => 'banners', 'start' => $start, 'startF' => $startF, 'startC' => $startC];
+        $xoopsTpl->assign('banner_range', $perPage->range($banner_count, $start));
+        $xoopsTpl->assign('banner_finish_range', $perPage->range($banner_finish_count, $startF));
+        $xoopsTpl->assign('banner_client_range', $perPage->range($banner_client_count, $startC));
+        $xoopsTpl->assign('per_page', $perPage->bar(max($banner_count, $banner_finish_count, $banner_client_count), null, $query));
         // Display Banners
         // Criteria
         $criteria = new CriteriaCompo();
         $criteria->setSort('date');
         $criteria->setOrder('DESC');
         $criteria->setStart($start);
-        $criteria->setLimit($nb_aff);
+        $criteria->setLimit($perPage->limit);
 
-        $banner_count = $banner_Handler->getCount($criteria);
         $banner_arr   = $banner_Handler->getAll($criteria);
 
         $xoopsTpl->assign('banner_count', $banner_count);
@@ -394,19 +406,15 @@ switch ($op) {
             }
         }
         // Display Page Navigation
-        if ($banner_count > $nb_aff) {
-            $nav = new XoopsPageNav($banner_count, $nb_aff, $start, 'start', 'fct=banners&amp;startF=' . $startF . '&amp;startC=' . $startC);
-            $xoopsTpl->assign('nav_menu_banner', $nav->renderNav(4));
-        }
+        $xoopsTpl->assign('nav_menu_banner', $perPage->nav($banner_count, $start, array_diff_key($query, ['start' => 0]), 'start'));
         // Display Finished Banners
         // Criteria
         $criteria = new CriteriaCompo();
         $criteria->setSort('bid');
         $criteria->setOrder('DESC');
         $criteria->setStart($startF);
-        $criteria->setLimit($nb_aff);
+        $criteria->setLimit($perPage->limit);
 
-        $banner_finish_count = $banner_finish_Handler->getCount($criteria);
         $banner_finish_arr   = $banner_finish_Handler->getAll($criteria);
 
         $xoopsTpl->assign('banner_finish_count', $banner_finish_count);
@@ -437,18 +445,14 @@ switch ($op) {
             }
         }
         // Display Page Navigation
-        if ($banner_finish_count > $nb_aff) {
-            $nav = new XoopsPageNav($banner_count, $nb_aff, $startF, 'startF', 'fct=banners&amp;start=' . $start . '&amp;startC=' . $startC);
-            $xoopsTpl->assign('nav_menu_bannerF', $nav->renderNav(4));
-        }
+        $xoopsTpl->assign('nav_menu_bannerF', $perPage->nav($banner_finish_count, $startF, array_diff_key($query, ['startF' => 0]), 'startF'));
         // Display client
         $criteria = new CriteriaCompo();
         $criteria->setSort('cid');
         $criteria->setOrder('DESC');
         $criteria->setStart($startC);
-        $criteria->setLimit($nb_aff);
+        $criteria->setLimit($perPage->limit);
 
-        $banner_client_count = $banner_client_Handler->getCount($criteria);
         $banner_client_arr   = $banner_client_Handler->getAll($criteria);
 
         $xoopsTpl->assign('banner_client_count', $banner_client_count);
@@ -472,10 +476,7 @@ switch ($op) {
             }
         }
         // Display Page Navigation
-        if ($banner_client_count > $nb_aff) {
-            $nav = new XoopsPageNav($banner_count, $nb_aff, $startC, 'startC', 'fct=banners&amp;start=' . $start . '&amp;startF=' . $startF);
-            $xoopsTpl->assign('nav_menu_client', $nav->renderNav(4));
-        }
+        $xoopsTpl->assign('nav_menu_client', $perPage->nav($banner_client_count, $startC, array_diff_key($query, ['startC' => 0]), 'startC'));
         break;
 }
 xoops_cp_footer();
