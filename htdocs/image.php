@@ -692,13 +692,8 @@ imagecopyresampled($destination_image, $sourceImage, 0, 0, $offset_x, $offset_y,
 
 // Set background color
 if (in_array($imageMimetype, ['image/gif', 'image/png', 'image/webp'])) {
-    if (!$color) {
-        // If this is a GIF or a PNG, we need to set up transparency
-        imagealphablending($destination_image, false);
-        imagesavealpha($destination_image, true);
-        $png_transparency = imagecolorallocatealpha($destination_image, 0, 0, 0, 127);
-        imagefill($destination_image, 0, 0, $png_transparency);
-    } else {
+    // Without a color, the transparent parts stay transparent, as the canvas was from the start.
+    if ($color) {
         // Fill the background with the specified color for matting purposes
         if ($color[0] === '#') {
             $color = substr($color, 1);

@@ -53,6 +53,17 @@ function imgtPng(int $red, int $green, int $blue): string
 }
 
 /**
+ * The color of one pixel as "red,green,blue,alpha"; the alpha of a transparent pixel is 127.
+ */
+function imgtPixel(string $image, int $x, int $y): string
+{
+    $canvas = imagecreatefromstring($image);
+    imgtCheck($canvas instanceof GdImage, 'The answer is not an image');
+
+    return implode(',', imagecolorsforindex($canvas, (int) imagecolorat($canvas, $x, $y)));
+}
+
+/**
  * Adds an image category, the groups that may read it, and one image stored in the database.
  *
  * @param list<int> $readGroups
@@ -163,6 +174,19 @@ try {
     $page = $site->request("/image.php?id=$publicId&width=2", $visitor);
     imgtCheck($page['status'] === 200 && imgtHeader($page['headers'], 'Content-Type') === 'image/png', 'A visitor did not get a resized public image');
     imgtCheck(imgtHeader($page['headers'], 'Cache-Control') === 'private, max-age=31536000', 'A resized public image is not kept by the browser alone: ' . imgtHeader($page['headers'], 'Cache-Control'));
+    imgtCheck(imgtPixel($page['body'], 0, 0) === '200,30,30,0', 'A resized PNG lost its color: ' . imgtPixel($page['body'], 0, 0));
+    // A red square on a transparent, and on a white background: both backgrounds stay as they are.
+    foreach (['transparent' => 127, 'white' => 0] as $name => $alpha) {
+        $canvas = imagecreatetruecolor(80, 80);
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+        imagefilledrectangle($canvas, 0, 0, 79, 79, (int) imagecolorallocatealpha($canvas, 255, 255, 255, $alpha));
+        imagefilledrectangle($canvas, 30, 30, 49, 49, (int) imagecolorallocate($canvas, 200, 30, 30));
+        imagepng($canvas, $site->docroot . "/uploads/$name.png");
+        $page = $site->request("/image.php?src=/uploads/$name.png&width=40", $visitor);
+        $seen = [explode(',', imgtPixel($page['body'], 2, 2))[3], imgtPixel($page['body'], 20, 20)];
+        imgtCheck($seen === [(string) $alpha, '200,30,30,0'], "The resized copy of a PNG with a $name background is wrong: " . implode(' | ', $seen));
+    }
     imgtQuiet($site, 'visitor requests');
     echo "PASS: a visitor gets images of categories Anonymous may read, and a blank image for the others\n";
 
