@@ -326,6 +326,9 @@ switch ($op) {
         $startC = $perPage->start($banner_client_count, $startC);
         // The three lists share one choice, and each keeps its own page.
         $query = ['fct' => 'banners', 'start' => $start, 'startF' => $startF, 'startC' => $startC];
+        $xoopsTpl->assign('banner_range', $perPage->range($banner_count, $start));
+        $xoopsTpl->assign('banner_finish_range', $perPage->range($banner_finish_count, $startF));
+        $xoopsTpl->assign('banner_client_range', $perPage->range($banner_client_count, $startC));
         $xoopsTpl->assign('per_page', $perPage->bar(max($banner_count, $banner_finish_count, $banner_client_count), null, $query));
         // Display Banners
         // Criteria

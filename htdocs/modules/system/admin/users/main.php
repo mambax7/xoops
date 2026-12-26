@@ -611,7 +611,7 @@ case 'users_save':
                         $criteria->add(new Criteria('name', Request::getString('user_name', '')));
                         break;
                     case XOOPS_MATCH_CONTAIN:
-                        $criteria->add(new Criteria('name', '%' . Request::getString('user_name', '', 'POST') . '%', 'LIKE'));
+                        $criteria->add(new Criteria('name', '%' . Request::getString('user_name', '') . '%', 'LIKE'));
                         break;
                 }
                 $query['user_name'] = $user_name;
@@ -747,8 +747,8 @@ case 'users_save':
                 $query['user_occ'] = Request::getString('user_occ');
             }
 
-            if (Request::hasVar('user_lastlog_more','POST')) {
-                $f_user_lastlog_more = Request::getInt('user_lastlog_more', 0, 'POST');
+            if (Request::hasVar('user_lastlog_more')) {
+                $f_user_lastlog_more = Request::getInt('user_lastlog_more', 0);
                 $time                = time() - (60 * 60 * 24 * $f_user_lastlog_more);
                 if ($time > 0) {
                     $criteria->add(new Criteria('last_login', $time, '<'));
@@ -756,8 +756,8 @@ case 'users_save':
                 $query['user_lastlog_more'] = Request::getString('user_lastlog_more');
             }
 
-            if (Request::hasVar('user_lastlog_less','POST')) {
-                $f_user_lastlog_less = Request::getInt('user_lastlog_less', 0, 'POST');
+            if (Request::hasVar('user_lastlog_less')) {
+                $f_user_lastlog_less = Request::getInt('user_lastlog_less', 0);
                 if ($f_user_lastlog_less > 0) {
                     $time                = time() - (60 * 60 * 24 * $f_user_lastlog_less);
                     if ($time > 0) {
@@ -773,7 +773,7 @@ case 'users_save':
                 if ($time > 0) {
                     $criteria->add(new Criteria('user_regdate', $time, '<'));
                 }
-                $query['user_regdate'] = Request::getString('user_regdate');
+                $query['user_reg_more'] = Request::getString('user_reg_more');
             }
 
 

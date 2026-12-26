@@ -141,6 +141,11 @@ button.xo-icon-button {
     margin-inline-start: 6px;
 }
 
+.xo-list-range {
+    margin-inline-start: 8px;
+    font-weight: normal;
+}
+
 /* A text to copy */
 .xo-copy {
     display: flex;

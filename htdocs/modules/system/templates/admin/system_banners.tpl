@@ -4,7 +4,7 @@
     <tr>
         <{if isset($banner_count) && $banner_count == true}>
             <td>
-                <h4><{$smarty.const._AM_SYSTEM_BANNERS_CURACTBNR}></h4>
+                <h4><{$smarty.const._AM_SYSTEM_BANNERS_CURACTBNR}> <small class="xo-list-range"><bdi><{$banner_range|escape}></bdi></small></h4>
             </td>
         <{/if}>
         <td>
@@ -74,7 +74,7 @@
 
 <!--Banner Finish-->
 <{if isset($banner_finish_count) && $banner_finish_count == true}>
-    <h4><{$smarty.const._AM_SYSTEM_BANNERS_FINISHBNR}></h4>
+    <h4><{$smarty.const._AM_SYSTEM_BANNERS_FINISHBNR}> <small class="xo-list-range"><bdi><{$banner_finish_range|escape}></bdi></small></h4>
     <table id="xo-bannersfinish-sorter" cellspacing="1" class="outer tablesorter">
         <thead>
         <tr>
@@ -114,7 +114,7 @@
 <{/if}>
 <!--Banner Client-->
 <{if isset($banner_client_count) && $banner_client_count == true}>
-    <h4><{$smarty.const._AM_SYSTEM_BANNERS_ADVCLI}></h4>
+    <h4><{$smarty.const._AM_SYSTEM_BANNERS_ADVCLI}> <small class="xo-list-range"><bdi><{$banner_client_range|escape}></bdi></small></h4>
     <table id="xo-bannersclient-sorter" cellspacing="1" class="outer tablesorter">
         <thead>
         <tr>

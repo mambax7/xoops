@@ -95,7 +95,7 @@ final class SystemPerPage
     public function bar(int $total, ?int $start, array $query, string $startName = 'start'): array
     {
         $fields = [];
-        foreach (explode('&', http_build_query(null === $start ? $query : $query + [$startName => $start])) as $pair) {
+        foreach (explode('&', http_build_query(null === $start ? $query : $query + [$startName => $start], '', '&')) as $pair) {
             [$name, $value] = array_map(urldecode(...), explode('=', $pair, 2));
             $fields[$name]  = $value;
         }
@@ -106,8 +106,21 @@ final class SystemPerPage
             'choices'  => $this->choices,
             'limit'    => $this->limit,
             'query'    => $fields,
-            'shown'    => null === $start ? '' : sprintf(_AM_SYSTEM_PER_PAGE_SHOWN, $start + 1, min($total, $start + $this->limit), $total),
+            'shown'    => null === $start ? '' : $this->range($total, $start),
         ];
+    }
+
+    /**
+     * Which entries of a list this page shows, for example "16 to 30 of 87".
+     *
+     * @param int $total number of all entries
+     * @param int $start first entry of this page, from 0
+     *
+     * @return string
+     */
+    public function range(int $total, int $start): string
+    {
+        return sprintf(_AM_SYSTEM_PER_PAGE_SHOWN, $start + 1, min($total, $start + $this->limit), $total);
     }
 
     /**

@@ -92,4 +92,18 @@ final class SystemPerPageTest extends TestCase
         self::assertSame(['', false], [$several['shown'], isset($several['query']['start'])], 'a page with several lists');
         self::assertSame('', $perPage->nav(15, 0, $query), 'one page needs no numbers');
     }
+
+    #[Test]
+    public function theSeparatorOfTheServerDoesNotChangeTheFields(): void
+    {
+        $before = (string) ini_get('arg_separator.output');
+        ini_set('arg_separator.output', '&amp;');
+        try {
+            $query = \SystemPerPage::fromRequest('avatars', 15)->bar(40, 0, ['fct' => 'avatars', 'op' => 'listavt'])['query'];
+        } finally {
+            ini_set('arg_separator.output', $before);
+        }
+
+        self::assertSame(['fct' => 'avatars', 'op' => 'listavt', 'start' => '0'], $query);
+    }
 }
