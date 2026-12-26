@@ -69,21 +69,16 @@ class ModernThemeWidgetLoader
             // Validate resolved path is within the modules directory
             $realPath = realpath($widgetFile);
             if ($realPath && strpos($realPath, $modulesBase . DIRECTORY_SEPARATOR) === 0) {
-                require_once $realPath;
-
-                $className = ucfirst($dirname) . 'ModernThemeWidget';
-
-                if (class_exists($className)) {
-                    $widget = new $className($module);
-
-                    if ($widget instanceof ModernThemeWidgetInterface && $widget->isWidgetEnabled()) {
-                        $data = $widget->getWidgetData();
-                        if (!empty($data) && is_array($data)) {
-                            $data['priority'] = $widget->getWidgetPriority();
-                            $data['module'] = $dirname;
-                            $this->widgets[$dirname] = $data;
-                        }
-                    }
+                try {
+                    $data = $this->widgetData($module, $dirname, $realPath);
+                } catch (\Throwable $error) {
+                    // The page also has to open when the widget of one module fails.
+                    $message = (string) preg_replace('/[\r\n]+/', ' ', $error->getMessage());
+                    error_log(sprintf('XOOPS: the dashboard widget of module %s failed: %s in %s:%d', $dirname, $message, basename($error->getFile()), $error->getLine()));
+                    continue;
+                }
+                if (null !== $data) {
+                    $this->widgets[$dirname] = $data;
                 }
             }
         }
@@ -94,6 +89,29 @@ class ModernThemeWidgetLoader
         });
 
         return $this->widgets;
+    }
+
+    /**
+     * @return array<string, mixed>|null null when the module shows nothing
+     */
+    private function widgetData(XoopsModule $module, string $dirname, string $file): ?array
+    {
+        require_once $file;
+
+        $className = ucfirst($dirname) . 'ModernThemeWidget';
+        if (!class_exists($className)) {
+            return null;
+        }
+        $widget = new $className($module);
+        if (!$widget instanceof ModernThemeWidgetInterface || !$widget->isWidgetEnabled()) {
+            return null;
+        }
+        $data = $widget->getWidgetData();
+        if (empty($data) || !is_array($data)) {
+            return null;
+        }
+
+        return ['priority' => $widget->getWidgetPriority(), 'module' => $dirname] + $data;
     }
 
     /**

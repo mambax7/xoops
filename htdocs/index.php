@@ -32,8 +32,14 @@ if (!defined('XOOPS_MAINFILE_INCLUDED')) {
 $xoopsPreload = XoopsPreload::getInstance();
 $xoopsPreload->triggerEvent('core.index.start');
 
-//check if start page is defined
-if (isset($xoopsConfig['startpage']) && $xoopsConfig['startpage'] != '' && $xoopsConfig['startpage'] != '--' && xoops_isActiveModule($xoopsConfig['startpage'])) {
+//check if start page is defined, and that its module could be loaded
+if (
+    isset($xoopsConfig['startpage'])
+    && $xoopsConfig['startpage'] != ''
+    && $xoopsConfig['startpage'] != '--'
+    && xoops_isActiveModule($xoopsConfig['startpage'])
+    && !isset($xoopsPreload->getFailedModules()[$xoopsConfig['startpage']])
+) {
     // Temporary solution for start page redirection
     define('XOOPS_STARTPAGE_REDIRECTED', 1);
 

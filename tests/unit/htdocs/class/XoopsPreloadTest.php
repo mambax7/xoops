@@ -678,4 +678,83 @@ class XoopsPreloadTest extends TestCase
 
         $prop->setValue($instance, $events);
     }
+
+    /** Sets up modules/<name>/preloads/core.php in the real modules folder and removes it again. */
+    private function withPreload(string $module, string $code, callable $check): void
+    {
+        $root = XOOPS_ROOT_PATH . '/modules/' . $module;
+        self::assertDirectoryDoesNotExist($root);
+        mkdir($root . '/preloads', 0777, true);
+        file_put_contents($root . '/preloads/core.php', $code);
+        $log = ini_set('error_log', $root . '/error.log');
+        try {
+            $check($root);
+        } finally {
+            ini_set('error_log', (string) $log);
+            array_map(unlink(...), array_merge(glob($root . '/preloads/*') ?: [], glob($root . '/*.log') ?: []));
+            rmdir($root . '/preloads');
+            rmdir($root);
+        }
+    }
+
+    public function testAModuleThatCannotBeLoadedIsLeftOutAndNamed(): void
+    {
+        $module = 'brokendemo' . bin2hex(random_bytes(3));
+        $this->withPreload($module, '<?php \\Not\\There\\Anywhere::start();', function (string $root) use ($module): void {
+            $preload = new ActiveModulesReadProbe([]); // does not load the module yet
+            $preload->_preloads = [['module' => $module, 'file' => 'core', 'filename' => 'core.php']];
+            $preload->_events = [];
+            $preload->setEvents();
+
+            self::assertSame([], $preload->_events);
+            self::assertSame([$module], array_keys($preload->getFailedModules()));
+            self::assertStringContainsString('Not\\There\\Anywhere', $preload->getFailedModules()[$module]);
+            self::assertStringContainsString($module, (string) file_get_contents($root . '/error.log'));
+        });
+    }
+
+    public function testEarlierPreloadsOfAFailedModuleDoNotRun(): void
+    {
+        $module = 'brokendemo' . bin2hex(random_bytes(3));
+        $class  = ucfirst($module) . 'APreload';
+        $this->withPreload($module, '<?php throw new \\LogicException("first line\nsecond line");', function (string $root) use ($module, $class): void {
+            file_put_contents($root . '/preloads/a.php', "<?php class $class { public static function eventCoreHeaderStart(\$args) {} }");
+            $preload = new ActiveModulesReadProbe([]); // does not load the module yet
+            $preload->_events = [];
+            $preload->_preloads = [['module' => $module, 'file' => 'a', 'filename' => 'a.php']];
+            $preload->setEvents();
+            self::assertSame(['coreheaderstart' => [['class_name' => $class, 'method' => 'eventCoreHeaderStart']]], $preload->_events);
+
+            $later = ucfirst($module) . 'ZPreload';
+            file_put_contents($root . '/preloads/z.php', "<?php class $later { public static function eventCoreHeaderStart(\$args) {} }");
+            $preload->_preloads[] = ['module' => $module, 'file' => 'core', 'filename' => 'core.php'];
+            $preload->_preloads[] = ['module' => $module, 'file' => 'z', 'filename' => 'z.php'];
+            $preload->_events = ['coreheaderstart' => [['class_name' => 'OtherPreload', 'method' => 'eventCoreHeaderStart']]];
+            $preload->setEvents();
+
+            self::assertTrue(class_exists($class, false));
+            self::assertFalse(class_exists($later, false), 'the preloads after the failing one are not loaded');
+            self::assertSame(['coreheaderstart' => [['class_name' => 'OtherPreload', 'method' => 'eventCoreHeaderStart']]], $preload->_events);
+            $log = (string) file_get_contents($root . '/error.log');
+            self::assertStringContainsString('first line second line', $log);
+            self::assertStringNotContainsString($root, $log);
+        });
+    }
+
+    public function testProtectorIsNeverLeftOutSilently(): void
+    {
+        $name = 'unittest' . bin2hex(random_bytes(3));
+        $file = XOOPS_ROOT_PATH . '/modules/protector/preloads/' . $name . '.php';
+        // Before the file exists: the probe already loads the preloads of the modules in the cached list.
+        $preload = new ActiveModulesReadProbe([]);
+        file_put_contents($file, "<?php throw new \\LogicException('$name');");
+        try {
+            $preload->_preloads = [['module' => 'protector', 'file' => $name, 'filename' => $name . '.php']];
+            $this->expectException(\LogicException::class);
+            $this->expectExceptionMessage($name);
+            $preload->setEvents();
+        } finally {
+            unlink($file);
+        }
+    }
 }

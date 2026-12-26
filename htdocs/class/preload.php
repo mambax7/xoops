@@ -51,6 +51,9 @@ class XoopsPreload
 
     private bool $activeModuleListAvailable = true;
 
+    /** @var array<string, string> dirname => why the module was left out of this request */
+    private array $failedModules = [];
+
     /**
      * Constructor
      *
@@ -123,6 +126,16 @@ class XoopsPreload
     public function hasActiveModuleList(): bool
     {
         return $this->activeModuleListAvailable;
+    }
+
+    /**
+     * Active modules whose preload failed. Their events do not run in this request.
+     *
+     * @return array<string, string> dirname => message of the error
+     */
+    public function getFailedModules(): array
+    {
+        return $this->failedModules;
     }
 
     /**
@@ -231,6 +244,7 @@ class XoopsPreload
      */
     public function setEvents()
     {
+        $classes = [];
         foreach ($this->_preloads as $preload) {
             $dir = $this->preloadDirectory($preload['module']);
             $filename = $preload['filename'] ?? ($preload['file'] . '.php');
@@ -239,11 +253,33 @@ class XoopsPreload
                 continue;
             }
 
-            include_once $path;
+            if (isset($this->failedModules[$preload['module']])) {
+                continue;
+            }
+            try {
+                include_once $path;
+            } catch (\Throwable $error) {
+                // A site must not run without its protection and not know it.
+                if ('protector' === $preload['module']) {
+                    throw $error;
+                }
+                // One module must not stop the site, or nobody could deactivate it.
+                $this->failedModules[$preload['module']] = $error->getMessage();
+                // Its other preloads that were loaded before must not work without this one.
+                foreach ($this->_events as $event_name => $events) {
+                    $this->_events[$event_name] = array_values(array_filter($events, static fn(array $event): bool => !in_array($event['class_name'], $classes[$preload['module']] ?? [], true)));
+                }
+                $this->_events = array_filter($this->_events);
+                // error_log() and not trigger_error(): XOOPS has no error handler yet, the warning could end up on the page.
+                $message = (string) preg_replace('/[\r\n]+/', ' ', $error->getMessage());
+                error_log(sprintf('XOOPS: module %s was left out, its preload %s failed: %s in %s:%d', $preload['module'], $filename, $message, basename($error->getFile()), $error->getLine()));
+                continue;
+            }
             $class_name = ucfirst($preload['module']) . ucfirst($preload['file']) . 'Preload';
             if (!class_exists($class_name)) {
                 continue;
             }
+            $classes[$preload['module']][] = $class_name;
             $class_methods = get_class_methods($class_name);
             foreach ($class_methods as $method) {
                 if (strpos($method, 'event') === 0) {
