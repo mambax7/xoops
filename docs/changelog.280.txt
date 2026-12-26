@@ -3,6 +3,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.8.0 after Alpha 4           unreleased
 ===================================
+- Installer: mainfile.php and secure.php are read-only after the last page, if the server allows it. Before, this only happened when the page could not write its cleanup script.
+- Installer: the database numbers the options of the preferences, so they no longer collide with rows that are already there. If a row cannot be stored, the page shows the error of the database.
 - ModuleTools 1.12.0 (before: 1.11.0).
 - Templates can use <{$id|intval}> again. Smarty 5 stopped with "unknown modifier".
 - A module that cannot be loaded no longer stops the whole site. XOOPS leaves it out, writes the reason into the PHP error log and names the module on the first page of the administration. The first page also opens when the dashboard widget of a module fails. Protector is the exception: a site does not run without it unnoticed.

@@ -42,6 +42,8 @@ class Db_manager
 {
     public array $s_tables = [];
     public array $f_tables = [];
+    /** @var array<string, string> first error of the database for each table that has failed */
+    private array $reasons = [];
     public object $db;
     /**
      * The connection on which the XOOPS database was selected. $db is shared, so another
@@ -158,6 +160,7 @@ class Db_manager
                         }
                     } else {
                         $allSucceeded = false;
+                        $this->noteReason($table);
                         if (!isset($this->f_tables['create'][$table])) {
                             $this->f_tables['create'][$table] = 1;
                         }
@@ -171,6 +174,7 @@ class Db_manager
                         }
                     } else {
                         $allSucceeded = false;
+                        $this->noteReason($table);
                         if (!isset($this->f_tables['insert'][$table])) {
                             $this->f_tables['insert'][$table] = 1;
                         } else {
@@ -184,6 +188,7 @@ class Db_manager
                         }
                     } else {
                         $allSucceeded = false;
+                        $this->noteReason($table);
                         if (!isset($this->f_tables['alter'][$table])) {
                             $this->f_tables['alter'][$table] = 1;
                         }
@@ -195,6 +200,7 @@ class Db_manager
                         }
                     } else {
                         $allSucceeded = false;
+                        $this->noteReason($table);
                         if (!isset($this->f_tables['drop'][$table])) {
                             $this->f_tables['drop'][$table] = 1;
                         }
@@ -219,6 +225,12 @@ class Db_manager
         'drop'   => TABLE_NOT_DROPPED,
     ];
 
+    /** Keep the first error of a table for the report: the errors after it are often only its result. */
+    private function noteReason(string $table): void
+    {
+        $this->reasons[$table] ??= (string) $this->db->error();
+    }
+
     /**
      * @return string
      */
@@ -240,6 +252,9 @@ class Db_manager
                 foreach ($this->f_tables[$cmd] as $key => $val) {
                     $content .= '<li class="failure">';
                     $content .= ($cmd !== 'insert') ? sprintf($this->failureStrings[$cmd], $key) : sprintf($this->failureStrings[$cmd], $val, $key);
+                    if ('' !== ($this->reasons[$key] ?? '')) {
+                        $content .= ' <code>' . htmlspecialchars($this->reasons[$key], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code>';
+                    }
                     $content .= "</li>\n";
                 }
             }
@@ -295,6 +310,7 @@ class Db_manager
         $table = $this->db->prefix($table);
         $query = 'INSERT INTO ' . $table . ' ' . $query;
         if (!$this->db->exec($query)) {
+            $this->noteReason($table);
             if (!isset($this->f_tables['insert'][$table])) {
                 $this->f_tables['insert'][$table] = 1;
             } else {
