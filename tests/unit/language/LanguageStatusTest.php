@@ -83,6 +83,19 @@ final class LanguageStatusTest extends TestCase
     }
 
     #[Test]
+    public function textsInOneFileAreFoundUnderTheNamesOfTheirFiles(): void
+    {
+        $this->put('modules/one/locale/en_US/texts.php', "<?php return ['main' => ['_MD_ONE_HELLO' => 'Hello'], 'admin/edit' => ['_AM_ONE_EDIT' => 'Edit']];");
+        $this->put('modules/one/locale/en_US/modinfo.php', "<?php return ['_MI_ONE_NAME' => 'One'];");
+        $this->put('modules/one/locale/de/texts.php', "<?php return ['main' => ['_MD_ONE_HELLO' => 'Hallo']];");
+        $status = new \XoopsLanguageStatus($this->root, 'german', 'de');
+
+        self::assertSame(['admin/edit', 'main', 'modinfo'], $status->files('one'));
+        self::assertSame('Hallo', $status->rows('one', 'main')[0]['text']);
+        self::assertSame(['total' => 3, 'missing' => 2, 'outdated' => 0, 'translated' => 1, 'percent' => 33], $status->counts('one'));
+    }
+
+    #[Test]
     public function aLanguageWithoutTheSourceListHasNothingOutdated(): void
     {
         $this->put('language/english/global.php', "<?php define('_CHARSET', 'UTF-8'); define('_YES', 'Yes'); define('_NO', 'No');");

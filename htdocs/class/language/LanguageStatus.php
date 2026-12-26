@@ -95,9 +95,13 @@ final class XoopsLanguageStatus
         $names = [];
         foreach (['language/english', 'locale/en_US', 'locale/en'] as $folder) {
             foreach (XoopsLanguageFolder::bases($dirname, $this->rootPath) as $base) {
-                $base .= $folder . '/';
-                foreach (array_merge(glob($base . '*.php') ?: [], glob($base . '*/*.php') ?: []) as $path) {
-                    $name = substr($path, strlen($base), -4);
+                $path  = $base . $folder . '/';
+                $found = array_map(static fn (string $file): string => substr($file, strlen($path), -4), array_merge(glob($path . '*.php') ?: [], glob($path . '*/*.php') ?: []));
+                if ('' !== $dirname && str_starts_with($folder, 'locale/')) {
+                    // A module can have the texts of all files in one, such as locale/en_US/texts.php.
+                    $found = array_merge($found, XoopsLanguageCatalogs::combinedNames($base . 'locale/', basename($folder)));
+                }
+                foreach ($found as $name) {
                     // The same names that a replacement can have.
                     if ('index' !== basename($name) && 1 === preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-]+)?$/D', $name) && strlen($name) <= 32) {
                         $names[$name] = $name;
@@ -219,8 +223,8 @@ final class XoopsLanguageStatus
             return $this->sources[$dirname];
         }
         $this->sources[$dirname] = [];
-        foreach (array_unique(array_filter([$this->tag, (string) LocaleTag::of($this->tag)?->baseLanguage()])) as $tag) {
-            foreach (XoopsLanguageFolder::bases($dirname, $this->rootPath) as $base) {
+        foreach (XoopsLanguageFolder::bases($dirname, $this->rootPath) as $base) { // the list of the site comes first
+            foreach (array_unique(array_filter([$this->tag, (string) LocaleTag::of($this->tag)?->baseLanguage()])) as $tag) {
                 $path = $base . 'locale/' . $tag . '/sources.json';
                 if (!is_file($path) || filesize($path) > 4 * 1024 * 1024) {
                     continue;
