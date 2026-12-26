@@ -73,7 +73,8 @@ class ModernThemeWidgetLoader
                     $data = $this->widgetData($module, $dirname, $realPath);
                 } catch (\Throwable $error) {
                     // The page also has to open when the widget of one module fails.
-                    error_log(sprintf('XOOPS: the dashboard widget of module %s failed: %s in %s:%d', $dirname, $error->getMessage(), $error->getFile(), $error->getLine()));
+                    $message = (string) preg_replace('/[\r\n]+/', ' ', $error->getMessage());
+                    error_log(sprintf('XOOPS: the dashboard widget of module %s failed: %s in %s:%d', $dirname, $message, basename($error->getFile()), $error->getLine()));
                     continue;
                 }
                 if (null !== $data) {

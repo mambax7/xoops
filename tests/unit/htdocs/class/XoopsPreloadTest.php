@@ -713,6 +713,25 @@ class XoopsPreloadTest extends TestCase
         });
     }
 
+    public function testEarlierPreloadsOfAFailedModuleDoNotRun(): void
+    {
+        $module = 'brokendemo' . bin2hex(random_bytes(3));
+        $class  = ucfirst($module) . 'APreload';
+        $this->withPreload($module, '<?php throw new \\LogicException("first line\nsecond line");', function (string $root) use ($module, $class): void {
+            file_put_contents($root . '/preloads/a.php', "<?php class $class { public static function eventCoreHeaderStart(\$args) {} }");
+            $preload = new ActiveModulesReadProbe([$module]);
+            $preload->_preloads = [['module' => $module, 'file' => 'a', 'filename' => 'a.php'], ['module' => $module, 'file' => 'core', 'filename' => 'core.php']];
+            $preload->_events = ['coreheaderstart' => [['class_name' => 'OtherPreload', 'method' => 'eventCoreHeaderStart']]];
+            $preload->setEvents();
+
+            self::assertTrue(class_exists($class, false));
+            self::assertSame(['coreheaderstart' => [['class_name' => 'OtherPreload', 'method' => 'eventCoreHeaderStart']]], $preload->_events);
+            $log = (string) file_get_contents($root . '/error.log');
+            self::assertStringContainsString('first line second line', $log);
+            self::assertStringNotContainsString($root, $log);
+        });
+    }
+
     public function testProtectorIsNeverLeftOutSilently(): void
     {
         $name = 'unittest' . bin2hex(random_bytes(3));
