@@ -222,6 +222,21 @@ final class MyTextSanitizerMissingExtensionTest extends TestCase
     }
 
     #[Test]
+    public function censorStringStillReportsAMissingExtensionForTextInAnObject(): void
+    {
+        $text = new class {
+            public function __toString(): string
+            {
+                return 'words';
+            }
+        };
+        $myts = $this->sanitizer();
+
+        $this->expectExceptionMessage("Text sanitizer extension 'censor' is not available");
+        $this->capture(fn() => $myts->censorString($text));
+    }
+
+    #[Test]
     public function censorStringHandsBackAValueWithoutTextInsteadOfReportingAMissingExtension(): void
     {
         $myts = $this->sanitizer();
