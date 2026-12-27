@@ -7,6 +7,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - Templates can use common PHP functions again, such as <{$name|ucwords}> or <{if floor($x) > 1}>. Smarty 5 stopped with "unknown modifier".
 - The upgrade checks the templates much faster. On a site with 235 modules on Windows the check needed minutes and could reach the time limit. Folders in "modules" that are no modules, such as backups, are left out, and the page names them.
 - The installer and the upgrade need MySQL 8.4 or MariaDB 10.11, the oldest long-term releases that still get fixes. With an older server, the upgrade stops before it changes anything.
+- Sessions are stored on MySQL servers that no longer have the function MD5(), such as 26.10.
 - Forms can be sent when another tab or program opens pages of the site at the same time. Before, the message "No valid token found" appeared, although the form was still open and valid.
 - robots.txt lets search engines load the images, styles and scripts of the site, so they can show its pages and find its pictures. Documents in uploads, templates and code stay out. An update replaces the file: keep your own if you have changed it.
 - The length of a text is counted in characters. Before, a name with umlauts, or in Greek, Russian, Arabic or Chinese, was refused although it fits into its field.
