@@ -27,26 +27,28 @@ Beta 1 brings the new Modern administration, sign-ins that do not lose your work
 ## Before you test
 
 - **PHP 8.4 or higher** is required.
-- **MySQL 8.4 or MariaDB 10.11 or higher** is required, new in Beta 1. With an older server, the upgrade stops before it changes anything.
+- **MySQL 8.4 or MariaDB 10.11 or higher** is required, new in Beta 1. Check the version first: with an older server, the upgrade stops before it changes the database, but the new files are already in place by then.
 - **Smarty 5 replaces Smarty 4.** Templates that use removed Smarty features need an update; the upgrade shows which.
-- **`altsys` and XML-RPC are removed.** If an old module still needs `altsys`, keep the folder `xoops_lib/libs/altsys`. Otherwise delete it, and also `xmlrpc.php` and `class/xml/rpc`.
-- **`robots.txt` is replaced** by an update. Keep your own if you have changed it.
+- **`altsys` and XML-RPC are removed.** Delete `xmlrpc.php` and `class/xml/rpc` in any case. Delete `xoops_lib/libs/altsys` too, unless an old module still needs it.
+- **`robots.txt` is new** and lets search engines load images and styles. If you have changed yours, keep it and add the new rules.
 - **Own rules for Modern** belong in `css/site.css`. An earlier `css/custom.css` is not loaded any more.
 - **New texts are in English** until the language packs contain them.
 
 ## Downloads
 
 - **New site:** `xoops-2.8.0-beta1.zip`
-- **Upgrade:** `xoops-2.8.0-beta1-upgrade.zip`, the same package without the `install` folder
+- **Upgrade:** `xoops-2.8.0-beta1-upgrade.zip`, without the folders `install`, `uploads` and `xoops_data`
 
 Do not use GitHub's "Source code" archives: they don't contain the PHP libraries. `SHA256SUMS` lists the checksums and `PACKAGES.txt` the included libraries.
 
 ## Upgrading a copy of a 2.7.7 site or an Alpha
 
 1. Back up the files and the database, and work on a copy of the site.
-2. Unpack the upgrade package. Replace the `vendor` folder in `xoops_lib` with the new one; do not merge the two. Copy the other new files over the old ones, keeping your own `mainfile.php`, `robots.txt`, uploads and data.
-3. Open `/upgrade/` and follow the wizard.
-4. Update the System module, then your other modules, and clear the caches.
+2. Look for versions of your modules and themes that run on XOOPS 2.8, and have them ready.
+3. Unpack the upgrade package. Replace the `vendor` folder in `xoops_lib` with the new one; do not merge the two. Copy the other new files over the old ones, keeping your own `mainfile.php`, uploads and data. If you have added libraries with your own `xoops_lib/composer.json`, run Composer again.
+4. Copy the new versions of your modules and themes.
+5. Open `/upgrade/` and follow the wizard.
+6. Update the System module, then your other modules, and clear the caches.
 
 The [Install & Upgrade Guide](https://xoops.gitbook.io/xoops-install-upgrade/) covers 2.7 and 2.8.
 
