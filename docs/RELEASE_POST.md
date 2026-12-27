@@ -45,7 +45,7 @@ Do not use GitHub's "Source code" archives: they don't contain the PHP libraries
 
 1. Back up the files and the database, and work on a copy of the site.
 2. Look for versions of your modules and themes that run on XOOPS 2.8, and have them ready.
-3. Unpack the upgrade package. Replace the `vendor` folder in `xoops_lib` with the new one; do not merge the two. Copy the other new files over the old ones, keeping your own `mainfile.php`, uploads and data. If you have added libraries with your own `xoops_lib/composer.json`, run Composer again.
+3. Unpack the upgrade package. Replace the `vendor` folder in `xoops_lib` with the new one; do not merge the two. Copy the other new files over the old ones, and the folder `upgrade` into the main folder of the site, keeping your own `mainfile.php`, uploads and data. If you have added libraries with your own `xoops_lib/composer.json`, run Composer again.
 4. Copy the new versions of your modules and themes.
 5. Open `/upgrade/` and follow the wizard.
 6. Update the System module, then your other modules, and clear the caches.
