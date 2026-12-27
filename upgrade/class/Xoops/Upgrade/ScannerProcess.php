@@ -32,7 +32,35 @@ abstract class ScannerProcess
     /** Suffix of the staging file a repair writes beside the file it replaces */
     public const STAGING_SUFFIX = '.xotmp';
 
+    /** Suffix of the copy that a repair keeps of the original */
+    public const BACKUP_SUFFIX = '.preflight-bak';
+
     abstract public function inspectFile(SplFileInfo $fileInfo);
+
+    /**
+     * Write a one-time pristine backup next to the original.
+     *
+     * @param string $pathname absolute path of the file being repaired
+     * @param string $original original file contents
+     *
+     * @return string the backup file's basename, or '' when no backup was written
+     */
+    protected static function writeBackup(string $pathname, string $original): string
+    {
+        $backupPath = $pathname . self::BACKUP_SUFFIX;
+        if (file_exists($backupPath)) {
+            return basename($backupPath); // preserve the earliest pristine copy
+        }
+        if (strlen($original) !== file_put_contents($backupPath, $original)) {
+            // Half a copy would be taken for the original the next time.
+            is_file($backupPath) && unlink($backupPath);
+            trigger_error(sprintf('Could not write backup: %s', basename($backupPath)), E_USER_WARNING);
+
+            return '';
+        }
+
+        return basename($backupPath);
+    }
 
     /**
      * Read a whole file without keeping a handle open (a repair renames over the

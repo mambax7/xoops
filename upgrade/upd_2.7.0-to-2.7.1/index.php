@@ -84,6 +84,7 @@ class Upgrade_271 extends XoopsUpgrade
         // Ensure the Smarty5 scanner's output labels are defined whenever this
         // patch is instantiated (the scan runs inside check_/apply_).
         $this->control->loadLanguage('smarty5');
+        $this->control->loadLanguage('templates');
         $this->tasks = [
             'smartytemplates',
             'smartycache',
@@ -140,7 +141,7 @@ class Upgrade_271 extends XoopsUpgrade
 
         foreach ($this->scanReportOnly() as $issue) {
             $this->logError(
-                'Smarty manual review (%s): %s in %s',
+                'Template to change by hand (%s): %s in %s',
                 htmlspecialchars((string) ($issue['tier'] ?? ''), ENT_QUOTES, 'UTF-8'),
                 htmlspecialchars((string) ($issue['rule'] ?? ''), ENT_QUOTES, 'UTF-8'),
                 htmlspecialchars((string) ($issue['file'] ?? ''), ENT_QUOTES, 'UTF-8')
@@ -148,7 +149,7 @@ class Upgrade_271 extends XoopsUpgrade
         }
 
         if (0 === $pending && empty($this->scanReportOnly())) {
-            $this->logSuccess('Templates verified clean for Smarty 5 readiness.');
+            $this->logSuccess('The templates work with Smarty 5.');
         }
 
         $_SESSION[$this->smartyTplKey] = true; // warned once; queue may complete

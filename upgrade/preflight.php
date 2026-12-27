@@ -125,6 +125,7 @@ if (
 }
 $upgradeControl->loadLanguage('smarty4');
 $upgradeControl->loadLanguage('smarty5');
+$upgradeControl->loadLanguage('templates');
 
 /**
  * User options form for preflight
@@ -154,9 +155,9 @@ function tplScannerForm($parameters=null)
 
     $currentMode = Xmf\Request::getString('scan_mode', 'both', 'POST');
     $modes = [
-        'both'    => _XOOPS_SMARTY5_MODE_BOTH,
-        'smarty4' => _XOOPS_SMARTY5_MODE_S4,
-        'smarty5' => _XOOPS_SMARTY5_MODE_S5,
+        'both'    => _XOOPS_TEMPLATES_MODE_ALL,
+        'smarty4' => _XOOPS_TEMPLATES_MODE_OLD,
+        'smarty5' => _XOOPS_TEMPLATES_MODE_TAGS,
     ];
     $form .= '<div class="mb-3">';
     $form .= '<label class="form-label" for="scan_mode">' . _XOOPS_SMARTY5_SCAN_MODE . '</label>';
@@ -169,7 +170,7 @@ function tplScannerForm($parameters=null)
     $form .= '</div>';
 
     $form .= '<fieldset class="mb-3">';
-    $form .= '<legend class="col-form-label">' . _XOOPS_SMARTY5_FIX_BUTTON . '</legend>';
+    $form .= '<legend class="col-form-label">' . _XOOPS_TEMPLATES_FIX . '</legend>';
     $form .= '<div class="form-check">';
     $form .= '<input class="form-check-input" type="checkbox" name="runfix" id="runfix">';
     $form .= '<label class="form-check-label" for="runfix">' . _YES . '</label>';
@@ -197,6 +198,26 @@ function tplScannerForm($parameters=null)
     $form .= '</form>';
 
     return $form;
+}
+
+/**
+ * One button that repairs what the check has just shown, with the same folder and choices.
+ *
+ * @param string $template_dir directory of the last scan
+ * @param string $template_ext extension of the last scan
+ * @param string $scan_mode    mode of the last scan
+ *
+ * @return string HTML
+ */
+function templatesRepairForm(string $template_dir, string $template_ext, string $scan_mode): string
+{
+    $html = '<form class="mb-4" action="' . XOOPS_URL . '/upgrade/preflight.php" method="post">' . preflightTokenField();
+    foreach (['template_dir' => $template_dir, 'template_ext' => $template_ext, 'scan_mode' => $scan_mode, 'runfix' => 'on'] as $name => $value) {
+        $html .= '<input type="hidden" name="' . $name . '" value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '">';
+    }
+
+    return $html . '<button class="btn btn-lg btn-primary" type="submit">' . htmlspecialchars(_XOOPS_TEMPLATES_REPAIR, ENT_QUOTES, 'UTF-8')
+        . '</button><p class="form-text">' . htmlspecialchars(_XOOPS_TEMPLATES_REPAIR_HELP, ENT_QUOTES, 'UTF-8') . '</p></form>';
 }
 
 /**
@@ -366,7 +387,7 @@ function smartyLogOverride(array $scan, int $uid): void
     ));
     trigger_error(
         sprintf(
-            'Smarty 5 readiness: admin uid %d proceeded past %d Smarty-4 blocker(s): %s',
+            'Check of the templates: admin uid %d continued with PHP code in %d place(s): %s',
             $uid,
             $record['blockers'],
             $safeFiles
@@ -394,13 +415,13 @@ function smartyBlockerPanel(array $scan, string $scan_mode, string $errorMessage
     $html  = '<div class="card border-danger mb-3">';
     $html .= '<div class="card-header">' . htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') . '</div>';
     $html .= '<div class="card-body">';
-    $html .= '<p>' . _XOOPS_SMARTY5_GATE_BLOCKER_INTRO . '</p>';
+    $html .= '<p>' . _XOOPS_TEMPLATES_GATE_INTRO . '</p>';
     $html .= '<ul>';
     foreach ($files as $file) {
         $html .= '<li><code>' . htmlspecialchars((string) $file, ENT_QUOTES, 'UTF-8') . '</code></li>';
     }
     $html .= '</ul>';
-    $html .= '<p>' . _XOOPS_SMARTY5_GATE_GUIDANCE . '</p>';
+    $html .= '<p>' . _XOOPS_TEMPLATES_GATE_GUIDANCE . '</p>';
 
     $modeAttr = htmlspecialchars($scan_mode, ENT_QUOTES, 'UTF-8');
 
@@ -420,9 +441,9 @@ function smartyBlockerPanel(array $scan, string $scan_mode, string $errorMessage
     $html .= '<div class="form-check">';
     $html .= '<input class="form-check-input" type="checkbox" name="gate_override" id="gate_override" value="'
         . htmlspecialchars($token, ENT_QUOTES, 'UTF-8') . '">';
-    $html .= '<label class="form-check-label" for="gate_override">' . _XOOPS_SMARTY5_GATE_OVERRIDE_LABEL . '</label>';
+    $html .= '<label class="form-check-label" for="gate_override">' . _XOOPS_TEMPLATES_GATE_OVERRIDE . '</label>';
     $html .= '</div>';
-    $html .= '<button class="btn btn-danger" type="submit">' . _XOOPS_SMARTY5_GATE_OVERRIDE_BUTTON . '</button>';
+    $html .= '<button class="btn btn-danger" type="submit">' . _XOOPS_TEMPLATES_GATE_CONTINUE . '</button>';
     $html .= '</form>';
 
     $html .= '</div></div>';
@@ -501,7 +522,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
         } elseif (($scan['blockers'] ?? 0) > 0
                   && (($_SESSION['smartyGateOverride'] ?? null) !== $scan['token'])
         ) {
-            echo smartyBlockerPanel($scan, $scan_mode, _XOOPS_SMARTY5_GATE_BLOCKED);
+            echo smartyBlockerPanel($scan, $scan_mode, _XOOPS_TEMPLATES_GATE_BLOCKED);
         } else {
             if (($scan['blockers'] ?? 0) > 0) {
                 smartyLogOverride($scan, (int) $xoopsUser->getVar('uid'));
@@ -512,7 +533,8 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
         }
     } else {
         // --- Scan / repair pass(es) ---
-        echo _XOOPS_SMARTY5_SCANNER_OFFER;
+        echo _XOOPS_TEMPLATES_OFFER;
+        $repairable = 0;
 
         // Smarty 3->4 prerequisite layer (mode-gated). Only echo the output when a
         // scan actually ran — a skipped scan never closes its HTML table.
@@ -524,6 +546,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
             }
             if ($s4['executed']) {
                 echo $s4['output']->outputFetch();
+                $repairable += $s4['output'] instanceof Smarty4ScannerOutput ? $s4['output']->countIssues() : 0;
             }
         }
 
@@ -543,6 +566,10 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
         $s5checks = $s5['output'];
         if ($doS5 && $s5['executed']) {
             echo $s5checks->outputFetch();
+            $repairable += $s5checks->countAutoFixable();
+        }
+        if ($repairable > 0) {
+            echo templatesRepairForm($template_dir, $template_ext, $scan_mode);
         }
 
         if (!empty($s5['leftOut'])) {

@@ -35,7 +35,9 @@ spl_autoload_register(static function (string $class) use ($classDir): void {
 });
 
 // Real Smarty5 language constants (also confirms the language file parses).
+require dirname(__DIR__) . '/language/english/smarty4.php';
 require dirname(__DIR__) . '/language/english/smarty5.php';
+require dirname(__DIR__) . '/language/english/templates.php';
 
 /** Absolute path to a committed fixture .tpl. */
 function s5_fixture(string $name): string

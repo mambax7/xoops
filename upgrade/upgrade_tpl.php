@@ -120,12 +120,12 @@ if (file_exists('language/' . $viewModel['upgradeLanguage'] . '/style.css')) {
                                     <span class="fa-solid fa-hand fa-2x"></span>
                                 </div>
                                 <div class="col-9 text-end">
-                                    <div class="fs-2">Smarty4</div>
+                                    <div class="fs-2">Smarty 5</div>
                                 </div>
                             </div>
                         </div>
                         <div class="card-footer text-primary">
-                            <?php echo _XOOPS_SMARTY4_MIGRATION; ?>
+                            <?php echo _XOOPS_TEMPLATES_CHECK; ?>
                         </div>
                     </div>
                 </div>

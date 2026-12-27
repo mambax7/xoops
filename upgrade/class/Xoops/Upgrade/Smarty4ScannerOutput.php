@@ -57,7 +57,6 @@ class Smarty4ScannerOutput extends ScannerOutput
      *  'foreachq'
      *  'includeq'
      *  'noquotes'
-     *  'varname'
      *
      *  Also, these attributes
      *  'checked' - a running count of files checked
@@ -85,7 +84,6 @@ class Smarty4ScannerOutput extends ScannerOutput
      *  'foreachq'
      *  'includeq'
      *  'noquotes'
-     *  'varname'
      *
      *  Also, these attributes
      *  'checked' - a running count of files checked
@@ -102,6 +100,12 @@ class Smarty4ScannerOutput extends ScannerOutput
             $count = $this->counts->offsetGet($key);
         }
         return $count;
+    }
+
+    /** @return int everything that was found; the repair can do all of it */
+    public function countIssues(): int
+    {
+        return array_sum(array_map(fn (string $rule): int => (int) $this->getCount($rule), ['brokenquotes', 'foreachq', 'includeq', 'noquotes']));
     }
 
     /**
@@ -131,7 +135,7 @@ class Smarty4ScannerOutput extends ScannerOutput
      */
     public function outputStart()
     {
-        $this->outputAppend('<h2>' . _XOOPS_SMARTY4_SCANNER_RESULTS . '</h2>');
+        $this->outputAppend('<h2>' . _XOOPS_TEMPLATES_OLD_TITLE . '</h2><p>' . _XOOPS_TEMPLATES_OLD_TEXT . '</p>');
         $this->outputAppend('<table class="table"><tr><th>'
             . _XOOPS_SMARTY4_SCANNER_RULE . '</th><th>'
             . _XOOPS_SMARTY4_SCANNER_MATCH . '</th><th>'
@@ -146,7 +150,6 @@ class Smarty4ScannerOutput extends ScannerOutput
         $this->outputAppend('<table class="table"><tr><th>' . 'Scan Summary' . '</th><th></th></tr>');
         $this->outputAppend('<tr><td>' . 'Files Checked' . '</td><td>' . (string) $this->getCount('checked') . '</td></tr>');
         $this->outputAppend('<tr class="table-warning"><td>' . 'Need file permission to fix' . '</td><td>' . (string) $this->getCount('notwritable') . '</td></tr>');
-        $this->outputAppend('<tr class="table-warning"><td>' . 'Foreach item/from name conflicts (auto-fixable)' . '</td><td>' . (string) $this->getCount('varname') . '</td></tr>');
         $this->outputAppend('<tr><td>' . 'Using includeq/foreachq' . '</td><td>' . (string) ($this->getCount('includeq') + $this->getCount('foreachq')) . '</td></tr>');
         $this->outputAppend('<tr><td>' . 'Missing Quotes' . '</td><td>' . (string) ($this->getCount('noquotes')) . '</td></tr>');
         $this->outputAppend('<tr class="table-warning"><td>' . 'Quotes damaged by an earlier repair (auto-fixable)' . '</td><td>' . (string) ($this->getCount('brokenquotes')) . '</td></tr>');
@@ -169,10 +172,6 @@ class Smarty4ScannerOutput extends ScannerOutput
         if (!$writable) {
             $message = _XOOPS_SMARTY4_SCANNER_NOT_WRITABLE;
             $this->addToCount('notwritable');
-            $this->outputAppend("<tr class='table-warning'>"
-                . "<td>$rule</td><td>$match</td><td>$file<br>$message</td></tr>");
-        } elseif ($rule == 'varname') {
-            $message = _XOOPS_SMARTY4_SCANNER_AUTOFIX;
             $this->outputAppend("<tr class='table-warning'>"
                 . "<td>$rule</td><td>$match</td><td>$file<br>$message</td></tr>");
         } else {
