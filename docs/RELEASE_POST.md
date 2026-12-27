@@ -47,7 +47,7 @@ Do not use GitHub's "Source code" archives: they don't contain the PHP libraries
 2. Look for versions of your modules and themes that run on XOOPS 2.8, and have them ready.
 3. Unpack the upgrade package and copy the new files over the old ones. Keep your own `mainfile.php`, uploads and data.
    - Copy the folder `upgrade` into the main folder of the site.
-   - If you have moved `xoops_lib` out of the web folder, copy the new files of `xoops_lib` to that place (`XOOPS_PATH` in `mainfile.php`).
+   - If you have moved `xoops_lib` out of the web folder, copy the new `xoops_lib` files only to that place (`XOOPS_PATH` in `mainfile.php`), not into the web folder.
    - Replace the folder `vendor` in `xoops_lib` with the new one; do not merge the two.
    - Only if you have added libraries with your own `xoops_lib/composer.json`: a file from 2.7 would bring Smarty 4 back. Start again from the new `composer.dist.json` and `composer.dist.lock`, add your libraries, and run Composer.
 4. Copy the new versions of your modules and themes.
