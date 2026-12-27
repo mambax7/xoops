@@ -81,6 +81,10 @@ class LanguagePackValidator
         }
         $missing           = array_values(array_diff($requiredConstants, $providedConstants));
 
+        if (100 * (count($requiredConstants) - count($missing)) >= LanguagePackInfo::USABLE_PERCENT * count($requiredConstants)) {
+            return ValidationResult::pass(missing: $missing);
+        }
+
         if ($missing !== []) {
             return ValidationResult::fail(
                 sprintf(
