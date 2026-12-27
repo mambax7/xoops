@@ -18,9 +18,8 @@ use SplFileInfo;
 /**
  * XOOPS Upgrade Smarty5TemplateRepair
  *
- * Applies ONLY the forward-compatible Smarty 4 -> 5 repairs — changes that are
- * valid on Smarty 4 today and already in the Smarty 5 shape:
- *   1. Block inheritance shorthand `<{block_parent}>` / `<{block_child}>`
+ * Applies ONLY the repairs that give the same page as before:
+ *   1. Block inheritance shorthand `<{block_parent}>`, `<{parent}>` / `<{block_child}>`, `<{child}>`
  *      -> the canonical `<{$smarty.block.parent}>` / `<{$smarty.block.child}>`
  *      (valid in Smarty 3/4/5; the `.txc` `$xoopsTpl` form is wrong — that is a
  *      PHP variable, not a template special var — see smarty-claude.md §5).
@@ -43,9 +42,6 @@ use SplFileInfo;
  */
 class Smarty5TemplateRepair extends ScannerProcess
 {
-    /** Suffix appended to the original file path for the reversible backup. */
-    public const BACKUP_SUFFIX = '.preflight-bak';
-
     /** @var string[] simple search patterns (block inheritance) */
     protected $patterns = [];
 
@@ -68,10 +64,10 @@ class Smarty5TemplateRepair extends ScannerProcess
     {
         // Forward-compatible block inheritance. The replacement contains `$smarty`,
         // which preg_replace leaves literal ($s is not a backreference).
-        $this->patterns[]     = '/<\{\s*block_parent\s*\}>/';
+        $this->patterns[]     = Smarty5TemplateChecks::rules()['block_parent']['pattern'];
         $this->replacements[] = '<{$smarty.block.parent}>';
 
-        $this->patterns[]     = '/<\{\s*block_child\s*\}>/';
+        $this->patterns[]     = Smarty5TemplateChecks::rules()['block_child']['pattern'];
         $this->replacements[] = '<{$smarty.block.child}>';
     }
 
@@ -199,7 +195,7 @@ class Smarty5TemplateRepair extends ScannerProcess
         // the repair if the backup cannot be written — never overwrite a file we
         // could not preserve.
         $pathname   = $fileInfo->getPathname();
-        $backupName = $this->writeBackup($pathname, $original);
+        $backupName = self::writeBackup($pathname, $original);
         if ('' === $backupName) {
             trigger_error(sprintf('Skipping repair, backup failed: %s', $filename), E_USER_WARNING);
 
@@ -214,28 +210,5 @@ class Smarty5TemplateRepair extends ScannerProcess
         }
 
         $output->outputIssue($output->makeOutputIssue($filename, $count, $backupName));
-    }
-
-    /**
-     * Write a one-time pristine backup next to the original.
-     *
-     * @param string $pathname absolute path of the file being repaired
-     * @param string $original original file contents
-     *
-     * @return string the backup file's basename, or '' when no backup was written
-     */
-    private function writeBackup(string $pathname, string $original): string
-    {
-        $backupPath = $pathname . self::BACKUP_SUFFIX;
-        if (file_exists($backupPath)) {
-            return basename($backupPath); // preserve the earliest pristine copy
-        }
-        if (false === file_put_contents($backupPath, $original)) {
-            trigger_error(sprintf('Could not write backup: %s', basename($backupPath)), E_USER_WARNING);
-
-            return '';
-        }
-
-        return basename($backupPath);
     }
 }

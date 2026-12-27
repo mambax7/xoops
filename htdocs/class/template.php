@@ -22,6 +22,7 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 xoops_loadLanguage('global');
 require_once __DIR__ . '/smarty5/XoopsLegacyCompilerExtension.php';
+require_once __DIR__ . '/smarty5/XoopsPhpFunctionsExtension.php';
 
 /**
  * Template engine
@@ -63,6 +64,8 @@ class XoopsTpl extends \Smarty\Smarty
         }
         $this->addExtension(new \Xoops\Core\Smarty\XoopsLegacyCompilerExtension($compilerCallbacks));
         $this->registerLowercasePluginAliases();
+        // Last, so a plugin or a modifier of Smarty with the same name comes first.
+        $this->addExtension(new \Xoops\Core\Smarty\XoopsPhpFunctionsExtension());
 
         // Register the count function
         $this->registerPlugin('modifier', 'count', 'count');

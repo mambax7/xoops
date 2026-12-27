@@ -30,9 +30,6 @@ use SplFileInfo;
 class Smarty4TemplateChecks extends ScannerProcess
 {
     protected $patterns = [
-        // Order-independent: match foreach with item= and from= in any order,
-        // allowing extra attributes (key=, name=) and modifiers on from (e.g. |default:null)
-        'varname' => '/<\{foreach\b(?=[^}]*\bitem=([a-zA-Z_][a-zA-Z0-9_]*))(?=[^}]*\bfrom=\$([a-zA-Z_][a-zA-Z0-9_]*)(?:\|[^\s}>]+)?)[^}]*\}>/',
         'noquotes' => '/(<{xo[a-zA-Z\d]*\b)(?=[^}>]*[^\'"\$}>=]+[}>])([^}>]*?)(\s+)([^\$\'\"=}{>]+)(\s*}>)/',
         // left behind by earlier repairs: <{xoAppUrl '/}><{$item.file'}>, <{xoAppUrl '$x'}>
         // and, inside a single-quoted attribute only, '<{xoAppUrl "$x"}>'
@@ -67,20 +64,6 @@ class Smarty4TemplateChecks extends ScannerProcess
         if (false === $contents || '' === $contents) {
             return; // unreadable (already reported), or empty: nothing to report
         }
-
-        // variable names in Smarty 3 foreach item and from must be unique
-        $rule = 'varname';
-        $pattern = $this->patterns[$rule];
-        $results = preg_match_all($pattern, $contents, $matches, PREG_PATTERN_ORDER, 0);
-        if ((0 < (int)$results) && isset($matches[0][0]) && is_string($matches[0][0])) {
-            for ($i = 0; $i < (int)$results; $i++) {
-                if ($matches[1][$i] == $matches[2][$i]) {
-                    $match = $matches[0][$i];
-                    $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable ??= $fileInfo->isWritable()));
-                }
-            }
-        }
-        unset($matches);
 
         // plugin function arguments must be quoted
         $rule = 'noquotes';

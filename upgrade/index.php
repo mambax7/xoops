@@ -79,6 +79,7 @@ if (
     include_once XOOPS_ROOT_PATH . '/language/english/user.php';
 }
 $upgradeControl->loadLanguage('smarty4');
+$upgradeControl->loadLanguage('templates');
 
 $upgradeControl->storeMainfileCheck($needMainfileRewrite, $mainfileKeys);
 $upgradeControl->buildUpgradeQueue();

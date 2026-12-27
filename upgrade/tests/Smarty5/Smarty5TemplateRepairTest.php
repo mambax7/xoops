@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SplFileInfo;
+use Xoops\Upgrade\Smarty4RepairOutput;
+use Xoops\Upgrade\Smarty4TemplateRepair;
 use Xoops\Upgrade\Smarty5RepairOutput;
 use Xoops\Upgrade\Smarty5TemplateRepair;
 
@@ -35,6 +37,27 @@ final class Smarty5TemplateRepairTest extends TestCase
         self::assertStringContainsString('<{$smarty.block.parent}>', (string) file_get_contents($tmp));
         self::assertStringNotContainsString('<{block_parent}>', (string) file_get_contents($tmp));
         self::assertSame(1, $out->totalFixes());
+    }
+
+    #[Test]
+    public function itRewritesTheShortFormToo(): void
+    {
+        $tmp = s5_fixture_copy('bare_parent.tpl');
+        $this->repair($tmp);
+
+        self::assertStringContainsString('<{$smarty.block.parent}>', (string) file_get_contents($tmp));
+    }
+
+    #[Test]
+    public function theRepairOfOldSpellingsKeepsACopyAndLeavesLoopsAlone(): void
+    {
+        $tmp = s5_fixture_copy('clean.tpl');
+        $old = '<{foreachq item=a from=$b}><{$a}><{/foreach}><{foreach item=list from=$list}><{$list}><{/foreach}>';
+        file_put_contents($tmp, $old);
+        (new Smarty4TemplateRepair(new Smarty4RepairOutput()))->inspectFile(new SplFileInfo($tmp));
+
+        self::assertSame(str_replace('foreachq', 'foreach', $old), file_get_contents($tmp));
+        self::assertSame($old, file_get_contents($tmp . Smarty4TemplateRepair::BACKUP_SUFFIX));
     }
 
     #[Test]
@@ -120,7 +143,6 @@ final class Smarty5TemplateRepairTest extends TestCase
             'php_tag'    => ['php_tag.tpl'],
             'insert'     => ['insert.tpl'],
             'native_mod' => ['native_modifier.tpl'],
-            'bare_parent' => ['bare_parent.tpl'],
         ];
     }
 

@@ -72,11 +72,11 @@ $expected = [
     'include_php.tpl'        => [0, 1, 1],
     'insert.tpl'             => [0, 0, 1],
     'make_nocache.tpl'       => [0, 0, 1],
-    'native_modifier.tpl'    => [0, 0, 1],
+    'native_modifier.tpl'    => [0, 0, 2],
     'smarty5_builtin_modifier.tpl' => [0, 0, 0],
-    'asp_tag.tpl'            => [0, 0, 1], // warn, not a gate blocker
+    'asp_tag.tpl'            => [0, 0, 0], // plain text for Smarty 5
     'config_load_scope.tpl'  => [0, 0, 1],
-    'bare_parent.tpl'        => [0, 0, 1],
+    'bare_parent.tpl'        => [1, 0, 0],
     'clean.tpl'              => [0, 0, 0],
 ];
 
@@ -144,7 +144,7 @@ check(0 === $out->totalFixes(), 'date_format locale: 0 fixes');
 check(!is_file($tmp . Smarty5TemplateRepair::BACKUP_SUFFIX), 'no backup when nothing changed');
 
 // blockers / report-only rules are never rewritten by repair
-foreach (['php_tag.tpl', 'insert.tpl', 'native_modifier.tpl', 'bare_parent.tpl'] as $fixture) {
+foreach (['php_tag.tpl', 'insert.tpl', 'native_modifier.tpl'] as $fixture) {
     $tmp = s5_fixture_copy($fixture);
     $before = file_get_contents($tmp);
     $out = runRepair($tmp);
@@ -198,7 +198,7 @@ check(str_contains($u->message(), '2 template(s)'), 'smartytemplates: log mentio
 $_SESSION = [];
 $u = new _S5UpgradeStub();
 $u->stubAuto = 0;
-$u->stubReport = [['rule' => 'php_tag', 'file' => '/themes/x<script>.tpl', 'match' => '<{php}>', 'tier' => 'S4-BLOCK']];
+$u->stubReport = [['rule' => 'php_tag', 'file' => '/themes/x<script>.tpl', 'match' => '<{php}>', 'tier' => 'stops']];
 $u->apply_smartytemplates();
 check(str_contains($u->message(), '&lt;script&gt;'), 'smartytemplates: report file path is HTML-escaped');
 check(!str_contains($u->message(), '<script>'), 'smartytemplates: no raw <script> in log');
