@@ -39,3 +39,5 @@ define('XOOPS_ERROR_SEE_BELOW', 'See below for messages.');
 define('_FILE_ACCESS_ERROR', 'Could not access the file %s');
 // 2.7.5
 define('_TOGGLE_NAVIGATION', 'Toggle navigation');
+// 2.8.0
+define('_XOOPS_UPGRADE_DB_TOO_OLD', 'The database server of this site is too old: %1$s. XOOPS 2.8 needs MySQL %2$s or MariaDB %3$s, or a newer version. Nothing has been changed. Ask your host for a newer server, or put the files of XOOPS 2.7 back.');

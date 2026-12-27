@@ -87,6 +87,9 @@ ob_start();
 global $xoopsUser;
 if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
     include_once __DIR__ . '/login.php';
+} elseif ('' !== ($databaseMessage = xoops_upgrade_database_message($GLOBALS['xoopsDB']))) {
+    $error = true;
+    echo $databaseMessage;
 } else {
     // Always clear compiled templates and caches when a webmaster opens the
     // wizard. This used to be a patch task gated on $_SESSION['cache-cleaned'],

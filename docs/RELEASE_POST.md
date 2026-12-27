@@ -136,7 +136,7 @@ Follow the standard installation and upgrade guidance:
 | | |
 |---|---|
 | **PHP** | >= 8.2.0; PHP 8.4 or 8.5 recommended, prepared for 8.6 |
-| **MySQL / MariaDB** | MySQL >= 5.7.8 or MariaDB >= 10.5; a supported MySQL 8.x or MariaDB LTS release is recommended |
+| **MySQL / MariaDB** | MySQL >= 8.4 or MariaDB >= 10.11 |
 | **Web server** | Apache 2.4+ or nginx |
 
 ---
