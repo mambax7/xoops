@@ -6,6 +6,9 @@ Below are language differences from one version to the next.
 ================================
 Version 2.8.0 after Alpha 4
 ================================
+/htdocs/modules/system/themes/modern/language/english/main.php
+- added define('_MODERN_POPULAR', 'Most read');
+
 /htdocs/modules/pm/language/english/modinfo.php
 - added define('_MI_PM_HELP', 'Help');
 - added define('_MI_PM_MESSAGES', 'Messages');

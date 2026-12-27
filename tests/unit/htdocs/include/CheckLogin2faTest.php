@@ -58,6 +58,8 @@ final class CheckLogin2faTest extends TestCase
         }
         $GLOBALS['xoopsConfig']    = ['closesite' => 0, 'closesite_okgrp' => [], 'sitename' => 'Site', 'adminmail' => 'a@b.c'];
         $GLOBALS['sandboxLog']     = [];
+        $GLOBALS['sandboxEvents']  = [];
+        $GLOBALS['sandboxListener'] = null;
         $GLOBALS['sandboxRow']     = ['uid' => 9, 'state' => 'enrolled', 'method' => 'totp', 'secret' => 'x', 'generation' => 'gen-1', 'last_counter' => 0, 'locked_until' => 0];
         $GLOBALS['sandboxState']   = 'enrolled';
         $GLOBALS['sandboxSecret']  = self::SECRET;
@@ -301,6 +303,57 @@ final class CheckLogin2faTest extends TestCase
         [$what, $vars] = $this->execute();
         self::assertTrue($vars['start_again']);
         self::assertNotContains('mail', $GLOBALS['sandboxLog']);
+    }
+
+    #[Test]
+    public function modulesLearnOfARefusedCodeButNeverOfTheCode(): void
+    {
+        $event = 'core.behavior.user.secondfactor.failed';
+        $this->pending();
+        $this->execute();
+        self::assertSame([], $GLOBALS['sandboxEvents'], 'opening the page is no attempt');
+
+        $this->post(['code' => '000000']);
+        $this->execute();
+        self::assertSame([[$event, ['uid' => 9, 'locked' => false]]], $GLOBALS['sandboxEvents']);
+
+        $GLOBALS['sandboxEvents']  = [];
+        $GLOBALS['sandboxFailure'] = ['locked' => true, 'transitioned' => true];
+        $this->execute();
+        self::assertSame([[$event, ['uid' => 9, 'locked' => true]]], $GLOBALS['sandboxEvents'], 'the code that causes the lock');
+
+        $this->pending();
+        $GLOBALS['sandboxEvents'] = [];
+        $GLOBALS['sandboxRow']['locked_until'] = time() + 100;
+        [, $vars] = $this->execute();
+        self::assertSame(_US_2FA_LOCKED, $vars['error']);
+        self::assertSame([[$event, ['uid' => 9, 'locked' => true]]], $GLOBALS['sandboxEvents'], 'a code during the lock');
+
+        // an accepted code and an unavailable database are no refusals
+        $GLOBALS['sandboxRow']['locked_until'] = 0;
+        $GLOBALS['sandboxEvents'] = [];
+        $this->pending();
+        $this->post(['code' => $this->code()]);
+        self::assertSame('established', $this->execute()[0]);
+        $this->pending();
+        $GLOBALS['sandboxAccept'] = new \RuntimeException('down');
+        $GLOBALS['sandboxListener'] = null;
+        set_error_handler(static fn (): bool => true);
+        try {
+            [, $vars] = $this->execute();
+            self::assertSame(_US_2FA_UNAVAILABLE, $vars['error']);
+            self::assertSame([], $GLOBALS['sandboxEvents']);
+
+            // a listener that fails changes nothing for the visitor
+            $GLOBALS['sandboxAccept']   = false;
+            $GLOBALS['sandboxListener'] = new \RuntimeException('listener');
+            $this->pending();
+            $GLOBALS['sandboxFailure'] = ['locked' => false, 'transitioned' => false];
+            [$what, $vars] = $this->execute();
+        } finally {
+            restore_error_handler();
+        }
+        self::assertSame(['rendered', _US_2FA_BADCODE], [$what, $vars['error']]);
     }
 
     #[Test]
@@ -649,6 +702,10 @@ final class CheckLogin2faTest extends TestCase
             return new class {
                 public function __call(string $m, array $a): mixed { if ('send' === $m) { $GLOBALS['sandboxLog'][] = 'mail'; return true; } return $this; }
             };
+        }
+        class XoopsPreload {
+            public static function getInstance(): self { return new self(); }
+            public function triggerEvent(string $name, array $args): void { $GLOBALS['sandboxEvents'][] = [$name, $args]; if ($GLOBALS['sandboxListener'] instanceof \Throwable) { throw $GLOBALS['sandboxListener']; } }
         }
         function header(string $h): void { $GLOBALS['sandboxLog'][] = 'header:' . $h; }
         PHP;

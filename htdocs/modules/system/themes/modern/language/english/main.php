@@ -88,6 +88,7 @@ defined('_MODERN_UPCOMING') || define('_MODERN_UPCOMING', 'Upcoming events');
 defined('_MODERN_ALL_EVENTS') || define('_MODERN_ALL_EVENTS', 'All events');
 defined('_MODERN_NO_EVENTS') || define('_MODERN_NO_EVENTS', 'No events are planned.');
 defined('_MODERN_ALL_DAY') || define('_MODERN_ALL_DAY', 'all day');
+defined('_MODERN_POPULAR') || define('_MODERN_POPULAR', 'Most read');
 defined('_MODERN_CONTINUE') || define('_MODERN_CONTINUE', 'Continue where you left off');
 defined('_MODERN_CONTINUE_EMPTY') || define('_MODERN_CONTINUE_EMPTY', 'The pages you open appear here.');
 defined('_MODERN_YOUR_MODULES') || define('_MODERN_YOUR_MODULES', 'Your modules');

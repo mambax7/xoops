@@ -294,7 +294,8 @@ class XoopsGuiModern extends XoopsSystemGui
         $widgets   = $this->widgets($modules);
         $activity  = new ModernActivity($xoopsDB, $dashboard, $modules, $widgets);
         $tpl->assign([
-            'm2_attention' => $dashboard->attention(),
+            'm2_attention' => [...$dashboard->attention(), ...$dashboard->attentionOfWidgets($widgets)],
+            'm2_popular'   => $dashboard->popular($widgets),
             'm2_cards'     => $dashboard->cards(),
             'm2_activity'  => $activity->recent(),
             'm2_events'    => $activity->events(),

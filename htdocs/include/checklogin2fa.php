@@ -269,6 +269,7 @@ if ('POST' === \Xmf\Request::getMethod() && \Xmf\Request::hasVar('xoops_2fa', 'P
     $xo2faCount    = true;
     $xo2faAccepted = false;  // false, or the generation the login completes with (null for password-only)
     $xo2faFailure  = false;
+    $xo2faRefused  = null;   // null, or whether the refused code met or caused a lock
     // Everything in here reads or writes the factor row; a database failure
     // is "unavailable", not a 500 and not a counted failure. Nothing in here
     // exits: the completion and the renders follow the boundary.
@@ -288,8 +289,9 @@ if ('POST' === \Xmf\Request::getMethod() && \Xmf\Request::hasVar('xoops_2fa', 'P
                 $xo2faMail($xo2faUser, _US_2FA_RECOVERY_MAIL_SUBJECT, _US_2FA_RECOVERY_MAIL_BODY);
             }
         } elseif ($xo2faRow['locked_until'] > $xo2faNow) {
-            $xo2faError = _US_2FA_LOCKED;
-            $xo2faCount = false;
+            $xo2faError   = _US_2FA_LOCKED;
+            $xo2faCount   = false;
+            $xo2faRefused = true;
         } elseif (XoopsUser2faHandler::STATE_ENROLLED !== $xo2faState) {
             $xo2faError = _US_2FA_UNAVAILABLE;
             $xo2faCount = false;
@@ -326,6 +328,7 @@ if ('POST' === \Xmf\Request::getMethod() && \Xmf\Request::hasVar('xoops_2fa', 'P
         }
         if ($xo2faCount) {
             $xo2faFailure = $xo2faHandler->recordFailure($xo2faUid, $xo2faNow, $xo2faGeneration);
+            $xo2faRefused = is_array($xo2faFailure) && $xo2faFailure['locked'];
         }
     } catch (\Throwable $e) {
         try {
@@ -341,6 +344,18 @@ if ('POST' === \Xmf\Request::getMethod() && \Xmf\Request::hasVar('xoops_2fa', 'P
         unset($_SESSION['xoops2faPending']);
         // 'retired': whether the challenge confirmed it retired the cookie it removed (absent in a record from before 2.7.5)
         xoops_login_establish_session($xo2faUser, (bool) $xo2faPending['remember'], (string) $xo2faPending['redirect'], $xo2faAccepted, false !== ($xo2faPending['retired'] ?? true));
+    }
+    if (null !== $xo2faRefused) {
+        // Whoever gets here knows the password. Modules that keep a log want to know; the code is never passed on.
+        try {
+            XoopsPreload::getInstance()->triggerEvent('core.behavior.user.secondfactor.failed', ['uid' => $xo2faUid, 'locked' => $xo2faRefused]);
+        } catch (\Throwable $e) {
+            try {
+                trigger_error('A module failed on core.behavior.user.secondfactor.failed: ' . $e->getMessage(), E_USER_WARNING);
+            } catch (\Throwable) {
+                // The answer to the visitor does not depend on a listener.
+            }
+        }
     }
     if (is_array($xo2faFailure) && $xo2faFailure['locked']) {
         unset($_SESSION['xoops2faPending']);

@@ -53,6 +53,9 @@ class ModernDashboard
         'publisher' => ['publisher_items', 'status = 1', 'admin/item.php', '_MODERN_WAITING', '_MODERN_REVIEW'],
     ];
 
+    /** Entries in the list of what is read most. */
+    private const POPULAR = 6;
+
     /** Seconds that the menu keeps a counter. The start page and the module itself always count again. */
     private const KEEP_WAITING = 300;
 
@@ -110,6 +113,70 @@ class ModernDashboard
         }
 
         return $items;
+    }
+
+    /**
+     * What waits in modules that report it with their widget. Modules that the theme counts itself are left out.
+     *
+     * @param array<string, array<string, mixed>> $widgets by dirname
+     *
+     * @return list<array{kind: string, text: string, link: string, action: string}>
+     */
+    public function attentionOfWidgets(array $widgets): array
+    {
+        $items = [];
+        foreach ($this->entries(array_diff_key($widgets, self::WAITING), 'attention') as $entry) {
+            $items[] = [
+                'kind'   => 'review',
+                'text'   => sprintf('%s: %s (%d)', $entry['where'], $entry['title'], $entry['count']),
+                'link'   => $entry['link'],
+                'action' => _MODERN_REVIEW,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * What visitors read most, from the widgets of all modules.
+     *
+     * @param array<string, array<string, mixed>> $widgets by dirname
+     *
+     * @return list<array{title: string, link: string, where: string, count: int}>
+     */
+    public function popular(array $widgets): array
+    {
+        $entries = $this->entries($widgets, 'popular');
+        usort($entries, static fn(array $a, array $b): int => $b['count'] <=> $a['count']);
+
+        return array_slice($entries, 0, self::POPULAR);
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $widgets
+     *
+     * @return list<array{title: string, link: string, where: string, count: int}> only complete entries with an address of this site
+     */
+    private function entries(array $widgets, string $key): array
+    {
+        $entries = [];
+        foreach ($widgets as $dirname => $widget) {
+            if (!isset($this->modules[$dirname]) || !is_array($widget[$key] ?? null)) {
+                continue;
+            }
+            foreach ($widget[$key] as $entry) {
+                if (!is_array($entry) || !is_scalar($entry['title'] ?? null) || !is_scalar($entry['url'] ?? null)) {
+                    continue;
+                }
+                $title = trim(html_entity_decode((string) $entry['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $count = is_numeric($entry['count'] ?? null) ? (int) $entry['count'] : 0;
+                if ('' !== $title && $count > 0 && str_starts_with((string) $entry['url'], XOOPS_URL . '/')) {
+                    $entries[] = ['title' => $title, 'link' => (string) $entry['url'], 'where' => $this->name((string) $dirname), 'count' => $count];
+                }
+            }
+        }
+
+        return $entries;
     }
 
     /**

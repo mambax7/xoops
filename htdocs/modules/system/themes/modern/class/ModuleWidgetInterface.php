@@ -49,6 +49,14 @@ interface ModernThemeWidgetInterface
      *         ['title' => 'Item 1', 'date' => time(), 'author' => 'User', 'url' => XOOPS_URL . '/modules/mymodule/item.php?id=1'],
      *         ['title' => 'Item 2', 'date' => time(), 'author' => 'Admin']
      *     ],
+     *     // What waits for a decision. It appears under "Needs you" on the start page.
+     *     'attention' => [
+     *         ['title' => 'Waiting for review', 'count' => 5, 'url' => XOOPS_URL . '/modules/mymodule/admin/items.php?status=0']
+     *     ],
+     *     // What visitors read, download or order most. The start page shows the highest counts of all modules.
+     *     'popular' => [
+     *         ['title' => 'Item 3', 'count' => 1200, 'url' => XOOPS_URL . '/modules/mymodule/item.php?id=3']
+     *     ],
      *     'actions' => [
      *         ['label' => 'Manage', 'url' => 'admin/index.php'],
      *         ['label' => 'Settings', 'url' => 'admin/settings.php']
