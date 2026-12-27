@@ -272,7 +272,7 @@ php-debugbar/php-debugbar library remains bundled in xoops_lib so the standalone
 module works without a separate Composer installation.
 
 Download the current Debugbar module release from:
-https://github.com/XoopsModules27x/debugbar/releases/latest
+https://github.com/XoopsModules/debugbar/releases/latest
 
 Copy the included debugbar directory to htdocs/modules/debugbar, then install or
 update it from System Admin -> Modules. Existing Debugbar users should replace
