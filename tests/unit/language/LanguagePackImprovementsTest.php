@@ -105,6 +105,33 @@ final class LanguagePackImprovementsTest extends TestCase
     }
 
     /**
+     * The progress of every language pack is counted with this list.
+     */
+    public function testTheListOfTextsMatchesTheEnglishFiles(): void
+    {
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(XOOPS_ROOT_PATH) . '/tools/build-language-contract.php') . ' 2.8.0 --check 2>&1', $output, $code);
+        self::assertSame(0, $code, 'Run "php tools/build-language-contract.php 2.8.0" and commit the list. ' . implode("\n", $output));
+    }
+
+    /** @return array<string, array{int, bool}> */
+    public static function progress(): array
+    {
+        return ['complete' => [10, true], 'enough' => [7, true], 'too little' => [6, false]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('progress')]
+    public function testAPackWithSeventyPercentIsAccepted(int $texts, bool $accepted): void
+    {
+        $names = array_map(static fn (int $number): string => '_TEXT' . $number, range(1, 10));
+        $this->put('contracts/2.8.0/required-constants.json', json_encode(['constants' => array_fill_keys($names, 'global.php')], JSON_THROW_ON_ERROR));
+        $defines = array_map(static fn (string $name): string => "define('{$name}', 'x');", array_slice($names, 0, $texts));
+        $this->put('pack/htdocs/language/german/global.php', '<?php ' . implode(' ', $defines));
+
+        $result = (new LanguagePackValidator($this->root . '/contracts'))->validate($this->root . '/pack', '2.8.0');
+        self::assertSame([$accepted, 10 - $texts], [$result->passed(), $result->getMissingCount()]);
+    }
+
+    /**
      * The numbers are fixed by libcurl. They are written out here because a constant that
      * PHP does not define was the bug: it replaced every message with an engine error.
      */

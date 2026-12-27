@@ -223,7 +223,7 @@ final class LanguagePackInstaller
 
         $this->log('Installed ' . $pack->getLanguage() . ' for core ' . $coreVersion);
         return ValidationResult::pass(
-            $validation->getMissingCount() > 0 ? 'Installed with missing constants: ' . implode(', ', $validation->getMissingConstants()) : 'Validation passed',
+            $validation->getMissingCount() > 0 ? sprintf('Installed. %d texts are not translated yet, XOOPS shows them in English.', $validation->getMissingCount()) : 'Validation passed',
             $validation->getMissingConstants(),
             array_merge($quality->getWarnings(), $activationWarnings),
         );

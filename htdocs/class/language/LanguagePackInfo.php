@@ -20,6 +20,9 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
  */
 final class LanguagePackInfo
 {
+    /** From here on a pack is installed like a complete one. XOOPS shows English for the texts it does not have. */
+    public const USABLE_PERCENT = 70;
+
     /**
      * @param string      $language    Folder name in XoopsLanguages org (e.g. 'german')
      * @param string      $code        IETF language code (e.g. 'de', 'zh-CN')
@@ -146,8 +149,7 @@ final class LanguagePackInfo
 
     public function isUsable(): bool
     {
-        // Below 70 % coverage risks untranslated strings in critical UI paths
-        return $this->coverage >= 70.0;
+        return $this->coverage >= self::USABLE_PERCENT;
     }
 
     public function isActive(): bool
