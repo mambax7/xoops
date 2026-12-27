@@ -305,6 +305,7 @@ class XoopsSessionHandler implements
         require_once XOOPS_ROOT_PATH . '/class/XoopsSessionTokens.php';
         $table = $this->db->prefix('session');
         $sid   = $this->db->quote($sessionId);
+        $tried = null;
         for ($try = 1; $try <= 8; ++$try) {
             $result = isset($this->dataAtRead[$sessionId]) ? $this->db->query(sprintf('SELECT sess_data FROM %s WHERE sess_id = %s', $table, $sid)) : false;
             $row    = $this->db->isResultSet($result) ? $this->db->fetchRow($result) : null;
@@ -313,6 +314,10 @@ class XoopsSessionHandler implements
             }
             $stored = is_array($row) ? (string) $row[0] : null;
             $joined = null === $stored ? $data : XoopsSessionTokens::merge($this->dataAtRead[$sessionId], $stored, $data);
+            if (null !== $stored && $stored === $joined && $stored === $tried) {
+                return true; // everything was stored like this already, so no row was changed
+            }
+            $tried  = $stored;
             $last   = null === $stored || 8 === $try;
             $ok     = $this->db->exec(sprintf(
                 'UPDATE %s SET sess_updated = %u, sess_data = %s, sess_ip = %s WHERE sess_id = %s',
@@ -322,7 +327,7 @@ class XoopsSessionHandler implements
                 $this->db->quote($remoteAddress),
                 $sid
             ) . ($last ? '' : ' AND MD5(sess_data) = ' . $this->db->quote(md5((string) $stored))));
-            // No changed row: another request was faster, or everything was stored like this already.
+            // No changed row: another request was faster, or everything was stored like this already. The next look tells.
             if (!$ok || $last || $this->db->getAffectedRows() > 0) {
                 break;
             }
