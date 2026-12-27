@@ -326,7 +326,14 @@ class XoopsSessionHandler implements
                 $this->db->quote($joined),
                 $this->db->quote($remoteAddress),
                 $sid
-            ) . ($last ? '' : ' AND MD5(sess_data) = ' . $this->db->quote(md5((string) $stored))));
+            ) . ($last ? '' : ' AND SHA2(sess_data, 256) = ' . $this->db->quote(hash('sha256', (string) $stored))));
+            if (!$ok && !$last) {
+                // A server that refuses the condition must not cost the visitor the session: store without it.
+                error_log('XOOPS: the database refused to compare the session. ' . $this->db->error());
+                $try   = 7;
+                $tried = null; // so an unchanged session gets its new time too
+                continue;
+            }
             // No changed row: another request was faster, or everything was stored like this already. The next look tells.
             if (!$ok || $last || $this->db->getAffectedRows() > 0) {
                 break;
