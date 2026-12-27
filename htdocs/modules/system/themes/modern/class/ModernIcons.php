@@ -15,6 +15,9 @@ class ModernIcons
         'menu'     => 'M4 7h16M4 12h16M4 17h16',
         'chevron'  => 'M9 6l6 6-6 6',
         'pin'      => 'M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5',
+        'close'    => 'M6 6l12 12M18 6L6 18',
+        'sun'      => 'M12 8a4 4 0 100 8 4 4 0 000-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19',
+        'half'     => 'M12 4a8 8 0 100 16 8 8 0 000-16M12 4v16M15 5v14M18 7v10',
         'moon'     => 'M20 14A8 8 0 1110 4a6.500 6.500 0 0010 10z',
         'exit'     => 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
         'eye'      => 'M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6zM12 9.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5',
@@ -69,6 +72,17 @@ class ModernIcons
         'xoopstube' => 'play', 'xsitemap' => 'map', 'xtracy' => 'bug', 'xwhoops' => 'bug',
     ];
 
+    /** For modules that are not in the list: parts of the folder name, the first one that fits decides. */
+    private const HINTS = [
+        'image' => 'gallery|album|photo|picture', 'play' => 'video|movie|music|radio|podcast', 'calendar' => 'event|calendar|extcal|booking|schedule|eguide',
+        'bag' => 'shop|store|cart|invoice|billing|payment|auction', 'help' => 'faq|support|ticket|helpdesk', 'poll' => 'poll|survey|quiz|petition|stats',
+        'download' => 'download|installer', 'case' => 'job|career|workforce|recruit', 'cap' => 'school|course|learn|academy|lesson',
+        'chat' => 'forum|chat|guestbook|comment|shout', 'mail' => 'mail|letter|contact|message', 'map' => 'map|travel',
+        'handshake' => 'partner|sponsor|links', 'users' => 'member|team|people|friend|club|community', 'user' => 'profile|user',
+        'shield' => 'protect|security|captcha', 'globe' => 'language|transl|transam', 'bug' => 'debug|logger|devops',
+        'code' => 'builder|creator|github', 'article' => 'news|article|blog|content|publish|page|wiki|book|press|smartsection|story',
+    ];
+
     public static function forService(string $name): string
     {
         return self::SERVICES[$name] ?? 'sliders';
@@ -77,7 +91,16 @@ class ModernIcons
     /** @return string an empty string for an unknown module; the menu then shows its first letter */
     public static function forModule(string $dirname): string
     {
-        return self::MODULES[$dirname] ?? '';
+        if (isset(self::MODULES[$dirname])) {
+            return self::MODULES[$dirname];
+        }
+        foreach (self::HINTS as $icon => $parts) {
+            if (preg_match("/$parts/", strtolower($dirname)) === 1) {
+                return $icon;
+            }
+        }
+
+        return '';
     }
 
     public static function sprite(): string

@@ -37,12 +37,25 @@ defined('_MODERN_ADMINISTRATION') || define('_MODERN_ADMINISTRATION', 'Administr
 
 // Look
 defined('_MODERN_DARK') || define('_MODERN_DARK', 'Dark mode');
-defined('_MODERN_LOOK_SETTINGS') || define('_MODERN_LOOK_SETTINGS', 'Color and density');
+defined('_MODERN_LOOK_SETTINGS') || define('_MODERN_LOOK_SETTINGS', 'Appearance');
 defined('_MODERN_COLOR') || define('_MODERN_COLOR', 'Color');
 defined('_MODERN_BLUE') || define('_MODERN_BLUE', 'Blue');
 defined('_MODERN_TEAL') || define('_MODERN_TEAL', 'Teal');
 defined('_MODERN_VIOLET') || define('_MODERN_VIOLET', 'Violet');
+defined('_MODERN_GREEN') || define('_MODERN_GREEN', 'Green');
+defined('_MODERN_ORANGE') || define('_MODERN_ORANGE', 'Orange');
 defined('_MODERN_RED') || define('_MODERN_RED', 'Red');
+defined('_MODERN_MODE') || define('_MODERN_MODE', 'Light or dark');
+defined('_MODERN_MODE_LIGHT') || define('_MODERN_MODE_LIGHT', 'Light');
+defined('_MODERN_MODE_DARK') || define('_MODERN_MODE_DARK', 'Dark');
+defined('_MODERN_MODE_SYSTEM') || define('_MODERN_MODE_SYSTEM', 'System');
+defined('_MODERN_DISPLAY') || define('_MODERN_DISPLAY', 'Display');
+defined('_MODERN_COLORFUL') || define('_MODERN_COLORFUL', 'Colorful icons');
+defined('_MODERN_COLORFUL_HINT') || define('_MODERN_COLORFUL_HINT', 'Each kind of content has its own color.');
+defined('_MODERN_LARGE') || define('_MODERN_LARGE', 'Larger text');
+defined('_MODERN_START_PARTS') || define('_MODERN_START_PARTS', 'On the start page');
+defined('_MODERN_NUMBERS') || define('_MODERN_NUMBERS', 'Numbers');
+defined('_MODERN_RESET') || define('_MODERN_RESET', 'Reset to defaults');
 defined('_MODERN_COMPACT') || define('_MODERN_COMPACT', 'Show more on one screen');
 defined('_MODERN_CLOSE') || define('_MODERN_CLOSE', 'Close');
 

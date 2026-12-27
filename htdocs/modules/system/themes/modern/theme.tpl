@@ -10,7 +10,9 @@
     const body = document.body;
     body.dataset.m2Color = read('color') ?? '';
     body.classList.toggle('m2-small', read('small') === '1');
-    body.classList.toggle('m2-compact', read('compact') === '1');
+    for (const name of ['compact', 'large', 'calm']) body.classList.toggle('m2-' + name, read(name) === '1');
+    body.dataset.m2Hide = read('hide') ?? '';
+    if (read('mode') === 'system') body.classList.toggle('dark-mode', matchMedia('(prefers-color-scheme: dark)').matches);
 })();
 </script>
 <{$m2_sprite}>

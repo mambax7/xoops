@@ -16,7 +16,7 @@ Below are language differences from one version to the next.
 - added define('_XOOPS_SMARTY5_LEFT_OUT', 'These folders in "modules" are not checked, because they are no modules, or only links: %s');
 
 /htdocs/modules/system/themes/modern/language/english/main.php
-- written new for the new theme: 126 texts. The texts of the earlier Modern are gone
+- written new for the new theme: 139 texts. The texts of the earlier Modern are gone
 
 /htdocs/modules/system/themes/transition/language
 - removed with the theme

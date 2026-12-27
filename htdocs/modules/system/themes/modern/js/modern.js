@@ -42,23 +42,50 @@
         pinned.hidden = !pinned.lastElementChild.childElementCount;
     });
 
-    // Look
-    const dark = $('[data-m2-dark]');
-    dark.addEventListener('click', () => {
-        const on = body.classList.toggle('dark-mode');
-        dark.setAttribute('aria-pressed', String(on));
-        cookie('xoops_dark_mode', on ? '1' : '0');
+    // Appearance: kept in this browser
+    const dark = $('[data-m2-dark]'), look = $('#m2-look'), system = matchMedia('(prefers-color-scheme: dark)');
+    const mode = () => store.get('mode') === 'system' ? 'system' : body.classList.contains('dark-mode') ? 'dark' : 'light';
+    const hidden = () => (body.dataset.m2Hide ?? '').split(' ').filter(Boolean);
+    const showLook = () => { // buttons and fields show what is chosen
+        const color = body.dataset.m2Color ?? '';
+        dark.setAttribute('aria-pressed', String(body.classList.contains('dark-mode')));
+        $$('[data-m2-set-color]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.m2SetColor === color)));
+        $$('[name="m2-color"]', look).forEach(input => { input.checked = input.value === color; });
+        $$('[name="m2-mode"]', look).forEach(input => { input.checked = input.value === mode(); });
+        $('[name="m2-colorful"]', look).checked = !body.classList.contains('m2-calm');
+        for (const name of ['compact', 'large']) $(`[name="m2-${name}"]`, look).checked = body.classList.contains('m2-' + name);
+        $$('[name="m2-part"]', look).forEach(input => { input.checked = !hidden().includes(input.value); });
+    };
+    const setMode = value => {
+        store.set('mode', value);
+        const on = value === 'system' ? system.matches : value === 'dark';
+        body.classList.toggle('dark-mode', on);
+        cookie('xoops_dark_mode', on ? '1' : '0'); // the server and the modules read it
+        showLook();
+    };
+    const setColor = value => { store.set('color', body.dataset.m2Color = value); showLook(); };
+    const setSwitch = (name, on) => store.set(name, body.classList.toggle('m2-' + name, on) ? '1' : '0');
+    const setHidden = names => store.set('hide', body.dataset.m2Hide = names.join(' '));
+    if (mode() === 'system') setMode('system');
+    system.addEventListener('change', () => { if (store.get('mode') === 'system') setMode('system'); });
+    dark.addEventListener('click', () => setMode(body.classList.contains('dark-mode') ? 'light' : 'dark'));
+    $$('[data-m2-set-color]').forEach(button => button.addEventListener('click', () => setColor(button.dataset.m2SetColor)));
+    $('[data-m2-look]').addEventListener('click', () => { showLook(); look.showModal(); });
+    look.addEventListener('click', event => { if (event.target === look) look.close(); });
+    look.addEventListener('change', ({ target }) => {
+        if (target.name === 'm2-mode') setMode(target.value);
+        else if (target.name === 'm2-color') setColor(target.value);
+        else if (target.name === 'm2-colorful') setSwitch('calm', !target.checked);
+        else if (target.name === 'm2-part') setHidden(target.checked ? hidden().filter(name => name !== target.value) : [...hidden(), target.value]);
+        else setSwitch(target.name.slice(3), target.checked);
     });
-    const look = $('#m2-look');
-    $('[data-m2-look]').addEventListener('click', () => {
-        $$('[name="m2-color"]', look).forEach(input => { input.checked = input.value === (body.dataset.m2Color ?? ''); });
-        $('[name="m2-compact"]', look).checked = body.classList.contains('m2-compact');
-        look.showModal();
+    $('[data-m2-reset]').addEventListener('click', () => {
+        for (const name of ['calm', 'compact', 'large']) setSwitch(name, false);
+        setHidden([]);
+        setColor('');
+        setMode('light');
     });
-    look.addEventListener('change', event => {
-        if (event.target.name === 'm2-color') store.set('color', body.dataset.m2Color = event.target.value);
-        else store.set('compact', body.classList.toggle('m2-compact', event.target.checked) ? '1' : '0');
-    });
+    showLook();
 
     // Search: the entries of the menu at once, and what the modules find
     const dialog = $('#m2-search'), query = $('input', dialog), results = $('.m2-results', dialog);

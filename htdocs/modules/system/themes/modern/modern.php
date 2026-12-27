@@ -51,8 +51,8 @@ class XoopsGuiModern extends XoopsSystemGui
         if (str_ends_with((string) parse_url(\Xmf\Request::getString('REQUEST_URI', '', 'SERVER'), PHP_URL_PATH), '/modules/system/help.php')) {
             $xoTheme->addScript($url . '/js/help.js?v=' . $this->version('js/help.js'), ['defer' => 'defer']);
         }
-        // base: layout and colors, xoops and fixes: elements of the core, skin: the look of these elements, sizes: the same size everywhere, icons: one set of icons, help: the help pages
-        foreach (['base', 'xoops', 'fixes', 'skin', 'sizes', 'icons', 'help'] as $file) {
+        // base: layout and colors, colors: one color for each kind of content, xoops and fixes: elements of the core, skin: the look of these elements, sizes: the same size everywhere, icons: one set of icons, help: the help pages
+        foreach (['base', 'colors', 'xoops', 'fixes', 'skin', 'sizes', 'icons', 'help'] as $file) {
             $xoTheme->addStylesheet($url . "/css/$file.css?v=" . $this->version("css/$file.css"));
         }
         if (is_file(__DIR__ . '/css/site.css')) {
@@ -304,6 +304,7 @@ class XoopsGuiModern extends XoopsSystemGui
             'm2_widgets'   => $widgets,
             'm2_system'    => ModernDashboard::systemInformation($xoopsDB->conn ? mysqli_get_server_info($xoopsDB->conn) : '', $tpl::SMARTY_VERSION),
             'm2_snapshot'  => $this->mayOpenSnapshot($dashboard),
+            'm2_framed'    => is_dir(XOOPS_ROOT_PATH . '/class/diagnostics'), // admin.php of 2.8 frames the security notes
         ]);
         ComposerInfo::getComposerInfo($tpl);
     }
@@ -311,6 +312,9 @@ class XoopsGuiModern extends XoopsSystemGui
     private function mayOpenSnapshot(ModernDashboard $dashboard): bool
     {
         require_once XOOPS_ROOT_PATH . '/modules/system/constants.php';
+        if (!defined('XOOPS_SYSTEM_SNAPSHOT')) {
+            return false; // XOOPS 2.7 has no Support Snapshot
+        }
         $active = xoops_getModuleOption('active_snapshot', 'system');
 
         return (false === $active || (bool) $active) && $dashboard->isAllowed(XOOPS_SYSTEM_SNAPSHOT);

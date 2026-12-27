@@ -9,6 +9,8 @@
     <nav class="m2-nav">
         <a class="m2-link" href="<{$xoops_url}>/admin.php"<{if $m2_home}> aria-current="page"<{/if}> title="<{$smarty.const._MODERN_START|escape}>"><{m2icon icon='home'}><span><{$smarty.const._MODERN_START}></span></a>
 
+        <{* only this part scrolls: the start page stays in reach *}>
+        <div class="m2-scroll">
         <section id="m2-pinned" hidden>
             <h2 class="m2-group-name"><{$smarty.const._MODERN_PINNED}></h2>
             <div></div>
@@ -33,6 +35,7 @@
             <{/foreach}>
         </details>
         <{/if}>
+        </div>
     </nav>
 </aside>
 <div class="m2-shade" data-m2-menu></div>
@@ -51,7 +54,7 @@
         place.lastElementChild.append(row.cloneNode(true));
         place.hidden = false;
     }
-    const nav = document.querySelector('.m2-nav'), current = nav.querySelector('.m2-group [aria-current]');
+    const nav = document.querySelector('.m2-scroll'), current = nav.querySelector('.m2-group [aria-current]');
     if (current) {
         const top = current.getBoundingClientRect().top - nav.getBoundingClientRect().top;
         if (top > nav.clientHeight - 60) nav.scrollTop = top - nav.clientHeight / 2;
