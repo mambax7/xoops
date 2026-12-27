@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1ef007c3befe328285208d24d1d58fc4",
+    "content-hash": "8e811b85e9dd5fc33051fdbdf2db1907",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
@@ -2929,16 +2929,16 @@
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.13.1",
+            "version": "v1.13.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "0f9f27c9c2ef357217fb7a5cbd395e4ecd2fec2d"
+                "reference": "7a1a27828b2c180333ee4a7e73a0088911008449"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/0f9f27c9c2ef357217fb7a5cbd395e4ecd2fec2d",
-                "reference": "0f9f27c9c2ef357217fb7a5cbd395e4ecd2fec2d",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/7a1a27828b2c180333ee4a7e73a0088911008449",
+                "reference": "7a1a27828b2c180333ee4a7e73a0088911008449",
                 "shasum": ""
             },
             "require": {
@@ -2991,8 +2991,8 @@
                 "issues": "https://github.com/XOOPS/moduletools/issues",
                 "source": "https://github.com/XOOPS/moduletools"
             },
-            "time": "2026-12-27T10:28:16+00:00",
-            "published-time": "2026-12-27T10:28:45+00:00"
+            "time": "2026-12-27T22:09:22+00:00",
+            "published-time": "2026-12-27T22:09:44+00:00"
         },
         {
             "name": "xoops/regdom",
