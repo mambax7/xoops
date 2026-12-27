@@ -11,6 +11,16 @@ use PHPUnit\Framework\TestCase;
 
 require_once XOOPS_ROOT_PATH . '/class/XoopsDatabaseMinimum.php';
 
+/**
+ * The oldest database servers for the installer and the upgrade.
+ *
+ * @category  Tests
+ * @package   XOOPS
+ * @author    XOOPS Development Team
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
+ */
 #[CoversClass(\XoopsDatabaseMinimum::class)]
 final class XoopsDatabaseMinimumTest extends TestCase
 {

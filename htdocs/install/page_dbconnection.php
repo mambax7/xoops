@@ -62,12 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($vars['DB_HOST']) && !empty(
         $error = ERR_NO_DBCONNECTION . ' (' . $link->connect_errno . ') ' . $link->connect_error;
     }
     if (empty($error)) {
-        require_once dirname(__DIR__) . '/class/XoopsDatabaseMinimum.php';
-        $tooOld = XoopsDatabaseMinimum::tooOld($link->server_info);
-        if (null !== $tooOld) {
-            defined('ERR_DB_TOO_OLD') || define('ERR_DB_TOO_OLD', 'This database server is too old: %1$s. XOOPS needs MySQL %2$s or MariaDB %3$s, or a newer version.');
-            $error = sprintf(ERR_DB_TOO_OLD, $tooOld, XoopsDatabaseMinimum::MYSQL, XoopsDatabaseMinimum::MARIADB);
-        }
+        $error = xoInstallerDatabaseTooOld($link);
     }
     if (empty($error)) {
         $wizard->redirectToPage('+1');

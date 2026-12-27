@@ -486,6 +486,24 @@ function xoInstallerMissingRequired(XoopsInstallWizard $wizard): array
 }
 
 /**
+ * The message for a database server that is too old, '' for one that can be used.
+ *
+ * Every page that connects before the tables exist asks, because each can be opened directly.
+ */
+function xoInstallerDatabaseTooOld(mysqli $link): string
+{
+    require_once dirname(__DIR__, 2) . '/class/XoopsDatabaseMinimum.php';
+    $tooOld = XoopsDatabaseMinimum::tooOld($link->server_info);
+    if (null === $tooOld) {
+        return '';
+    }
+    // The installer texts of other languages can be older.
+    defined('ERR_DB_TOO_OLD') || define('ERR_DB_TOO_OLD', 'This database server is too old: %1$s. XOOPS needs MySQL %2$s or MariaDB %3$s, or a newer version.');
+
+    return sprintf(ERR_DB_TOO_OLD, $tooOld, XoopsDatabaseMinimum::MYSQL, XoopsDatabaseMinimum::MARIADB);
+}
+
+/**
  * Build the "mandatory extension missing" alert markup.
  *
  * Returned (not echoed) so the caller can assign it to $content and render it

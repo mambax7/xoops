@@ -41,6 +41,13 @@ if (!$dbm->isConnectable()) {
     $wizard->redirectToPage('-3');
     exit();
 }
+$tooOld = xoInstallerDatabaseTooOld($dbm->db->conn);
+if ('' !== $tooOld) {
+    $blockNext = true;
+    $content   = '<div class="alert alert-danger">' . htmlspecialchars($tooOld, ENT_QUOTES | ENT_HTML5) . '</div>';
+    include __DIR__ . '/include/install_tpl.php';
+    exit();
+}
 
 $usersFound  = $dbm->tableExists('users');
 $memberCount = 0;

@@ -53,6 +53,13 @@ if (0 !== $link->connect_errno) {
     $wizard->redirectToPage('-1', $error);
     exit();
 }
+$tooOld = xoInstallerDatabaseTooOld($link);
+if ('' !== $tooOld) {
+    $blockNext = true;
+    $content   = '<div class="alert alert-danger">' . htmlspecialchars($tooOld, ENT_QUOTES | ENT_HTML5) . '</div>';
+    include_once __DIR__ . '/include/install_tpl.php';
+    exit();
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && \Xmf\Request::hasVar('charset', 'GET') && \Xmf\Request::getString('action', '', 'GET') === 'updateCollation') {
     echo xoFormFieldCollation('DB_COLLATION', $vars['DB_COLLATION'], DB_COLLATION_LABEL, DB_COLLATION_HELP, $link, \Xmf\Request::getString('charset', '', 'GET'));

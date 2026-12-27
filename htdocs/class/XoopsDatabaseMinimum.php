@@ -1,4 +1,5 @@
 <?php
+
 /**
  * XOOPS database server minimum
  *
