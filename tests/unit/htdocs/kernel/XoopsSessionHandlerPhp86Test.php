@@ -365,6 +365,27 @@ class XoopsSessionHandlerPhp86Test extends KernelTestCase
         $this->assertStringNotContainsString('sess_data', $sqlCaptured);
     }
 
+    /** No changed row and the same contents on the next look: everything is stored, and the loop ends. */
+    public function testWriteDoesNotRepeatASaveThatChangesNothing(): void
+    {
+        $this->db->method('query')->willReturn('mock_result');
+        $this->db->method('isResultSet')->willReturn(true);
+        $this->db->method('fetchRow')->willReturn(['a|i:1;', '192.168.1.100']);
+        $this->db->method('getAffectedRows')->willReturn(0);
+        $this->assertSame('a|i:1;', $this->handler->read('sess_same'));
+
+        $updates = [];
+        $this->db->method('exec')->willReturnCallback(static function (string $sql) use (&$updates): bool {
+            $updates[] = $sql;
+
+            return true;
+        });
+
+        $this->assertTrue($this->handler->write('sess_same', 'a|i:1;'));
+        $this->assertCount(1, $updates);
+        $this->assertStringContainsString('MD5(sess_data) =', $updates[0], 'the save has its condition');
+    }
+
     /** A read miss marks the ID brand-new; the insert path stays available to it. */
     public function testUpdateTimestampAfterReadMissStillUpserts(): void
     {
