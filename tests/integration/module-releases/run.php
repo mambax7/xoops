@@ -171,11 +171,11 @@ try {
     }
 
     $result = SystemModuleReleases::forModule($installable, true, static function (string $url): array {
-        if ('https://api.github.com/repos/XoopsModules27x/moduleinstaller/releases/latest' === $url) {
+        if ('https://api.github.com/repos/XoopsModules/moduleinstaller/releases/latest' === $url) {
             return ['status' => 404, 'body' => ''];
         }
-        if ('https://api.github.com/repos/XoopsModules27x/moduleinstaller/releases?per_page=30' !== $url) {
-            throw new RuntimeException('ModuleInstaller for XOOPS 2.7 should query its 27x repository.');
+        if ('https://api.github.com/repos/XoopsModules/moduleinstaller/releases?per_page=30' !== $url) {
+            throw new RuntimeException('ModuleInstaller should query its repository in XoopsModules.');
         }
 
         return ['status' => 200, 'body' => json_encode([
@@ -183,7 +183,7 @@ try {
         ], JSON_THROW_ON_ERROR)];
     });
     if ('v1.7.0_Alpha2' !== ($result['tag'] ?? null) || true !== ($result['newer'] ?? null)
-        || 'https://github.com/XoopsModules27x/moduleinstaller/releases/tag/v1.7.0_Alpha2' !== ($result['url'] ?? null)
+        || 'https://github.com/XoopsModules/moduleinstaller/releases/tag/v1.7.0_Alpha2' !== ($result['url'] ?? null)
         || $result !== SystemModuleReleases::forModule($installable)) {
         throw new RuntimeException('The release should be compared to the version and status of the files ready to install.');
     }
@@ -212,10 +212,10 @@ try {
         throw new RuntimeException('Viewing an unchecked module must not call GitHub.');
     }
     $result = SystemModuleReleases::forModule($installable, true, $lookup);
-    if (['https://api.github.com/repos/XoopsModules27x/wgsimpleacc/releases?per_page=30'] !== $queries
-        || 'https://github.com/XoopsModules27x/wgsimpleacc/releases/tag/1_3_4_final' !== ($result['url'] ?? null)
+    if (['https://api.github.com/repos/XoopsModules/wgsimpleacc/releases?per_page=30'] !== $queries
+        || 'https://github.com/XoopsModules/wgsimpleacc/releases/tag/1_3_4_final' !== ($result['url'] ?? null)
         || false !== ($result['newer'] ?? null) || $result !== SystemModuleReleases::forModule($installable)) {
-        throw new RuntimeException('The published 2.7.x wgSimpleAcc release should match local version 1.3.4.');
+        throw new RuntimeException('The published wgSimpleAcc release should match local version 1.3.4.');
     }
 
     $installable->setInfo('module_github_repository', 'DifferentOwner/account');
@@ -238,51 +238,39 @@ try {
     $installable->setInfo('version', '1.2.1');
     $installable->setInfo('module_status', 'Beta');
     $queries = [];
-    $blocks27 = 'https://api.github.com/repos/XoopsModules27x/wgblocks/releases?per_page=30';
-    $blocks25 = 'https://api.github.com/repos/XoopsModules25x/wgblocks/releases?per_page=30';
-    $result = SystemModuleReleases::forModule($installable, true, static function (string $url) use (&$queries, $blocks27, $response): array {
+    $blocks = 'https://api.github.com/repos/XoopsModules/wgblocks/releases?per_page=30';
+    $result = SystemModuleReleases::forModule($installable, true, static function (string $url) use (&$queries, $response): array {
         $queries[] = $url;
-        if ($url === $blocks27) {
-            return $response([]);
-        }
 
         return $response([[
             'tag_name' => 'v110stable', 'name' => 'V1.1.0 Stable', 'prerelease' => false,
             'draft' => false, 'published_at' => '2025-06-07T12:25:18Z',
         ]]);
     });
-    if ([$blocks27, $blocks25] !== $queries || 'https://github.com/XoopsModules25x/wgblocks/releases/tag/v110stable' !== ($result['url'] ?? null)
+    if ([$blocks] !== $queries || 'https://github.com/XoopsModules/wgblocks/releases/tag/v110stable' !== ($result['url'] ?? null)
         || false !== ($result['newer'] ?? null) || $result !== SystemModuleReleases::forModule($installable)) {
-        throw new RuntimeException('An empty 2.7.x repository should use the published 2.5.x release and compare its version correctly.');
+        throw new RuntimeException('A version that is only in the title of a release should be compared correctly.');
     }
+    $installable->setInfo('dirname', 'refused');
     $queries = [];
     $result = SystemModuleReleases::forModule($installable, true, static function (string $url) use (&$queries): array {
         $queries[] = $url;
 
         return ['status' => 403, 'body' => ''];
     });
-    if ([$blocks27] !== $queries || 'unavailable' !== ($result['state'] ?? null)) {
-        throw new RuntimeException('A failed 2.7.x request must not switch to 2.5.x.');
+    if (1 !== count($queries) || 'unavailable' !== ($result['state'] ?? null)) {
+        throw new RuntimeException('A refused request must be reported as unavailable.');
     }
 
-    $installable->setInfo('dirname', 'legacy-fixture');
+    $installable->setInfo('dirname', 'own-module');
     $queries = [];
-    $legacy27 = 'https://api.github.com/repos/XoopsModules27x/legacy-fixture/releases?per_page=30';
-    $legacy25 = 'https://api.github.com/repos/XoopsModules25x/legacy-fixture/releases?per_page=30';
-    $result = SystemModuleReleases::forModule($installable, true, static function (string $url) use (&$queries, $legacy27, $response, $stable): array {
+    $result = SystemModuleReleases::forModule($installable, true, static function (string $url) use (&$queries): array {
         $queries[] = $url;
 
-        return $url === $legacy27 ? ['status' => 404, 'body' => ''] : $response([$stable]);
+        return ['status' => 404, 'body' => ''];
     });
-    if ([$legacy27, $legacy25] !== $queries || '5.00_FINAL' !== ($result['tag'] ?? null)) {
-        throw new RuntimeException('A missing 2.7.x repository should fall back to 2.5.x.');
-    }
-    $oldCache = $fixture . '/caches/module_releases/' . hash('sha256', XOOPS_URL . '|XoopsModules27x/legacy-fixture') . '.json';
-    file_put_contents($oldCache, json_encode([
-        'expires' => time() + 60, 'releases' => ['latest' => '', 'stable' => ''],
-    ], JSON_THROW_ON_ERROR));
-    if ('5.00_FINAL' !== (SystemModuleReleases::forModule($installable)['tag'] ?? null)) {
-        throw new RuntimeException('A blank snapshot from before repository discovery must allow fallback.');
+    if (['https://api.github.com/repos/XoopsModules/own-module/releases?per_page=30'] !== $queries || 'no_release' !== ($result['state'] ?? null)) {
+        throw new RuntimeException('A module that is not in XoopsModules and names no repository has no release.');
     }
 
     $installable->setInfo('module_github_repository', 'FixtureOwner/private-module');
@@ -414,26 +402,22 @@ try {
         throw new RuntimeException('A redirect to another host must not be followed.');
     }
 
-    // The 2.7.x repository only has releases for a newer XOOPS, the 2.5.x repository has one that fits.
+    // The only release asks for a newer XOOPS.
     $manifest = &$installable->getInfo();
     unset($manifest['module_github_repository']);
     unset($manifest);
     $installable->setInfo('dirname', 'needs-more');
     $installable->setInfo('version', '1.0.0');
     $newer = ['tag_name' => 'v6.0.0', 'body' => 'New. <!-- min_xoops: 2.8.0, min_php: 8.2 -->'] + $stable;
-    $result = SystemModuleReleases::forModule($installable, true, static function (string $url) use ($response, $newer, $stable): array {
-        if (!str_contains($url, 'XoopsModules27x')) {
-            return $response([$stable]);
-        }
-
+    $result = SystemModuleReleases::forModule($installable, true, static function (string $url) use ($response, $newer): array {
         return str_ends_with($url, '/latest') ? ['status' => 200, 'body' => json_encode($newer, JSON_THROW_ON_ERROR)] : $response([$newer]);
     });
-    if ('https://github.com/XoopsModules25x/needs-more/releases/tag/5.00_FINAL' !== ($result['url'] ?? null)) {
-        throw new RuntimeException('A repository without a fitting release should not hide the next one.');
+    if ('no_release' !== ($result['state'] ?? null)) {
+        throw new RuntimeException('A release that needs a newer XOOPS must not be offered.');
     }
 
     // After an update of XOOPS or PHP the stored choice is no longer used.
-    $needsCache = $fixture . '/caches/module_releases/' . hash('sha256', XOOPS_URL . '|XoopsModules27x/needs-more') . '.json';
+    $needsCache = $fixture . '/caches/module_releases/' . hash('sha256', XOOPS_URL . '|XoopsModules/needs-more') . '.json';
     $snapshot = json_decode(file_get_contents($needsCache), true, 512, JSON_THROW_ON_ERROR);
     $snapshot['site']['min_xoops'] = '2.7.7';
     file_put_contents($needsCache, json_encode($snapshot, JSON_THROW_ON_ERROR));

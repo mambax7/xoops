@@ -33,6 +33,7 @@ final class SystemModuleReleases
     private const NO_PUBLISHED_RELEASES = ['latest' => '', 'stable' => '', 'empty' => true];
     private const LEGACY_RELEASE_VERSIONS = [
         // XOOPS Info used the decimal version 2.20 in the manifest at this tag.
+        'xoopsmodules/xoopsinfo' => ['2.20_Alpha-1' => '2.2.0-alpha1'],
         'xoopsmodules25x/xoopsinfo' => ['2.20_Alpha-1' => '2.2.0-alpha1'],
     ];
 
@@ -92,7 +93,7 @@ final class SystemModuleReleases
     }
 
     /**
-     * Get cached results or check the declared repository or XOOPS organizations.
+     * Get cached results or check the repository of the module.
      *
      * @param XoopsModule $module Installed module or a new module with loaded manifest metadata.
      * @param bool $refresh Whether to request a new snapshot.
@@ -109,8 +110,8 @@ final class SystemModuleReleases
         }
         $dirname = $isNew ? ($info['dirname'] ?? null) : $module->getVar('dirname', 'n');
         $declared = array_key_exists('module_github_repository', $info);
-        $repositories = self::repositories($info, $dirname);
-        if ([] === $repositories) {
+        $repository = self::repository($info, $dirname);
+        if (null === $repository) {
             return null;
         }
 
@@ -123,28 +124,26 @@ final class SystemModuleReleases
         }
 
         $directory = XOOPS_VAR_PATH . '/caches/module_releases';
-        foreach ($repositories as $repository) {
-            $cachePath = $directory . '/' . hash('sha256', XOOPS_URL . '|' . $repository) . '.json';
-            $snapshot = $refresh
-                ? self::refresh($cachePath, $repository, $request ?? static fn (string $url): ?array => self::request($url))
-                : self::readSnapshot($cachePath);
-            if (null === $snapshot) {
-                return ['state' => 'unchecked'];
-            }
-            $releases = $snapshot['releases'] ?? null;
-            if (!is_array($releases)) {
-                return ['state' => 'unavailable'];
-            }
-            $missing = true === ($releases['missing'] ?? false);
-            $empty = true === ($releases['empty'] ?? false)
-                || (!isset($releases['latest_version']) && '' === ($releases['latest'] ?? null) && '' === ($releases['stable'] ?? null));
-            $stale = true === ($snapshot['stale'] ?? false);
-            if (!$missing && !$empty) {
-                return self::releaseResult($repository, $releases, $installed, $stale);
-            }
-            if ($stale || ($missing && $declared)) {
-                return ['state' => 'unavailable'];
-            }
+        $cachePath = $directory . '/' . hash('sha256', XOOPS_URL . '|' . $repository) . '.json';
+        $snapshot = $refresh
+            ? self::refresh($cachePath, $repository, $request ?? static fn (string $url): ?array => self::request($url))
+            : self::readSnapshot($cachePath);
+        if (null === $snapshot) {
+            return ['state' => 'unchecked'];
+        }
+        $releases = $snapshot['releases'] ?? null;
+        if (!is_array($releases)) {
+            return ['state' => 'unavailable'];
+        }
+        $missing = true === ($releases['missing'] ?? false);
+        $empty = true === ($releases['empty'] ?? false)
+            || (!isset($releases['latest_version']) && '' === ($releases['latest'] ?? null) && '' === ($releases['stable'] ?? null));
+        $stale = true === ($snapshot['stale'] ?? false);
+        if (!$missing && !$empty) {
+            return self::releaseResult($repository, $releases, $installed, $stale);
+        }
+        if ($stale || ($missing && $declared)) {
+            return ['state' => 'unavailable'];
         }
 
         return ['state' => 'no_release', 'stale' => false];
@@ -175,22 +174,20 @@ final class SystemModuleReleases
         ];
     }
 
-    /** @return array<int, string> */
-    private static function repositories(array $info, mixed $dirname): array
+    /**
+     * The repository that the author names always counts. Without a name, the module is expected in
+     * the organization XoopsModules under the name of its folder.
+     */
+    private static function repository(array $info, mixed $dirname): ?string
     {
         if (in_array($dirname, ['system', 'pm', 'profile', 'protector'], true)) {
-            return [];
+            return null;
         }
+        $repository = array_key_exists('module_github_repository', $info)
+            ? $info['module_github_repository']
+            : 'XoopsModules/' . (is_string($dirname) ? $dirname : '');
 
-        if (array_key_exists('module_github_repository', $info)) {
-            $declared = $info['module_github_repository'];
-            return is_string($declared) && self::isRepository($declared) ? [$declared] : [];
-        }
-        if (!is_string($dirname) || !self::isRepository('XoopsModules27x/' . $dirname)) {
-            return [];
-        }
-
-        return ['XoopsModules27x/' . $dirname, 'XoopsModules25x/' . $dirname, 'XoopsModules/' . $dirname];
+        return is_string($repository) && self::isRepository($repository) ? $repository : null;
     }
 
     private static function isRepository(string $repository): bool
@@ -433,14 +430,13 @@ final class SystemModuleReleases
      * Releases that ask for a newer XOOPS or PHP are left out.
      *
      * @param array<int, mixed> $entries GitHub release objects.
-     * @return array{latest: string, stable: string, latest_version: string, stable_version: string, empty?: true}
+     * @return array{latest: string, stable: string, latest_version: string, stable_version: string}
      */
     private static function selectReleases(array $entries): array
     {
         $latest = $stable = '';
         $latestVersion = $stableVersion = '';
         $latestDate = $stableDate = '';
-        $needsMore = false;
         foreach ($entries as $release) {
             if (!($release instanceof \stdClass) || false !== ($release->draft ?? null)
                 || !is_string($release->tag_name ?? null) || '' === $release->tag_name || !is_bool($release->prerelease ?? null)
@@ -449,7 +445,6 @@ final class SystemModuleReleases
                 continue;
             }
             if (!self::fitsThisSite($release->body ?? null)) {
-                $needsMore = true;
                 continue;
             }
             $version = self::normalizeVersion($release->tag_name);
@@ -473,9 +468,7 @@ final class SystemModuleReleases
             }
         }
 
-        // Without a release that fits, the next repository may have one.
-        return ['latest' => $latest, 'stable' => $stable, 'latest_version' => $latestVersion, 'stable_version' => $stableVersion]
-            + ($needsMore && '' === $latest ? ['empty' => true] : []);
+        return ['latest' => $latest, 'stable' => $stable, 'latest_version' => $latestVersion, 'stable_version' => $stableVersion];
     }
 
     /** @return array{status: int, body: string, redirect: string}|null */

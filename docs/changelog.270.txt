@@ -3,6 +3,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.7.x after 2.7.7             unreleased
 ===================================
+- System > Modules looks for the releases of a module in the GitHub organization XoopsModules, where all modules are now. A module whose author works elsewhere names the place in xoops_version.php: $modversion['module_github_repository'] = 'owner/name';
 - System > Modules finds the releases of a module whose GitHub repository has a new owner or name. Before, the check showed "unavailable".
 - A module can keep versions for several lines of XOOPS in one repository: a release that names its needs in its text, <!-- min_xoops: 2.8.0, min_php: 8.4 -->, is offered only to sites that meet them.
 - Forms can be sent when another tab or program opens pages of the site at the same time. Before, the message "No valid token found" appeared, although the form was still open and valid.
