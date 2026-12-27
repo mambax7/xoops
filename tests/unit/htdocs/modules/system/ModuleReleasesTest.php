@@ -123,13 +123,15 @@ final class ModuleReleasesTest extends TestCase
         $this->assertNull($fetch->invoke(null, 'Example/module', static fn (): array => ['status' => 403, 'body' => '']));
     }
 
-    public function testSelectsManifestRepositoryOrFallsBackToCanonicalOrganizations(): void
+    public function testTheNamedRepositoryCountsAndXoopsModulesIsTheDefault(): void
     {
-        $repositories = new ReflectionMethod(SystemModuleReleases::class, 'repositories');
+        $repository = new ReflectionMethod(SystemModuleReleases::class, 'repository');
 
-        $this->assertSame(['Example/module'], $repositories->invoke(null, ['module_github_repository' => 'Example/module'], 'sample'));
-        $this->assertSame([], $repositories->invoke(null, ['module_github_repository' => 'Example/..'], 'sample'));
-        $this->assertSame([], $repositories->invoke(null, [], 'system'));
-        $this->assertSame(['XoopsModules27x/sample', 'XoopsModules25x/sample', 'XoopsModules/sample'], $repositories->invoke(null, [], 'sample'));
+        $this->assertSame('tad0616/sample', $repository->invoke(null, ['module_github_repository' => 'tad0616/sample'], 'sample'));
+        $this->assertNull($repository->invoke(null, ['module_github_repository' => 'Example/..'], 'sample'));
+        $this->assertNull($repository->invoke(null, ['module_github_repository' => ''], 'sample'));
+        $this->assertNull($repository->invoke(null, [], 'system'));
+        $this->assertNull($repository->invoke(null, [], null));
+        $this->assertSame('XoopsModules/sample', $repository->invoke(null, [], 'sample'));
     }
 }

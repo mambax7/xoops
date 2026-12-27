@@ -9,6 +9,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - The upgrade checks the templates much faster. On a site with 235 modules on Windows the check needed minutes and could reach the time limit. Folders in "modules" that are no modules, such as backups, are left out, and the page names them.
 - The installer and the upgrade need MySQL 8.4 or MariaDB 10.11, the oldest long-term releases that still get fixes. With an older server, the upgrade stops before it changes anything.
 - A language pack with at least 70% of the texts is installed like a complete one, and XOOPS shows English for the rest. The list of the texts now has all 3,635 of XOOPS 2.8 (before: 2,936), so the progress of the languages is right again.
+- System > Modules looks for the releases of a module in the GitHub organization XoopsModules, where all modules are now. A module whose author works elsewhere names the place in xoops_version.php: $modversion['module_github_repository'] = 'owner/name';
 - System > Modules finds the releases of a module whose GitHub repository has a new owner or name. Before, the check showed "unavailable".
 - A module can keep versions for several lines of XOOPS in one repository: a release that names its needs in its text, <!-- min_xoops: 2.8.0, min_php: 8.4 -->, is offered only to sites that meet them.
 - Sessions are stored on MySQL servers that no longer have the function MD5(), such as 26.10.
