@@ -27,7 +27,7 @@ $menu[] = array(
 );
 
 $menu[] = array(
-    'link'      => 'https://github.com/XoopsModules25x',
+    'link'      => 'https://github.com/XoopsModules',
     'title'     => _AD_XOOPSMODULES,
     'absolute'  => 1,
     'icon'      => XOOPS_ADMINTHEME_URL . '/default/images/xoops.png'
