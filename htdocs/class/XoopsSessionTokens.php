@@ -1,4 +1,5 @@
 <?php
+
 /**
  * XOOPS form tokens of parallel requests
  *
@@ -63,12 +64,14 @@ final class XoopsSessionTokens
         $new  = self::values($mine);
         $user = 'xoopsUserId';
         // After a sign-in, a sign-out or a lock the tokens belong to another account.
-        if (null === $old || null === $now || null === $new
+        if (
+            null === $old || null === $now || null === $new
             || ($old[$user] ?? '') !== ($new[$user] ?? '') || ($now[$user] ?? '') !== ($new[$user] ?? '')
         ) {
             return $mine;
         }
 
+        $own = $new;
         foreach (array_keys($old + $now + $new) as $name) {
             $name = (string) $name;
             if (!str_ends_with($name, self::LIST_NAME) || ($old[$name] ?? '') === ($now[$name] ?? '')) {
@@ -80,23 +83,31 @@ final class XoopsSessionTokens
             if (null === $oldTokens || null === $nowTokens || null === $newTokens) {
                 continue;
             }
-            $used   = array_diff_key($oldTokens, $nowTokens);
-            $added  = array_diff_key($nowTokens, $oldTokens);
-            $tokens = array_diff_key($newTokens, $used) + $added;
-            foreach (array_intersect_key($tokens, $nowTokens) as $id => $token) {
-                // Another request can have given the open forms more time.
-                $tokens[$id]['expire'] = max((int) $token['expire'], (int) $nowTokens[$id]['expire']);
+            // The lists are in the order of the forms: first what is stored, then the new forms of this request.
+            $tokens = array_diff_key($nowTokens, array_diff_key($oldTokens, $newTokens)) + array_diff_key($newTokens, $oldTokens);
+            foreach ($tokens as $id => $token) {
+                // Each of the requests can have given the open forms more time.
+                $tokens[$id]['expire'] = max((int) $token['expire'], (int) ($newTokens[$id]['expire'] ?? 0));
             }
-            uasort($tokens, static fn (array $a, array $b): int => $a['expire'] <=> $b['expire']);
             $new[$name] = serialize(array_values(array_slice($tokens, -self::MAX_TOKENS_PER_NAME)));
+            $own[$name] = serialize(array_values(array_intersect_key($newTokens, $tokens)));
         }
 
-        $merged = '';
-        foreach ($new as $name => $value) {
-            $merged .= $name . '|' . $value;
+        $merged = self::text($new);
+
+        // Without room for the new forms of other requests, at least no used token becomes valid again.
+        return strlen($merged) > max(self::MAX_BYTES, strlen($mine)) ? self::text($own) : $merged;
+    }
+
+    /** @param array<string, string> $values see values() */
+    private static function text(array $values): string
+    {
+        $text = '';
+        foreach ($values as $name => $value) {
+            $text .= $name . '|' . $value;
         }
 
-        return strlen($merged) > max(self::MAX_BYTES, strlen($mine)) ? $mine : $merged;
+        return $text;
     }
 
     /**

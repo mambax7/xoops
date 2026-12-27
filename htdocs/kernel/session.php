@@ -298,13 +298,14 @@ class XoopsSessionHandler implements
      * Store a session in its existing row, together with the form tokens that parallel requests changed.
      *
      * The row is only changed while it still has the contents that were joined; otherwise they are joined again.
+     * The last try has no condition: a visitor who is signed out is worse than a form that has to be opened again.
      */
     private function updateRow(string $sessionId, string $data, int $now, string $remoteAddress): bool
     {
         require_once XOOPS_ROOT_PATH . '/class/XoopsSessionTokens.php';
         $table = $this->db->prefix('session');
         $sid   = $this->db->quote($sessionId);
-        for ($try = 1; $try <= 4; ++$try) {
+        for ($try = 1; $try <= 8; ++$try) {
             $result = isset($this->dataAtRead[$sessionId]) ? $this->db->query(sprintf('SELECT sess_data FROM %s WHERE sess_id = %s', $table, $sid)) : false;
             $row    = $this->db->isResultSet($result) ? $this->db->fetchRow($result) : null;
             if (false === $row) {
@@ -312,7 +313,7 @@ class XoopsSessionHandler implements
             }
             $stored = is_array($row) ? (string) $row[0] : null;
             $joined = null === $stored ? $data : XoopsSessionTokens::merge($this->dataAtRead[$sessionId], $stored, $data);
-            $last   = null === $stored || 4 === $try;
+            $last   = null === $stored || 8 === $try;
             $ok     = $this->db->exec(sprintf(
                 'UPDATE %s SET sess_updated = %u, sess_data = %s, sess_ip = %s WHERE sess_id = %s',
                 $table,
