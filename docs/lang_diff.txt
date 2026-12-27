@@ -4,8 +4,26 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
-Version 2.8.0 after Alpha 4
+2026-12-27: Version 2.8.0 Beta 1
 ================================
+/htdocs/install/language/english/install.php
+- added define('ERR_DB_TOO_OLD', 'This database server is too old: %1$s. XOOPS needs MySQL %2$s or MariaDB %3$s, or a newer version.');
+
+/upgrade/language/english/upgrade.php
+- added define('_XOOPS_UPGRADE_DB_TOO_OLD', 'The database server of this site is too old: %1$s. XOOPS 2.8 needs MySQL %2$s or MariaDB %3$s, or a newer version. Nothing has been changed. Ask your host for a newer server, or put the files of XOOPS 2.7 back.');
+
+/upgrade/language/english/smarty5.php
+- added define('_XOOPS_SMARTY5_LEFT_OUT', 'These folders in "modules" are not checked, because they are no modules, or only links: %s');
+
+/htdocs/modules/system/themes/modern/language/english/main.php
+- written new for the new theme: 126 texts. The texts of the earlier Modern are gone
+
+/htdocs/modules/system/themes/transition/language
+- removed with the theme
+
+/htdocs/xoops_lib/libs/altsys/language
+- removed with altsys
+
 /htdocs/modules/system/language/english/admin/modulesadmin.php
 - added define('_AM_SYSTEM_MODULES_REQUIREMENTS', 'This module needs %1$s. This site has %2$s. The module may not work, or it may stop pages of your site. If you continue, you do so at your own risk.');
 
