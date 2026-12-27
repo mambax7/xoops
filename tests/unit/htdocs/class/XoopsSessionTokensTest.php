@@ -159,6 +159,9 @@ final class XoopsSessionTokensTest extends TestCase
         $large  = ['large' => str_repeat('x', 59900)];
         $merged = \XoopsSessionTokens::merge(self::session(['a', 'used']), self::session(['a', 'b', 'c', 'd']), self::session(['a', 'used', 'mine'], $large));
         self::assertSame(['a', 'mine'], self::tokens($merged), 'no room for other forms, but a used token stays used');
+
+        $mine = self::session(['a'], $large);
+        self::assertSame($mine, \XoopsSessionTokens::merge(self::session(['a']), 'OTHER' . strstr(self::session(['b', 'c', 'd']), '_TOKEN_SESSION') . self::session(['a']), $mine), 'no empty list is added');
     }
 
     #[Test]
