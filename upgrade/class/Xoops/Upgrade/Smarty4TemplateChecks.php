@@ -61,7 +61,7 @@ class Smarty4TemplateChecks extends ScannerProcess
     public function inspectFile(SplFileInfo $fileInfo)
     {
         $output = $this->output;
-        $writable = $fileInfo->isWritable();
+        $writable = null; // asked for a report only: on Windows this is slow
         $file = self::relativeToRoot($fileInfo->getPathname());
         $contents = self::readContents($fileInfo->getPathname(), $file);
         if (false === $contents || '' === $contents) {
@@ -76,7 +76,7 @@ class Smarty4TemplateChecks extends ScannerProcess
             for ($i = 0; $i < (int)$results; $i++) {
                 if ($matches[1][$i] == $matches[2][$i]) {
                     $match = $matches[0][$i];
-                    $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable));
+                    $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable ??= $fileInfo->isWritable()));
                 }
             }
         }
@@ -90,7 +90,7 @@ class Smarty4TemplateChecks extends ScannerProcess
             for ($i = 0; $i < (int)$results; $i++) {
                 $match = $matches[0][$i] ?? null;
                 if (null !== $match && '<{if false}>' !== $match) { // oddball case
-                    $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable));
+                    $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable ??= $fileInfo->isWritable()));
                 }
             }
         }
@@ -100,7 +100,7 @@ class Smarty4TemplateChecks extends ScannerProcess
         $rule = 'brokenquotes';
         $results = preg_match_all($this->patterns[$rule], $contents, $matches, PREG_PATTERN_ORDER, 0);
         for ($i = 0; $i < (int)$results; $i++) {
-            $output->outputIssue($output->makeOutputIssue($rule, $file, $matches[0][$i], $writable));
+            $output->outputIssue($output->makeOutputIssue($rule, $file, $matches[0][$i], $writable ??= $fileInfo->isWritable()));
         }
         unset($matches);
 
@@ -111,7 +111,7 @@ class Smarty4TemplateChecks extends ScannerProcess
         if (0 < (int)$results) {
             $match = $matches[0][0] ?? null;
             if (null !== $match) {
-                $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable));
+                $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable ??= $fileInfo->isWritable()));
             }
         }
         unset($matches);
@@ -123,7 +123,7 @@ class Smarty4TemplateChecks extends ScannerProcess
         if (0 < (int)$results) {
             $match = $matches[0][0] ?? null;
             if (null !== $match) {
-                $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable));
+                $output->outputIssue($output->makeOutputIssue($rule, $file, $match, $writable ??= $fileInfo->isWritable()));
             }
         }
         unset($matches);

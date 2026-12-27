@@ -324,11 +324,11 @@ class Upgrade_271 extends XoopsUpgrade
         $output  = new Smarty5ScannerOutput();
         $process = new Smarty5TemplateChecks($output);
         $scanner = new ScannerWalker($process, $output);
-        foreach (['/themes/', '/modules/'] as $dir) {
-            $path = XOOPS_ROOT_PATH . $dir;
-            if (is_dir($path)) {
-                $scanner->addDirectory($path);
-            }
+        if (is_dir(XOOPS_ROOT_PATH . '/themes/')) {
+            $scanner->addDirectory(XOOPS_ROOT_PATH . '/themes/');
+        }
+        if (is_dir(XOOPS_ROOT_PATH . '/modules/')) {
+            $scanner->addModules(XOOPS_ROOT_PATH . '/modules/');
         }
         $scanner->addExtension('tpl');
         $scanner->addExtension('html');

@@ -207,9 +207,10 @@ function tplScannerForm($parameters=null)
  * @param string                        $template_dir directory relative to XOOPS_ROOT_PATH, or '' for themes/+modules/
  * @param string                        $template_ext extension to scan, or '' for tpl+html
  *
- * @return array{output: \Xoops\Upgrade\ScannerOutput, executed: bool} the $output
+ * @return array{output: \Xoops\Upgrade\ScannerOutput, executed: bool, leftOut?: list<string>} the $output
  *         after the scan, and whether a scan actually ran (false when the path or
- *         extension was rejected, or no scannable directory existed)
+ *         extension was rejected, or no scannable directory existed), and the folders
+ *         in modules/ that were left out, because they are no modules
  */
 function smartyRunScanner($process, $output, string $template_dir, string $template_ext)
 {
@@ -221,14 +222,17 @@ function smartyRunScanner($process, $output, string $template_dir, string $templ
     }
 
     $configured = false;
+    $leftOut    = [];
     if ('' === $template_dir) {
         // Only add roots that exist — ScannerWalker::addDirectory() asserts the
         // directory and would throw on a slim install missing one of them.
-        foreach ([$root . '/themes/', $root . '/modules/'] as $dir) {
-            if (is_dir($dir)) {
-                $scanner->addDirectory($dir);
-                $configured = true;
-            }
+        if (is_dir($root . '/themes/')) {
+            $scanner->addDirectory($root . '/themes/');
+            $configured = true;
+        }
+        if (is_dir($root . '/modules/')) {
+            $leftOut    = $scanner->addModules($root . '/modules/');
+            $configured = true;
         }
     } else {
         // Confine an admin-supplied directory to a real path under the template
@@ -273,7 +277,7 @@ function smartyRunScanner($process, $output, string $template_dir, string $templ
 
     $scanner->runScan();
 
-    return ['output' => $output, 'executed' => true];
+    return ['output' => $output, 'executed' => true, 'leftOut' => $leftOut];
 }
 
 /**
@@ -539,6 +543,12 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
         $s5checks = $s5['output'];
         if ($doS5 && $s5['executed']) {
             echo $s5checks->outputFetch();
+        }
+
+        if (!empty($s5['leftOut'])) {
+            // The upgrade texts of other languages can be older.
+            defined('_XOOPS_SMARTY5_LEFT_OUT') || define('_XOOPS_SMARTY5_LEFT_OUT', 'These folders in "modules" are not checked, because they are no modules, or only links: %s');
+            echo '<div class="alert alert-info">' . htmlspecialchars(sprintf(_XOOPS_SMARTY5_LEFT_OUT, implode(', ', $s5['leftOut'])), ENT_QUOTES, 'UTF-8') . '</div>';
         }
 
         if ($s5['executed']) {

@@ -194,7 +194,7 @@ class Smarty5TemplateChecks extends ScannerProcess
     public function inspectFile(SplFileInfo $fileInfo)
     {
         $output   = $this->output;
-        $writable = $fileInfo->isWritable();
+        $writable = null; // asked for a report only: on Windows this is slow
         $length   = $fileInfo->getSize();
         if ($length <= 0) {
             return;
@@ -224,7 +224,7 @@ class Smarty5TemplateChecks extends ScannerProcess
                 $disposition = $this->disposition($ruleId, $rule, $matches[2][$i] ?? '');
 
                 $output->outputIssue(
-                    $output->makeOutputIssue($ruleId, $relative, $match, $writable, $rule['tier'], $disposition)
+                    $output->makeOutputIssue($ruleId, $relative, $match, $writable ??= $fileInfo->isWritable(), $rule['tier'], $disposition)
                 );
             }
             unset($matches);
