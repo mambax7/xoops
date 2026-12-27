@@ -62,6 +62,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($vars['DB_HOST']) && !empty(
         $error = ERR_NO_DBCONNECTION . ' (' . $link->connect_errno . ') ' . $link->connect_error;
     }
     if (empty($error)) {
+        $error = xoInstallerDatabaseTooOld($link);
+    }
+    if (empty($error)) {
         $wizard->redirectToPage('+1');
         exit();
     }

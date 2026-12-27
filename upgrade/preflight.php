@@ -431,6 +431,9 @@ ob_start();
 global $xoopsUser;
 if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
     include_once __DIR__ . '/login.php';
+} elseif ('' !== ($databaseMessage = xoops_upgrade_database_message($GLOBALS['xoopsDB']))) {
+    $error = true;
+    echo $databaseMessage;
 } else {
     // Sodium is required by 2FA, not by legacy installations with 2FA off.
     $sodiumAvailable = extension_loaded('sodium')

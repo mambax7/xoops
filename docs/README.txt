@@ -12,8 +12,8 @@ Documentation:  https://xoops.github.io/xoops-docs/
 What you need
 -----------------------------------
 - PHP 8.4, 8.5 or 8.6.
-- MySQL 8.4 or higher, or MariaDB 10.11 or higher. This test version does not
-  refuse older servers yet.
+- MySQL 8.4 or higher, or MariaDB 10.11 or higher. The installer and the upgrade
+  refuse older servers. The upgrade does so before it changes anything.
 - The PHP extension sodium, if you want to use two-factor authentication.
 
 XOOPS 2.7.x stays the version for live sites and for servers with PHP 8.2 or

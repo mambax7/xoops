@@ -101,6 +101,27 @@ function xoops_upgrade_user_is_webmaster($user): bool
     return is_array($groups) && in_array((int) XOOPS_GROUP_ADMIN, array_map('intval', $groups), true);
 }
 
+/**
+ * The message for a database server that XOOPS 2.8 no longer supports.
+ *
+ * Every entry point asks before it changes anything, also templates.
+ *
+ * @param XoopsMySQLDatabase $db
+ * @return string HTML, '' when the server can be used
+ */
+function xoops_upgrade_database_message(XoopsMySQLDatabase $db): string
+{
+    require_once XOOPS_ROOT_PATH . '/class/XoopsDatabaseMinimum.php';
+    $tooOld = XoopsDatabaseMinimum::tooOld((string) $db->getServerVersion());
+    if (null === $tooOld) {
+        return '';
+    }
+    // The upgrade texts of other languages can be older.
+    defined('_XOOPS_UPGRADE_DB_TOO_OLD') || define('_XOOPS_UPGRADE_DB_TOO_OLD', 'The database server of this site is too old: %1$s. XOOPS 2.8 needs MySQL %2$s or MariaDB %3$s, or a newer version. Nothing has been changed. Ask your host for a newer server, or put the files of XOOPS 2.7 back.');
+
+    return '<div class="alert alert-danger">' . htmlspecialchars(sprintf(_XOOPS_UPGRADE_DB_TOO_OLD, $tooOld, XoopsDatabaseMinimum::MYSQL, XoopsDatabaseMinimum::MARIADB), ENT_QUOTES, 'UTF-8') . '</div>';
+}
+
 // we have what we need so continue
 if ($loadCommon) {
     unset($xoopsOption['nocommon']);
