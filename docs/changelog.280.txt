@@ -29,7 +29,7 @@ Test release. Do not use it on a live site. Changes since Alpha 4:
 - A module whose xoops_version.php uses a variable such as $dirname keeps its own logo and links.
 - Installer: mainfile.php and secure.php are read-only after the last page, if the server allows it. Before, this only happened when the page could not write its cleanup script.
 - Installer: the database numbers the options of the preferences, so they no longer collide with rows that are already there. If a row cannot be stored, the page shows the error of the database.
-- ModuleTools 1.13.1 (before: 1.11.0): a shared base for modules that describe their tables, with pages, forms, checks and rights. Deleting or cloning a block of a module shows its message again.
+- ModuleTools 1.13.2 (before: 1.11.0): a shared base for modules that describe their tables, with pages, forms, checks and rights. Deleting or cloning a block of a module shows its message again.
 - XMF 1.6.3 (before: 1.6.2): modules get their texts from the new language files, the permission pages have dark colors, and tables are copied correctly on MariaDB and MySQL 8.
 - Templates can use <{$id|intval}> again. Smarty 5 stopped with "unknown modifier".
 - A module that cannot be loaded no longer stops the whole site. XOOPS leaves it out, writes the reason into the PHP error log and names the module on the first page of the administration. The first page also opens when the dashboard widget of a module fails. Protector is the exception: a site does not run without it unnoticed.
