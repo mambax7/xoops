@@ -175,3 +175,4 @@ define('_AM_SYSTEM_MODULES_DROP_FAIL', 'Failed to drop table: %s');
 define('_AM_SYSTEM_MODULES_DROP_OK', 'Dropped table: %s');
 //2.7.1
 define('_AM_SYSTEM_MODULES_CONFIG_DATA_INVALID', ' ERROR: Skipped malformed config entry %s. ');
+define('_AM_SYSTEM_MODULES_REQUIREMENTS', 'This module needs %1$s. This site has %2$s. The module may not work, or it may stop pages of your site. If you continue, you do so at your own risk.');

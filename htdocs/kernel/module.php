@@ -236,6 +236,31 @@ class XoopsModule extends XoopsObject
         return (bool)version_compare($n1, $n2, $op);
     }
 
+    /**
+     * What the module asks for in min_php and min_xoops, and this site does not have.
+     *
+     * Suffixes do not count, as in versionCompare(): 2.8.0-Beta1 is enough for a
+     * module that asks for 2.8.0.
+     *
+     * @return array<string, array{needed: string, found: string}> by "PHP" and "XOOPS"; empty when nothing is missing
+     */
+    public function unmetRequirements(): array
+    {
+        $unmet = [];
+        $xoops = trim(str_ireplace('XOOPS', '', XOOPS_VERSION));
+        // PHP writes its suffixes without a hyphen: 8.5.0RC1.
+        $php   = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION;
+        foreach (['min_php' => ['PHP', PHP_VERSION, $php], 'min_xoops' => ['XOOPS', $xoops, $xoops]] as $key => [$name, $found, $number]) {
+            $needed = $this->getInfo($key);
+            $needed = is_scalar($needed) ? trim((string) $needed) : '';
+            if ('' !== $needed && $this->versionCompare($number, $needed)) {
+                $unmet[$name] = ['needed' => $needed, 'found' => $found];
+            }
+        }
+
+        return $unmet;
+    }
+
 
     /**
      * Get a link to the modules main page

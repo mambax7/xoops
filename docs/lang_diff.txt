@@ -6,6 +6,9 @@ Below are language differences from one version to the next.
 ================================
 Version 2.8.0 after Alpha 4
 ================================
+/htdocs/modules/system/language/english/admin/modulesadmin.php
+- added define('_AM_SYSTEM_MODULES_REQUIREMENTS', 'This module needs %1$s. This site has %2$s. The module may not work, or it may stop pages of your site. If you continue, you do so at your own risk.');
+
 /upgrade/language/english/templates.php
 - new file: the texts of the template check for Smarty 5. They replace most texts of smarty4.php and smarty5.php, which are removed there
 

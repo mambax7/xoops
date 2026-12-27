@@ -88,6 +88,29 @@ function xoops_moduleadmin_safe_dirname($dirname): string
 }
 
 /**
+ * Says that the site is older than the module asks for. The administrator decides.
+ *
+ * @param XoopsModule $module the module that will be installed or updated
+ *
+ * @return string HTML, or '' when nothing is missing
+ */
+function xoops_module_requirements_warning(XoopsModule $module): string
+{
+    $needed = $found = [];
+    foreach ($module->unmetRequirements() as $name => $versions) {
+        $needed[] = $name . ' ' . $versions['needed'];
+        $found[]  = $name . ' ' . $versions['found'];
+    }
+    if ([] === $needed) {
+        return '';
+    }
+
+    return '<div class="warningMsg alert alert-warning" role="alert">'
+        . htmlspecialchars(sprintf(_AM_SYSTEM_MODULES_REQUIREMENTS, implode(', ', $needed), implode(', ', $found)), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8')
+        . '</div>';
+}
+
+/**
  * @param $dirname
  *
  * @return string
@@ -155,6 +178,7 @@ function xoops_module_install($dirname)
             $msgs[] = '<strong>' . _AUTHOR . ':</strong> ' . htmlspecialchars(trim($module->getInfo('author')), ENT_QUOTES | ENT_HTML5);
         }
         $msgs[] = '</div><div class="logger">';
+        $msgs[] = $errs[] = xoops_module_requirements_warning($module);
         // Load module specific install script if any
         $install_script = $module->getInfo('onInstall');
         if ($install_script && trim($install_script) != '') {
@@ -1074,6 +1098,7 @@ function xoops_module_update($dirname)
         return '<p style="color:#ff0000;">Could not update '
             . $module->getVar('name')
             . '</p>'
+            . xoops_module_requirements_warning($module)
             . "<div class='center'><a href='admin.php?fct=modulesadmin'>" . _AM_SYSTEM_MODULES_BTOMADMIN . '</a></div>';
     } else {
         // $newmid is the captured $targetMid — never re-derived from
@@ -1090,6 +1115,7 @@ function xoops_module_update($dirname)
             $msgs[] = '<strong>' . _AUTHOR . ':</strong> ' . htmlspecialchars(trim($module->getInfo('author')), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
         }
         $msgs[]          = '</div><div class="logger">';
+        $msgs[] = xoops_module_requirements_warning($module);
 
         $update_script = $module->getInfo('onUpdate');
         if (!empty($update_script) && trim($update_script) != '') {
