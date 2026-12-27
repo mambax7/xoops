@@ -36,6 +36,8 @@ final class RobotsTxtTest extends TestCase
         yield 'article' => ['/modules/publisher/item.php?itemid=1', true];
         yield 'image of an article' => ['/uploads/publisher/images/item/photo.webp', true];
         yield 'avatar' => ['/uploads/avatars/cavt1.jpg', true];
+        yield 'image with a version' => ['/uploads/avatars/cavt1.jpg?v=7', true];
+        yield 'icon of the core with a version' => ['/class/icon.png?v=7', true];
         yield 'document' => ['/uploads/publisher/files/minutes.pdf', false];
         yield 'document with an image name inside' => ['/uploads/files/photo.jpg.pdf', false];
         yield 'folder of the uploads' => ['/uploads/', false];

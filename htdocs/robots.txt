@@ -16,13 +16,21 @@ Disallow: /uploads/
 
 # The longer path wins
 Allow: /uploads/*.avif$
+Allow: /uploads/*.avif?
 Allow: /uploads/*.gif$
+Allow: /uploads/*.gif?
 Allow: /uploads/*.ico$
+Allow: /uploads/*.ico?
 Allow: /uploads/*.jpeg$
+Allow: /uploads/*.jpeg?
 Allow: /uploads/*.jpg$
+Allow: /uploads/*.jpg?
 Allow: /uploads/*.png$
+Allow: /uploads/*.png?
 Allow: /uploads/*.svg$
+Allow: /uploads/*.svg?
 Allow: /uploads/*.webp$
+Allow: /uploads/*.webp?
 Allow: /themes/*.css$
 Allow: /themes/*.css?
 Allow: /themes/*.js$
@@ -32,13 +40,21 @@ Allow: /themes/*.woff?
 Allow: /themes/*.woff2$
 Allow: /themes/*.woff2?
 Allow: /themes/*.avif$
+Allow: /themes/*.avif?
 Allow: /themes/*.gif$
+Allow: /themes/*.gif?
 Allow: /themes/*.ico$
+Allow: /themes/*.ico?
 Allow: /themes/*.jpeg$
+Allow: /themes/*.jpeg?
 Allow: /themes/*.jpg$
+Allow: /themes/*.jpg?
 Allow: /themes/*.png$
+Allow: /themes/*.png?
 Allow: /themes/*.svg$
+Allow: /themes/*.svg?
 Allow: /themes/*.webp$
+Allow: /themes/*.webp?
 Allow: /class/*.css$
 Allow: /class/*.css?
 Allow: /class/*.js$
@@ -48,5 +64,8 @@ Allow: /include/*.css?
 Allow: /include/*.js$
 Allow: /include/*.js?
 Allow: /class/*.gif$
+Allow: /class/*.gif?
 Allow: /class/*.png$
+Allow: /class/*.png?
 Allow: /class/*.svg$
+Allow: /class/*.svg?

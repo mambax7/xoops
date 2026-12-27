@@ -353,11 +353,18 @@ final class CheckLogin2faTest extends TestCase
             $this->pending();
             $GLOBALS['sandboxFailure'] = ['locked' => false, 'transitioned' => false];
             [$what, $vars] = $this->execute();
+
+            $GLOBALS['sandboxFailure'] = ['locked' => true, 'transitioned' => true];
+            $GLOBALS['sandboxLog']     = [];
+            [, $locked] = $this->execute();
         } finally {
             restore_error_handler();
         }
         self::assertSame(['rendered', _US_2FA_BADCODE], [$what, $vars['error']]);
-        self::assertCount(1, $GLOBALS['sandboxEvents'], 'the listener that failed was called');
+        self::assertSame(_US_2FA_LOCKED, $locked['message']);
+        self::assertArrayNotHasKey('xoops2faPending', $_SESSION);
+        self::assertContains('mail', $GLOBALS['sandboxLog'], 'the owner is told about the lock');
+        self::assertCount(2, $GLOBALS['sandboxEvents'], 'the listener that failed was called');
     }
 
     #[Test]
