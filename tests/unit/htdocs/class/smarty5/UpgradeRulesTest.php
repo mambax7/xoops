@@ -47,6 +47,15 @@ final class UpgradeRulesTest extends TestCase
         return $smarty->fetch('string:' . $template);
     }
 
+    /** A file that can be loaded, so only the scope can be refused. */
+    private static function config(): string
+    {
+        $file = sys_get_temp_dir() . '/xoops-upgrade-rules.conf';
+        file_put_contents($file, "x = 1\n");
+
+        return str_replace('\\', '/', $file);
+    }
+
     /** @return iterable<string, array{string, string}> a rule, and a template that it reports */
     public static function refused(): iterable
     {
@@ -59,7 +68,8 @@ final class UpgradeRulesTest extends TestCase
         yield 'child' => ['block_child', '<{block name="b"}><{child}><{/block}>'];
         yield 'insert' => ['insert', '<{insert name="x"}>'];
         yield 'make_nocache' => ['make_nocache', '<{make_nocache $ts}>'];
-        yield 'scope' => ['config_load_scope', '<{config_load file="x.conf" scope="global"}>'];
+        yield 'scope' => ['config_load_scope', '<{config_load file="' . self::config() . '" scope="global"}>'];
+        yield 'space' => ['native_modifier', '<{if reset ($list)}><{/if}>'];
         foreach (explode('|', Smarty5TemplateChecks::REFUSED_FUNCTIONS) as $function) {
             yield $function => ['native_modifier', '<{$list|' . $function . '}>'];
             yield $function . '()' => ['native_modifier', '<{if ' . $function . '($list)}><{/if}>'];
@@ -88,6 +98,8 @@ final class UpgradeRulesTest extends TestCase
         yield 'escaped' => ['<{"&lt;"|htmlspecialchars_decode}>', '<'];
         yield 'own block' => ['<{block name="b"}>x<{/block}>', 'x'];
         yield 'same name' => ['<{foreach from=$list item=list}><{$list}><{/foreach}>', '12'];
+        yield 'quoted' => ['<{"use reset(x) or x|end"|default:"end (x)"}>', 'use reset(x) or x|end'];
+        yield 'config' => ['<{config_load file="' . self::config() . '"}><{#x#}>', '1'];
         yield 'literal' => ['a <% b %>', 'a <% b %>'];
     }
 

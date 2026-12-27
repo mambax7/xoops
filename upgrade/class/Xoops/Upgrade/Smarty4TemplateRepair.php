@@ -143,7 +143,7 @@ class Smarty4TemplateRepair extends ScannerProcess
         if ($count === 0) {
             return;
         }
-        if ('' === self::writeBackup($pathname, $lines)) {
+        if ('' === self::writeBackup($fileInfo->getPathname(), $lines)) {
             trigger_error(sprintf('Skipping repair, backup failed: %s', $filename), E_USER_WARNING);
 
             return;

@@ -51,7 +51,9 @@ abstract class ScannerProcess
         if (file_exists($backupPath)) {
             return basename($backupPath); // preserve the earliest pristine copy
         }
-        if (false === file_put_contents($backupPath, $original)) {
+        if (strlen($original) !== file_put_contents($backupPath, $original)) {
+            // Half a copy would be taken for the original the next time.
+            is_file($backupPath) && unlink($backupPath);
             trigger_error(sprintf('Could not write backup: %s', basename($backupPath)), E_USER_WARNING);
 
             return '';

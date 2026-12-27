@@ -147,10 +147,10 @@ class Smarty5TemplateChecks extends ScannerProcess
             ],
             // PHP functions that XoopsTpl does not offer to templates: see
             // htdocs/class/smarty5/XoopsPhpFunctionsExtension.php for those that work.
-            // Both forms count: <{$list|reset}> and <{if reset($list)}>.
+            // Both forms count: <{$list|reset}> and <{if reset($list)}>. Quoted text does not.
             'native_modifier' => [
                 'tier' => self::TIER_STOPS, 'autofix' => false,
-                'pattern' => '/<\{(?!\*)[^}]*?(?:(?<!\|)\|\s*@?(?:' . self::REFUSED_FUNCTIONS . ')\b(?!\()|(?<![\w$>:.\'"-])(?:' . self::REFUSED_FUNCTIONS . ')\()[^}]*\}>/',
+                'pattern' => '/<\{(?!\*)(?:"[^"]*"|\'[^\']*\'|[^}"\'])*?(?:(?<!\|)\|\s*@?(?:' . self::REFUSED_FUNCTIONS . ')\b(?!\s*\()|(?<![\w$>:.-])(?:' . self::REFUSED_FUNCTIONS . ')\s*\()[^}]*\}>/',
             ],
         ];
     }

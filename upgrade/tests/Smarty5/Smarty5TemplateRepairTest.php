@@ -43,9 +43,12 @@ final class Smarty5TemplateRepairTest extends TestCase
     public function itRewritesTheShortFormToo(): void
     {
         $tmp = s5_fixture_copy('bare_parent.tpl');
-        $this->repair($tmp);
+        $out = $this->repair($tmp);
+        $after = (string) file_get_contents($tmp);
 
-        self::assertStringContainsString('<{$smarty.block.parent}>', (string) file_get_contents($tmp));
+        self::assertStringContainsString('<{$smarty.block.parent}>', $after);
+        self::assertStringNotContainsString('<{parent}>', $after);
+        self::assertSame(1, $out->totalFixes());
     }
 
     #[Test]
