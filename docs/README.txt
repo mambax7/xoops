@@ -125,7 +125,7 @@ For developers
 - docs/multilingual-integration.md: texts and languages
 - htdocs/xoops_lib/README.md: Composer and the bundled libraries
 - Debugbar is a module of its own:
-  https://github.com/XoopsModules27x/debugbar/releases/latest
+  https://github.com/XoopsModules/debugbar/releases/latest
 
 Help us
 -----------------------------------

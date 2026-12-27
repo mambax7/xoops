@@ -77,19 +77,19 @@ Bootstrap 5 templates are included for the following modules:
 
 | Module | Repository |
 |--------|------------|
-| contact | [XoopsModules25x/contact](https://github.com/XoopsModules25x/contact) |
-| extcal | [XoopsModules25x/extcal](https://github.com/XoopsModules25x/extcal) |
-| newbb | [XoopsModules25x/newbb](https://github.com/XoopsModules25x/newbb) |
+| contact | [XoopsModules/contact](https://github.com/XoopsModules/contact) |
+| extcal | [XoopsModules/extcal](https://github.com/XoopsModules/extcal) |
+| newbb | [XoopsModules/newbb](https://github.com/XoopsModules/newbb) |
 | obituaries | [mambax7/obituaries](https://github.com/mambax7/obituaries) |
-| publisher | [XoopsModules25x/publisher](https://github.com/XoopsModules25x/publisher) |
-| tag | [XoopsModules25x/tag](https://github.com/XoopsModules25x/tag) |
-| tdmdownloads | [XoopsModules25x/tdmdownloads](https://github.com/XoopsModules25x/tdmdownloads) |
-| wggallery | [XoopsModules25x/wggallery](https://github.com/XoopsModules25x/wggallery) |
+| publisher | [XoopsModules/publisher](https://github.com/XoopsModules/publisher) |
+| tag | [XoopsModules/tag](https://github.com/XoopsModules/tag) |
+| tdmdownloads | [XoopsModules/tdmdownloads](https://github.com/XoopsModules/tdmdownloads) |
+| wggallery | [XoopsModules/wggallery](https://github.com/XoopsModules/wggallery) |
 | xmcontact | [GregMage/xmcontact](https://github.com/GregMage/xmcontact) |
 | xmcontent | [GregMage/xmcontent](https://github.com/GregMage/xmcontent) |
 | xmdoc | [GregMage/xmdoc](https://github.com/GregMage/xmdoc) |
 | xmnews | [GregMage/xmnews](https://github.com/GregMage/xmnews) |
-| xoopsfaq | [XoopsModules25x/xoopsfaq](https://github.com/XoopsModules25x/xoopsfaq) |
+| xoopsfaq | [XoopsModules/xoopsfaq](https://github.com/XoopsModules/xoopsfaq) |
 
 ## Requirements
 
