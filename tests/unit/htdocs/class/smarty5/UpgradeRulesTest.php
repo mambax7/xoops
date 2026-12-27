@@ -99,6 +99,7 @@ final class UpgradeRulesTest extends TestCase
         yield 'own block' => ['<{block name="b"}>x<{/block}>', 'x'];
         yield 'same name' => ['<{foreach from=$list item=list}><{$list}><{/foreach}>', '12'];
         yield 'quoted' => ['<{"use reset(x) or x|end"|default:"end (x)"}>', 'use reset(x) or x|end'];
+        yield 'escaped quotes' => ['<{"say \\"reset(x)\\""}>', 'say "reset(x)"'];
         yield 'config' => ['<{config_load file="' . self::config() . '"}><{#x#}>', '1'];
         yield 'literal' => ['a <% b %>', 'a <% b %>'];
     }

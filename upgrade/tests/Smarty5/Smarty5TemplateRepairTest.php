@@ -52,6 +52,16 @@ final class Smarty5TemplateRepairTest extends TestCase
     }
 
     #[Test]
+    public function itLeavesLiteralTextAlone(): void
+    {
+        $tmp = s5_fixture_copy('bare_parent.tpl');
+        file_put_contents($tmp, '<{literal}><{parent}><{/literal}><{parent}>');
+
+        self::assertSame(1, $this->repair($tmp)->totalFixes());
+        self::assertSame('<{literal}><{parent}><{/literal}><{$smarty.block.parent}>', file_get_contents($tmp));
+    }
+
+    #[Test]
     public function theRepairOfOldSpellingsKeepsACopyAndLeavesLoopsAlone(): void
     {
         $tmp = s5_fixture_copy('clean.tpl');

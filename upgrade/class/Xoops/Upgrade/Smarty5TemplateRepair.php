@@ -107,7 +107,7 @@ class Smarty5TemplateRepair extends ScannerProcess
 
     /**
      * Apply all forward-compatible rewrites to $content, skipping Smarty comment
-     * regions (`<{* … *}>`) which are preserved verbatim.
+     * regions (`<{* … *}>`) and literal text, which are preserved verbatim.
      *
      * @param string $filename relative file name (for warnings)
      * @param string $content  full file contents
@@ -119,7 +119,7 @@ class Smarty5TemplateRepair extends ScannerProcess
     {
         // Capturing split keeps the comment delimiters in the result: even indexes
         // are code segments (transform), odd indexes are comments (keep as-is).
-        $parts = preg_split('/(<\{\*.*?\*\}>)/s', $content, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $parts = preg_split('/(' . substr(Smarty5TemplateChecks::COMMENT_PATTERN, 1, -2) . ')/s', $content, -1, PREG_SPLIT_DELIM_CAPTURE);
         if (false === $parts) {
             $parts = [$content];
         }

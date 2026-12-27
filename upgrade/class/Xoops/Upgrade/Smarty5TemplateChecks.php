@@ -77,13 +77,14 @@ class Smarty5TemplateChecks extends ScannerProcess
     public const UNMAPPED_TOKEN_PATTERN = '/%(?![YymdeHMSp%])/';
 
     /**
-     * Matches a Smarty comment block `<{* … *}>` (non-greedy, spans lines).
+     * Matches a Smarty comment block `<{* … *}>` and the text between
+     * `<{literal}>` and `<{/literal}>` (non-greedy, spans lines).
      *
      * Smarty comments are stripped at compile time and never executed, so any
      * tag inside one (e.g. a commented-out `<{php}>`) is NOT a real issue. The
      * scanner blanks these regions before matching to avoid false positives.
      */
-    public const COMMENT_PATTERN = '/<\{\*.*?\*\}>/s';
+    public const COMMENT_PATTERN = '/<\{\*.*?\*\}>|<\{\s*literal\s*\}>.*?<\{\s*\/literal\s*\}>/s';
 
     /**
      * @var Smarty5ScannerOutput
@@ -150,7 +151,7 @@ class Smarty5TemplateChecks extends ScannerProcess
             // Both forms count: <{$list|reset}> and <{if reset($list)}>. Quoted text does not.
             'native_modifier' => [
                 'tier' => self::TIER_STOPS, 'autofix' => false,
-                'pattern' => '/<\{(?!\*)(?:"[^"]*"|\'[^\']*\'|[^}"\'])*?(?:(?<!\|)\|\s*@?(?:' . self::REFUSED_FUNCTIONS . ')\b(?!\s*\()|(?<![\w$>:.-])(?:' . self::REFUSED_FUNCTIONS . ')\s*\()[^}]*\}>/',
+                'pattern' => '/<\{(?!\*)(?:"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|[^}"\'])*?(?:(?<!\|)\|\s*@?(?:' . self::REFUSED_FUNCTIONS . ')\b(?!\s*\()|(?<![\w$>:.-])(?:' . self::REFUSED_FUNCTIONS . ')\s*\()[^}]*\}>/',
             ],
         ];
     }
