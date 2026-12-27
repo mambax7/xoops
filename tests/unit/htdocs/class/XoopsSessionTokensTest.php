@@ -11,7 +11,16 @@ use PHPUnit\Framework\TestCase;
 
 require_once XOOPS_ROOT_PATH . '/class/XoopsSessionTokens.php';
 
-/** Form tokens of parallel requests of one session. */
+/**
+ * Form tokens of parallel requests of one session.
+ *
+ * @category  Tests
+ * @package   XOOPS
+ * @author    XOOPS Development Team
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
+ */
 #[CoversClass(\XoopsSessionTokens::class)]
 final class XoopsSessionTokensTest extends TestCase
 {
@@ -120,7 +129,21 @@ final class XoopsSessionTokensTest extends TestCase
         $many = array_map(static fn (int $i): string => 'token' . $i, range(1, 100));
         self::assertCount(150, self::tokens(\XoopsSessionTokens::merge(self::session([]), self::session($many), self::session(array_map(static fn (string $token): string => 'n' . $token, $many)))));
 
-        $large = self::session(['a'], ['large' => str_repeat('x', 59900)]);
-        self::assertSame($large, \XoopsSessionTokens::merge(self::session(['a']), self::session(['a', 'b', 'c', 'd']), $large));
+        $large  = ['large' => str_repeat('x', 59900)];
+        $merged = \XoopsSessionTokens::merge(self::session(['a', 'used']), self::session(['a', 'b', 'c', 'd']), self::session(['a', 'used', 'mine'], $large));
+        self::assertSame(['a', 'mine'], self::tokens($merged), 'no room for other forms, but a used token stays used');
+    }
+
+    #[Test]
+    public function theNewestFormsStayWhenTheListIsFull(): void
+    {
+        $many   = array_map(static fn (int $i): string => 'token' . $i, range(1, 149));
+        $mine   = str_replace('s:5:"token";s:4:"mine";s:6:"expire";i:5000;', 's:5:"token";s:4:"mine";s:6:"expire";i:900;', self::session([...$many, 'mine'], [], 5000));
+        $merged = self::tokens(\XoopsSessionTokens::merge(self::session($many, [], 5000), self::session([...$many, 'other'], [], 5000), $mine));
+
+        self::assertCount(150, $merged);
+        self::assertContains('mine', $merged, 'a form with a short time is still the newest');
+        self::assertContains('other', $merged);
+        self::assertNotContains('token1', $merged);
     }
 }
