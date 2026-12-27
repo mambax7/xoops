@@ -333,8 +333,12 @@ class LanguagePackValidator
         }
     }
 
-    /** Extract catalog keys without executing downloaded PHP. @return string[] */
-    private function extractConstants(string $dir): array
+    /**
+     * Names of the texts in a file or folder, read without executing it. tools/build-language-contract.php uses it too.
+     *
+     * @return string[]
+     */
+    public function extractConstants(string $dir): array
     {
         $constants = [];
         $legacy = new \Xmf\I18n\Parser\LegacyDefineParser();

@@ -27,8 +27,10 @@ $root = dirname(__DIR__);
 define('XOOPS_ROOT_PATH', $root . '/htdocs');
 require $root . '/htdocs/xoops_lib/vendor/autoload.php';
 
-$legacy = new \Xmf\I18n\Parser\LegacyDefineParser();
-$arrays = new \Xmf\I18n\Parser\ArrayCatalogParser();
+require $root . '/htdocs/class/language/LanguageCatalogs.php';
+require $root . '/htdocs/class/language/LanguagePackValidator.php';
+
+$validator = new LanguagePackValidator();
 $constants = [];
 // What a running site shows. The installer and the upgrade are gone by then, and site themes have packs of their own.
 $skip = ['htdocs/install', 'htdocs/themes', 'htdocs/uploads', 'htdocs/xoops_data', 'htdocs/xoops_lib/vendor'];
@@ -42,14 +44,8 @@ foreach ($files as $file) {
     if (1 !== preg_match('~/(?:language/english|locale/en(?:_US)?)(?:/.+)?\.php\z~', $path) || 'index.php' === $file->getFilename()) {
         continue;
     }
-    // The same way in which LanguagePackValidator reads a pack.
-    if (str_contains($path, '/locale/')) {
-        $names = array_keys($arrays->parseFile($file->getPathname()));
-    } else {
-        $names = array_map(static fn (object $entry): string => $entry->key, $legacy->parseFile($file->getPathname()));
-        $names = array_merge($names, array_diff(array_column($legacy->skippedDynamic(), 'name'), ['(dynamic)']));
-    }
-    foreach ($names as $name) {
+    // A site reads a pack in the same way.
+    foreach ($validator->extractConstants($file->getPathname()) as $name) {
         // The same text can be in several files; the first path in the alphabet names it.
         if (!isset($constants[$name]) || strcmp($path, $constants[$name]) < 0) {
             $constants[$name] = $path;
