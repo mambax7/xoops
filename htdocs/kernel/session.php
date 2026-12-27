@@ -330,7 +330,8 @@ class XoopsSessionHandler implements
             if (!$ok && !$last) {
                 // A server that refuses the condition must not cost the visitor the session: store without it.
                 error_log('XOOPS: the database refused to compare the session. ' . $this->db->error());
-                $try = 7;
+                $try   = 7;
+                $tried = null; // so an unchanged session gets its new time too
                 continue;
             }
             // No changed row: another request was faster, or everything was stored like this already. The next look tells.
