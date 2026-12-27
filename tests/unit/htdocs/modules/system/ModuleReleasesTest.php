@@ -68,6 +68,50 @@ final class ModuleReleasesTest extends TestCase
         );
     }
 
+    public function testLeavesOutReleasesForANewerSite(): void
+    {
+        defined('XOOPS_VERSION') || require_once XOOPS_ROOT_PATH . '/include/version.php';
+        $release = static fn (string $tag, string $day, ?string $notes): object => (object) [
+            'tag_name' => $tag, 'draft' => false, 'prerelease' => false, 'published_at' => "2026-01-{$day}T00:00:00Z", 'body' => $notes,
+        ];
+        $select = new ReflectionMethod(SystemModuleReleases::class, 'selectReleases');
+        $stable = static fn (string $notes): string => $select->invoke(null, [
+            $release('1.0.0', '01', null), $release('1.5.0', '02', $notes),
+        ])['stable'];
+        $xoops = explode('-', trim(str_replace('XOOPS', '', XOOPS_VERSION)))[0];
+
+        $this->assertSame('1.0.0', $stable('New! <!-- min_xoops: 99.0.0, min_php: 7.4 -->'));
+        $this->assertSame('1.0.0', $stable("<!-- min_xoops: 2.5.10,\nmin_php: 99.1 -->"));
+        $this->assertSame('1.5.0', $stable('<!-- min_xoops: ' . $xoops . '-Beta1, min_php: ' . PHP_VERSION . ' -->'));
+        $this->assertSame('1.5.0', $stable('In the text only: min_xoops: 99.0.0'));
+        $this->assertSame('1.5.0', $stable('<!-- min_xoops: soon -->'));
+    }
+
+    /** @return array<string, array{int, string, bool}> */
+    public static function redirects(): array
+    {
+        $new = 'https://api.github.com/repositories/286066540/releases';
+
+        return [
+            'list' => [301, $new . '?per_page=30', true],
+            'latest' => [301, $new . '/latest', true],
+            'temporary' => [307, $new . '/latest', true],
+            'no redirect' => [200, $new, false],
+            'other host' => [301, 'https://api.github.com.example.com/repositories/1/releases', false],
+            'no https' => [301, 'http://api.github.com/repositories/1/releases', false],
+            'other path' => [301, 'https://api.github.com/repositories/1/../../user', false],
+            'line break' => [301, $new . "\n", false],
+            'empty' => [301, '', false],
+        ];
+    }
+
+    #[DataProvider('redirects')]
+    public function testFollowsOnlyARepositoryWithANewPlace(int $status, string $target, bool $follow): void
+    {
+        $moved = new ReflectionMethod(SystemModuleReleases::class, 'movedTo');
+        $this->assertSame($follow ? $target : null, $moved->invoke(null, $status, $target));
+    }
+
     public function testRetainsDifferentResultsForMissingAndEmptyRepositories(): void
     {
         $fetch = new ReflectionMethod(SystemModuleReleases::class, 'fetchReleases');
@@ -86,6 +130,6 @@ final class ModuleReleasesTest extends TestCase
         $this->assertSame(['Example/module'], $repositories->invoke(null, ['module_github_repository' => 'Example/module'], 'sample'));
         $this->assertSame([], $repositories->invoke(null, ['module_github_repository' => 'Example/..'], 'sample'));
         $this->assertSame([], $repositories->invoke(null, [], 'system'));
-        $this->assertSame(['XoopsModules27x/sample', 'XoopsModules25x/sample'], $repositories->invoke(null, [], 'sample'));
+        $this->assertSame(['XoopsModules27x/sample', 'XoopsModules25x/sample', 'XoopsModules/sample'], $repositories->invoke(null, [], 'sample'));
     }
 }
