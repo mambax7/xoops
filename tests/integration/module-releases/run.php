@@ -23,6 +23,7 @@ define('XOOPS_ROOT_PATH', dirname(__DIR__, 3) . '/htdocs');
 define('XOOPS_PATH', XOOPS_ROOT_PATH . '/xoops_lib');
 define('XOOPS_TRUST_PATH', XOOPS_PATH);
 define('XOOPS_URL', 'http://localhost');
+define('XOOPS_VERSION', 'XOOPS 2.7.8');
 
 $fixture = sys_get_temp_dir() . '/xoops-module-releases-' . bin2hex(random_bytes(8));
 define('XOOPS_VAR_PATH', $fixture);
@@ -383,6 +384,61 @@ try {
     if (null === $next || !str_starts_with($next, '0-') || [4000] !== $timeouts
         || 'unchecked' !== SystemModuleReleases::forModule($slowModule)['state']) {
         throw new RuntimeException('A deadline reached between GitHub calls must leave the unfinished result unchecked.');
+    }
+
+    // A repository with a new owner: both requests go through the transport and count against the budget.
+    $list = 'https://api.github.com/repositories/286066540/releases?per_page=30';
+    $queries = [];
+    $moved = static function (string $url) use (&$queries, $response, $stable, $list): array {
+        $queries[] = $url;
+
+        return $url === $list ? $response([$stable]) : ['status' => 301, 'body' => '{}', 'redirect' => $list];
+    };
+    $result = SystemModuleReleases::forModule($batch[0], true, $moved);
+    if (['https://api.github.com/repos/FixtureOwner/batch-0/releases?per_page=30', $list] !== $queries
+        || '5.00_FINAL' !== ($result['tag'] ?? null)) {
+        throw new RuntimeException('The releases of a moved repository should be read at its new place.');
+    }
+    $queries = [];
+    $next = SystemModuleReleases::refreshModules($batch, '', $moved, $clock);
+    if (null === $next || !str_starts_with($next, '10-') || 20 !== count($queries)) {
+        throw new RuntimeException('A redirect must count against the request budget.');
+    }
+    $queries = [];
+    SystemModuleReleases::forModule($batch[0], true, static function (string $url) use (&$queries): array {
+        $queries[] = $url;
+
+        return ['status' => 301, 'body' => '', 'redirect' => 'https://example.com/repositories/1/releases'];
+    });
+    if (1 !== count($queries)) {
+        throw new RuntimeException('A redirect to another host must not be followed.');
+    }
+
+    // The 2.7.x repository only has releases for a newer XOOPS, the 2.5.x repository has one that fits.
+    $manifest = &$installable->getInfo();
+    unset($manifest['module_github_repository']);
+    unset($manifest);
+    $installable->setInfo('dirname', 'needs-more');
+    $installable->setInfo('version', '1.0.0');
+    $newer = ['tag_name' => 'v6.0.0', 'body' => 'New. <!-- min_xoops: 2.8.0, min_php: 8.2 -->'] + $stable;
+    $result = SystemModuleReleases::forModule($installable, true, static function (string $url) use ($response, $newer, $stable): array {
+        if (!str_contains($url, 'XoopsModules27x')) {
+            return $response([$stable]);
+        }
+
+        return str_ends_with($url, '/latest') ? ['status' => 200, 'body' => json_encode($newer, JSON_THROW_ON_ERROR)] : $response([$newer]);
+    });
+    if ('https://github.com/XoopsModules25x/needs-more/releases/tag/5.00_FINAL' !== ($result['url'] ?? null)) {
+        throw new RuntimeException('A repository without a fitting release should not hide the next one.');
+    }
+
+    // After an update of XOOPS or PHP the stored choice is no longer used.
+    $needsCache = $fixture . '/caches/module_releases/' . hash('sha256', XOOPS_URL . '|XoopsModules27x/needs-more') . '.json';
+    $snapshot = json_decode(file_get_contents($needsCache), true, 512, JSON_THROW_ON_ERROR);
+    $snapshot['site']['min_xoops'] = '2.7.7';
+    file_put_contents($needsCache, json_encode($snapshot, JSON_THROW_ON_ERROR));
+    if ('unchecked' !== SystemModuleReleases::forModule($installable)['state']) {
+        throw new RuntimeException('A choice made for another version of the site must be checked again.');
     }
     echo "PASS: module release discovery, comparison and cache isolation\n";
 } finally {
