@@ -59,6 +59,9 @@ class XoopsSessionHandler implements
      */
     protected array $rowExistedAtRead = [];
 
+    /** @var array<string, string> the sessions as this request read them */
+    private array $dataAtRead = [];
+
     public function __construct(XoopsDatabase $db)
     {
         global $xoopsConfig;
@@ -247,6 +250,8 @@ class XoopsSessionHandler implements
             }
         }
 
+        $this->dataAtRead[$sessionId] = (string) $sess_data;
+
         return $sess_data;
     }
 
@@ -262,18 +267,10 @@ class XoopsSessionHandler implements
         // an ID whose row did not exist (new, or regenerated mid-request) is
         // inserted - the same gate as updateTimestamp().
         if (!empty($this->rowExistedAtRead[$sessionId])) {
-            $sql = sprintf(
-                'UPDATE %s SET sess_updated = %u, sess_data = %s, sess_ip = %s WHERE sess_id = %s',
-                $this->db->prefix('session'),
-                $now,
-                $this->db->quote($data),
-                $this->db->quote($remoteAddress),
-                $sid
-            );
-            $ok = $this->db->exec($sql);
+            $ok = $this->updateRow($sessionId, $data, $now, $remoteAddress);
             $this->update_cookie();
 
-            return (bool) $ok;
+            return $ok;
         }
 
         $sql = sprintf(
@@ -295,6 +292,42 @@ class XoopsSessionHandler implements
         // update_cookie() is a no-op; retained for API compatibility
         $this->update_cookie();
         return (bool)$ok;
+    }
+
+    /**
+     * Store a session in its existing row, together with the form tokens that parallel requests changed.
+     *
+     * The row is only changed while it still has the contents that were joined; otherwise they are joined again.
+     */
+    private function updateRow(string $sessionId, string $data, int $now, string $remoteAddress): bool
+    {
+        require_once XOOPS_ROOT_PATH . '/class/XoopsSessionTokens.php';
+        $table = $this->db->prefix('session');
+        $sid   = $this->db->quote($sessionId);
+        for ($try = 1; $try <= 4; ++$try) {
+            $result = isset($this->dataAtRead[$sessionId]) ? $this->db->query(sprintf('SELECT sess_data FROM %s WHERE sess_id = %s', $table, $sid)) : false;
+            $row    = $this->db->isResultSet($result) ? $this->db->fetchRow($result) : null;
+            if (false === $row) {
+                return true; // a parallel request ended the session
+            }
+            $stored = is_array($row) ? (string) $row[0] : null;
+            $joined = null === $stored ? $data : XoopsSessionTokens::merge($this->dataAtRead[$sessionId], $stored, $data);
+            $last   = null === $stored || 4 === $try;
+            $ok     = $this->db->exec(sprintf(
+                'UPDATE %s SET sess_updated = %u, sess_data = %s, sess_ip = %s WHERE sess_id = %s',
+                $table,
+                $now,
+                $this->db->quote($joined),
+                $this->db->quote($remoteAddress),
+                $sid
+            ) . ($last ? '' : ' AND MD5(sess_data) = ' . $this->db->quote(md5((string) $stored))));
+            // No changed row also means that everything was stored like this already.
+            if (!$ok || $last || $stored === $joined || $this->db->getAffectedRows() > 0) {
+                break;
+            }
+        }
+
+        return (bool) $ok;
     }
 
     public function destroy(string $sessionId): bool
