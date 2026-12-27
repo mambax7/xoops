@@ -1,5 +1,19 @@
 <?php
 
+/**
+ * Tests of the form tokens of parallel requests
+ *
+ * You may not change or alter any portion of this comment or credits
+ * of supporting developers from this source code or any supporting source code
+ * which is considered copyrighted (c) material of the original comment or credit authors.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
+
 declare(strict_types=1);
 
 namespace xoopsclass;
@@ -24,6 +38,19 @@ require_once XOOPS_ROOT_PATH . '/class/XoopsSessionTokens.php';
 #[CoversClass(\XoopsSessionTokens::class)]
 final class XoopsSessionTokensTest extends TestCase
 {
+    private string $format = 'php';
+
+    protected function setUp(): void
+    {
+        $this->format = (string) ini_get('session.serialize_handler');
+        ini_set('session.serialize_handler', 'php');
+    }
+
+    protected function tearDown(): void
+    {
+        ini_set('session.serialize_handler', $this->format);
+    }
+
     /** @param list<string> $tokens */
     private static function session(array $tokens, array $more = [], int $expire = 1000): string
     {
