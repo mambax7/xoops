@@ -3,6 +3,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 2.8.0 after Alpha 4           unreleased
 ===================================
+- Before a module is installed or updated, XOOPS warns when the site has an older PHP or XOOPS than the module asks for in min_php and min_xoops. You can still continue, at your own risk. Before, the module gave no sign until it failed.
 - The check of the templates in the upgrade is made for Smarty 5. It names each theme and module, says what stops now and what can wait, and what to do, with one button for the repair. It keeps a copy of every file that it changes. False alarms are gone.
 - Templates can use common PHP functions again, such as <{$name|ucwords}> or <{if floor($x) > 1}>. Smarty 5 stopped with "unknown modifier".
 - The upgrade checks the templates much faster. On a site with 235 modules on Windows the check needed minutes and could reach the time limit. Folders in "modules" that are no modules, such as backups, are left out, and the page names them.
