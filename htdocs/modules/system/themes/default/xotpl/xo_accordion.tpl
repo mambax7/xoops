@@ -115,7 +115,7 @@
                 <td><a rel="external" href="https://github.com/XoopsThemes"><{$smarty.const._OXYGEN_XOOPSTHEME}></a></td>
             </tr>
             <tr>
-                <td><a rel="external" href="https://github.com/XoopsModules25x"><{$smarty.const._OXYGEN_XOOPSMODULES}></a></td>
+                <td><a rel="external" href="https://github.com/XoopsModules"><{$smarty.const._OXYGEN_XOOPSMODULES}></a></td>
 
             </tr>
         </table>
