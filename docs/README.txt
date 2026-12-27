@@ -121,7 +121,7 @@ before reopening the site.
 
 For developers
 -----------------------------------
-- modules/system/themes/modern/README.md: numbers of a module on the start page
+- htdocs/modules/system/themes/modern/README.md: numbers of a module on the start page
 - docs/multilingual-integration.md: texts and languages
 - htdocs/xoops_lib/README.md: Composer and the bundled libraries
 - Debugbar is a module of its own:

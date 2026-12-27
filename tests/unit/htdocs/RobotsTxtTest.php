@@ -12,8 +12,12 @@ use PHPUnit\Framework\TestCase;
 /**
  * What the shipped robots.txt lets search engines load, read by the rules of RFC 9309.
  *
+ * @category    Tests
+ * @package     core
+ * @author      XOOPS Development Team
  * @copyright   (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license     GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link        https://xoops.org
  */
 #[CoversNothing]
 final class RobotsTxtTest extends TestCase
@@ -38,6 +42,9 @@ final class RobotsTxtTest extends TestCase
         yield 'style of a theme with a version' => ['/themes/xbootstrap5/css/style.css?v=1', true];
         yield 'picture of a theme' => ['/themes/xbootstrap5/images/logo.png', true];
         yield 'template of a theme' => ['/themes/xbootstrap5/theme.tpl', false];
+        yield 'template of a style' => ['/themes/custom/theme.css.tpl', false];
+        yield 'data beside a script' => ['/themes/custom/data.json', false];
+        yield 'font with a version' => ['/themes/custom/fonts/icons.woff2?v=7', true];
         yield 'script of the core' => ['/include/xoops.js', true];
         yield 'code of the core' => ['/include/common.php', false];
         yield 'script of an editor' => ['/class/xoopseditor/sceditor/sceditor.min.js', true];

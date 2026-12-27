@@ -313,7 +313,9 @@ final class CheckLogin2faTest extends TestCase
         $this->execute();
         self::assertSame([], $GLOBALS['sandboxEvents'], 'opening the page is no attempt');
 
-        $this->post(['code' => '000000']);
+        $valid = [$this->code(-1), $this->code(), $this->code(1), $this->code(2)];
+        $wrong = current(array_diff(['000000', '000001', '000002', '000003', '000004'], $valid));
+        $this->post(['code' => $wrong]);
         $this->execute();
         self::assertSame([[$event, ['uid' => 9, 'locked' => false]]], $GLOBALS['sandboxEvents']);
 
@@ -347,6 +349,7 @@ final class CheckLogin2faTest extends TestCase
             // a listener that fails changes nothing for the visitor
             $GLOBALS['sandboxAccept']   = false;
             $GLOBALS['sandboxListener'] = new \RuntimeException('listener');
+            $GLOBALS['sandboxEvents']   = [];
             $this->pending();
             $GLOBALS['sandboxFailure'] = ['locked' => false, 'transitioned' => false];
             [$what, $vars] = $this->execute();
@@ -354,6 +357,7 @@ final class CheckLogin2faTest extends TestCase
             restore_error_handler();
         }
         self::assertSame(['rendered', _US_2FA_BADCODE], [$what, $vars['error']]);
+        self::assertCount(1, $GLOBALS['sandboxEvents'], 'the listener that failed was called');
     }
 
     #[Test]

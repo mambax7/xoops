@@ -12,8 +12,12 @@ use PHPUnit\Framework\TestCase;
 /**
  * VARCHAR(n) holds n characters, whatever the number of their bytes.
  *
+ * @category    Tests
+ * @package     core
+ * @author      XOOPS Development Team
  * @copyright   (c) 2000-2026 XOOPS Project (https://xoops.org)
  * @license     GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link        https://xoops.org
  */
 #[CoversNothing]
 final class XoopsObjectTextLengthTest extends TestCase

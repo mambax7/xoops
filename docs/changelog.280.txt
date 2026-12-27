@@ -5,7 +5,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 - robots.txt lets search engines load the images, styles and scripts of the site, so they can show its pages and find its pictures. Documents in uploads, templates and code stay out. An update replaces the file: keep your own if you have changed it.
 - The length of a text is counted in characters. Before, a name with umlauts, or in Greek, Russian, Arabic or Chinese, was refused although it fits into its field.
-- The start page of Modern shows under "Needs you" what waits in any module that reports it, and a list "Most read". Modules use the new entries "attention" and "popular" of their widget; see modules/system/themes/modern/README.md.
+- The start page of Modern shows under "Needs you" what waits in any module that reports it, and a list "Most read". Modules use the new entries "attention" and "popular" of their widget; see htdocs/modules/system/themes/modern/README.md.
 - Modules can react to a wrong second factor at sign-in, with the event core.behavior.user.secondfactor.failed. It names the user and whether the sign-in is locked, never the code.
 - docs/README.txt is written new for XOOPS 2.8.
 - New sites: all tables of the core, Private Messaging, User Profile and Protector are InnoDB. A crash of the server no longer damages them, and a write locks single rows in place of the whole table. Existing sites keep their tables for now; the upgrade to 2.8.0 will convert them.
