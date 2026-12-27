@@ -89,8 +89,10 @@ final class XoopsSessionTokens
                 // Each of the requests can have given the open forms more time.
                 $tokens[$id]['expire'] = max((int) $token['expire'], (int) ($newTokens[$id]['expire'] ?? 0));
             }
+            if (isset($own[$name])) {
+                $own[$name] = serialize(array_values(array_intersect_key($newTokens, $tokens)));
+            }
             $new[$name] = serialize(array_values(array_slice($tokens, -self::MAX_TOKENS_PER_NAME)));
-            $own[$name] = serialize(array_values(array_intersect_key($newTokens, $tokens)));
         }
 
         $merged = self::text($new);
