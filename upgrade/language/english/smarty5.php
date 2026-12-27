@@ -53,6 +53,7 @@ define('_XOOPS_SMARTY5_GATE_RESCAN', 'Re-scan');
 define('_XOOPS_SMARTY5_GATE_OVERRIDE_LABEL', 'I understand that the template(s) listed above contain Smarty-4-incompatible tags that will not render, and I choose to proceed anyway.');
 define('_XOOPS_SMARTY5_GATE_OVERRIDE_BUTTON', 'Proceed despite blockers');
 define('_XOOPS_SMARTY5_GATE_PROCEED', 'No blockers found — you may proceed with the upgrade.');
+define('_XOOPS_SMARTY5_LEFT_OUT', 'These folders in "modules" are not checked, because they are no modules: %s');
 
 // --- Scanner offer (welcome panel) ---
 define(

@@ -14,11 +14,12 @@ namespace Xoops\Upgrade;
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 use Xmf\Assert;
+use FilesystemIterator;
 use InvalidArgumentException;
-use RecursiveIteratorIterator;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use SplFileInfo;
-use SplFileObject;
 
 /**
  * XOOPS Upgrade ScannerWalker
@@ -67,6 +68,21 @@ class ScannerWalker
         '/caches/smarty_compile/',
     ];
 
+    /** Files until the time limit starts again */
+    private const FILES_PER_LIMIT = 200;
+
+    private const SECONDS_PER_LIMIT = 60;
+
+    /**
+     * The files that were found, by directory: one page can check the same templates several times.
+     *
+     * @var array<string, list<string>>
+     */
+    private static $found = [];
+
+    /** @var int files until now */
+    private $files = 0;
+
     /**
      * @var ScannerProcess
      */
@@ -102,6 +118,35 @@ class ScannerWalker
         Assert::stringNotEmpty($directory, 'Directory must be a string value');
         Assert::directory($directory, 'Directory must be a directory');
         $this->directories[] = $directory;
+    }
+
+    /**
+     * Add the folder of the modules
+     *
+     * Only modules are scanned. Other folders in it, such as copies that somebody
+     * keeps there, are never loaded, so their templates cannot stop the upgrade.
+     *
+     * @param string $directory
+     * @return list<string> names of the folders that are left out
+     * @throws InvalidArgumentException
+     */
+    public function addModules($directory)
+    {
+        Assert::directory($directory, 'Directory must be a directory');
+        $leftOut = [];
+        foreach (new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS) as $folder) {
+            if (!$folder->isDir()) {
+                continue;
+            }
+            if (is_file($folder->getPathname() . '/xoops_version.php')) {
+                $this->addDirectory($folder->getPathname());
+            } else {
+                $leftOut[] = $folder->getFilename();
+            }
+        }
+        sort($leftOut);
+
+        return $leftOut;
     }
 
     /**
@@ -157,28 +202,58 @@ class ScannerWalker
     public function runScan()
     {
         foreach ($this->directories as $workingDirectory) {
-            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($workingDirectory));
-            /** @var SplFileInfo $fileInfo */
-            foreach ($iterator as $fileInfo) {
-                if ($fileInfo->isDir() || !$fileInfo->isReadable()) {
-                    continue;
-                }
-
-                if ($this->isSkipped($fileInfo->getPathname())) {
-                    continue;
-                }
-
-                $ext = $fileInfo->getExtension();
-                if (in_array($ext, $this->extList, true)) {
-                    $this->output->addToCount('checked');
-                    /** @var SplFileObject $file */
-                    $length = $fileInfo->getSize();
-                    if ($length > 0) {
-                        $this->process->inspectFile($fileInfo);
-                    }
+            foreach ($this->findFiles($workingDirectory) as $pathname) {
+                $this->allowMoreTime();
+                $fileInfo = new SplFileInfo($pathname);
+                $this->output->addToCount('checked');
+                if ($fileInfo->getSize() > 0) {
+                    $this->process->inspectFile($fileInfo);
                 }
             }
         }
         $this->output->outputWrapUp();
+    }
+
+    /** A site with many modules needs longer than one time limit allows. */
+    private function allowMoreTime(): void
+    {
+        if (0 === $this->files++ % self::FILES_PER_LIMIT && function_exists('set_time_limit')) {
+            @set_time_limit(self::SECONDS_PER_LIMIT);
+        }
+    }
+
+    /**
+     * The readable files with one of the extensions, without those in skipped directories.
+     *
+     * The name decides first. Whether a file is readable is a question for the
+     * templates only: on Windows it takes about a millisecond, and a site can
+     * have more than 100,000 images and scripts.
+     *
+     * @param string $directory
+     * @return list<string>
+     */
+    private function findFiles($directory)
+    {
+        $key = implode('|', [$directory, implode(',', $this->extList), implode(',', $this->skipSegments)]);
+        if (!isset(self::$found[$key])) {
+            $filter = new RecursiveCallbackFilterIterator(
+                new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+                function (SplFileInfo $entry, $path, RecursiveDirectoryIterator $iterator): bool {
+                    return $iterator->hasChildren()
+                        ? !$this->isSkipped($entry->getPathname() . '/')
+                        : in_array($entry->getExtension(), $this->extList, true) && !$this->isSkipped($entry->getPathname());
+                }
+            );
+            $files = [];
+            foreach (new RecursiveIteratorIterator($filter) as $fileInfo) {
+                $this->allowMoreTime();
+                if (!$fileInfo->isDir() && $fileInfo->isReadable()) {
+                    $files[] = $fileInfo->getPathname();
+                }
+            }
+            self::$found[$key] = $files;
+        }
+
+        return self::$found[$key];
     }
 }
