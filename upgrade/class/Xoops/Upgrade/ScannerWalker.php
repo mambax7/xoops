@@ -125,6 +125,7 @@ class ScannerWalker
      *
      * Only modules are scanned. Other folders in it, such as copies that somebody
      * keeps there, are never loaded, so their templates cannot stop the upgrade.
+     * Links are not followed: a repair must not write outside of the site.
      *
      * @param string $directory
      * @return list<string> names of the folders that are left out
@@ -138,7 +139,7 @@ class ScannerWalker
             if (!$folder->isDir()) {
                 continue;
             }
-            if (is_file($folder->getPathname() . '/xoops_version.php')) {
+            if (!$folder->isLink() && is_file($folder->getPathname() . '/xoops_version.php')) {
                 $this->addDirectory($folder->getPathname());
             } else {
                 $leftOut[] = $folder->getFilename();
@@ -239,6 +240,8 @@ class ScannerWalker
             $filter = new RecursiveCallbackFilterIterator(
                 new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
                 function (SplFileInfo $entry, $path, RecursiveDirectoryIterator $iterator): bool {
+                    $this->allowMoreTime(); // for images and scripts too
+
                     return $iterator->hasChildren()
                         ? !$this->isSkipped($entry->getPathname() . '/')
                         : in_array($entry->getExtension(), $this->extList, true) && !$this->isSkipped($entry->getPathname());
@@ -246,7 +249,6 @@ class ScannerWalker
             );
             $files = [];
             foreach (new RecursiveIteratorIterator($filter) as $fileInfo) {
-                $this->allowMoreTime();
                 if (!$fileInfo->isDir() && $fileInfo->isReadable()) {
                     $files[] = $fileInfo->getPathname();
                 }

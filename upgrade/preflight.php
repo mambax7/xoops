@@ -547,7 +547,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
 
         if (!empty($s5['leftOut'])) {
             // The upgrade texts of other languages can be older.
-            defined('_XOOPS_SMARTY5_LEFT_OUT') || define('_XOOPS_SMARTY5_LEFT_OUT', 'These folders in "modules" are not checked, because they are no modules: %s');
+            defined('_XOOPS_SMARTY5_LEFT_OUT') || define('_XOOPS_SMARTY5_LEFT_OUT', 'These folders in "modules" are not checked, because they are no modules, or only links: %s');
             echo '<div class="alert alert-info">' . htmlspecialchars(sprintf(_XOOPS_SMARTY5_LEFT_OUT, implode(', ', $s5['leftOut'])), ENT_QUOTES, 'UTF-8') . '</div>';
         }
 

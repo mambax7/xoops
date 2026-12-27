@@ -115,6 +115,23 @@ final class ScannerWalkerTest extends TestCase
     }
 
     #[Test]
+    public function aLinkInTheFolderOfTheModulesIsNotFollowed(): void
+    {
+        if ('\\' === DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('creating a symlink needs a privilege on Windows');
+        }
+        symlink($this->root . '/backup/news', $this->root . '/linked');
+        try {
+            [$seen, $leftOut] = $this->scan(true);
+        } finally {
+            unlink($this->root . '/linked');
+        }
+
+        self::assertSame(['backup', 'linked'], $leftOut);
+        self::assertSame([], preg_grep('/^linked/', $seen));
+    }
+
+    #[Test]
     public function aSecondCheckOfTheSamePageSeesTheSameFiles(): void
     {
         self::assertSame($this->scan(true), $this->scan(true));
