@@ -25,7 +25,8 @@ Keys, generated PHP fixture slices and PHP session files stay in that
 temporary directory and are removed. A killed process may leave these
 explicitly named test artifacts; it never deletes the supplied database.
 
-CI supplies a disposable MySQL 8.0 service for each PHP version. The script
+CI supplies a disposable database, another one for each PHP version: MySQL 8.0,
+8.4 and 26.10, MariaDB 10.11 and 12.3. The script
 does not require PHPUnit or a new Composer dependency. Failures throw even
 when PHP's `assert()` has been compiled out.
 
