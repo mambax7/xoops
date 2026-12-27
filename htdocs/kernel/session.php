@@ -322,8 +322,8 @@ class XoopsSessionHandler implements
                 $this->db->quote($remoteAddress),
                 $sid
             ) . ($last ? '' : ' AND MD5(sess_data) = ' . $this->db->quote(md5((string) $stored))));
-            // No changed row also means that everything was stored like this already.
-            if (!$ok || $last || $stored === $joined || $this->db->getAffectedRows() > 0) {
+            // No changed row: another request was faster, or everything was stored like this already.
+            if (!$ok || $last || $this->db->getAffectedRows() > 0) {
                 break;
             }
         }
