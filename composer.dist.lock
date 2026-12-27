@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d65857b9f0015b623b0904a4cdc54610",
+    "content-hash": "081aa9deae2ebfdd20b3730af0b3e8b3",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
@@ -2929,16 +2929,16 @@
         },
         {
             "name": "xoops/moduletools",
-            "version": "v1.12.0",
+            "version": "v1.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/moduletools.git",
-                "reference": "b675b7efdbdee7b2e00d645a01817777a29cf3ce"
+                "reference": "d4d66592083a16ce66499a135c6b5f0aef66a2c2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/b675b7efdbdee7b2e00d645a01817777a29cf3ce",
-                "reference": "b675b7efdbdee7b2e00d645a01817777a29cf3ce",
+                "url": "https://api.github.com/repos/XOOPS/moduletools/zipball/d4d66592083a16ce66499a135c6b5f0aef66a2c2",
+                "reference": "d4d66592083a16ce66499a135c6b5f0aef66a2c2",
                 "shasum": ""
             },
             "require": {
@@ -2991,8 +2991,8 @@
                 "issues": "https://github.com/XOOPS/moduletools/issues",
                 "source": "https://github.com/XOOPS/moduletools"
             },
-            "time": "2026-12-23T07:40:09+00:00",
-            "published-time": "2026-12-23T07:41:05+00:00"
+            "time": "2026-12-27T06:54:09+00:00",
+            "published-time": "2026-12-27T07:13:58+00:00"
         },
         {
             "name": "xoops/regdom",
@@ -3136,16 +3136,16 @@
         },
         {
             "name": "xoops/xmf",
-            "version": "v1.6.2",
+            "version": "v1.6.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/xmf.git",
-                "reference": "359648ca3eaa254be7e6adc95e4647893ed6eebe"
+                "reference": "084d30c6eb5e393765279b933c1afc071ebe9ed0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/359648ca3eaa254be7e6adc95e4647893ed6eebe",
-                "reference": "359648ca3eaa254be7e6adc95e4647893ed6eebe",
+                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/084d30c6eb5e393765279b933c1afc071ebe9ed0",
+                "reference": "084d30c6eb5e393765279b933c1afc071ebe9ed0",
                 "shasum": ""
             },
             "require": {
@@ -3216,8 +3216,8 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-23T23:29:46+00:00",
-            "published-time": "2026-12-24T01:10:44+00:00"
+            "time": "2026-12-27T07:14:36+00:00",
+            "published-time": "2026-12-27T07:15:03+00:00"
         }
     ],
     "packages-dev": [
