@@ -254,7 +254,7 @@ final class SystemModuleReleases
             }
             $snapshot = null === $releases
                 ? self::failedSnapshot($path)
-                : ['expires' => time() + self::CACHE_TTL, 'releases' => $releases];
+                : ['expires' => time() + self::CACHE_TTL, 'releases' => $releases, 'site' => self::site()];
             if (!self::writeSnapshot($path, $snapshot)) {
                 self::warnCacheFailure();
             }
@@ -281,7 +281,8 @@ final class SystemModuleReleases
         $snapshot = is_string($body) ? json_decode($body, true) : null;
         $expires = $snapshot['expires'] ?? null;
 
-        if (!is_int($expires)) {
+        // After an update of XOOPS or PHP, other releases may fit.
+        if (!is_int($expires) || (isset($snapshot['site']) && self::site() !== $snapshot['site'])) {
             return null;
         }
         if ($expires > time() || (isset($snapshot['releases']) && ($includeExpired || ($snapshot['stale'] ?? false) === true))) {
@@ -336,11 +337,33 @@ final class SystemModuleReleases
         trigger_error('Could not cache the module release check.', E_USER_WARNING);
     }
 
+    /**
+     * GitHub answers for a repository with a new owner or name with an address that holds its number.
+     * The second request uses the same transport, so it counts against the budget.
+     *
+     * @return array{status: int, body: string, redirect?: string}|null
+     */
+    private static function ask(string $url, callable $request): ?array
+    {
+        $response = $request($url);
+        $moved = self::movedTo($response['status'] ?? 0, $response['redirect'] ?? '');
+
+        return null === $moved ? $response : $request($moved);
+    }
+
+    /** The releases of the same repository at its new place, or null for any other answer. */
+    private static function movedTo(int $status, string $target): ?string
+    {
+        return in_array($status, [301, 302, 307, 308], true)
+            && 1 === preg_match('~\Ahttps://api\.github\.com/repositories/[0-9]{1,20}/releases(?:/latest|\?per_page=30)?\z~', $target)
+            ? $target : null;
+    }
+
     /** @return array<string, bool|string>|null */
     private static function fetchReleases(string $repository, callable $request): ?array
     {
         $base = 'https://api.github.com/repos/' . $repository . '/releases';
-        $response = $request($base . '?per_page=30');
+        $response = self::ask($base . '?per_page=30', $request);
         if (self::DEFERRED_REQUEST === ($response['status'] ?? null)) {
             return ['deferred' => true];
         }
@@ -358,7 +381,7 @@ final class SystemModuleReleases
         $releases = self::selectReleases($entries);
         if ('' === $releases['stable']) {
             // An active prerelease series can push the last stable release off page one.
-            $response = $request($base . '/latest');
+            $response = self::ask($base . '/latest', $request);
             if (self::DEFERRED_REQUEST === ($response['status'] ?? null)) {
                 return ['deferred' => true];
             }
@@ -386,11 +409,9 @@ final class SystemModuleReleases
         if (!is_string($notes)) {
             return true;
         }
-        $xoops = explode('-', trim(str_ireplace('XOOPS', '', XOOPS_VERSION)))[0];
-        $php = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION;
-        foreach (['min_xoops' => $xoops, 'min_php' => $php] as $name => $site) {
+        foreach (self::site() as $name => $version) {
             if (1 === preg_match('/<!--[^>]*\b' . $name . ':\s*(\d{1,6}(?:\.\d{1,6}){0,3})/', $notes, $needed)
-                && version_compare($site, $needed[1], '<')) {
+                && version_compare($version, $needed[1], '<')) {
                 return false;
             }
         }
@@ -398,18 +419,28 @@ final class SystemModuleReleases
         return true;
     }
 
+    /** @return array{min_xoops: string, min_php: string} The versions of this site, by the names of the needs. */
+    private static function site(): array
+    {
+        return [
+            'min_xoops' => explode('-', trim(str_ireplace('XOOPS', '', XOOPS_VERSION)))[0],
+            'min_php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION,
+        ];
+    }
+
     /**
      * Select by publication time. A version comparison is only used for the update indicator.
      * Releases that ask for a newer XOOPS or PHP are left out.
      *
      * @param array<int, mixed> $entries GitHub release objects.
-     * @return array{latest: string, stable: string, latest_version: string, stable_version: string}
+     * @return array{latest: string, stable: string, latest_version: string, stable_version: string, empty?: true}
      */
     private static function selectReleases(array $entries): array
     {
         $latest = $stable = '';
         $latestVersion = $stableVersion = '';
         $latestDate = $stableDate = '';
+        $needsMore = false;
         foreach ($entries as $release) {
             if (!($release instanceof \stdClass) || false !== ($release->draft ?? null)
                 || !is_string($release->tag_name ?? null) || '' === $release->tag_name || !is_bool($release->prerelease ?? null)
@@ -418,6 +449,7 @@ final class SystemModuleReleases
                 continue;
             }
             if (!self::fitsThisSite($release->body ?? null)) {
+                $needsMore = true;
                 continue;
             }
             $version = self::normalizeVersion($release->tag_name);
@@ -441,39 +473,18 @@ final class SystemModuleReleases
             }
         }
 
-        return ['latest' => $latest, 'stable' => $stable, 'latest_version' => $latestVersion, 'stable_version' => $stableVersion];
+        // Without a release that fits, the next repository may have one.
+        return ['latest' => $latest, 'stable' => $stable, 'latest_version' => $latestVersion, 'stable_version' => $stableVersion]
+            + ($needsMore && '' === $latest ? ['empty' => true] : []);
     }
 
-    /** @return array{status: int, body: string}|null */
+    /** @return array{status: int, body: string, redirect: string}|null */
     private static function request(string $url, int $milliseconds = 4000): ?array
     {
         if (!extension_loaded('curl')) {
             return null;
         }
-        $started = hrtime(true);
-        $response = self::send($url, $milliseconds);
-        // GitHub answers for a repository with a new owner or name with its number. Nothing else is followed.
-        $moved = null === $response ? null : self::movedTo($response['status'], $response['redirect']);
-        if (null !== $moved) {
-            $left = $milliseconds - (int) ((hrtime(true) - $started) / 1e6);
-            $response = $left > 0 ? self::send($moved, $left) : null;
-        }
-
-        return null === $response ? null : ['status' => $response['status'], 'body' => $response['body']];
-    }
-
-    /** The releases of the same repository at its new place, or null for any other answer. */
-    private static function movedTo(int $status, string $target): ?string
-    {
-        return in_array($status, [301, 302, 307, 308], true)
-            && 1 === preg_match('~\Ahttps://api\.github\.com/repositories/[0-9]{1,20}/releases(?:/latest|\?per_page=30)?\z~', $target)
-            ? $target : null;
-    }
-
-    /** @return array{status: int, body: string, redirect: string}|null */
-    private static function send(string $url, int $milliseconds): ?array
-    {
-        // The API host is fixed and repository paths are validated.
+        // The API host is fixed and repository paths are validated. ask() decides about redirects.
         $request = curl_init($url);
         if (false === $request) {
             return null;
