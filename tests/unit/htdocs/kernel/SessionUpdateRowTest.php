@@ -22,7 +22,7 @@ final class SessionUpdateRowTest extends TestCase
     private array $sent = [];
 
     /** @param \Closure(string): bool $exec what the server answers */
-    private function store(\Closure $exec): bool
+    private function store(\Closure $exec, string $data = 'a|i:2;'): bool
     {
         require_once XOOPS_ROOT_PATH . '/class/database/database.php';
         require_once XOOPS_ROOT_PATH . '/class/database/mysqldatabase.php';
@@ -45,7 +45,7 @@ final class SessionUpdateRowTest extends TestCase
         $class->getProperty('dataAtRead')->setValue($handler, ['id' => 'a|i:1;']);
         $log = ini_set('error_log', 'Windows' === PHP_OS_FAMILY ? 'NUL' : '/dev/null');
         try {
-            return $class->getMethod('updateRow')->invoke($handler, 'id', 'a|i:2;', 1, '127.0.0.1');
+            return $class->getMethod('updateRow')->invoke($handler, 'id', $data, 1, '127.0.0.1');
         } finally {
             ini_set('error_log', (string) $log);
         }
@@ -64,7 +64,14 @@ final class SessionUpdateRowTest extends TestCase
         self::assertTrue($this->store(static fn (string $sql): bool => !str_contains($sql, ' AND ')));
         self::assertCount(2, $this->sent);
         self::assertStringContainsString("sess_data = 'a|i:2;'", $this->sent[1]);
-        self::assertStringNotContainsString(' AND ', $this->sent[1]);
+        self::assertStringEndsWith("WHERE sess_id = 'id'", $this->sent[1]);
+    }
+
+    public function testAnUnchangedSessionGetsItsNewTimeWhenTheServerRefusesTheComparison(): void
+    {
+        self::assertTrue($this->store(static fn (string $sql): bool => !str_contains($sql, ' AND '), 'a|i:1;'));
+        self::assertCount(2, $this->sent);
+        self::assertStringEndsWith("WHERE sess_id = 'id'", $this->sent[1]);
     }
 
     public function testAServerThatRefusesEverythingIsAskedTwice(): void
