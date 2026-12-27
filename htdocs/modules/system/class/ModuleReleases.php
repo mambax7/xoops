@@ -190,7 +190,7 @@ final class SystemModuleReleases
             return [];
         }
 
-        return ['XoopsModules27x/' . $dirname, 'XoopsModules25x/' . $dirname];
+        return ['XoopsModules27x/' . $dirname, 'XoopsModules25x/' . $dirname, 'XoopsModules/' . $dirname];
     }
 
     private static function isRepository(string $repository): bool
@@ -377,7 +377,30 @@ final class SystemModuleReleases
     }
 
     /**
+     * One repository can hold versions for several lines of XOOPS. The text of a release can name
+     * what it needs in a comment: <!-- min_xoops: 2.8.0, min_php: 8.4 -->. Without it, every release fits.
+     * Suffixes do not count, as in XoopsModule::versionCompare().
+     */
+    private static function fitsThisSite(mixed $notes): bool
+    {
+        if (!is_string($notes)) {
+            return true;
+        }
+        $xoops = explode('-', trim(str_ireplace('XOOPS', '', XOOPS_VERSION)))[0];
+        $php = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION;
+        foreach (['min_xoops' => $xoops, 'min_php' => $php] as $name => $site) {
+            if (1 === preg_match('/<!--[^>]*\b' . $name . ':\s*(\d{1,6}(?:\.\d{1,6}){0,3})/', $notes, $needed)
+                && version_compare($site, $needed[1], '<')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Select by publication time. A version comparison is only used for the update indicator.
+     * Releases that ask for a newer XOOPS or PHP are left out.
      *
      * @param array<int, mixed> $entries GitHub release objects.
      * @return array{latest: string, stable: string, latest_version: string, stable_version: string}
@@ -392,6 +415,9 @@ final class SystemModuleReleases
                 || !is_string($release->tag_name ?? null) || '' === $release->tag_name || !is_bool($release->prerelease ?? null)
                 || !is_string($release->published_at ?? null)
                 || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D', $release->published_at)) {
+                continue;
+            }
+            if (!self::fitsThisSite($release->body ?? null)) {
                 continue;
             }
             $version = self::normalizeVersion($release->tag_name);
@@ -424,7 +450,30 @@ final class SystemModuleReleases
         if (!extension_loaded('curl')) {
             return null;
         }
-        // The API host is fixed and repository paths are validated. Never follow redirects.
+        $started = hrtime(true);
+        $response = self::send($url, $milliseconds);
+        // GitHub answers for a repository with a new owner or name with its number. Nothing else is followed.
+        $moved = null === $response ? null : self::movedTo($response['status'], $response['redirect']);
+        if (null !== $moved) {
+            $left = $milliseconds - (int) ((hrtime(true) - $started) / 1e6);
+            $response = $left > 0 ? self::send($moved, $left) : null;
+        }
+
+        return null === $response ? null : ['status' => $response['status'], 'body' => $response['body']];
+    }
+
+    /** The releases of the same repository at its new place, or null for any other answer. */
+    private static function movedTo(int $status, string $target): ?string
+    {
+        return in_array($status, [301, 302, 307, 308], true)
+            && 1 === preg_match('~\Ahttps://api\.github\.com/repositories/[0-9]{1,20}/releases(?:/latest|\?per_page=30)?\z~', $target)
+            ? $target : null;
+    }
+
+    /** @return array{status: int, body: string, redirect: string}|null */
+    private static function send(string $url, int $milliseconds): ?array
+    {
+        // The API host is fixed and repository paths are validated.
         $request = curl_init($url);
         if (false === $request) {
             return null;
@@ -448,6 +497,10 @@ final class SystemModuleReleases
             return null;
         }
 
-        return ['status' => (int) curl_getinfo($request, CURLINFO_RESPONSE_CODE), 'body' => $body];
+        return [
+            'status' => (int) curl_getinfo($request, CURLINFO_RESPONSE_CODE),
+            'body' => $body,
+            'redirect' => (string) curl_getinfo($request, CURLINFO_REDIRECT_URL),
+        ];
     }
 }
