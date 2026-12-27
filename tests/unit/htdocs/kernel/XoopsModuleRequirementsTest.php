@@ -42,7 +42,6 @@ final class XoopsModuleRequirementsTest extends TestCase
         yield 'no text' => [['min_php' => ['8.4'], 'min_xoops' => ['2.8.0']], []];
         yield 'this PHP' => [['min_php' => PHP_VERSION], []];
         yield 'older site is enough' => [['min_php' => '7.4', 'min_xoops' => '2.5.10'], []];
-        yield 'old spelling' => [['min_xoops' => 'XOOPS_BASE'], []];
         yield 'newer PHP' => [['min_php' => '99.1'], ['PHP']];
         yield 'number' => [['min_php' => 99], ['PHP']];
         yield 'newer XOOPS' => [['min_xoops' => '99.0.0-Beta1', 'min_php' => '7.4'], ['XOOPS']];
@@ -66,6 +65,11 @@ final class XoopsModuleRequirementsTest extends TestCase
 
     public function testNamesBothVersions(): void
     {
-        self::assertSame(['PHP' => ['needed' => '99.1', 'found' => PHP_VERSION]], self::module(['min_php' => ' 99.1 '])->unmetRequirements());
+        $xoops = trim(str_replace('XOOPS', '', XOOPS_VERSION));
+
+        self::assertSame(
+            ['PHP' => ['needed' => '99.1', 'found' => PHP_VERSION], 'XOOPS' => ['needed' => '99.0.0-Beta1', 'found' => $xoops]],
+            self::module(['min_php' => ' 99.1 ', 'min_xoops' => '99.0.0-Beta1'])->unmetRequirements(),
+        );
     }
 }

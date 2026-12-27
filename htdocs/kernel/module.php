@@ -247,11 +247,13 @@ class XoopsModule extends XoopsObject
     public function unmetRequirements(): array
     {
         $unmet = [];
-        $site  = ['min_php' => ['PHP', PHP_VERSION], 'min_xoops' => ['XOOPS', trim(str_ireplace('XOOPS', '', XOOPS_VERSION))]];
-        foreach ($site as $key => [$name, $found]) {
+        $xoops = trim(str_ireplace('XOOPS', '', XOOPS_VERSION));
+        // PHP writes its suffixes without a hyphen: 8.5.0RC1.
+        $php   = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION;
+        foreach (['min_php' => ['PHP', PHP_VERSION, $php], 'min_xoops' => ['XOOPS', $xoops, $xoops]] as $key => [$name, $found, $number]) {
             $needed = $this->getInfo($key);
             $needed = is_scalar($needed) ? trim((string) $needed) : '';
-            if ('' !== $needed && $this->versionCompare($found, $needed)) {
+            if ('' !== $needed && $this->versionCompare($number, $needed)) {
                 $unmet[$name] = ['needed' => $needed, 'found' => $found];
             }
         }

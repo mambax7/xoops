@@ -1098,6 +1098,7 @@ function xoops_module_update($dirname)
         return '<p style="color:#ff0000;">Could not update '
             . $module->getVar('name')
             . '</p>'
+            . xoops_module_requirements_warning($module)
             . "<div class='center'><a href='admin.php?fct=modulesadmin'>" . _AM_SYSTEM_MODULES_BTOMADMIN . '</a></div>';
     } else {
         // $newmid is the captured $targetMid — never re-derived from
