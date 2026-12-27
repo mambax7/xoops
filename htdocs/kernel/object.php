@@ -785,7 +785,7 @@ class XoopsObject
                             $this->setErrors(sprintf(_XOBJ_ERR_REQUIRED, $k));
                             continue 2;
                         }
-                        if (isset($v['maxlength']) && strlen($cleanv) > (int) $v['maxlength']) {
+                        if (isset($v['maxlength']) && mb_strlen((string) $cleanv, 'UTF-8') > (int) $v['maxlength']) {
                             $this->setErrors(sprintf(_XOBJ_ERR_SHORTERTHAN, $k, (int) $v['maxlength']));
                             continue 2;
                         }
@@ -851,7 +851,7 @@ class XoopsObject
                             continue 2;
                         }
                         $cleanv = xoops_convert_encode($cleanv);
-                        if (isset($v['maxlength']) && strlen($cleanv) > (int) $v['maxlength']) {
+                        if (isset($v['maxlength']) && mb_strlen((string) $cleanv, 'UTF-8') > (int) $v['maxlength']) {
                             $this->setErrors(sprintf(_XOBJ_ERR_SHORTERTHAN, $k, (int) $v['maxlength']));
                             continue 2;
                         }

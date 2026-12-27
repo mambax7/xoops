@@ -48,6 +48,6 @@ outside the web root, restore any required folders and reload the wizard.
 
 ## Locked out by Protector
 
-See [Locked out by Protector in the 2.7.5 upgrade guide](../docs/README.txt)
+See [Locked out by Protector in the upgrade guide](../docs/README.txt)
 in the distribution for recovery steps and the locations of the Bad IPs
 and Group 1 files. Keep the site restricted during recovery.

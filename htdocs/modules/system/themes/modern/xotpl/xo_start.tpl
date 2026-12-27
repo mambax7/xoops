@@ -65,6 +65,16 @@
             <{/if}>
         </section>
         <{/if}>
+        <{if $m2_popular}>
+        <section class="m2-card">
+            <h2><{$smarty.const._MODERN_POPULAR}></h2>
+            <ul class="m2-recent">
+                <{foreach item=entry from=$m2_popular}>
+                <li><a href="<{$entry.link|escape}>"><bdi><{$entry.title|escape}></bdi></a><small><{$entry.where|escape}> · <{$entry.count}></small></li>
+                <{/foreach}>
+            </ul>
+        </section>
+        <{/if}>
         <section class="m2-card">
             <h2><{$smarty.const._MODERN_CONTINUE}></h2>
             <ul class="m2-recent" id="m2-recent"></ul>

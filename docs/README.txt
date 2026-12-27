@@ -1,198 +1,94 @@
-XOOPS 2.7.5
+XOOPS 2.8.0
 
-XOOPS 2.7.5 runs on PHP 8.2 through 8.6. This maintenance release includes
-updates to the upgrade wizard, group permissions and support for sites that
-display text in more than one language. See docs/changelog.270.txt for all
-changes since the betas and release candidates.
+This is a test version of XOOPS 2.8.0. Do not use it on a live site. Try it on
+a copy of your site, and tell us what does not work.
 
-The final bundle includes Smarty 4.6.5, ModuleTools 1.10.0, PHPMailer 7.5.0,
-and TCPDF 7.0.34 with the fourteen standard PDF fonts and DejaVu Sans.
-It also includes Composer Semver 3.6.2, PHP-JWT 7.3.1, Monolog 3.14.0,
-Symfony Polyfill Mbstring 1.44.1, and Webmozart Assert 2.6.0.
+docs/changelog.280.txt names all changes. docs/lang_diff.txt lists the changed
+English texts for translators.
 
-Admin themes: Default and Transition have a light/dark toggle that remembers
-your choice. Default adds dark styling for module panels, permission grids and
-SCEditor. The standalone Dark theme is removed; a site that had selected it
-loads Transition, where the header toggle switches dark mode on.
+Download:       https://github.com/XOOPS/xoops/releases
+Documentation:  https://xoops.github.io/xoops-docs/
 
-Download XOOPS 2.7.5 from https://github.com/XOOPS/xoops/releases/tag/v2.7.5
-
-For full documentation on installing or upgrading XOOPS please see:
-https://xoops.github.io/xoops-docs/
-
-Changes in Beta 2 (since Beta 1)
+What you need
 -----------------------------------
-- Control panel: the Composer Packages panel marks every bundled library whose
-  installed version is covered by a published security advisory, with a link
-  to the advisory. It asks Packagist at most once a day and sends the package
-  names only.
-- Error pages: the fatal-error page shows the message and backtrace only to a
-  webmaster while debugging is enabled, and is sent with HTTP 500 instead of
-  200. The debug panel and the Smarty debug console follow the debugLevel
-  setting on every page, including one that a preload ends early.
-- Sign-in accepts the password exactly as it was set: a password with a
-  leading or trailing space, or with angle brackets, could be set but not used
-  to sign in.
-- xoops_data/.htaccess works on Apache 2.4 without mod_access_compat, where
-  the old file caused HTTP 500 instead of 403. The shipped directories that
-  had no index file get one, so Apache no longer lists their contents.
-- Every page sends X-Content-Type-Options: nosniff, and the search form no
-  longer puts security tokens into the search URL.
-- Upgrade wizard: it asks you to confirm a current backup before the first
-  patch and clears the caches again after the last one. The Smarty 4 template
-  repair keeps the original template until the repaired version is complete.
-  The older patches (2.0.18 to 2.5.11) no longer stop with PHP 8 errors, and
-  the character set conversion keeps empty-string column defaults.
-- Clearing the caches keeps the .htaccess, .user.ini, php.ini and web.config
-  files a site has placed in the cache folders.
-- The TinyMCE 7 image manager can delete images and categories again,
-  and removes an image's file only when it lies inside the uploads folder.
-- Comments: links keep a module's extra parameters intact, and a new comment
-  whose thread cannot be saved shows a message instead of a PHP error.
-- The file cache's garbage collection removes an entry once its own expiry has
-  passed, and the cache 'lock' setting no longer stops reads with a TypeError.
-- The FineUploader endpoint reports I/O failures with an HTTP error status
-  instead of success, and keeps the chunks for a retry.
-- The installer's path page checks again that mainfile.php, uploads and the
-  xoops_data folders are writable, and no longer widens permissions to 0777.
-- Text: a sanitizer extension that cannot be loaded (such as flash, removed in
-  2.7.0) is skipped instead of stopping every page that shows BBCode, and an
-  [img] tag works with a language pack that lacks the image texts.
-- Control panel: pages that choose another template after the header raise no
-  warning, the user search popup keeps every selected group across pages, and
-  a failed Profile registration step shows its errors.
-- XML-RPC (off by default): /xmlrpc.php parses requests again, including
-  indented ones, and accepts a name or password holding a quote or backslash.
-- PHP 8.6 is supported: a NUL byte in request input no longer stops a page
-  with a ValueError there, and the unit and integration tests run on PHP 8.2
-  through 8.6. The XML parsers raise no deprecation notices on PHP 8.4 and
-  later.
-- Bundled libraries: XMF 1.3.4 RC3, xoops/helpers 1.1.3,
-  xoops/smartyextensions 2.0.0 Beta1, Smarty 4.6.0 (PHP 8.5 and 8.6 support),
-  Monolog 3.13.0 and php-debugbar 3.8.1 are updated; composer/semver 3.6.0 and
-  xoops/moduletools 1.7.2 are new. See docs/changelog.270.txt for the full
-  list.
+- PHP 8.4, 8.5 or 8.6.
+- MySQL 8.4 or higher, or MariaDB 10.11 or higher. This test version does not
+  refuse older servers yet.
+- The PHP extension sodium, if you want to use two-factor authentication.
 
-Changes in Beta 1 (since 2.7.4)
+XOOPS 2.7.x stays the version for live sites and for servers with PHP 8.2 or
+8.3.
+
+What is new
 -----------------------------------
-- The media uploader accepts .webp images again, and reports only the current
-  file's errors when a request names several upload fields.
-- The theme selector block works again after a theme was chosen through a URL,
-  and the admin redirect page renders in the theme it was built for.
-- Editor forms stay within the content column across themes; SCEditor toolbars
-  wrap, restored drafts open visually and image previews fit.
-- The upgrade wizard no longer re-applies the 2.3.3-to-2.4.0 patch after 2.7.3,
-  and its Smarty 4 template repair no longer quotes across two adjacent tags;
-  it also restores templates damaged by earlier runs.
-- Protector writes its sanitised request values back again, matches reliable
-  IPs exactly or by subnet, counts every password login against the submitted
-  user name, and never drops tables of the working prefix.
-- Sign-in and sessions: an expired session is refused on every lookup, a
-  remember-me login starts a fresh session ID, and LDAP and Active Directory
-  sign-in refuses an empty password.
-- Administrator permissions are tightened in the System and Profile user
-  admin, the block admin and the module list; registration and profile edits
-  can no longer write rank, post-count or credential columns.
-- Text handling: automatic linking works only on text between tags, BBCode
-  arguments cannot rewrite an earlier tag's attribute, and Markdown rendering
-  bounds its work on untrusted text.
-- image.php serves a picture with the type its content decodes as, limits the
-  filters applied to an edited image and sends nosniff on every response.
-- Uploads strip every inner executable extension, and the file cache refuses
-  keys that contain a path.
-- Bundled libraries: XMF 1.3.4 (RC1 in Beta 1, RC3 in Beta 2), which tightens input
-  filtering, safe serialization, search highlighting and database identifier
-  quoting, and symfony/yaml 7.4.23.
+- Languages: System > Languages installs language packs, switches languages on
+  and off, and lets you correct texts for your site. Visitors change the
+  language with the Language block; members choose theirs in the profile.
+- Administration: a new Modern is the standard theme on new sites. Its start
+  page shows first what needs you. One search (Ctrl+K) finds pages, settings
+  and content. It has a dark mode and works on phones.
+- Sign-in: XOOPS asks "Are you still here?" before the time ends, and keeps
+  what you were typing.
+- Support Snapshot: one page shows what needs attention on the site, and why.
+  The report can go into a forum post without passwords or server paths.
+- Smarty 5 replaces Smarty 4.
+- New sites store all tables of the core as InnoDB.
 
-Removed in 2.8.0
+New installation
 -----------------------------------
-- XML-RPC: /xmlrpc.php, its xmlrpc_enabled setting, and the Blogger, MetaWeblog,
-  MovableType and XOOPS API classes in class/xml/rpc. It was off by default and
-  deprecated in 2.7.5.
-- altsys: xoops_lib/libs/altsys.
+1. Copy the contents of htdocs to your web server.
+2. For more safety, move xoops_data and xoops_lib to a place outside the web
+   root. The installer asks for their new location.
+3. Create an empty database.
+4. Open the address of your site in a browser and follow the installer.
+5. Delete the folder install when the installer has finished.
 
-An update does not delete files. After it, delete xmlrpc.php and the folders
-class/xml/rpc and xoops_lib/libs/altsys on the site. Keep altsys only if an old
-module needs it.
-
-Upgrading from 2.7.4.x or a 2.7.5 beta or release candidate
----------------------------------------------------------
-Back up the files and database and take the site offline. Preserve your
-configuration, uploads, data and local changes. Update the active xoops_lib
-even if it is outside the web root. Replace its vendor directory with a
-clean copy from the release. Do not merge the two vendor directories.
-
-Copy the remaining htdocs files and the full upgrade folder to the site root.
-From 2.7.4.2, sign in again as an administrator on the first request.
-Open /upgrade/ even after RC1 or RC2. Apply any pending steps. The wizard
-checks the tokens table index, the stock xoops_data/.htaccess file and
-retired vendor files. Review the theme asset choices and select Finish.
-
-Follow the wizard's instructions to remove the upgrade folder. Remove the
-install directory if present. Update System and any other modules indicated,
-then clear the caches under System > Maintenance. Check the site before
-reopening it.
-
-- Theme and module templates: the xoops/smartyextensions 2.0.0 plugins
-  sanitize_url, linkify, pretty_print_json, format_phone_number, format_date,
-  relative_time, format_currency, number_format, mask_email and datetime_diff,
-  the direct output of xo_get_config and get_session_data, and <{asset_url}>
-  of xoops/helpers now HTML-escape their own output. Remove any |escape after
-  them, or the output is double-encoded. linkify takes plain text and shows
-  HTML passed to it as text.
-- A module script that outputs CSS or JavaScript through the XOOPS bootstrap
-  must send the matching Content-Type header, because every page now carries
-  X-Content-Type-Options: nosniff. Static files are served by the web server:
-  add the header there too (Apache: Header always set X-Content-Type-Options
-  "nosniff").
-- XOOPS 2.7.5 bundles xoops/moduletools 1.10.0. ModuleTools provides
-  reusable services under Xoops\ModuleTools\ without requiring an installed or
-  active module.
-
-- Module developers: XMF 1.3.4 rejects some input that 1.3.3 accepted.
-  Xmf\Module\Helper\Session no longer stores or returns objects and enums, so
-  store scalars and arrays. Xmf\Security\Serializer rejects a stored object or
-  enum unless its class is passed as allowed. HTML accepted through
-  Xmf\Request with MASK_ALLOW_HTML keeps link and image addresses only when
-  they are relative or use http, https or mailto, so data:, tel: and ftp:
-  addresses are removed. Xmf\Database\Tables::executeQueue() needs
-  executeQueue(true) to write from a GET request. Release notes:
-  https://github.com/XOOPS/xmf/releases/tag/v1.3.4-RC3
-
-- If your site used the Dark admin theme, it now loads Transition; switch dark
-  mode on with the toggle in the header. The leftover
-  modules/system/themes/dark folder is no longer offered in the theme selector
-  and can be deleted.
-- If you copied extras/login.php (the SSL popup login) somewhere on your site,
-  replace that copy: updating the core does not patch it.
-- A site running a custom template set should re-import it, as for any core
-  template change.
-
-Upgrading from 2.7.3 or earlier
+Upgrading from 2.7.x
 -----------------------------------
-Copy the new files over the web root and run the upgrade wizard. From 2.7.3 it
-creates the user_2fa table and the two-factor preference, registers the
-SCEditor emoticons as smileys, and adds the Editors preferences. No
-mainfile.php changes are needed. Follow the 2.7.4.x instructions above as well.
-Replace any copy of extras/login.php because an older copy skips the
-two-factor step.
+1. Make a copy of all files and of the database. Check that you can restore it.
+2. Update the modules and themes to versions for XOOPS 2.8. Their templates
+   must work with Smarty 5: templates that use removed features, such as
+   <{php}>, need an update first. The check in step 6 names them.
+3. Take the site offline.
+4. Replace the folder vendor in xoops_lib as a whole. Do not mix the old and
+   the new one. Your xoops_lib can be outside the web root.
+5. Copy the other new files over the old ones, and the folder upgrade into the
+   root of the site. Keep mainfile.php, uploads, xoops_data and your own
+   changes. The new robots.txt replaces the old one: keep your own if you have
+   changed it.
+6. Sign in as an administrator, open /upgrade/ and follow the wizard. It first
+   checks the templates, then runs the steps that your site needs.
+7. Update the System module, then the other modules that the list of modules
+   names. Clear the caches under System > Maintenance.
+8. Delete the folders upgrade and install. Test the site, then open it again.
 
-Coming from 2.5.11, the check before the upgrade can name two files in
-modules/system/templates: system_imagemanager.html and
-system_imagemanager2.html. They belong to 2.5.11, and newer versions do not
-use them. Delete both, then repeat the check.
+An update does not delete files. These are no longer part of XOOPS; delete them
+on the site:
 
-- Two-factor authentication needs the PHP sodium extension; the wizard reports
-  whether it is available. Operations notes, including key backup and the
-  locked-out administrator procedure, are in docs/2fa-operations.md.
-- Every remembered device logs in once more after the upgrade: remember-me
-  tokens now carry a fingerprint of the password, and older tokens have none.
-- An upgraded site keeps its current editor settings; SCEditor becomes the
-  default editor only on a fresh install. To get SCEditor's MP3 button, set
-  'mp3' => 1 in xoops_data/configs/textsanitizer/config.php.
+- xmlrpc.php and class/xml/rpc: XML-RPC was off by default.
+- xoops_lib/libs/altsys: keep it only if an old module needs it.
+- class/xoopseditor/tinymce5: choose another editor first.
+- modules/system/themes/transition and modules/system/themes/dark: sites that
+  used them get Modern. The theme Default stays.
+
+A css/custom.css written for the earlier Modern theme is not loaded. Put your
+own rules into css/site.css of the theme.
+
+Upgrading from 2.5.11
+-----------------------------------
+Go to the newest 2.7 release first, test the site, and then go on to 2.8. This
+way you see which step causes a problem. The check before the upgrade can name
+two old files in modules/system/templates: system_imagemanager.html and
+system_imagemanager2.html. Newer versions do not use them. Delete both and
+repeat the check.
+
+Two-factor authentication
+-----------------------------------
+docs/2fa-operations.md explains the setup, the backup of the key and the help
+for an administrator who is locked out.
 
 If Finish is disabled
----------------------
+-----------------------------------
 If the wizard lists patch folders it could not load, compare each one with
 the upgrade folder in the release package. Move leftover folders from older
 releases outside the web root. For a folder in the current package, restore
@@ -223,50 +119,25 @@ as a reference. Preserve unrelated entries and include your current IP in
 any nonempty Group 1 list. Check both lists and verify administrator access
 before reopening the site.
 
-Debugbar module
+For developers
 -----------------------------------
-The Debugbar module is not included in the XOOPS Core download. The
-php-debugbar/php-debugbar library remains bundled in xoops_lib so the standalone
-module works without a separate Composer installation.
+- htdocs/modules/system/themes/modern/README.md: numbers of a module on the start page
+- docs/multilingual-integration.md: texts and languages
+- htdocs/xoops_lib/README.md: Composer and the bundled libraries
+- Debugbar is a module of its own:
+  https://github.com/XoopsModules27x/debugbar/releases/latest
 
-Download the current Debugbar module release from:
-https://github.com/XoopsModules27x/debugbar/releases/latest
-
-Copy the included debugbar directory to htdocs/modules/debugbar, then install or
-update it from System Admin -> Modules. Existing Debugbar users should replace
-the module files and run Update; uninstalling first is not required.
-
-Languages
+Help us
 -----------------------------------
-XOOPS is available in 37 community translations, maintained at:
-https://github.com/XoopsLanguages
+Bug reports:    https://github.com/XOOPS/xoops/issues
+Changes:        https://github.com/XOOPS/xoops/blob/2.8.x/CONTRIBUTING.md
+Translations:   https://github.com/XoopsLanguages and docs/TRANSLATIONS.md
+Forums:         https://xoops.org/modules/newbb/
 
-See docs/TRANSLATIONS.md for the full list of languages and the current release
-page for each language pack. Language packs are published independently, so
-check each release page for its declared XOOPS compatibility.
+With a bug report, please send the text of System > Support Snapshot.
 
-See docs/lang_diff.txt for the English language changes in 2.7.5.
-Changing the site language leaves existing block titles in the installation
-language. Edit those titles in Blocks administration.
-
-Help wanted: please help us find and fix translation errors, and help us add
-and review more languages. Every correction makes XOOPS better worldwide.
-
-How to contribute
------------------------------------
-Bug reports and feature requests: https://github.com/XOOPS/xoops/issues
-Patch and enhancement: https://github.com/XOOPS/xoops/blob/2.7.x/CONTRIBUTING.md
-Documentation: https://xoops.github.io/xoops-docs/
-Support Forums: https://xoops.org/modules/newbb/
-
-Thank you
------------------------------------
-Thank you to everyone who submitted pull requests, reported issues, tested the
-release packages, translated strings, reviewed security findings, and kept the
-conversation going on the forums and on GitHub throughout the 2.7.5 cycle.
-
-* And a standing THANK-YOU to **[JetBrains](https://www.jetbrains.com/)** for the complimentary [PhpStorm](https://www.jetbrains.com/phpstorm/) licenses that power the core team's development.
-
+Thank you to everyone who tests, translates, reports and writes code, and to
+JetBrains (https://www.jetbrains.com/) for the PhpStorm licenses of the core
+team.
 
 XOOPS Development Team
-2026-12-21

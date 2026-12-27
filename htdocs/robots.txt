@@ -1,9 +1,11 @@
+# Search engines may load images, styles and scripts, so that they can show the pages as visitors see them.
+# Documents in uploads, templates and code stay out. If XOOPS is in a subfolder, put its name before each path
+# and move this file to the root of the domain.
 User-agent: *
 Disallow: /cgi-bin/
 Disallow: /tmp/
 Disallow: /cache/
 Disallow: /class/
-Disallow: /images/
 Disallow: /include/
 Disallow: /install/
 Disallow: /kernel/
@@ -11,3 +13,59 @@ Disallow: /language/
 Disallow: /templates_c/
 Disallow: /themes/
 Disallow: /uploads/
+
+# The longer path wins
+Allow: /uploads/*.avif$
+Allow: /uploads/*.avif?
+Allow: /uploads/*.gif$
+Allow: /uploads/*.gif?
+Allow: /uploads/*.ico$
+Allow: /uploads/*.ico?
+Allow: /uploads/*.jpeg$
+Allow: /uploads/*.jpeg?
+Allow: /uploads/*.jpg$
+Allow: /uploads/*.jpg?
+Allow: /uploads/*.png$
+Allow: /uploads/*.png?
+Allow: /uploads/*.svg$
+Allow: /uploads/*.svg?
+Allow: /uploads/*.webp$
+Allow: /uploads/*.webp?
+Allow: /themes/*.css$
+Allow: /themes/*.css?
+Allow: /themes/*.js$
+Allow: /themes/*.js?
+Allow: /themes/*.woff$
+Allow: /themes/*.woff?
+Allow: /themes/*.woff2$
+Allow: /themes/*.woff2?
+Allow: /themes/*.avif$
+Allow: /themes/*.avif?
+Allow: /themes/*.gif$
+Allow: /themes/*.gif?
+Allow: /themes/*.ico$
+Allow: /themes/*.ico?
+Allow: /themes/*.jpeg$
+Allow: /themes/*.jpeg?
+Allow: /themes/*.jpg$
+Allow: /themes/*.jpg?
+Allow: /themes/*.png$
+Allow: /themes/*.png?
+Allow: /themes/*.svg$
+Allow: /themes/*.svg?
+Allow: /themes/*.webp$
+Allow: /themes/*.webp?
+Allow: /class/*.css$
+Allow: /class/*.css?
+Allow: /class/*.js$
+Allow: /class/*.js?
+Allow: /include/*.css$
+Allow: /include/*.css?
+Allow: /include/*.js$
+Allow: /include/*.js?
+Allow: /class/*.gif$
+Allow: /class/*.gif?
+Allow: /class/*.png$
+Allow: /class/*.png?
+Allow: /class/*.svg$
+Allow: /class/*.svg?

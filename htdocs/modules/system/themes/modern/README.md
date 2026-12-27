@@ -13,6 +13,8 @@ Put them into `css/site.css`. The file is not part of the package and is loaded 
 
 A module shows its numbers on the start page with `class/ModernThemeWidget.php`. The class implements `ModernThemeWidgetInterface` (`class/ModuleWidgetInterface.php`). Widgets written for the earlier Modern theme work without changes.
 
+Two lists are optional. `attention` is what waits for a decision; it appears under "Needs you". `popular` is what visitors read most; the start page shows the highest counts of all modules. Each entry has `title`, `count` and `url`, and the address has to belong to the site.
+
 ## Translations
 
 `language/<language>/main.php`. Texts that a translation does not have are shown in English.

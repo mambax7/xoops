@@ -163,6 +163,27 @@ final class ModernStartPageTest extends TestCase
     }
 
     #[Test]
+    public function modulesReportWhatWaitsAndWhatIsReadMost(): void
+    {
+        $page      = XOOPS_URL . '/modules/recipes/item.php?id=';
+        $dashboard = new \ModernDashboard($this->database([], null), [$this->module('recipes'), $this->module('events'), $this->module('publisher')]);
+        $widgets   = [
+            'recipes'   => [
+                'attention' => [['title' => 'Waiting for review', 'count' => 4, 'url' => $page . '1'], ['title' => 'Nothing', 'count' => 0, 'url' => $page . '2'], 'no entry', ['title' => 'No address', 'count' => 3]],
+                'popular'   => [['title' => 'Soup &amp; bread', 'count' => '20', 'url' => $page . '3'], ['title' => 'Elsewhere', 'count' => 99, 'url' => 'https://example.net/'], ['title' => 'Script', 'count' => 99, 'url' => 'javascript:alert(1)']],
+            ],
+            'events'    => ['popular' => array_map(static fn(int $number): array => ['title' => "Event $number", 'count' => $number, 'url' => $page . $number], range(15, 30))],
+            // the theme counts the articles of Publisher itself
+            'publisher' => ['attention' => [['title' => 'Articles', 'count' => 2, 'url' => $page . '5']], 'popular' => 'wrong'],
+            'closed'    => ['attention' => [['title' => 'Not for this administrator', 'count' => 2, 'url' => $page . '6']]],
+        ];
+
+        self::assertSame([['kind' => 'review', 'text' => 'recipes: Waiting for review (4)', 'link' => $page . '1', 'action' => _MODERN_REVIEW]], $dashboard->attentionOfWidgets($widgets));
+        self::assertSame(['Event 30', 'Event 29', 'Event 28', 'Event 27', 'Event 26', 'Event 25'], array_column($dashboard->popular($widgets), 'title'));
+        self::assertSame([['title' => 'Soup & bread', 'link' => $page . '3', 'where' => 'recipes', 'count' => 20]], $dashboard->popular(['recipes' => $widgets['recipes']]));
+    }
+
+    #[Test]
     public function theDatabaseHasItsOwnName(): void
     {
         $facts = static fn(string $server): array => \ModernDashboard::systemInformation($server, '5.8.0')[0]['facts'];
