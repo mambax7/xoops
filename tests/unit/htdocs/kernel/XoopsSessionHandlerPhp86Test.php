@@ -383,7 +383,7 @@ class XoopsSessionHandlerPhp86Test extends KernelTestCase
 
         $this->assertTrue($this->handler->write('sess_same', 'a|i:1;'));
         $this->assertCount(1, $updates);
-        $this->assertStringContainsString('MD5(sess_data) =', $updates[0], 'the save has its condition');
+        $this->assertStringContainsString('SHA2(sess_data, 256) =', $updates[0], 'the save has its condition');
     }
 
     /** A read miss marks the ID brand-new; the insert path stays available to it. */
