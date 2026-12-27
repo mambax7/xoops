@@ -1,3 +1,7 @@
+/**
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
 /* Colors by kind of content: the same kind has the same color in the numbers, the activity, the tiles and the menu.
    Red, amber and green chips stay for states (security, review, passed). "Calm" in the dialog Appearance switches this file off. */
 body {

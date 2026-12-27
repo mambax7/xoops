@@ -122,7 +122,8 @@
     <{if $m2_snapshot}><p class="m2-info-link"><a href="<{$xoops_url}>/modules/system/admin.php?fct=snapshot"><{$smarty.const._MODERN_OPEN_SNAPSHOT}></a></p><{/if}>
 </details>
 <{if !empty($composerPackages)}>
-<details class="m2-card m2-fold"<{if !empty($composerAdvisoriesAffected)}> open<{/if}>>
+<{* with a known security problem the list stays visible, whatever is chosen in "Appearance" *}>
+<details class="m2-card m2-fold"<{if !empty($composerAdvisoriesAffected)}> open<{else}> data-m2-part="system"<{/if}>>
     <summary><{$smarty.const._MODERN_COMPOSER_PACKAGES}></summary>
     <{include file=$composerPackagesTemplate tableClass="outer" advisoriesUnavailable=$smarty.const._MODERN_COMPOSER_ADVISORIES_UNAVAILABLE advisoriesNone=$smarty.const._MODERN_COMPOSER_ADVISORIES_NONE}>
 </details>

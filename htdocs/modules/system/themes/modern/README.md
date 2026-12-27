@@ -5,7 +5,7 @@
 - The toolbar shows the System pages with their names as long as all of them have room, otherwise the icons alone.
 - One search (Ctrl K) finds pages, settings and content.
 - Appearance (palette at the top): light, dark or like the system, six colors, colorful or calm icons, a compact view, larger text, and which parts the start page shows. Every administrator chooses for the own browser.
-- Each kind of content has its own color (`css/colors.css`): blue for articles, violet for discussions and messages, teal for people, green for shop, jobs and downloads, amber for events, courses and polls, pink for pictures and videos, gray for tools. Red, amber and green chips mean a state.
+- Each kind of content has its own color (`css/colors.css`): blue for articles, violet for discussions and messages, teal for people and learning, green for shop, jobs and downloads, amber for events and polls, pink for pictures and videos, gray for tools. Red, amber and green chips mean a state.
 - Right-to-left languages, phones.
 
 ## Own changes
