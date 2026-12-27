@@ -16,7 +16,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - Modules can react to a wrong second factor at sign-in, with the event core.behavior.user.secondfactor.failed. It names the user and whether the sign-in is locked, never the code.
 - docs/README.txt is written new for XOOPS 2.8.
 - New sites: all tables of the core, Private Messaging, User Profile and Protector are InnoDB. A crash of the server no longer damages them, and a write locks single rows in place of the whole table. Existing sites keep their tables for now; the upgrade to 2.8.0 will convert them.
-- A request that ends inside a transaction no longer loses the session of the visitor. XOOPS also stores its data on servers that switch autocommit off for new connections. XOOPS also stores its data on servers that switch autocommit off for new connections.
+- A request that ends inside a transaction no longer loses the session of the visitor. XOOPS also stores its data on servers that switch autocommit off for new connections.
 - Protector writes its log on a connection of its own. The entry stays when the page that it stopped takes back its changes, and a log that cannot be written no longer ends the page with "db connection failed."; the reason goes into the PHP error log.
 - A module whose setting has the default value false can be installed and updated again. Before, the module stayed half updated.
 - Elapsed times: an entry of this second shows "1 second ago", and a time in the future shows its date. Before, the visitor saw a garbled date.

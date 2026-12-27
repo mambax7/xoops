@@ -1,188 +1,53 @@
-# XOOPS 2.7.3 Final — security hardening and PHP 8.6 readiness
+# XOOPS 2.8.0 Beta 1
 
-The XOOPS Development Team is pleased to announce **XOOPS 2.7.3 Final**. This
-release hardens security across the core, prepares XOOPS for PHP 8.6 while
-remaining fully supported on PHP 8.2 through 8.5, adds SCEditor as an optional
-BBCode editor, introduces file-based debug configuration with a rotating file
-logger, and folds in a series of reliability fixes proven in production on
-xoops.org.
+**This is a test release. Do not use it on a live site.** For live sites, use [XOOPS 2.7.7](https://github.com/XOOPS/xoops/releases/tag/v2.7.7).
 
-Download XOOPS 2.7.3:
-**[https://github.com/XOOPS/XoopsCore27/releases](https://github.com/XOOPS/XoopsCore27/releases)**
+Beta 1 brings the new Modern administration, sign-ins that do not lose your work, and an upgrade that checks your templates for Smarty 5.
 
----
+## What's new since Alpha 4
 
-## Security hardening
+- **New admin theme:** the new Modern is the standard on new sites. Its start page shows first what needs attention, then real numbers and what happened lately. One search (Ctrl+K) finds pages, settings and content. It has a dark mode, works on phones and in right-to-left languages. The Default theme stays; Transition is no longer included, and the upgrade selects Modern on sites that used it.
+- **Longer sign-ins:** administrators stay signed in for 4 hours after their last click (**Preferences → General Settings**, 1 to 12 hours). Before the time ends, XOOPS asks "Are you still here?". Afterwards, only the password is needed, and an open form is kept. This also works for members.
+- **Template check in the upgrade:** it names each theme and module, says what stops now and what can wait, and repairs much of it with one button. It keeps a copy of every file it changes.
+- **InnoDB for all core tables on new sites.** A crash of the server no longer damages them. Existing sites keep their tables for now; the upgrade to 2.8.0 final will convert them.
+- **Warning before a module is installed or updated** when it asks for a newer PHP or XOOPS than the site has. You can still continue at your own risk.
+- **One look for the core modules:** Private Messaging, User Profile and Protector use the same tabs, start page and search as the other new modules.
+- **A module that cannot be loaded no longer stops the whole site.** XOOPS leaves it out and names it on the first page of the administration.
 
-Security received sustained attention across the whole 2.7.3 cycle:
+## What's fixed
 
-- **Form renderer escaping.** Element values are escaped in all five form
-  renderers through a shared trait, and JavaScript arguments are built with
-  `json_encode()` — the correct encoder for a JS string literal inside an HTML
-  attribute.
-- **Template-set browser and editor contained by PathGuard.** The tplsets
-  browse, edit, restore, and save endpoints were hardened end-to-end —
-  double-decode removed, NUL bytes rejected, symlink escapes refused, backups
-  written atomically — and the path-containment contract now lives in a shared
-  `PathGuard` class pinned by a truth-table test suite against a real fixture
-  tree.
-- **Logout requires a session token.** A bare GET could previously end a
-  visitor's session from any third-party page (forced-logout CSRF). A tokenless
-  request now renders a POST confirmation instead of acting immediately, so
-  every existing logout link keeps working at the cost of one extra click.
-- **Redirect query strings are rebuilt, not reflected.** Eight redirect sites
-  appended the raw `QUERY_STRING` verbatim to their `Location` headers. The
-  string is now parsed and re-emitted via a shared, unit-tested helper
-  (`xoops_rebuildQueryString()`), so every reflected byte is RFC 3986-safe by
-  construction.
-- **image.php's remote-image branch is closed.** With `ONLY_LOCAL_IMAGES`
-  disabled, the raw request URL previously reached `getimagesize()` and
-  `file_get_contents()` — an SSRF and phar-deserialization surface. The branch
-  had never worked (it truncated every rooted URL to a single character), so
-  nothing real is lost: it now fails closed.
-- **Module manifests and the image manager.** Manifest values are escaped at
-  the point of output on the module admin log pages, the image category
-  handlers now enforce authorization and not just CSRF, and three stale
-  renderer copies under TinyMCE plugins were replaced with the core class.
+- Templates can use common PHP functions again, such as `<{$name|ucwords}>`.
+- Forms can be sent when another tab opens pages of the site at the same time. Before, "No valid token found" appeared.
+- The length of a text is counted in characters, so names with umlauts or in Greek, Russian, Arabic or Chinese fit into their fields.
+- Small copies of PNG images keep their background.
+- The installer shows the error of a step that fails and can repeat it.
+- Protector can be translated under **System → Languages**, and Support Snapshot is in the menu from the start. These were the known issues of Alpha 4.
+- Some weaker areas are improved.
 
-## Ready for PHP 8.6
+## Before you test
 
-XOOPS 2.7.3 runs on PHP 8.2 through 8.5 and is prepared for PHP 8.6:
+- **PHP 8.4 or higher** is required.
+- **MySQL 8.4 or MariaDB 10.11 or higher** is required, new in Beta 1. With an older server, the upgrade stops before it changes anything.
+- **Smarty 5 replaces Smarty 4.** Templates that use removed Smarty features need an update; the upgrade shows which.
+- **`altsys` and XML-RPC are removed.** If an old module still needs `altsys`, keep the folder `xoops_lib/libs/altsys`. Otherwise delete it, and also `xmlrpc.php` and `class/xml/rpc`.
+- **`robots.txt` is replaced** by an update. Keep your own if you have changed it.
+- **Own rules for Modern** belong in `css/site.css`. An earlier `css/custom.css` is not loaded any more.
+- **New texts are in English** until the language packs contain them.
 
-- The session save-handler contract is complete — `create_sid()` is
-  implemented ahead of its PHP 9.0 requirement, brand-new sessions survive
-  8.6's `updateTimestamp()` routing, and `session.use_strict_mode` is pinned
-  to 1 (the 8.6 default) on today's PHP versions as well.
-- Deprecations are cleared ahead of time: constructor value-returns (compile-time
-  deprecated in 8.6) are gone and guarded by a repository-wide test,
-  `is_long()` is replaced, and the deprecated `curl_close()` and
-  `imagedestroy()` calls are dropped.
+## Downloads
 
-## Editors
+- **New site:** `xoops-2.8.0-beta1.zip`
+- **Upgrade:** `xoops-2.8.0-beta1-upgrade.zip`, the same package without the `install` folder
 
-- **SCEditor 3.2.1** ships bundled as an optional BBCode editor, selectable
-  from the editor preference dropdown. It is deliberately locked to source
-  mode so existing content never passes through a WYSIWYG round-trip that
-  could rewrite XOOPS-specific BBCode.
-- **One shared dhtml toolbar.** The same editor used to show a different
-  toolbar in the control panel than on the front end; all five renderers now
-  delegate to a single toolbar implementation with framework-neutral classes.
+Do not use GitHub's "Source code" archives: they don't contain the PHP libraries. `SHA256SUMS` lists the checksums and `PACKAGES.txt` the included libraries.
 
-## Debugging and logging
+## Upgrading a copy of a 2.7.7 site or an Alpha
 
-- **File-based debug configuration.** Error display, error_reporting, and
-  query logging are set in one place — `xoops_data/data/debug.php` — instead
-  of being edited into mainfile.php. Nothing changes until an administrator
-  creates the file.
-- **A rotating, redacting file logger** records notices, warnings, errors and
-  SQL with backtraces, so a blank page or an error on a redirect can still be
-  read afterwards. Server paths, session ids, and session rows are redacted;
-  control characters are stripped so log lines cannot be forged.
-- **The error screen has one declared owner**, resolved deterministically, so
-  error-screen providers such as Whoops or Tracy no longer compete for the
-  seat, and a contested registration is detected and reported.
+1. Back up the files and the database, and work on a copy of the site.
+2. Unpack the upgrade package. Replace the `vendor` folder in `xoops_lib` with the new one; do not merge the two. Copy the other new files over the old ones, keeping your own `mainfile.php`, `robots.txt`, uploads and data.
+3. Open `/upgrade/` and follow the wizard.
+4. Update the System module, then your other modules, and clear the caches.
 
-## Reliability fixes from xoops.org production
+The [Install & Upgrade Guide](https://xoops.gitbook.io/xoops-install-upgrade/) covers 2.7 and 2.8.
 
-- One module with PHP4-style constructors no longer takes global search down
-  for every visitor; failing modules are contained and logged.
-- The search "Show all" / "Show all by user" pages render results (and the
-  "no match" message) again, `search.php` no longer fatals on unvalidated
-  module ids, `showall` respects `module_read` permissions, and `browse.php`
-  sends a well-formed `Cache-Control` header — all reported by
-  [CHCCD](https://github.com/CHCCD) in
-  [#161](https://github.com/XOOPS/XoopsCore27/issues/161),
-  [#162](https://github.com/XOOPS/XoopsCore27/issues/162), and
-  [#163](https://github.com/XOOPS/XoopsCore27/issues/163).
-- `xoops_getrank()` no longer fatals when no rank row matches.
-- A failed query handed to a result-set method returns the documented failure
-  value instead of blanking the page with a TypeError.
-- `Criteria` renders an empty `IN ()` list as a constant predicate instead of
-  invalid SQL, and preserves the caller's PHP type in IN lists.
-- The unfiltered group list is memoised per request, removing roughly 48
-  identical queries per page; comment listings gained an index that took one
-  query from 541ms to 0.5ms.
-- The login redirect no longer accumulates escaped ampersands hop by hop.
-
-## Deprecations
-
-The `XOBJ_DTYPE_UNICODE_*` object datatypes are deprecated in 2.7.3 — they
-url-encode on write and url-decode on read, a pre-UTF-8 workaround that bloats
-storage and breaks `LIKE`/`FULLTEXT` search on modern utf8mb4 installs. This
-release only reports their use; behavior is unchanged. Data migration is
-planned for 2.8 and constant removal for 4.0.
-
----
-
-## Upgrading
-
-### From XOOPS 2.7.2
-
-XOOPS 2.7.3 includes schema changes, so after copying the new `htdocs/` files
-over the web root, **run the upgrade wizard**. No mainfile.php changes are
-needed: the debug configuration, error screen, and developer gate all read
-`xoops_data/data/debug.php` directly, so creating that file is sufficient on
-its own.
-
-### Installing fresh or from older versions
-
-Follow the standard installation and upgrade guidance:
-[https://xoops.github.io/xoops-docs/](https://xoops.github.io/xoops-docs/)
-
----
-
-## System requirements
-
-| | |
-|---|---|
-| **PHP** | >= 8.2.0; PHP 8.4 or 8.5 recommended, prepared for 8.6 |
-| **MySQL / MariaDB** | MySQL >= 5.7.8 or MariaDB >= 10.5; a supported MySQL 8.x or MariaDB LTS release is recommended |
-| **Web server** | Apache 2.4+ or nginx |
-
----
-
-## Translations
-
-XOOPS 2.7.3 adds new English language constants: the SCEditor editor strings
-introduced in RC 1 and one logout-confirmation string added in Final — see
-[`docs/lang_diff.txt`](lang_diff.txt) for their exact definitions. XOOPS
-remains maintained in **37 community translations** under the
-[XoopsLanguages](https://github.com/XoopsLanguages) organization; see
-[`docs/TRANSLATIONS.md`](TRANSLATIONS.md) for the current release page of each
-language.
-
----
-
-## Reporting issues
-
-- **Bug reports:** [https://github.com/XOOPS/XoopsCore27/issues](https://github.com/XOOPS/XoopsCore27/issues)
-- **Support forums:** [https://xoops.org/modules/newbb/](https://xoops.org/modules/newbb/)
-- **Contributing:** [https://github.com/XOOPS/XoopsCore27/blob/master/CONTRIBUTING.md](https://github.com/XOOPS/XoopsCore27/blob/master/CONTRIBUTING.md)
-
----
-
-## Thank you
-
-A release this size doesn't happen without contributors. Thank you to everyone
-who submitted pull requests, reported issues, tested the beta and RC packages,
-translated strings, reviewed security findings, and kept the conversation going
-on the forums and on GitHub throughout the 2.7.3 cycle.
-
-A special thank-you to [CHCCD](https://github.com/CHCCD) for testing the
-release candidates and reporting the search and browse bugs fixed in this
-release ([#161](https://github.com/XOOPS/XoopsCore27/issues/161),
-[#162](https://github.com/XOOPS/XoopsCore27/issues/162),
-[#163](https://github.com/XOOPS/XoopsCore27/issues/163)). Bug reports like
-these make XOOPS better for everyone.
-
-We also thank [JetBrains](https://www.jetbrains.com/) for supporting the project
-with [PhpStorm](https://www.jetbrains.com/phpstorm/) licenses.
-
-**Download XOOPS 2.7.3:**
-[https://github.com/XOOPS/XoopsCore27/releases](https://github.com/XOOPS/XoopsCore27/releases)
-
----
-
-**The XOOPS Development Team**
-
-August 2026
+See the [full changelog](https://github.com/XOOPS/xoops/blob/v2.8.0-beta1/docs/changelog.280.txt). Please [report what breaks](https://github.com/XOOPS/xoops/issues).
