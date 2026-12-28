@@ -60,7 +60,7 @@ final class XoopsFormRadioYNSwitchTest extends TestCase
         self::assertSame(1, substr_count($html, 'role="switch"'));
         self::assertSame($on, str_contains($html, ' checked'));
         // PHP keeps the last value of a name: the hidden 0 has to come before the switch
-        self::assertLessThan(strpos($html, 'type="checkbox"'), strpos($html, '<input type="hidden" name="allow" value="0">'));
+        self::assertMatchesRegularExpression('/<input type="hidden" name="allow" value="0"><input type="checkbox"[^>]* name="allow"[^>]* value="1"/', $html);
     }
 
     #[Test]
@@ -85,6 +85,15 @@ final class XoopsFormRadioYNSwitchTest extends TestCase
         XoopsFormRenderer::getInstance()->set(new XoopsFormRendererLegacy());
 
         self::assertSame(2, substr_count($this->question()->render(), 'type="radio"'));
+    }
+
+    #[Test]
+    public function descriptionIsTheTitleAsWithRadioButtons(): void
+    {
+        $question = $this->question();
+        $question->setDescription('Only for <b>members</b>');
+
+        self::assertStringContainsString('title="Allow? - Only for members"', $question->render());
     }
 
     #[Test]
