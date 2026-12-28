@@ -41,6 +41,7 @@ class XoopsGuiModern extends XoopsSystemGui
     {
         parent::header();
         $this->loadTexts();
+        $this->useSwitches();
 
         global $xoopsConfig, $xoopsUser, $xoopsModule, $xoTheme;
         $tpl = $this->template;
@@ -51,8 +52,8 @@ class XoopsGuiModern extends XoopsSystemGui
         if (str_ends_with((string) parse_url(\Xmf\Request::getString('REQUEST_URI', '', 'SERVER'), PHP_URL_PATH), '/modules/system/help.php')) {
             $xoTheme->addScript($url . '/js/help.js?v=' . $this->version('js/help.js'), ['defer' => 'defer']);
         }
-        // base: layout and colors, colors: one color for each kind of content, xoops and fixes: elements of the core, skin: the look of these elements, sizes: the same size everywhere, icons: one set of icons, help: the help pages
-        foreach (['base', 'colors', 'xoops', 'fixes', 'skin', 'sizes', 'icons', 'help'] as $file) {
+        // base: layout and colors, colors: one color for each kind of content, xoops and fixes: elements of the core, skin: the look of these elements, sizes: the same size everywhere, buttons: one look for all buttons, icons: one set of icons, help: the help pages
+        foreach (['base', 'colors', 'xoops', 'fixes', 'skin', 'sizes', 'buttons', 'icons', 'help'] as $file) {
             $xoTheme->addStylesheet($url . "/css/$file.css?v=" . $this->version("css/$file.css"));
         }
         if (is_file(__DIR__ . '/css/site.css')) {
@@ -140,6 +141,26 @@ class XoopsGuiModern extends XoopsSystemGui
         }
 
         return $links;
+    }
+
+    /**
+     * Yes/no questions as switches
+     */
+    private function useSwitches(): void
+    {
+        $folder = XOOPS_ROOT_PATH . '/class/xoopsform/renderer/';
+        // XOOPS before 2.8 has no switches
+        if (!is_file($folder . 'XoopsFormRendererLegacySwitch.php')) {
+            return;
+        }
+        require_once $folder . 'XoopsFormRendererInterface.php';
+        require_once $folder . 'XoopsFormRenderer.php';
+        require_once $folder . 'XoopsFormRendererLegacySwitch.php';
+        $forms = XoopsFormRenderer::getInstance();
+        // A renderer that a module has chosen stays
+        if ('XoopsFormRendererLegacy' === get_class($forms->get())) {
+            $forms->set(new XoopsFormRendererLegacySwitch());
+        }
     }
 
     /** A translation may be older than the theme: English fills in what it does not have. */

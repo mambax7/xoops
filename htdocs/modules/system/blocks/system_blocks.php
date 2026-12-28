@@ -745,6 +745,25 @@ function b_system_comments_edit($options)
 }
 
 /**
+ * A yes/no question in the settings of a block, drawn as the theme draws such questions
+ *
+ * The position is part of the name. With options[] a switch would add two values, and the
+ * settings after it would move.
+ *
+ * @param string $caption  the question
+ * @param int    $position position of the value in the options of the block
+ * @param mixed  $value    present value
+ *
+ * @return string
+ */
+function b_system_edit_yesno(string $caption, int $position, $value): string
+{
+    require_once XOOPS_ROOT_PATH . '/class/xoopsformloader.php';
+
+    return (new XoopsFormRadioYN($caption, 'options[' . $position . ']', 1 == $value ? 1 : 0))->render();
+}
+
+/**
  * @param $options
  *
  * @return string
@@ -754,15 +773,7 @@ function b_system_topposters_edit($options)
     include_once XOOPS_ROOT_PATH . '/class/xoopslists.php';
     $inputtag = "<input type='text' name='options[]' value='" . (int)$options[0] . "' />";
     $form     = sprintf(_MB_SYSTEM_DISPLAY, $inputtag);
-    $form .= '<br>' . _MB_SYSTEM_DISPLAYA . "&nbsp;<input type='radio' id='options[]' name='options[]' value='1'";
-    if ($options[1] == 1) {
-        $form .= ' checked';
-    }
-    $form .= ' />&nbsp;' . _YES . "<input type='radio' id='options[]' name='options[]' value='0'";
-    if ($options[1] == 0) {
-        $form .= ' checked';
-    }
-    $form .= ' />&nbsp;' . _NO . '';
+    $form .= '<br>' . _MB_SYSTEM_DISPLAYA . '&nbsp;' . b_system_edit_yesno(_MB_SYSTEM_DISPLAYA, 1, $options[1]);
     $form .= '<br>' . _MB_SYSTEM_NODISPGR . "<br><select id='options[]' name='options[]' multiple='multiple'>";
     $ranks = XoopsLists::getUserRankList();
     $size  = count($options);
@@ -789,15 +800,7 @@ function b_system_newmembers_edit($options)
 {
     $inputtag = "<input type='text' name='options[]' value='" . $options[0] . "' />";
     $form     = sprintf(_MB_SYSTEM_DISPLAY, $inputtag);
-    $form .= '<br>' . _MB_SYSTEM_DISPLAYA . "&nbsp;<input type='radio' id='options[]' name='options[]' value='1'";
-    if ($options[1] == 1) {
-        $form .= ' checked';
-    }
-    $form .= ' />&nbsp;' . _YES . "<input type='radio' id='options[]' name='options[]' value='0'";
-    if ($options[1] == 0) {
-        $form .= ' checked';
-    }
-    $form .= ' />&nbsp;' . _NO . '';
+    $form .= '<br>' . _MB_SYSTEM_DISPLAYA . '&nbsp;' . b_system_edit_yesno(_MB_SYSTEM_DISPLAYA, 1, $options[1]);
 
     return $form;
 }
@@ -815,17 +818,7 @@ function b_system_info_edit($options)
     $form .= "<input type='text' name='options[]' value='" . $options[1] . "' />";
     $form .= '<br>' . sprintf(_MB_SYSTEM_LOGO, XOOPS_URL . '/images/') . '&nbsp;';
     $form .= "<input type='text' name='options[]' value='" . $options[2] . "' />";
-    $chk = '';
-    $form .= '<br>' . _MB_SYSTEM_SADMIN . '&nbsp;';
-    if ($options[3] == 1) {
-        $chk = ' checked';
-    }
-    $form .= "<input type='radio' name='options[3]' value='1'" . $chk . ' />&nbsp;' . _YES . '';
-    $chk = '';
-    if ($options[3] == 0) {
-        $chk = ' checked';
-    }
-    $form .= "&nbsp;<input type='radio' name='options[3]' value='0'" . $chk . ' />' . _NO . '';
+    $form .= '<br>' . _MB_SYSTEM_SADMIN . '&nbsp;' . b_system_edit_yesno(_MB_SYSTEM_SADMIN, 3, $options[3]);
 
     return $form;
 }
@@ -921,20 +914,11 @@ function b_system_themes_show($options)
  */
 function b_system_themes_edit($options)
 {
-    $chk  = '';
     $form = _MB_SYSTEM_THSHOW . '&nbsp;';
     if (!isset($options[2])) {
         $options[2] = 6; // default visible theme rows
     }
-    if ($options[0] == 1) {
-        $chk = ' checked';
-    }
-    $form .= "<input type='radio' name='options[0]' value='1'" . $chk . ' />&nbsp;' . _YES;
-    $chk = '';
-    if ($options[0] == 0) {
-        $chk = ' checked';
-    }
-    $form .= '&nbsp;<input type="radio" name="options[0]" value="0"' . $chk . ' />' . _NO;
+    $form .= b_system_edit_yesno(_MB_SYSTEM_THSHOW, 0, $options[0]);
     $form .= '<br>' . _MB_SYSTEM_THWIDTH . '&nbsp;';
     $form .= "<input type='text' name='options[1]' value='" . $options[1] . "' />";
     $form .= '<br>' . _MB_SYSTEM_BLOCK_HEIGHT . '&nbsp;';

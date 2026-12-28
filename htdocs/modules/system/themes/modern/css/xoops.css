@@ -347,40 +347,6 @@ textarea:focus {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
-/* Buttons */
-input[type="submit"],
-input[type="button"],
-button.formButton,
-.formButton {
-    padding: 6px 16px;
-    margin-inline-start: 0;
-    background: var(--primary);
-    color: var(--m2-on-primary);
-    border: none;
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-input[type="submit"] + input[type="submit"],
-input[type="submit"] + input[type="button"],
-input[type="button"] + input[type="submit"],
-input[type="button"] + input[type="button"],
-button.formButton + button.formButton,
-.formButton + .formButton {
-    margin-inline-start: 8px;
-}
-
-input[type="submit"]:hover,
-input[type="button"]:hover,
-button.formButton:hover {
-    background: var(--primary-dark);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow);
-}
-
 /* Radio and checkboxes */
 input[type="radio"],
 input[type="checkbox"] {

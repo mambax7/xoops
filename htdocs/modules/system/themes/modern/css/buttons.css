@@ -1,0 +1,53 @@
+/**
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
+/* Buttons: the only place for their colors, shape and spacing. The height is --m2-control in sizes.css.
+   Main action: filled. Other actions: outlined. Delete: red.
+   A site changes the values in css/site.css, a module for its own pages, for example  .mymodule { --m2-btn-radius: 999px } */
+:root, body.dark-mode {
+    --m2-btn-radius: 6px;
+    --m2-btn-padding: 3px 14px;
+    --m2-btn-weight: 600;
+    --m2-btn-gap: 8px;
+    --m2-btn-main: var(--primary);
+    --m2-btn-main-hover: var(--primary-dark);
+    --m2-btn-main-text: var(--m2-on-primary);
+    --m2-btn-delete: #b8253c;
+    --m2-btn-delete-text: #fff;
+}
+body.dark-mode { --m2-btn-delete: #fda4af; --m2-btn-delete-text: #3b0713; }
+
+/* A button without any style looks like a button of this theme. :where() has no weight, so every style of a module wins. */
+:where(.content-wrapper) :where(button):where(:not(.btn-link)) { padding: 2px 10px; border: 1px solid var(--border-bright); border-radius: var(--m2-btn-radius); background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 14px; line-height: 20px; cursor: pointer; }
+:where(.content-wrapper) :where(button):where(:not(.btn-link)):where(:hover) { border-color: var(--primary); background-color: var(--m2-selected); color: var(--m2-on-selected); }
+:where(.content-wrapper) :where(button, input):where(:disabled) { opacity: .6; cursor: default; }
+
+/* Other action */
+body .m2-main .content-wrapper :is(input[type="submit"], input[type="button"], input[type="reset"], .formButton, .xo-formbuttons, .xo-buttons :is(a, button), [data-composer-check] button, .mt-button, .xo-admin-page-size button, .xm-btn--secondary,
+    .btn:not(.btn-link, .p-0, .btn-warning, .btn-success, .btn-info)):not(.tox *, [class*="cke_"] *, .sceditor-container *, .mt-icon-action, [style*="background:none"], [style*="background: none"]) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: auto; margin: 0; padding: var(--m2-btn-padding);
+    border: 1px solid var(--border-bright); border-radius: var(--m2-btn-radius); background: var(--bg-secondary); box-shadow: none; color: var(--text-primary);
+    font-family: inherit; font-size: 14px; font-weight: var(--m2-btn-weight); line-height: 20px; text-decoration: none; text-shadow: none; transform: none; cursor: pointer;
+}
+body .m2-main .content-wrapper :is(input[type="submit"], input[type="button"], input[type="reset"], .formButton, .xo-formbuttons, .xo-buttons :is(a, button), [data-composer-check] button, .mt-button, .xo-admin-page-size button, .xm-btn--secondary,
+    .btn:not(.btn-link, .p-0, .btn-warning, .btn-success, .btn-info)):not(.tox *, [class*="cke_"] *, .sceditor-container *, .mt-icon-action, [style*="background:none"], [style*="background: none"]):is(:hover, :focus-visible) { border-color: var(--primary); background: var(--m2-selected); color: var(--m2-on-selected); }
+
+/* Main action */
+body .m2-main .content-wrapper :is(input[type="submit"]:not(.btn, .mt-button, [name*="delete"], [name*="cancel"]), button[type="submit"].formButton, .btn-primary, .mt-primary):not(.tox *, [class*="cke_"] *, .sceditor-container *, .mt-icon-action, [style*="background:none"], [style*="background: none"]) { border-color: var(--m2-btn-main); background: var(--m2-btn-main); color: var(--m2-btn-main-text); }
+body .m2-main .content-wrapper :is(input[type="submit"]:not(.btn, .mt-button, [name*="delete"], [name*="cancel"]), button[type="submit"].formButton, .btn-primary, .mt-primary):not(.tox *, [class*="cke_"] *, .sceditor-container *, .mt-icon-action, [style*="background:none"], [style*="background: none"]):is(:hover, :focus-visible) { border-color: var(--m2-btn-main-hover); background: var(--m2-btn-main-hover); color: var(--m2-btn-main-text); }
+
+/* Delete */
+body .m2-main .content-wrapper :is(input[type="submit"][name*="delete"]:not([name*="cancel"], .btn-primary, .mt-primary), .btn-danger, .mt-danger):not(.tox *, [class*="cke_"] *, .sceditor-container *, .mt-icon-action, [style*="background:none"], [style*="background: none"]) { border-color: var(--m2-btn-delete); background: transparent; color: var(--m2-btn-delete); }
+body .m2-main .content-wrapper :is(input[type="submit"][name*="delete"]:not([name*="cancel"], .btn-primary, .mt-primary), .btn-danger, .mt-danger):not(.tox *, [class*="cke_"] *, .sceditor-container *, .mt-icon-action, [style*="background:none"], [style*="background: none"]):is(:hover, :focus-visible) { background: var(--m2-btn-delete); color: var(--m2-btn-delete-text); }
+
+/* Small buttons in lists */
+body .m2-main .content-wrapper .btn:is(.btn-xs, .btn-sm):not(.tox *, [class*="cke_"] *, .sceditor-container *, .mt-icon-action, [style*="background:none"], [style*="background: none"]) { padding: 1px 8px; font-size: 13px; }
+
+/* Space between neighbors, also when they wrap */
+.content-wrapper :where(input[type="submit"], input[type="button"], input[type="reset"], .formButton, .btn:not(.btn-xs), .xo-buttons > a, .xo-buttons > button):has(+ :is(input[type="submit"], input[type="button"], input[type="reset"], .formButton, .btn, .xo-buttons > a, .xo-buttons > button)):not(.btn-group > *, .input-group > *, .mt-admin :not(.formButton), [class*="gap-"] > *) { margin-inline-end: var(--m2-btn-gap) !important; }
+.content-wrapper .xo-buttons > :is(a, button) { margin-block: 3px !important; }
+.content-wrapper .xo-buttons .red { color: inherit; font-weight: inherit; }
+
+/* Buttons and links of the module workspace follow the color that the administrator has chosen */
+body .m2-main .mt-admin { --mt-accent: var(--primary); --mt-on-accent: var(--m2-on-primary); }

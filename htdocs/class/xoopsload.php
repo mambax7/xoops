@@ -233,6 +233,8 @@ class XoopsLoad
             'xoopsformrenderer'          => XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormRenderer.php',
             'xoopsformrendererinterface' => XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormRendererInterface.php',
             'xoopsformtabrendererinterface' => XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormTabRendererInterface.php',
+            'xoopsformswitchrendererinterface' => XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormSwitchRendererInterface.php',
+            'xoopsformrendererlegacyswitch' => XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormRendererLegacySwitch.php',
             'xoopsformrendererlegacy'    => XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormRendererLegacy.php',
             'xoopsformrendererbootstrap3' => XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormRendererBootstrap3.php',
             'xoopsformrendererbootstrap4' => XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormRendererBootstrap4.php',

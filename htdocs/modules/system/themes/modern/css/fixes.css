@@ -403,34 +403,6 @@ body.dark-mode #buttontop_mod td a:hover {
     pointer-events: none;
 }
 
-/* Buttons and Links */
-.xo-buttons button,
-.xo-buttons a,
-button.btn.btn-default,
-button.btn.btn-primary,
-input[type="reset"],
-input.formbutton[type="reset"] {
-    padding: 6px 16px !important;
-    margin: 2px 2px 10px 0 !important;
-    background: var(--primary) !important;
-    color: white !important;
-    border: none !important;
-    border-radius: var(--radius-sm) !important;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.xo-buttons button:hover,
-.xo-buttons a:hover,
-button.btn.btn-default:hover,
-button.btn.btn-primary:hover,
-input[type="reset"]:hover,
-input.formbutton[type="reset"]:hover {
-    background: var(--primary-dark) !important;
-    transform: translateY(-1px);
-    box-shadow: var(--shadow);
-}
-
 /* misc dark mode overwrite */
 body.dark-mode #xo-module-log .logger {
     background-color: var(--bg-secondary);

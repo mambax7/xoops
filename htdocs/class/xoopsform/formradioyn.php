@@ -20,11 +20,14 @@
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 xoops_load('XoopsFormRadio');
+require_once __DIR__ . '/renderer/XoopsFormSwitchRendererInterface.php';
 
 /**
  * Yes/No radio buttons.
  *
- * A pair of radio buttons labelled _YES and _NO with values 1 and 0
+ * A yes/no question with the values 1 and 0
+ *
+ * A renderer with support for switches draws one switch, all others draw two radio buttons.
  */
 class XoopsFormRadioYN extends XoopsFormRadio
 {
@@ -42,5 +45,77 @@ class XoopsFormRadioYN extends XoopsFormRadio
         parent::__construct($caption, $name, $value);
         $this->addOption(1, $yes);
         $this->addOption(0, $no);
+    }
+
+    /**
+     * @var bool true: always two radio buttons
+     */
+    private $keepRadios = false;
+
+    /**
+     * Always draw two radio buttons, for example when a script of the page works with them
+     *
+     * @return void
+     */
+    public function keepRadios(): void
+    {
+        $this->keepRadios = true;
+    }
+
+    /**
+     * The value as a switch knows it
+     *
+     * @return string "1", "0", or an empty string when nothing is chosen yet
+     */
+    public function getSwitchValue(): string
+    {
+        $value = $this->getValue();
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        return is_scalar($value) && in_array((string) $value, ['0', '1'], true) ? (string) $value : '';
+    }
+
+    /**
+     * Is this question drawn as a switch?
+     *
+     * A switch is always on or off and sends its name twice. So the radio buttons stay when nothing is chosen yet,
+     * when a script or other attributes are attached, and when the name collects a list.
+     *
+     * @return bool
+     */
+    public function isSwitch(): bool
+    {
+        return !$this->keepRadios
+            && '' !== $this->getSwitchValue()
+            && '' === trim((string) $this->getExtra())
+            && !str_contains((string) $this->getName(), '[]')
+            && [1, 0] === array_keys($this->getOptions())
+            && XoopsFormRenderer::getInstance()->get() instanceof XoopsFormSwitchRendererInterface;
+    }
+
+    /**
+     * Prepare HTML for output
+     *
+     * @return string HTML
+     */
+    public function render()
+    {
+        $renderer = XoopsFormRenderer::getInstance()->get();
+
+        return $this->isSwitch() && $renderer instanceof XoopsFormSwitchRendererInterface
+            ? $renderer->renderFormSwitch($this)
+            : parent::render();
+    }
+
+    /**
+     * A switch always has an answer, so there is nothing to check
+     *
+     * @return string|false
+     */
+    public function renderValidationJS()
+    {
+        return $this->isSwitch() && empty($this->customValidationCode) ? false : parent::renderValidationJS();
     }
 }

@@ -101,3 +101,15 @@ body .m2-main .content-wrapper :is(input[type="submit"], input[type="button"], i
 /* Debug output of the core: it is written after the page, so it keeps clear of the menu itself */
 body:has(> .m2-main) > #xo-logger-output { box-sizing: border-box; margin: 0; margin-inline-start: var(--m2-side); padding: 12px 24px 24px; border-top: 1px solid var(--border); overflow-x: auto; font-size: 13px; }
 @media (max-width: 1024px) { body:has(> .m2-main) > #xo-logger-output { margin-inline-start: 0; padding-inline: 14px; } }
+
+/* Yes/no questions as a switch: the text shows the present state */
+.xo-switch { display: inline-flex; align-items: center; vertical-align: middle; gap: 10px; min-height: 32px; margin: 0; font-weight: 500; cursor: pointer; }
+.xo-switch input[type=checkbox] { appearance: none; position: relative; flex: none; width: 40px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: #8491a5; box-shadow: none; cursor: pointer; transition: background .15s; }
+.xo-switch input[type=checkbox]::before { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; transform: none; transition: inset-inline-start .15s; }
+.xo-switch input[type=checkbox]:checked { background: var(--primary); }
+.xo-switch input[type=checkbox]:checked::before { inset-inline-start: 21px; background: var(--m2-on-primary); }
+.xo-switch input[type=checkbox]:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.xo-switch input[type=checkbox]:checked ~ .xo-switch-off, .xo-switch input[type=checkbox]:not(:checked) ~ .xo-switch-on { display: none; }
+.xo-switch input[type=checkbox]:not(:checked) ~ .xo-switch-off { opacity: .8; }
+@media (forced-colors: active) { .xo-switch input[type=checkbox] { appearance: auto; width: auto; height: auto; } .xo-switch input[type=checkbox]::before { content: none; } }
+@media (prefers-reduced-motion: reduce) { .xo-switch input[type=checkbox], .xo-switch input[type=checkbox]::before { transition: none; } }
