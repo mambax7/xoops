@@ -73,7 +73,7 @@ final class XoopsFormRadioYNSwitchTest extends TestCase
         $more = $this->question();
         $more->addOption(2, 'Maybe');
 
-        foreach (['no answer yet' => $this->question('allow', null), 'empty' => $this->question('allow', ''), 'list' => $this->question('options[]'), 'script' => $script, 'asked for' => $kept, 'three answers' => $more] as $case => $question) {
+        foreach (['no answer yet' => $this->question('allow', null), 'empty' => $this->question('allow', ''), 'list' => $this->question('options[]'), 'list of rows' => $this->question('rows[][enabled]'), 'script' => $script, 'asked for' => $kept, 'three answers' => $more] as $case => $question) {
             self::assertStringNotContainsString('role="switch"', $question->render(), $case);
             self::assertGreaterThanOrEqual(2, substr_count($question->render(), 'type="radio"'), $case);
         }

@@ -90,7 +90,7 @@ class XoopsFormRadioYN extends XoopsFormRadio
         return !$this->keepRadios
             && '' !== $this->getSwitchValue()
             && '' === trim((string) $this->getExtra())
-            && !str_ends_with((string) $this->getName(), '[]')
+            && !str_contains((string) $this->getName(), '[]')
             && [1, 0] === array_keys($this->getOptions())
             && XoopsFormRenderer::getInstance()->get() instanceof XoopsFormSwitchRendererInterface;
     }
