@@ -11,6 +11,8 @@ use SplFileInfo;
 use Xoops\Upgrade\Smarty4RepairOutput;
 use Xoops\Upgrade\Smarty4TemplateRepair;
 use Xoops\Upgrade\Smarty5RepairOutput;
+use Xoops\Upgrade\Smarty5ScannerOutput;
+use Xoops\Upgrade\Smarty5TemplateChecks;
 use Xoops\Upgrade\Smarty5TemplateRepair;
 
 /**
@@ -80,6 +82,24 @@ final class Smarty5TemplateRepairTest extends TestCase
         $this->repair($tmp);
 
         self::assertStringContainsString('<{$smarty.block.child}>', (string) file_get_contents($tmp));
+    }
+
+    #[Test]
+    public function itRewritesTheTokenAndTheBlocksOfOldXoopsThemes(): void
+    {
+        $tmp = s5_fixture_copy('xoops_theme.tpl');
+        $checks = new Smarty5TemplateChecks($before = new Smarty5ScannerOutput());
+        $checks->inspectFile(new SplFileInfo($tmp));
+        self::assertSame([3, 0], [$before->countAutoFixable(), $before->countBlockers()]);
+
+        self::assertSame(3, $this->repair($tmp)->totalFixes());
+        self::assertSame(
+            "<form>\n<{securityToken}>\n</form>\n<{xoBlock id=80}>\n<{xoBlock display=\"title\" id=7}>\n<{block name=\"main\"}>text<{/block}>\n",
+            str_replace("\r\n", "\n", (string) file_get_contents($tmp)),
+        );
+        $checks = new Smarty5TemplateChecks($after = new Smarty5ScannerOutput());
+        $checks->inspectFile(new SplFileInfo($tmp));
+        self::assertSame([0, 0], [$after->countAutoFixable(), $after->countBlockers()]);
     }
 
     #[Test]

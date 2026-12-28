@@ -120,6 +120,17 @@ class Smarty5TemplateChecks extends ScannerProcess
                 'tier' => self::TIER_STOPS, 'autofix' => true,
                 'pattern' => '/<\{\s*(?:block_)?child\s*\}>/',
             ],
+            // The line with the security token in the notification template of XOOPS 2.5. Many themes
+            // have a copy of it. The repair writes <{securityToken}>, as the core has it now.
+            'php_token' => [
+                'tier' => self::TIER_STOPS, 'autofix' => true,
+                'pattern' => '~<input\b[^<>]*\bname="XOOPS_TOKEN_REQUEST"[^<>]*\bvalue="<\{\s*php\s*\}>\s*echo\s+\$GLOBALS\[[\'"]xoopsSecurity[\'"]\]->createToken\(\)\s*;?\s*<\{\s*/\s*php\s*\}>"\s*/?>~i',
+            ],
+            // <{block id=7}> of XOOPS, called <{xoBlock id=7}> since Smarty has its own {block name=...}.
+            'xoops_block' => [
+                'tier' => self::TIER_STOPS, 'autofix' => true,
+                'pattern' => '/<\{\s*block(?=\s[^}]*\bid\s*=)(?![^}]*\bname\s*=)/',
+            ],
             // date_format strftime "%…" — auto-fix only when all tokens are mapped.
             // Group 1 = quote char, group 2 = the format string (used to classify).
             'date_format_strftime' => [
@@ -210,6 +221,10 @@ class Smarty5TemplateChecks extends ScannerProcess
                 );
             }
             unset($matches);
+            if ('php_token' === $ruleId) {
+                // Repaired as a whole, so its <{php}> is no finding of its own.
+                $contents = preg_replace($rule['pattern'], '', $contents) ?? $contents;
+            }
         }
     }
 

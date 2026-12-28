@@ -66,6 +66,8 @@ final class UpgradeRulesTest extends TestCase
         yield 'parent' => ['block_parent', '<{block name="b"}><{parent}><{/block}>'];
         yield 'block_child' => ['block_child', '<{block name="b"}><{block_child}><{/block}>'];
         yield 'child' => ['block_child', '<{block name="b"}><{child}><{/block}>'];
+        yield 'token' => ['php_token', '<input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{php}>echo $GLOBALS[\'xoopsSecurity\']->createToken();<{/php}>"/>'];
+        yield 'block of XOOPS' => ['xoops_block', '<{block id=80}>'];
         yield 'insert' => ['insert', '<{insert name="x"}>'];
         yield 'make_nocache' => ['make_nocache', '<{make_nocache $ts}>'];
         yield 'scope' => ['config_load_scope', '<{config_load file="' . self::config() . '" scope="global"}>'];
