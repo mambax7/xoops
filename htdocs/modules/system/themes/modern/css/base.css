@@ -181,7 +181,7 @@ a { color: var(--primary); }
 .m2-new { position: relative; margin-inline-start: auto; }
 .m2-new > summary { list-style: none; }
 .m2-new > summary::-webkit-details-marker { display: none; }
-.m2-button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid var(--primary); border-radius: var(--radius); background: var(--primary); color: var(--m2-on-primary); font: 600 14px/1.4 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
+.m2-button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid var(--primary); border-radius: var(--m2-btn-radius, 6px); background: var(--primary); color: var(--m2-on-primary); font: 600 14px/1.4 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
 .m2-button:hover { background: var(--primary-dark); }
 .m2-quiet { background: none; color: var(--primary); }
 .m2-quiet:hover { background: var(--m2-selected); }
