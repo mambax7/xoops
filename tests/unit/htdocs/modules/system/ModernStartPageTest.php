@@ -35,6 +35,22 @@ final class ModernStartPageTest extends TestCase
     }
 
     #[Test]
+    public function modulesThatAreNotInTheListGetAnIconByTheirName(): void
+    {
+        self::assertSame('image', \ModernIcons::forModule('myGallery'));
+        self::assertSame('calendar', \ModernIcons::forModule('clubevents'));
+        self::assertSame('', \ModernIcons::forModule('xyz'));
+
+        $sprite = \ModernIcons::sprite();
+        foreach ((new \ReflectionClassConstant(\ModernIcons::class, 'HINTS'))->getValue() as $icon => $parts) {
+            self::assertStringContainsString('id="m2i-' . $icon . '"', $sprite);
+            foreach (explode('|', $parts) as $part) {
+                self::assertNotSame('', \ModernIcons::forModule($part), $part);
+            }
+        }
+    }
+
+    #[Test]
     public function titlesThatAreStoredEscapedAreNotEscapedTwice(): void
     {
         self::assertStringContainsString('<bdi>Q &amp; A</bdi>', \ModernActivity::sentence('%2$s', '', 'Q &amp; A', ''));

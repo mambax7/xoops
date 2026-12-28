@@ -1,0 +1,57 @@
+/**
+ * @copyright (c) 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
+/* Colors by kind of content: the same kind has the same color in the numbers, the activity, the tiles and the menu.
+   Red, amber and green chips stay for states (security, review, passed). "Calm" in the dialog Appearance switches this file off. */
+body {
+    --c-blue: #2563c9;
+    --c-blue-bg: #e3edfd;
+    --c-violet: #6d4bd1;
+    --c-violet-bg: #ece7fc;
+    --c-teal: #0a706b;
+    --c-teal-bg: #d9f3f0;
+    --c-green: #1a723e;
+    --c-green-bg: #def4e5;
+    --c-amber: #9a5200;
+    --c-amber-bg: #fdecd0;
+    --c-rose: #bf2f62;
+    --c-rose-bg: #fce4ec;
+    --c-slate: #4c596b;
+    --c-slate-bg: #e8edf3;
+}
+body.dark-mode {
+    --c-blue: #9cc3fb;
+    --c-blue-bg: #1c3a66;
+    --c-violet: #c9b8fb;
+    --c-violet-bg: #3a2d68;
+    --c-teal: #86dcd5;
+    --c-teal-bg: #12464a;
+    --c-green: #96deb0;
+    --c-green-bg: #1a4a30;
+    --c-amber: #f6cb8b;
+    --c-amber-bg: #553a10;
+    --c-rose: #f9afc8;
+    --c-rose-bg: #5a2239;
+    --c-slate: #b9c4d3;
+    --c-slate-bg: #2b3749;
+}
+body:not(.m2-calm) :is(.m2-number, .m2-activity li, .m2-tile, .m2-row .m2-link) { --kind: var(--c-blue); --kind-bg: var(--c-blue-bg); }
+body:not(.m2-calm) :is(.m2-number, .m2-activity li, .m2-tile, .m2-row .m2-link):has(use:is([href="#m2i-chat"], [href="#m2i-mail"], [href="#m2i-quote"], [href="#m2i-megaphone"])) { --kind: var(--c-violet); --kind-bg: var(--c-violet-bg); }
+body:not(.m2-calm) :is(.m2-number, .m2-activity li, .m2-tile, .m2-row .m2-link):has(use:is([href="#m2i-user"], [href="#m2i-users"], [href="#m2i-cap"], [href="#m2i-handshake"])) { --kind: var(--c-teal); --kind-bg: var(--c-teal-bg); }
+body:not(.m2-calm) :is(.m2-number, .m2-activity li, .m2-tile, .m2-row .m2-link):has(use:is([href="#m2i-bag"], [href="#m2i-case"], [href="#m2i-download"])) { --kind: var(--c-green); --kind-bg: var(--c-green-bg); }
+body:not(.m2-calm) :is(.m2-number, .m2-activity li, .m2-tile, .m2-row .m2-link):has(use:is([href="#m2i-calendar"], [href="#m2i-star"], [href="#m2i-poll"], [href="#m2i-help"])) { --kind: var(--c-amber); --kind-bg: var(--c-amber-bg); }
+body:not(.m2-calm) :is(.m2-number, .m2-activity li, .m2-tile, .m2-row .m2-link):has(use:is([href="#m2i-image"], [href="#m2i-play"])) { --kind: var(--c-rose); --kind-bg: var(--c-rose-bg); }
+body:not(.m2-calm) :is(.m2-number, .m2-activity li, .m2-tile, .m2-row .m2-link):has(use:is([href="#m2i-info"], [href="#m2i-map"], [href="#m2i-bug"], [href="#m2i-shield"], [href="#m2i-globe"], [href="#m2i-tag"], [href="#m2i-tool"], [href="#m2i-sliders"], [href="#m2i-code"], [href="#m2i-list"], [href="#m2i-box"])) { --kind: var(--c-slate); --kind-bg: var(--c-slate-bg); }
+body:not(.m2-calm) :is(.m2-number-title, .m2-activity li, .m2-tile) > :is(.m2-icon, .m2-letter) { width: 36px; height: 36px; margin: 0; padding: 8px; border-radius: 10px; background: var(--kind-bg); color: var(--kind); }
+body:not(.m2-calm) .m2-tile > .m2-letter { padding: 0; font-size: 16px; line-height: 36px; }
+body:not(.m2-calm) .m2-number-title { gap: 11px; font-weight: 500; }
+body:not(.m2-calm) .m2-bars i { background: color-mix(in srgb, var(--kind) 45%, var(--bg-secondary)); }
+body:not(.m2-calm) .m2-bars i:last-child { background: var(--kind); }
+body:not(.m2-calm) :is(.m2-number, .m2-tile):hover { border-color: var(--kind); }
+body:not(.m2-calm) .m2-row .m2-link:not([aria-current]) .m2-icon { color: var(--kind); }
+body:not(.m2-calm) .m2-row .m2-link:not([aria-current]) .m2-letter { background: var(--kind-bg); color: var(--kind); }
+body:not(.m2-calm) .m2-date { background: var(--c-amber-bg); color: var(--c-amber); }
+body:not(.m2-calm) :is(.m2-card, .m2-tile) { box-shadow: 0 1px 2px rgb(23 33 47 / .04), 0 4px 14px rgb(23 33 47 / .05); }
+body.m2-compact:not(.m2-calm) :is(.m2-number-title, .m2-activity li, .m2-tile) > :is(.m2-icon, .m2-letter) { width: 30px; height: 30px; padding: 6px; }
+body.m2-compact:not(.m2-calm) .m2-tile > .m2-letter { padding: 0; line-height: 30px; }

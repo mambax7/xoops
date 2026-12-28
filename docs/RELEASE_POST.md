@@ -6,7 +6,7 @@ Beta 1 brings the new Modern administration, sign-ins that do not lose your work
 
 ## What's new since Alpha 4
 
-- **New admin theme:** the new Modern is the standard on new sites. Its start page shows first what needs attention, then real numbers and what happened lately. One search (Ctrl+K) finds pages, settings and content. It has a dark mode, works on phones and in right-to-left languages. The Default theme stays; Transition is no longer included, and the upgrade selects Modern on sites that used it.
+- **New admin theme:** the new Modern is the standard on new sites. Its start page shows first what needs attention, then real numbers and what happened lately. One search (Ctrl+K) finds pages, settings and content. Each kind of content has its own color, and every administrator chooses the appearance: light or dark, six colors, larger text, and which parts the start page shows. It works on phones and in right-to-left languages. The Default theme stays; Transition is no longer included, and the upgrade selects Modern on sites that used it.
 - **Longer sign-ins:** administrators stay signed in for 4 hours after their last click (**Preferences → General Settings**, 1 to 12 hours). Before the time ends, XOOPS asks "Are you still here?". Afterwards, only the password is needed, and an open form is kept. This also works for members.
 - **Template check in the upgrade:** it names each theme and module, says what stops now and what can wait, and repairs much of it with one button. It keeps a copy of every file it changes.
 - **InnoDB for all core tables on new sites.** A crash of the server no longer damages them. Existing sites keep their tables for now; the upgrade to 2.8.0 final will convert them.

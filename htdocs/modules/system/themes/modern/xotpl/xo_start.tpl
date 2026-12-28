@@ -24,7 +24,7 @@
 </section>
 
 <{if $m2_cards}>
-<div class="m2-numbers">
+<div class="m2-numbers" data-m2-part="numbers">
     <{foreach item=card from=$m2_cards}>
     <a class="m2-card m2-number" href="<{$card.link|escape}>">
         <span class="m2-number-title"><{m2icon icon=$card.icon}><{$card.title|escape}></span>
@@ -37,7 +37,7 @@
 <{/if}>
 
 <div class="m2-two">
-    <section class="m2-card">
+    <section class="m2-card" data-m2-part="activity">
         <h2><{$smarty.const._MODERN_ACTIVITY}></h2>
         <{if $m2_activity}>
         <ul class="m2-activity">
@@ -52,7 +52,7 @@
     </section>
     <div>
         <{if $m2_events}>
-        <section class="m2-card">
+        <section class="m2-card" data-m2-part="events">
             <div class="m2-card-head"><h2><{$smarty.const._MODERN_UPCOMING}></h2><a href="<{$m2_events.all|escape}>"><{$smarty.const._MODERN_ALL_EVENTS}></a></div>
             <{if $m2_events.events}>
             <ul class="m2-events">
@@ -66,7 +66,7 @@
         </section>
         <{/if}>
         <{if $m2_popular}>
-        <section class="m2-card">
+        <section class="m2-card" data-m2-part="popular">
             <h2><{$smarty.const._MODERN_POPULAR}></h2>
             <ul class="m2-recent">
                 <{foreach item=entry from=$m2_popular}>
@@ -75,7 +75,7 @@
             </ul>
         </section>
         <{/if}>
-        <section class="m2-card">
+        <section class="m2-card" data-m2-part="continue">
             <h2><{$smarty.const._MODERN_CONTINUE}></h2>
             <ul class="m2-recent" id="m2-recent"></ul>
             <p class="m2-muted" id="m2-recent-empty"><{$smarty.const._MODERN_CONTINUE_EMPTY}></p>
@@ -84,18 +84,18 @@
 </div>
 
 <{if $m2_modules}>
-<h2 class="m2-heading"><{$smarty.const._MODERN_YOUR_MODULES}></h2>
-<div class="m2-tiles">
+<h2 class="m2-heading" data-m2-part="modules"><{$smarty.const._MODERN_YOUR_MODULES}></h2>
+<div class="m2-tiles" data-m2-part="modules">
     <{foreach item=entry from=$m2_modules}>
     <a class="m2-tile" href="<{$entry.link|escape}>"><{m2icon icon=$entry.icon letter=$entry.letter}><span><strong><{$entry.name|escape}></strong><{if isset($m2_counts[$entry.dirname])}><small><{$m2_counts[$entry.dirname]|escape}></small><{/if}></span></a>
     <{/foreach}>
 </div>
 <{/if}>
 
-<div id="m2-messages"><{$xoops_contents|default:''}></div>
+<div id="m2-messages"<{if $m2_framed}> data-m2-framed<{/if}>><{$xoops_contents|default:''}></div>
 
 <{if $m2_widgets}>
-<details class="m2-card m2-fold">
+<details class="m2-card m2-fold" data-m2-part="system">
     <summary><{$smarty.const._MODERN_MODULE_DETAILS}></summary>
     <div class="m2-widgets">
         <{foreach item=widget from=$m2_widgets}><{if is_array($widget)}>
@@ -109,7 +109,7 @@
 </details>
 <{/if}>
 
-<details class="m2-card m2-fold">
+<details class="m2-card m2-fold" data-m2-part="system">
     <summary><{$smarty.const._MODERN_SYSTEM_INFORMATION}></summary>
     <div class="m2-info">
         <{foreach item=part from=$m2_system}>
@@ -122,7 +122,8 @@
     <{if $m2_snapshot}><p class="m2-info-link"><a href="<{$xoops_url}>/modules/system/admin.php?fct=snapshot"><{$smarty.const._MODERN_OPEN_SNAPSHOT}></a></p><{/if}>
 </details>
 <{if !empty($composerPackages)}>
-<details class="m2-card m2-fold"<{if !empty($composerAdvisoriesAffected)}> open<{/if}>>
+<{* with a known security problem the list stays visible, whatever is chosen in "Appearance" *}>
+<details class="m2-card m2-fold"<{if !empty($composerAdvisoriesAffected)}> open<{else}> data-m2-part="system"<{/if}>>
     <summary><{$smarty.const._MODERN_COMPOSER_PACKAGES}></summary>
     <{include file=$composerPackagesTemplate tableClass="outer" advisoriesUnavailable=$smarty.const._MODERN_COMPOSER_ADVISORIES_UNAVAILABLE advisoriesNone=$smarty.const._MODERN_COMPOSER_ADVISORIES_NONE}>
 </details>
@@ -138,10 +139,12 @@
         row.append(chip, content);
         rows.push(row);
     };
+    // XOOPS 2.7 prints the security notes without a frame of their own; on 2.8 a message outside the frame is not one of them
+    const isNote = message => 'm2Framed' in box.dataset ? warnings?.contains(message) : true;
     for (const message of [...box.querySelectorAll('.errorMsg')].filter(m => !m.parentElement.closest('.errorMsg'))) {
         const text = document.createElement('span');
         text.append(...message.querySelectorAll(':scope > div > *, :scope > div')[0]?.childNodes ?? message.childNodes);
-        if (warnings?.contains(message)) notes.push(text); else addRow(text);
+        if (isNote(message)) notes.push(text); else addRow(text);
         message.remove();
     }
     warnings?.remove();
