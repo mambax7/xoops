@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Xoops\Upgrade\Tests\Smarty5;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SplFileInfo;
@@ -100,6 +101,28 @@ final class Smarty5TemplateRepairTest extends TestCase
         $checks = new Smarty5TemplateChecks($after = new Smarty5ScannerOutput());
         $checks->inspectFile(new SplFileInfo($tmp));
         self::assertSame([0, 0], [$after->countAutoFixable(), $after->countBlockers()]);
+    }
+
+    /** @return iterable<string, array{string, int}> a template that stays as it is, and its lines with PHP */
+    public static function notTheOldXoopsTags(): iterable
+    {
+        $token = '<{php}>echo $GLOBALS[\'xoopsSecurity\']->createToken();<{/php}>';
+        yield 'token of another form' => ['<input type="hidden" form="prefs" name="XOOPS_TOKEN_REQUEST" value="' . $token . '"/>', 2];
+        yield 'comment in the token' => ['<input type="hidden" name="XOOPS_TOKEN_REQUEST" <{* token *}> value="' . $token . '"/>', 2];
+        yield 'quoted block name' => ['<{block "id=7"}>text<{/block}>', 0];
+    }
+
+    #[Test]
+    #[DataProvider('notTheOldXoopsTags')]
+    public function whatItCannotRepairIsNotOfferedForRepair(string $template, int $blockers): void
+    {
+        $tmp = s5_fixture_copy('clean.tpl');
+        file_put_contents($tmp, $template);
+        (new Smarty5TemplateChecks($found = new Smarty5ScannerOutput()))->inspectFile(new SplFileInfo($tmp));
+
+        self::assertSame([0, $blockers], [$found->countAutoFixable(), $found->countBlockers()]);
+        self::assertSame(0, $this->repair($tmp)->totalFixes());
+        self::assertSame($template, file_get_contents($tmp));
     }
 
     #[Test]

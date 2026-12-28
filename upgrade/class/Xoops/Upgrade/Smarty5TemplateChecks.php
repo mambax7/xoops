@@ -121,15 +121,16 @@ class Smarty5TemplateChecks extends ScannerProcess
                 'pattern' => '/<\{\s*(?:block_)?child\s*\}>/',
             ],
             // The line with the security token in the notification template of XOOPS 2.5. Many themes
-            // have a copy of it. The repair writes <{securityToken}>, as the core has it now.
+            // have a copy of it. The repair writes <{securityToken}>, as the core has it now. A line with
+            // more attributes, such as form="...", would lose them, so it stays with php_tag.
             'php_token' => [
                 'tier' => self::TIER_STOPS, 'autofix' => true,
-                'pattern' => '~<input\b[^<>]*\bname="XOOPS_TOKEN_REQUEST"[^<>]*\bvalue="<\{\s*php\s*\}>\s*echo\s+\$GLOBALS\[[\'"]xoopsSecurity[\'"]\]->createToken\(\)\s*;?\s*<\{\s*/\s*php\s*\}>"\s*/?>~i',
+                'pattern' => '~<input\s+type="hidden"\s+name="XOOPS_TOKEN_REQUEST"\s+value="<\{\s*php\s*\}>\s*echo\s+\$GLOBALS\[[\'"]xoopsSecurity[\'"]\]->createToken\(\)\s*;?\s*<\{\s*/\s*php\s*\}>"\s*/?>~i',
             ],
             // <{block id=7}> of XOOPS, called <{xoBlock id=7}> since Smarty has its own {block name=...}.
             'xoops_block' => [
                 'tier' => self::TIER_STOPS, 'autofix' => true,
-                'pattern' => '/<\{\s*block(?=\s[^}]*\bid\s*=)(?![^}]*\bname\s*=)/',
+                'pattern' => '/<\{\s*block(?!\s*["\'])(?=\s[^}]*\bid\s*=)(?![^}]*\bname\s*=)/',
             ],
             // date_format strftime "%…" — auto-fix only when all tokens are mapped.
             // Group 1 = quote char, group 2 = the format string (used to classify).
@@ -197,9 +198,10 @@ class Smarty5TemplateChecks extends ScannerProcess
         $relative = self::relativeToRoot($fileInfo->getPathname());
 
         // Blank out Smarty comments so commented-out tags (a commented <{php}>,
-        // for example) are not reported. Replaced with a newline rather than ''
-        // so removing a comment cannot splice adjacent text into a spurious tag.
-        $contents = preg_replace(self::COMMENT_PATTERN, "\n", $contents) ?? $contents;
+        // for example) are not reported. Replaced with an empty comment rather than ''
+        // so removing a comment cannot splice adjacent text into a spurious tag, and no rule
+        // matches across it: the repair does not do so either.
+        $contents = preg_replace(self::COMMENT_PATTERN, '<{**}>', $contents) ?? $contents;
 
         foreach (self::rules() as $ruleId => $rule) {
             $found = preg_match_all($rule['pattern'], $contents, $matches, PREG_PATTERN_ORDER);
