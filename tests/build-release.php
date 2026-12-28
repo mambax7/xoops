@@ -47,6 +47,7 @@ unlink($clean);
 
 $planted = [
     'htdocs/mainfile.php',
+    'htdocs/cache/index.html',
     'htdocs/xoops_data/data/secure.php',
     'composer.json',
     'composer.lock',

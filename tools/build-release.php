@@ -21,6 +21,7 @@ const VENDOR = 'htdocs/xoops_lib/vendor';
 /** Files that must never be in an archive (exact entry names). */
 const FORBIDDEN_FILES = [
     'htdocs/mainfile.php',
+    'htdocs/cache/index.html',
     'htdocs/xoops_data/data/secure.php',
     'composer.json',
     'composer.lock',

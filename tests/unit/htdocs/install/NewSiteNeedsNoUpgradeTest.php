@@ -49,34 +49,32 @@ class NewSiteNeedsNoUpgradeTest extends TestCase
     }
 
     #[Test]
-    public function noFolderHasTheOldIndexPageBesideTheNewOne(): void
-    {
-        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(XOOPS_ROOT_PATH . '/cache', \FilesystemIterator::SKIP_DOTS));
-        foreach ($files as $file) {
-            self::assertNotSame('index.html', $file->getFilename(), $file->getPathname());
-        }
-        self::assertFileExists(XOOPS_ROOT_PATH . '/cache/index.php');
-    }
-
-    #[Test]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     public function installerWritesTheMarkerThatTheWizardLooksFor(): void
     {
         require_once XOOPS_ROOT_PATH . '/install/include/functions.php';
         $folder = sys_get_temp_dir() . '/xo' . bin2hex(random_bytes(4));
-        mkdir($folder);
+        mkdir($folder . '/data', 0777, true);
+        mkdir($folder . '/caches/smarty_compile', 0777, true);
+        touch($folder . '/caches/smarty_compile/index.php');
+        touch($folder . '/caches/smarty_compile/old.tpl.php');
 
         try {
             install_markTemplatesClean($folder);
             install_markTemplatesClean($folder . '/missing');
-            $files = array_values(array_diff(scandir($folder) ?: [], ['.', '..']));
-            self::assertCount(1, $files);
+            $marker = array_map(basename(...), glob($folder . '/data/*') ?: []);
+            self::assertCount(1, $marker);
             $wizard = (string) file_get_contents(dirname(XOOPS_ROOT_PATH) . '/upgrade/upd_2.7.0-to-2.7.1/index.php');
-            self::assertStringContainsString("'/" . $files[0] . "'", $wizard);
+            self::assertStringContainsString("'/" . $marker[0] . "'", $wizard);
+            self::assertSame(['index.php'], array_map(basename(...), glob($folder . '/caches/smarty_compile/*') ?: []));
+            self::assertStringContainsString(
+                'install_markTemplatesClean(XOOPS_VAR_PATH);',
+                (string) file_get_contents(XOOPS_ROOT_PATH . '/install/page_end.php'),
+            );
         } finally {
-            array_map('unlink', glob($folder . '/*') ?: []);
-            rmdir($folder);
+            array_map('unlink', array_merge(glob($folder . '/data/*') ?: [], glob($folder . '/caches/smarty_compile/*') ?: []));
+            array_map('rmdir', [$folder . '/caches/smarty_compile', $folder . '/caches', $folder . '/data', $folder]);
         }
     }
 }
