@@ -148,10 +148,17 @@ class XoopsGuiModern extends XoopsSystemGui
      */
     private function useSwitches(): void
     {
+        $folder = XOOPS_ROOT_PATH . '/class/xoopsform/renderer/';
+        // XOOPS before 2.8 has no switches
+        if (!is_file($folder . 'XoopsFormRendererLegacySwitch.php')) {
+            return;
+        }
+        require_once $folder . 'XoopsFormRendererInterface.php';
+        require_once $folder . 'XoopsFormRenderer.php';
+        require_once $folder . 'XoopsFormRendererLegacySwitch.php';
         $forms = XoopsFormRenderer::getInstance();
-        // XOOPS before 2.8 has no switches; a renderer that a module has chosen stays
-        if (is_file(XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormRendererLegacySwitch.php') && 'XoopsFormRendererLegacy' === get_class($forms->get())) {
-            xoops_load('XoopsFormRendererLegacySwitch');
+        // A renderer that a module has chosen stays
+        if ('XoopsFormRendererLegacy' === get_class($forms->get())) {
             $forms->set(new XoopsFormRendererLegacySwitch());
         }
     }

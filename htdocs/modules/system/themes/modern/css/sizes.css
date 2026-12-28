@@ -103,7 +103,7 @@ body:has(> .m2-main) > #xo-logger-output { box-sizing: border-box; margin: 0; ma
 @media (max-width: 1024px) { body:has(> .m2-main) > #xo-logger-output { margin-inline-start: 0; padding-inline: 14px; } }
 
 /* Yes/no questions as a switch: the text shows the present state */
-.xo-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; margin: 0; font-weight: 500; cursor: pointer; }
+.xo-switch { display: inline-flex; align-items: center; vertical-align: middle; gap: 10px; min-height: 32px; margin: 0; font-weight: 500; cursor: pointer; }
 .xo-switch input[type=checkbox] { appearance: none; position: relative; flex: none; width: 40px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: #8491a5; box-shadow: none; cursor: pointer; transition: background .15s; }
 .xo-switch input[type=checkbox]::before { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; transform: none; transition: inset-inline-start .15s; }
 .xo-switch input[type=checkbox]:checked { background: var(--primary); }
