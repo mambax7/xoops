@@ -56,6 +56,8 @@ $planted = [
     VENDOR . '/phpunit/phpunit/src/Framework/TestCase.php',
     VENDOR . '/xoops/xmf/tests/bootstrap.php',
     VENDOR . '/xoops/moduletools/vendor/autoload.php',
+    VENDOR . '/dflydev/apache-mime-types/tests/Dflydev/ApacheMimeTypes/ParserTest.php',
+    VENDOR . '/erusev/parsedown/.github/workflows/unit-tests.yaml',
 ];
 foreach ($planted as $entry) {
     $zip = $makeZip([$entry]);

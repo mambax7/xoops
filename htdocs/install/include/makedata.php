@@ -559,6 +559,7 @@ function make_data($dbm, $adminname, $hashedAdminPass, $adminmail, $language, $g
     $editorKeys = [
         'dhtmltextarea' => '_XOOPS_EDITOR_DHTMLTEXTAREA',
         'easymde'       => '_XOOPS_EDITOR_EASYMDE',
+        'sceditor'      => '_XOOPS_EDITOR_SCEDITOR',
         'textarea'      => '_XOOPS_EDITOR_TEXTAREA',
         'tinymce7'      => '_XOOPS_EDITOR_TINYMCE7',
     ];

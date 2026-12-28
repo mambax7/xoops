@@ -38,7 +38,6 @@
 !/htdocs/templates_c/readme.txt
 /htdocs/cache/*
 !/htdocs/cache/index.php
-!/htdocs/cache/index.html
 !/htdocs/cache/readme.txt
 /htdocs/xoops_data/caches/smarty_cache/*
 /htdocs/xoops_data/caches/smarty_compile/*
