@@ -41,6 +41,7 @@ class XoopsGuiModern extends XoopsSystemGui
     {
         parent::header();
         $this->loadTexts();
+        $this->useSwitches();
 
         global $xoopsConfig, $xoopsUser, $xoopsModule, $xoTheme;
         $tpl = $this->template;
@@ -140,6 +141,19 @@ class XoopsGuiModern extends XoopsSystemGui
         }
 
         return $links;
+    }
+
+    /**
+     * Yes/no questions as switches
+     */
+    private function useSwitches(): void
+    {
+        $forms = XoopsFormRenderer::getInstance();
+        // XOOPS before 2.8 has no switches; a renderer that a module has chosen stays
+        if (is_file(XOOPS_ROOT_PATH . '/class/xoopsform/renderer/XoopsFormRendererLegacySwitch.php') && 'XoopsFormRendererLegacy' === get_class($forms->get())) {
+            xoops_load('XoopsFormRendererLegacySwitch');
+            $forms->set(new XoopsFormRendererLegacySwitch());
+        }
     }
 
     /** A translation may be older than the theme: English fills in what it does not have. */
