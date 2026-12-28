@@ -24,6 +24,19 @@ xoops_loadLanguage('global');
 require_once __DIR__ . '/smarty5/XoopsLegacyCompilerExtension.php';
 require_once __DIR__ . '/smarty5/XoopsPhpFunctionsExtension.php';
 
+// Smarty 5 moved its classes into a namespace. Modules written for Smarty 3 and 4 use the old names in type
+// declarations and checks with instanceof. PHP does not load a class for these, so the names must exist here.
+foreach ([
+    'Smarty'                   => \Smarty\Smarty::class,
+    'Smarty_Internal_Template' => \Smarty\Template::class,
+    'SmartyException'          => \Smarty\Exception::class,
+] as $xoopsOldSmartyName => $xoopsNewSmartyName) {
+    if (!class_exists($xoopsOldSmartyName, false)) {
+        class_alias($xoopsNewSmartyName, $xoopsOldSmartyName);
+    }
+}
+unset($xoopsOldSmartyName, $xoopsNewSmartyName);
+
 /**
  * Template engine
  *
