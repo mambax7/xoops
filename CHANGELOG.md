@@ -5,9 +5,60 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
-## [Unreleased]
+## [v2.8.0-beta1] - 2026-12-27
 
 ### Bug Fixes
+- **admin**: Link to the organization XoopsModules
+- **modules**: Count redirects, and check again after an update of XOOPS or PHP
+- **modules**: Compare pre-releases of PHP by their number, and warn in a failed update too
+- **session**: An unchanged session gets its new time in the second try too
+- **session**: Store sessions on MySQL servers without MD5()
+- **upgrade**: Leave literal text and escaped quotes alone
+- **upgrade**: Quoted text is no function call, and half a copy is not kept
+- **upgrade**: Do not follow links, and renew the time limit for every file
+- **upgrade**: Check the templates without reading the rights of every file
+- **session**: Do not repeat a save that changes nothing
+- **session**: Add no empty list to a large session
+- **session**: Join the tokens again when no row was changed
+- **session**: Keep the order of the forms, and used tokens used in large sessions
+- **session**: Parallel requests keep the form tokens of each other
+- **install**: Every page that connects refuses a server that is too old
+- Images with a version, test for a failing listener on the lock
+- Remarks of the review
+- **database**: Follow the review of the InnoDB tables
+- **database**: Follow the review of the InnoDB tables
+- **admin**: Theme colors only inside style attributes, clearer help for registration steps
+- **modules**: Lists of User Profile in the order of the administrator, no zero for a log that cannot be read
+- **modules**: Names of categories in the field form of User Profile, chart of Protector is drawn once
+- **protector**: The administration knows the folder of the module again
+- **modules**: The new texts of the shared administration are in the language files
+- **core**: Censor text in objects as before, tests that do not depend on the date
+- **core**: Settings with the value false, elapsed times of this second, variables of a module manifest
+- **installer**: Show the error of the database for every kind of failed table
+- **installer**: Make mainfile.php read-only and let the database number the options
+- **system**: Keep every advanced search of the users, show the range of each list of banners
+- **system**: 30 images on new sites, and a choice that only the administrator changes
+- **image**: Small copies of PNG images keep their background
+- **language**: List the texts of modules that have them in one file
+- **language**: Look for the texts of a module file by file
+- **editor**: Do not grow SCEditor with its content by default
+- **core**: All tabs share whether the sign-in is remembered
+- **core**: Ask for the password when "Remember me" has expired
+- **core**: Remembered sessions go on after sleep, and late answers are ignored
+- **core**: All tabs agree about the end of a session
+- **core**: Follow the review of the sign-in time
+- **build**: Check all fonts of a release and test the script that copies them
+- **build**: Composer on a site keeps the fonts for PDF files
+- **system**: Sort events by the second and keep no count without the list of tables
+- **system**: Follow the review of the start page
+- **core**: A failed module runs no events and is not opened as the start page
+- **system**: The Modern dashboard opens when the widget of a module fails
+- **core**: A module that cannot be loaded no longer stops the whole site
+- **template**: Templates can use the intval modifier with Smarty 5
+- **protector**: The prefix manager returns to the folder it was opened from
+- **protector**: Return to the prefix manager after a copy or a deletion
+- **system**: Follow the review of the new Modern theme
+- **system**: The Modern theme logs no warning when one of its files is missing
 - **installer**: Go on from the tables of a cut-off request until they are complete
 - **installer**: Keep the mark of the try before until its rows are gone
 - **installer**: Recognize the rows of the own try by the password hash
@@ -15,6 +66,72 @@ release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 - **installer**: Empty only the tables that this installation has begun to fill
 - **installer**: Stop at a failed step and let it be repeated
 - **system**: Store the second click on a status icon
+
+### Documentation
+- Keep a moved xoops_lib out of the web folder
+- Name the place of xoops_lib and the right composer.json
+- Say where the upgrade folder goes
+- Correct the steps and the contents of the packages
+- Texts for 2.8.0 Beta 1
+- **tests**: Name the databases of the CI
+- The release post of 2.7.3 keeps its requirements
+- Place the changelog line where it does not collide
+
+### Features
+- **modules**: Look for releases in XoopsModules, unless the module names its repository
+- **language**: Count all texts of 2.8, and install packs with at least 70% of them
+- **modules**: Follow moved repositories, and offer only releases that fit the site
+- **modules**: Warn when a module asks for a newer PHP or XOOPS
+- **upgrade**: Grade the template check for Smarty 5, and offer common PHP functions to templates
+- **install**: Require MySQL 8.4 or MariaDB 10.11
+- Small improvements before Beta 1
+- **database**: New sites use InnoDB for every core table
+- **admin**: Old start pages of modules in the shared administration
+- **modules**: Private Messaging, User Profile and Protector in the shared administration
+- **system**: Choose the number of entries in every list of the administration
+- **system**: Choose the number of images on one page, and copy their address
+- **language**: Translate modules that have their texts in xoops_lib
+- **system**: System Information as two cards
+- **system**: Security notes in one line, and new pictures as activity
+- **core**: Ask "Are you still here?" before the sign-in time ends
+- **core**: Sign-in time of administrators
+- **system**: Numbers, recent activity, coming events and counters in the Modern theme
+- **system**: Make the new Modern the standard admin theme and remove Transition
+
+### Miscellaneous
+- ModuleTools 1.13.2
+- Test with the oldest and the newest MySQL and MariaDB
+- ModuleTools 1.13.1
+- ModuleTools 1.13.0 and XMF 1.6.3
+- TCPDF 7.1.2
+- ModuleTools 1.12.0
+- **github**: Add XOOPS 2.7.7 to the bug report form
+
+### Other
+- Modern hides the Composer list with the system information
+- Modern gets colors by kind of content and the dialog Appearance
+- XOOPS 2.8.0 Beta 1
+
+### Performance
+- **system**: Look only at the newest pictures of a gallery
+
+### Refactor
+- **language**: Let the tool read texts with the code of the site
+- **core**: The password page is a template
+- Remove XML-RPC
+- Remove altsys
+
+### Testing
+- **session**: Expect the comparison with SHA2()
+- **session**: A save that changes nothing is not repeated
+- File header
+- Set the time zone that the date needs
+- A time far ahead is checked in every run
+- The preloads after the failing one are not loaded
+- The events are registered before the failing preload removes them
+- The probe does not load the failing module before the test does
+- The Protector test does not depend on the cached list of modules
+- The popup test also notices a reversed two-factor condition
 
 ## [v2.8.0-alpha4] - 2026-12-25
 
