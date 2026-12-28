@@ -294,10 +294,8 @@ function compareWithZip(string $tarPath, string $zipPath): array
     }
     $expected = [];
     for ($i = 0; $i < $zip->numFiles; $i++) {
-        $entry = $zip->statIndex($i);
-        $expected[$entry['name']] = $entry['crc'];
+        $expected[$zip->getNameIndex($i)] = true;
     }
-    $zip->close();
 
     $problems = [];
     $root     = 'phar://' . str_replace('\\', '/', (string) realpath($tarPath)) . '/';
@@ -306,11 +304,12 @@ function compareWithZip(string $tarPath, string $zipPath): array
         $name = substr(str_replace('\\', '/', $file->getPathname()), strlen($root));
         if (!isset($expected[$name])) {
             $problems[] = "has a file that the ZIP does not have: $name";
-        } elseif (crc32($file->getContent()) !== $expected[$name]) {
+        } elseif ($file->getContent() !== $zip->getFromName($name)) {
             $problems[] = "has other content: $name";
         }
         unset($expected[$name]);
     }
+    $zip->close();
     foreach (array_keys($expected) as $name) {
         $problems[] = "lacks $name";
     }
