@@ -28,7 +28,8 @@ use SplFileInfo;
  *      any locale-sensitive/unmapped token is left untouched (reported for manual
  *      review by {@see Smarty5TemplateChecks}). `%M` (minutes) -> `i`, not `M`.
  *
- * It NEVER touches the report-only rules (`<{php}>`, `{insert}`, `{make_nocache}`,
+ * It also rewrites the security token and the block tag of old XOOPS themes (php_token, xoops_block).
+ * It NEVER touches the report-only rules (any other `<{php}>`, `{insert}`, `{make_nocache}`,
  * native modifiers, …). Templates are user-customised, so every modified file is
  * first backed up to `<file>.preflight-bak` (written once, preserving the pristine
  * original across repeated repair runs).
@@ -69,6 +70,12 @@ class Smarty5TemplateRepair extends ScannerProcess
 
         $this->patterns[]     = Smarty5TemplateChecks::rules()['block_child']['pattern'];
         $this->replacements[] = '<{$smarty.block.child}>';
+
+        $this->patterns[]     = Smarty5TemplateChecks::rules()['php_token']['pattern'];
+        $this->replacements[] = '<{securityToken}>';
+
+        $this->patterns[]     = Smarty5TemplateChecks::rules()['xoops_block']['pattern'];
+        $this->replacements[] = '<{xoBlock';
     }
 
     /**

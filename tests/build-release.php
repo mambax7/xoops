@@ -47,6 +47,7 @@ unlink($clean);
 
 $planted = [
     'htdocs/mainfile.php',
+    'htdocs/cache/index.html',
     'htdocs/xoops_data/data/secure.php',
     'composer.json',
     'composer.lock',
@@ -56,6 +57,8 @@ $planted = [
     VENDOR . '/phpunit/phpunit/src/Framework/TestCase.php',
     VENDOR . '/xoops/xmf/tests/bootstrap.php',
     VENDOR . '/xoops/moduletools/vendor/autoload.php',
+    VENDOR . '/dflydev/apache-mime-types/tests/Dflydev/ApacheMimeTypes/ParserTest.php',
+    VENDOR . '/erusev/parsedown/.github/workflows/unit-tests.yaml',
 ];
 foreach ($planted as $entry) {
     $zip = $makeZip([$entry]);

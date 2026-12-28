@@ -21,11 +21,24 @@ const VENDOR = 'htdocs/xoops_lib/vendor';
 /** Files that must never be in an archive (exact entry names). */
 const FORBIDDEN_FILES = [
     'htdocs/mainfile.php',
+    'htdocs/cache/index.html',
     'htdocs/xoops_data/data/secure.php',
     'composer.json',
     'composer.lock',
     'htdocs/xoops_lib/composer.json',
     'htdocs/xoops_lib/composer.lock',
+];
+
+/**
+ * Parts of libraries that no site needs. The upgrade wizard removes the last two from a site
+ * (upgrade/upd_2.7.4-to-2.7.5/retired-vendor.php), so a new site must not bring them.
+ */
+const UNUSED_VENDOR = [
+    'smottt/wideimage/demo',
+    'smottt/wideimage/test',
+    'phpmailer/phpmailer/get_oauth_token.php',
+    'dflydev/apache-mime-types/tests',
+    'erusev/parsedown/.github',
 ];
 
 /** Files and folders (trailing slash) the runtime looks up by path. Vendor alone is not the library tree. */
@@ -347,6 +360,8 @@ function checkArchive(string $zipPath, array $devPackages): array
             $problems[] = "contains $name";
         } elseif (preg_match('~^' . VENDOR . '/xoops/[^/]+/(tests|vendor)/~', $name)) {
             $problems[] = "contains a package's tests or its own vendor: $name";
+        } elseif (array_filter(UNUSED_VENDOR, static fn (string $path): bool => str_starts_with("$name/", VENDOR . "/$path/"))) {
+            $problems[] = "contains a part of a library that no site needs: $name";
         } else {
             foreach ($devPrefixes as $prefix) {
                 str_starts_with($name, $prefix) && $problems[] = "contains a development package: $name";
@@ -443,7 +458,7 @@ function main(): void
     writeSiteManifest($staging);
 
     step('Cleanup of files no site needs');
-    foreach (['smottt/wideimage/demo', 'smottt/wideimage/test', 'phpmailer/phpmailer/get_oauth_token.php'] as $path) {
+    foreach (UNUSED_VENDOR as $path) {
         removeTree("$staging/" . VENDOR . "/$path", $staging);
     }
 

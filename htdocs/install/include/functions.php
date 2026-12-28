@@ -79,6 +79,26 @@ function install_protectFiles(string ...$files): void
 }
 
 /**
+ * Tell the upgrade wizard that a new site has no compiled templates of an older Smarty.
+ *
+ * Without this note the wizard offers to clear them once, and a new site seems to need an update.
+ * It does no harm when the note cannot be written: the wizard then clears them.
+ *
+ * @param string $varPath full path of xoops_data; the folder can come from an earlier site
+ */
+function install_markTemplatesClean(string $varPath): void
+{
+    foreach (glob($varPath . '/caches/smarty_compile/*.php') ?: [] as $file) {
+        if (basename($file) !== 'index.php' && !@unlink($file)) {
+            return; // the wizard tries it again
+        }
+    }
+    if (is_dir($varPath . '/data')) {
+        @file_put_contents($varPath . '/data/smarty5_cache_purged_271.marker', (string) time());
+    }
+}
+
+/**
  * @param $installer_modified
  */
 function install_finalize($installer_modified)

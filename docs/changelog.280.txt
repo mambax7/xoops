@@ -6,6 +6,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 - Modules can use the class names of Smarty 3 and 4 again: Smarty, Smarty_Internal_Template and SmartyException. Before, a function with the type "Smarty" stopped the page, for example the list of topics in NewBB.
 - The administration theme Modern shows yes/no questions in forms as switches. Other themes keep the two radio buttons, and a theme of your own can draw switches too.
+- The upgrade wizard has nothing to do on a new site. Before, it showed four open steps there, although nothing was missing.
+- The check of the templates repairs two more tags of old themes: the security token with <{php}>, which many themes have copied from XOOPS 2.5, and <{block id=7}>, which is <{xoBlock id=7}> today.
 
 ===================================
 2.8.0 Beta 1                  2026-12-27
