@@ -11,8 +11,8 @@ declare(strict_types=1);
  *        never the working tree, so uncommitted and ignored files cannot reach a ZIP.
  * --tag  when given, must be the tag that XOOPS_VERSION maps to (see expectedTag()).
  *
- * Writes into --out: xoops-<version>.zip, xoops-<version>-upgrade.zip, composer.dist.json,
- * composer.dist.lock, PACKAGES.txt, BUILD-MANIFEST.json and SHA256SUMS.
+ * Writes into --out: xoops-<version>.zip, the same files as xoops-<version>.tar.gz,
+ * xoops-<version>-upgrade.zip, composer.dist.json, composer.dist.lock, PACKAGES.txt, BUILD-MANIFEST.json and SHA256SUMS.
  * Any failed step or check exits with status 1. The script never publishes anything.
  */
 
@@ -218,6 +218,106 @@ function writeZip(string $zipPath, string $staging, array $names): void
     $zip->close() || fail("cannot write $zipPath");
 }
 
+/** The header of one file in a tar archive (POSIX ustar): owner root, readable for everybody. */
+function tarHeader(string $name, int $size, int $time): string
+{
+    $prefix = '';
+    $short  = $name;
+    if (strlen($name) > 100) {
+        // The format has 100 bytes for the end of a path and 155 for its beginning.
+        $slash = strpos($name, '/', strlen($name) - 101);
+        if ($slash === false || $slash > 155) {
+            fail("path too long for a tar archive: $name");
+        }
+        $prefix = substr($name, 0, $slash);
+        $short  = substr($name, $slash + 1);
+    }
+    $header = pack(
+        'a100a8a8a8a12a12a8a1a100a6a2a32a32a8a8a155a12',
+        $short,
+        '0000644',
+        '0000000',
+        '0000000',
+        sprintf('%011o', $size),
+        sprintf('%011o', $time),
+        '        ',
+        '0',
+        '',
+        'ustar',
+        '00',
+        'root',
+        'root',
+        '0000000',
+        '0000000',
+        $prefix,
+        ''
+    );
+
+    return substr_replace($header, sprintf("%06o\0 ", array_sum(unpack('C*', $header))), 148, 8);
+}
+
+/**
+ * Written here and not with the tar command, so that a build on Windows and one on Linux give the
+ * same archive, without the user and the rights of the build machine.
+ *
+ * @param list<string> $names
+ */
+function writeTarGz(string $tarPath, string $staging, array $names): void
+{
+    file_exists($tarPath) && fail("exists already: $tarPath");
+    $tar = gzopen($tarPath, 'wb9') ?: fail("cannot create $tarPath");
+    $put = static function (string $data) use ($tar, $tarPath): void {
+        gzwrite($tar, $data) === strlen($data) || fail("cannot write $tarPath");
+    };
+    foreach ($names as $name) {
+        $content = file_get_contents("$staging/$name");
+        if ($content === false) {
+            fail("cannot read $name");
+        }
+        $put(tarHeader($name, strlen($content), (int) filemtime("$staging/$name")));
+        $content === '' || $put($content . str_repeat("\0", (512 - strlen($content) % 512) % 512));
+    }
+    $put(str_repeat("\0", 1024));
+    gzclose($tar) || fail("cannot write $tarPath");
+}
+
+/**
+ * Reads the tar archive back and compares it with the ZIP: the same names, each with the same content.
+ *
+ * @return list<string> problems found
+ */
+function compareWithZip(string $tarPath, string $zipPath): array
+{
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath, ZipArchive::RDONLY) !== true) {
+        return ["cannot reopen $zipPath"];
+    }
+    $expected = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $entry = $zip->statIndex($i);
+        $expected[$entry['name']] = $entry['crc'];
+    }
+    $zip->close();
+
+    $problems = [];
+    $root     = 'phar://' . str_replace('\\', '/', (string) realpath($tarPath)) . '/';
+    $files    = new RecursiveIteratorIterator(new PharData($tarPath));
+    foreach ($files as $file) {
+        $name = substr(str_replace('\\', '/', $file->getPathname()), strlen($root));
+        if (!isset($expected[$name])) {
+            $problems[] = "has a file that the ZIP does not have: $name";
+        } elseif (crc32($file->getContent()) !== $expected[$name]) {
+            $problems[] = "has other content: $name";
+        }
+        unset($expected[$name]);
+    }
+    foreach (array_keys($expected) as $name) {
+        $problems[] = "lacks $name";
+    }
+
+    return array_slice($problems, 0, 20);
+}
+
 /**
  * Reads the finished archive back and checks what is really in it.
  *
@@ -280,7 +380,9 @@ function main(): void
     $ref = $options['ref'] ?? 'HEAD';
     $tag = $options['tag'] ?? null;
     $root = dirname(__DIR__);
-    extension_loaded('zip') || fail('the PHP zip extension is required');
+    foreach (['zip', 'zlib', 'Phar'] as $extension) {
+        extension_loaded($extension) || fail("the PHP extension $extension is required");
+    }
 
     step("Version gate ($ref)");
     // Resolved once: a branch name can move while the build runs, and the version gate, the archive
@@ -397,6 +499,9 @@ function main(): void
         writeZip("$out/$file", $staging, $names);
         printf("   %s: %d files, %.1f MB\n", $file, count($names), filesize("$out/$file") / 1048576);
     }
+    $tarFile = "xoops-$version.tar.gz";
+    writeTarGz("$out/$tarFile", $staging, $full);
+    printf("   %s: %d files, %.1f MB\n", $tarFile, count($full), filesize("$out/$tarFile") / 1048576);
 
     step('Archive checks');
     foreach (array_keys($archives) as $file) {
@@ -404,9 +509,12 @@ function main(): void
             fail("$file: " . implode("\n   ", $problems));
         }
     }
+    if ($problems = compareWithZip("$out/$tarFile", "$out/xoops-$version.zip")) {
+        fail("$tarFile: " . implode("\n   ", $problems));
+    }
 
     $sums = '';
-    foreach ([...array_keys($archives), 'composer.dist.json', 'composer.dist.lock', 'PACKAGES.txt', 'BUILD-MANIFEST.json'] as $file) {
+    foreach ([...array_keys($archives), $tarFile, 'composer.dist.json', 'composer.dist.lock', 'PACKAGES.txt', 'BUILD-MANIFEST.json'] as $file) {
         $sums .= hash_file('sha256', "$out/$file") . "  $file\n";
     }
     file_put_contents("$out/SHA256SUMS", $sums) || fail('cannot write SHA256SUMS');

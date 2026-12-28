@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Checks of tools/build-release.php that need no build: the tag mapping and the archive checks.
+// Checks of tools/build-release.php that need no build: the tag mapping, the archive checks and the tar archive.
 require dirname(__DIR__) . '/tools/build-release.php';
 
 $failures = 0;
@@ -72,6 +72,27 @@ $zip->addFromString('htdocs/index.php', 'x');
 $zip->close();
 $check(count(checkArchive($path, [])) === count(REQUIRED_ENTRIES), 'every missing required entry is reported');
 unlink($path);
+
+// The tar archive has the files of the ZIP: long paths, empty files and sizes around one block of 512 bytes.
+$dir   = sys_get_temp_dir() . '/xrel' . bin2hex(random_bytes(4));
+$long  = 'htdocs/' . str_repeat('folder-with-a-long-name/', 5) . str_repeat('n', 90) . '.php';
+$files = ['htdocs/empty.php' => '', 'htdocs/block.bin' => str_repeat("\0", 512), 'htdocs/more.bin' => str_repeat('ab', 257), $long => '<?php', 'README.md' => "Gr\u{fc}\u{df}e\n"];
+$zip   = new ZipArchive();
+mkdir($dir);
+$zip->open("$dir/a.zip", ZipArchive::CREATE);
+foreach ($files as $name => $content) {
+    is_dir(dirname("$dir/$name")) || mkdir(dirname("$dir/$name"), 0777, true);
+    file_put_contents("$dir/$name", $content);
+    $zip->addFromString($name, $content);
+}
+$zip->close();
+writeTarGz("$dir/a.tar.gz", $dir, array_keys($files));
+$check(compareWithZip("$dir/a.tar.gz", "$dir/a.zip") === [], 'the tar archive has the files of the ZIP');
+
+file_put_contents("$dir/README.md", 'changed');
+writeTarGz("$dir/b.tar.gz", $dir, array_slice(array_keys($files), 1));
+$check(compareWithZip("$dir/b.tar.gz", "$dir/a.zip") === ['has other content: README.md', 'lacks htdocs/empty.php'], 'other content and a missing file are reported');
+removeTree($dir, sys_get_temp_dir());
 
 echo count($tags), ' tag cases, ', count($planted) + 2, " archive cases; $failures failures", PHP_EOL;
 exit($failures === 0 ? 0 : 1);
