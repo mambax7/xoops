@@ -67,7 +67,7 @@
         if (fills || grows) {
             field.style.boxSizing = 'border-box';
             field.style.width = '100%';
-        } else if (field.offsetWidth < width - 1) {
+        } else if (field.offsetWidth < width - 1 || field.offsetWidth < box.offsetWidth - 1) {
             // A width such as 50% counts from the frame now: the frame takes it over
             box.style.width = `${width / room * 100}%`;
             field.style.boxSizing = 'border-box';
