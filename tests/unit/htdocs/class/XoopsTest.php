@@ -28,15 +28,20 @@ final class XoopsTest extends TestCase
     protected function setUp(): void
     {
         foreach (self::KEYS as $key) {
-            $this->before[$key] = $GLOBALS[$key] ?? null;
+            if (array_key_exists($key, $GLOBALS)) {
+                $this->before[$key] = $GLOBALS[$key];
+            }
         }
         $this->method = $_SERVER['REQUEST_METHOD'] ?? null;
     }
 
     protected function tearDown(): void
     {
-        foreach ($this->before as $key => $value) {
-            $GLOBALS[$key] = $value;
+        foreach (self::KEYS as $key) {
+            unset($GLOBALS[$key]);
+            if (array_key_exists($key, $this->before)) {
+                $GLOBALS[$key] = $this->before[$key];
+            }
         }
         $_SERVER['REQUEST_METHOD'] = $this->method;
         if ($this->method === null) {
