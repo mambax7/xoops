@@ -34,6 +34,7 @@ include_once XOOPS_ROOT_PATH . '/include/license.php';
  * Include XoopsLoad
  */
 require_once XOOPS_ROOT_PATH . '/class/xoopsload.php';
+XoopsLoad::loadCoreXmf();
 
 /**
  * Tell browsers to use the declared Content-Type instead of guessing one from the content.
