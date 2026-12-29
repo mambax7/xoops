@@ -34,7 +34,7 @@ PHP:
 Any PHP version >= 8.2.0 (PHP 8.4 or higher is strongly recommended)
 
 MySQL:
-MySQL server 5.7 or higher (MySQL Server 8.4 or higher is strongly recommended)
+MySQL server 5.7.8 or higher, or MariaDB 10.6 or higher (MySQL Server 8.4 or higher is strongly recommended)
 
 Web server:
 Any server supporting the required PHP version (Apache or Nginx recommended)
