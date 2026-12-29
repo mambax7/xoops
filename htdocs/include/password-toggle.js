@@ -79,7 +79,7 @@
             field.type = visible ? 'text' : 'password';
             eye.title = visible ? hide : show;
             eye.setAttribute('aria-label', eye.title);
-            eye.replaceChildren(icon(!visible));
+            eye.replaceChildren(icon(visible)); // the icon shows what a click does: open eye = show, crossed eye = hide
         };
         eye.type = 'button';
         eye.className = 'xo-password-eye';
