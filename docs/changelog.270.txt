@@ -8,6 +8,7 @@ XOOPS 2.7.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - A module can keep versions for several lines of XOOPS in one repository: a release that names its needs in its text, <!-- min_xoops: 2.8.0, min_php: 8.4 -->, is offered only to sites that meet them.
 - Forms can be sent when another tab or program opens pages of the site at the same time. Before, the message "No valid token found" appeared, although the form was still open and valid.
 - Composer: XOOPS 2.7.x uses XMF below 1.8, because XMF 1.8 belongs to XOOPS 2.8 and needs PHP 8.4. If you have your own xoops_lib/composer.json, change the range of xoops/xmf there to "^1.5.0 <1.8".
+- PHPMailer 7.5.2 (before: 7.5.0), with several improvements for sending mail.
 - A module whose setting has the default value false can be installed and updated again. Before, the module stayed half updated.
 - Elapsed times: an entry of this second shows "1 second ago", and a time in the future shows its date. Before, the visitor saw a garbled date.
 - Installer: mainfile.php and secure.php are read-only after the last page, if the server allows it. Before, this only happened when the page could not write its cleanup script.
