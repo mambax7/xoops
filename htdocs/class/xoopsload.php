@@ -23,6 +23,30 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
  */
 class XoopsLoad
 {
+    /**
+     * Some modules bring an older XMF in a vendor folder of their own. Up to XMF 1.6, these classes take a class
+     * with the name Xoops for XOOPS 2.6. So they always come from the XMF of the core: whoever is first, stays.
+     */
+    private const array CORE_XMF = [
+        \Xmf\Module\Helper\AbstractHelper::class,
+        \Xmf\Module\Helper::class,
+        \Xmf\Module\Admin::class,
+        \Xmf\I18n\Direction::class,
+        \Xmf\I18n\ImageResolver::class,
+        \Xmf\Metagen::class,
+        \Xmf\Yaml::class,
+    ];
+
+    /**
+     * Call it before any module can add its own class loader.
+     */
+    public static function loadCoreXmf(): void
+    {
+        foreach (self::CORE_XMF as $class) {
+            class_exists($class);
+        }
+    }
+
     //static  $loaded;
     //static  $configs;
 

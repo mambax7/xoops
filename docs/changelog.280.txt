@@ -12,6 +12,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - The menu of the administration theme Modern shows how many entries wait for approval in every module that reports it with its widget, not only in four modules. On the start page they stand on top, before updates and security notes, with a button that opens them.
 - The object $xoops can do more, for modules that are easier to read: $xoops->header('my_page.tpl') and $xoops->footer() for a page, user() for the visitor, received() for a form that was sent, redirect(), module() and db(). The old ways still work.
 - XMF 1.8.0 Beta 1 (before: 1.6.3): the classes Page, Visitor and Submission for the pages of a module.
+- Modules that bring an older XMF in a folder of their own keep working with the new object $xoops: XOOPS loads the parts in question from its own XMF first.
 - PHPMailer 7.5.2 (before: 7.5.0), with several improvements for sending mail.
 
 ===================================
