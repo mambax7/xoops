@@ -445,8 +445,8 @@ class xos_opal_Theme
         $this->addScript('include/xoops.js');
         $this->addScript('include/password-toggle.js', [
             'defer'     => 'defer',
-            'data-show' => htmlspecialchars(defined('_SHOW_PASSWORD') ? _SHOW_PASSWORD : 'Show password', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            'data-hide' => htmlspecialchars(defined('_HIDE_PASSWORD') ? _HIDE_PASSWORD : 'Hide password', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            'data-show' => defined('_SHOW_PASSWORD') ? _SHOW_PASSWORD : 'Show password',
+            'data-hide' => defined('_HIDE_PASSWORD') ? _HIDE_PASSWORD : 'Hide password',
         ]);
         $this->loadLocalization();
 

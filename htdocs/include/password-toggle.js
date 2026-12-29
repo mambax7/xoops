@@ -88,7 +88,8 @@
         eye.addEventListener('mousedown', event => event.preventDefault()); // the cursor stays in the field
         eye.addEventListener('click', () => setVisible(field.type === 'password'));
         // Hidden again before it is sent, so the browser does not keep it as an ordinary text
-        field.form?.addEventListener('submit', () => setVisible(false));
+        // (a script that calls form.submit() sends no "submit", only "formdata")
+        for (const event of ['submit', 'formdata']) field.form?.addEventListener(event, () => setVisible(false));
         setVisible(false);
         given?.remove(); // a group of fields rounds the corners of its last element
         frame(field).append(eye);

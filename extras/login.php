@@ -147,7 +147,9 @@ if ($op === 'login') {
 }
 
 echo '
-    <script defer src="' . XOOPS_URL . '/include/password-toggle.js"></script>
+    <script defer src="' . XOOPS_URL . '/include/password-toggle.js"
+            data-show="' . htmlspecialchars(defined('_SHOW_PASSWORD') ? _SHOW_PASSWORD : 'Show password', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"
+            data-hide="' . htmlspecialchars(defined('_HIDE_PASSWORD') ? _HIDE_PASSWORD : 'Hide password', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></script>
   </body>
 </html>
 ';

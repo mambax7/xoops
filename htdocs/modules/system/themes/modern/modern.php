@@ -29,7 +29,7 @@ class XoopsGuiModern extends XoopsSystemGui
 {
     private ?ModernDashboard $dashboard = null;
 
-    /** @var array<string, array<string, array>> by the list of modules */
+    /** @var array<string, array|null> by dirname, null for a module that shows nothing */
     private array $widgets = [];
 
     /**
@@ -361,7 +361,14 @@ class XoopsGuiModern extends XoopsSystemGui
     {
         require_once __DIR__ . '/class/WidgetLoader.php';
 
-        // The menu and the start page need them on the same page.
-        return $this->widgets[implode(',', $dirnames)] ??= (new ModernThemeWidgetLoader())->loadWidgets($dirnames);
+        // The menu and the start page need them on the same page: each widget is asked once.
+        $missing = array_values(array_diff($dirnames, array_keys($this->widgets)));
+        if ([] !== $missing) {
+            $this->widgets = array_replace($this->widgets, array_fill_keys($missing, null), (new ModernThemeWidgetLoader())->loadWidgets($missing));
+        }
+        $widgets = array_filter(array_intersect_key($this->widgets, array_flip($dirnames)));
+        uasort($widgets, static fn(array $a, array $b): int => $a['priority'] <=> $b['priority']);
+
+        return $widgets;
     }
 }
