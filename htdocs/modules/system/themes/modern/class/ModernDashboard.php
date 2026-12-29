@@ -87,7 +87,7 @@ class ModernDashboard
     public function attention(): array
     {
         $items = [];
-        foreach (array_filter($this->waiting('', true)) as $dirname => $count) {
+        foreach (array_filter(array_intersect_key($this->waiting('', true), self::WAITING)) as $dirname => $count) {
             [, , $page, $text, $action] = self::WAITING[$dirname];
             $items[] = $this->item('review', sprintf(constant($text), $this->name($dirname), $count), "/modules/$dirname/$page", constant($action));
         }
@@ -138,6 +138,20 @@ class ModernDashboard
     }
 
     /**
+     * Members wait for an answer, updates can wait for the administrator.
+     *
+     * @param list<array{kind: string, text: string, link: string, action: string}> $items
+     *
+     * @return list<array{kind: string, text: string, link: string, action: string}>
+     */
+    public static function peopleFirst(array $items): array
+    {
+        usort($items, static fn(array $a, array $b): int => ('review' === $b['kind']) <=> ('review' === $a['kind']));
+
+        return $items;
+    }
+
+    /**
      * What visitors read most, from the widgets of all modules.
      *
      * @param array<string, array<string, mixed>> $widgets by dirname
@@ -182,12 +196,13 @@ class ModernDashboard
     /**
      * How many records wait in the modules of this administrator. The menu shows it on every page.
      *
-     * @param string $current dirname of the module that is open: there the number must be right at once
-     * @param bool   $all     count everything again
+     * @param string        $current dirname of the module that is open: there the number must be right at once
+     * @param bool          $all     count everything again
+     * @param \Closure|null $widgets gives the widgets of a list of modules; they report what waits in modules that the theme does not know
      *
      * @return array<string, int> dirname => number
      */
-    public function waiting(string $current = '', bool $all = false): array
+    public function waiting(string $current = '', bool $all = false, ?\Closure $widgets = null): array
     {
         if (null !== $this->waiting) {
             return $this->waiting;
@@ -212,6 +227,25 @@ class ModernDashboard
                 $counts[$dirname] = ['count' => $count, 'time' => time()];
             }
             $this->waiting[$dirname] = (int) $counts[$dirname]['count']; // the cache returns text
+        }
+        $ask = [];
+        foreach (null === $widgets ? [] : array_diff_key($this->modules, self::WAITING) as $dirname => $module) {
+            if (!is_file(XOOPS_ROOT_PATH . "/modules/$dirname/class/ModernThemeWidget.php")) {
+                continue;
+            }
+            if ($all || $dirname === $current || (int) ($counts[$dirname]['time'] ?? 0) <= time() - self::KEEP_WAITING) {
+                $ask[] = (string) $dirname;
+            } else {
+                $this->waiting[$dirname] = (int) $counts[$dirname]['count'];
+            }
+        }
+        $answers = [] === $ask ? [] : $widgets($ask);
+        foreach ($ask as $dirname) {
+            // A widget that fails is asked again after the same time, not on every page.
+            $count = array_sum(array_column($this->entries(array_intersect_key($answers, [$dirname => true]), 'attention'), 'count'));
+
+            $counts[$dirname]        = ['count' => $count, 'time' => time()];
+            $this->waiting[$dirname] = $count;
         }
         if ($counts !== $kept) {
             XoopsCache::write('modern_waiting', $counts, self::KEEP_WAITING);

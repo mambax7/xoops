@@ -209,6 +209,8 @@ a { color: var(--primary); }
 .m2-notes > p { margin: 8px 0 0; text-align: start; }
 .m2-attention li > a { font-weight: 600; text-decoration: none; }
 .m2-attention li > a:hover { text-decoration: underline; }
+.m2-attention .m2-review { align-items: center; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--warning); border-radius: 8px; background: var(--m2-amber-bg); font-weight: 600; }
+.m2-attention .m2-review > .m2-button:hover { text-decoration: none; }
 .m2-two { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
 .m2-two > * { min-width: 0; }
 .m2-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }

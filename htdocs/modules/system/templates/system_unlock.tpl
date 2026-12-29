@@ -37,7 +37,7 @@ button[name] { background: none; color: var(--main); }
 <input type="hidden" name="xoops_unlock" value="1">
 <input class="user" type="text" name="xoops_unlock_user" value="<{$uname|escape}>" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
 <label for="pass"><{$smarty.const._US_PASSWORD|escape}></label>
-<input id="pass" type="password" name="xoops_unlock_pass" autocomplete="current-password" aria-describedby="why" autofocus>
+<input id="pass" type="password" name="xoops_unlock_pass" autocomplete="current-password" aria-describedby="why" autofocus><{xoPasswordToggle}>
 <div class="buttons">
 <button type="submit"><{$smarty.const._US_UNLOCK_CONTINUE|escape}></button>
 <button type="submit" name="xoops_unlock_leave" value="1"><{$smarty.const._US_UNLOCK_LEAVE|escape}></button>
@@ -49,5 +49,6 @@ button[name] { background: none; color: var(--main); }
 <{/foreach}>
 </form>
 </main>
+<script defer src="<{xoAppUrl 'include/password-toggle.js'}>"></script>
 </body>
 </html>

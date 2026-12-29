@@ -156,7 +156,10 @@ final class XoopsFormRendererEscapingTest extends TestCase
 
         $field->setVisibilityToggle(false);
         self::assertFalse($field->getVisibilityToggle());
-        self::assertSame(strstr($enabled, '<button', true), $renderer->renderFormPassword($field));
+        $disabled = $renderer->renderFormPassword($field);
+        self::assertStringNotContainsString('<button', $disabled);
+        self::assertStringContainsString(' data-password-toggle="off"', $disabled);
+        self::assertSame(strstr($enabled, '<button', true), str_replace(' data-password-toggle="off"', '', $disabled));
         self::assertTrue((new \XoopsFormPassword('Other', 'other', 20, 64))->getVisibilityToggle());
     }
 

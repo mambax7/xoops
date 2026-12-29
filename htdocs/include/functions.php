@@ -372,7 +372,9 @@ function xoops_header($closehead = true)
 
     $headItems = [];
     $headItems[] = '<script type="text/javascript" src="' . XOOPS_URL . '/include/xoops.js"></script>';
-    $headItems[] = '<script defer src="' . XOOPS_URL . '/include/password-toggle.js"></script>';
+    $headItems[] = '<script defer src="' . XOOPS_URL . '/include/password-toggle.js?v=' . (int) filemtime(XOOPS_ROOT_PATH . '/include/password-toggle.js')
+        . '" data-show="' . htmlspecialchars(defined('_SHOW_PASSWORD') ? _SHOW_PASSWORD : 'Show password', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+        . '" data-hide="' . htmlspecialchars(defined('_HIDE_PASSWORD') ? _HIDE_PASSWORD : 'Hide password', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></script>';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all" href="' . XOOPS_URL . '/xoops.css">';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all"  as="font" crossorigin="anonymous" href="' . XOOPS_URL . '/media/font-awesome6/css/fontawesome.min.css">';
     $headItems[] = '<link rel="stylesheet" type="text/css" media="all"  as="font" crossorigin="anonymous" href="' . XOOPS_URL . '/media/font-awesome6/css/solid.min.css">';

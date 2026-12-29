@@ -200,5 +200,8 @@ $versionResult = preg_match('/(^[a-z\s]*)([0-9\.]*)/i', XOOPS_VERSION, $versionP
     </main>
 </div>
 <script src="../media/bootstrap5/js/bootstrap.bundle.min.js"></script>
+<script src="../include/password-toggle.js"
+        data-show="<?php echo htmlspecialchars(defined('_SHOW_PASSWORD') ? _SHOW_PASSWORD : 'Show password', ENT_QUOTES, 'UTF-8'); ?>"
+        data-hide="<?php echo htmlspecialchars(defined('_HIDE_PASSWORD') ? _HIDE_PASSWORD : 'Hide password', ENT_QUOTES, 'UTF-8'); ?>"></script>
 </body>
 </html>

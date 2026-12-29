@@ -8,6 +8,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - The administration theme Modern shows yes/no questions in forms as switches. Other themes keep the two radio buttons, and a theme of your own can draw switches too.
 - The upgrade wizard has nothing to do on a new site. Before, it showed four open steps there, although nothing was missing.
 - The check of the templates repairs two more tags of old themes: the security token with <{php}>, which many themes have copied from XOOPS 2.5, and <{block id=7}>, which is <{xoBlock id=7}> today.
+- Every password field has an eye: the open eye shows the password, the crossed eye hides it. It replaces the button with the words "Show" and "Hide", and it is also in the installer, the upgrade and the administration. Modules and themes need no change. For a field without an eye, use setVisibilityToggle(false).
+- The menu of the administration theme Modern shows how many entries wait for approval in every module that reports it with its widget, not only in four modules. On the start page they stand on top, before updates and security notes, with a button that opens them.
 
 ===================================
 2.8.0 Beta 1                  2026-12-27

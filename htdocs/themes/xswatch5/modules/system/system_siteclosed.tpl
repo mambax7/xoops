@@ -64,7 +64,7 @@
                     <label for="xo-login-pass"><{$lang_password}></label>
                     <div class="input-group">
                         <span class="input-group-text" id="basic-addon2"><i class="fa-solid fa-lock"> </i></span>
-                        <input class="form-control" type="password" name="pass" id="xo-login-pass" placeholder="<{$smarty.const.THEME_PASS}>" aria-label="<{$lang_password}>" aria-describedby="basic-addon2">
+                        <input class="form-control" type="password" name="pass" id="xo-login-pass" placeholder="<{$smarty.const.THEME_PASS}>" aria-label="<{$lang_password}>" aria-describedby="basic-addon2"><{xoPasswordToggle}>
                     </div>
 
                     <input type="hidden" name="xoops_redirect" value="<{$xoops_requesturi}>">
@@ -83,5 +83,6 @@
         </div><!-- .xoops-site-closed -->
     </div><!-- .row -->
 </div><!-- .container -->
+<script defer src="<{xoAppUrl 'include/password-toggle.js'}>"></script>
 </body>
 </html>

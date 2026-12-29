@@ -200,6 +200,60 @@ final class ModernStartPageTest extends TestCase
     }
 
     #[Test]
+    public function theMenuShowsWhatWidgetsReport(): void
+    {
+        xoops_load('XoopsCache');
+        \XoopsCache::delete('modern_waiting');
+        $before = $GLOBALS['xoopsUser'] ?? null;
+        $folder = XOOPS_ROOT_PATH . '/modules/testwaiting/class';
+        mkdir($folder, 0777, true);
+        file_put_contents($folder . '/ModernThemeWidget.php', "<?php\n");
+        $asked   = [];
+        $posts   = 2;
+        $widgets = static function (array $dirnames) use (&$asked, &$posts): array {
+            $asked[] = $dirnames;
+
+            return ['testwaiting' => ['attention' => [
+                ['title' => 'Posts', 'count' => $posts, 'url' => XOOPS_URL . '/modules/testwaiting/admin/a.php'],
+                ['title' => 'Comments', 'count' => 3, 'url' => XOOPS_URL . '/modules/testwaiting/admin/b.php'],
+            ]]];
+        };
+        $new = fn(): \ModernDashboard => new \ModernDashboard($this->database([], []), [$this->module('testwaiting'), $this->module('other')]);
+        try {
+            self::assertSame(['testwaiting' => 5], $new()->waiting('', false, $widgets));
+            $posts = 7;
+            self::assertSame(['testwaiting' => 5], $new()->waiting('other', false, $widgets));
+            self::assertCount(1, $asked, 'The number is kept for the next pages.');
+            self::assertSame(['testwaiting' => 10], $new()->waiting('testwaiting', false, $widgets));
+            self::assertSame([['testwaiting'], ['testwaiting']], $asked);
+            self::assertSame([], $new()->waiting());
+            // The menu asks first, then the start page lists what the theme counts itself
+            $user  = $this->createStub(\XoopsUser::class);
+            $user->method('getGroups')->willReturn([XOOPS_GROUP_ADMIN]);
+            $GLOBALS['xoopsUser'] = $user;
+            $start = new \ModernDashboard($this->database([], null), [$this->module('testwaiting')]);
+            $posts = 1;
+            self::assertSame(['testwaiting' => 4], $start->waiting('', true, $widgets));
+            self::assertSame([], $start->attention());
+        } finally {
+            $GLOBALS['xoopsUser'] = $before;
+            \XoopsCache::delete('modern_waiting');
+            unlink($folder . '/ModernThemeWidget.php');
+            rmdir($folder);
+            rmdir(dirname($folder));
+        }
+    }
+
+    #[Test]
+    public function peopleComeBeforeUpdates(): void
+    {
+        $item = static fn(string $kind, string $text): array => ['kind' => $kind, 'text' => $text, 'link' => '', 'action' => ''];
+        $list = \ModernDashboard::peopleFirst([$item('review', 'a'), $item('update', 'b'), $item('update', 'c'), $item('review', 'd')]);
+
+        self::assertSame(['a', 'd', 'b', 'c'], array_column($list, 'text'));
+    }
+
+    #[Test]
     public function theDatabaseHasItsOwnName(): void
     {
         $facts = static fn(string $server): array => \ModernDashboard::systemInformation($server, '5.8.0')[0]['facts'];

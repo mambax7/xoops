@@ -209,7 +209,9 @@ preg_match('/(^[a-z\s]*)([0-9\.]*)/i', XOOPS_VERSION, $versionParts);
 <script src="../media/bootstrap5/js/bootstrap.bundle.min.js"></script>
 <?php if (!empty($extraSources)) { echo $extraSources; } ?>
 <script src="assets/js/xo-installer.js"></script>
-<script src="../include/password-toggle.js"></script>
+<script src="../include/password-toggle.js"
+        data-show="<?php echo installerHtmlSpecialChars(defined('ADMIN_SHOW_PASSWORDS') ? ADMIN_SHOW_PASSWORDS : 'Show password'); ?>"
+        data-hide="<?php echo installerHtmlSpecialChars(defined('ADMIN_HIDE_PASSWORDS') ? ADMIN_HIDE_PASSWORDS : 'Hide password'); ?>"></script>
 <script type="text/javascript">
     $(document).ready(function () {
         /**

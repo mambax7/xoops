@@ -49,7 +49,7 @@
 
                 <label class="form-control w-full">
                     <span class="label-text"><{$lang_password}></span>
-                    <input type="password" name="pass" class="input input-bordered w-full" placeholder="<{$lang_password}>">
+                    <input type="password" name="pass" class="input input-bordered w-full" placeholder="<{$lang_password}>"><{xoPasswordToggle}>
                 </label>
 
                 <input type="hidden" name="xoops_redirect" value="<{$xoops_requesturi}>">
@@ -62,5 +62,6 @@
         </div>
     </div>
 </main>
+<script defer src="<{xoAppUrl 'include/password-toggle.js'}>"></script>
 </body>
 </html>

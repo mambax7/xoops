@@ -50,7 +50,7 @@
         </tr>
         <tr>
             <td class="pad2"><{$lang_password}></td>
-            <td class="pad2"><input type="password" name="pass" size="12"/></td>
+            <td class="pad2"><input type="password" name="pass" size="12"/><{xoPasswordToggle}></td>
         </tr>
         <tr>
             <td class="pad2">&nbsp;</td>
@@ -68,5 +68,6 @@
     </tr>
 </table>
 
+<script defer src="<{xoAppUrl 'include/password-toggle.js'}>"></script>
 </body>
 </html>

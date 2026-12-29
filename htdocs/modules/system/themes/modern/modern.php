@@ -29,6 +29,9 @@ class XoopsGuiModern extends XoopsSystemGui
 {
     private ?ModernDashboard $dashboard = null;
 
+    /** @var array<string, array|null> by dirname, null for a module that shows nothing */
+    private array $widgets = [];
+
     /**
      * @return bool
      */
@@ -231,7 +234,7 @@ class XoopsGuiModern extends XoopsSystemGui
         }
 
         // Modules: any number, by name
-        $waiting  = $this->dashboard($modules)->waiting(is_object($xoopsModule) ? (string) $xoopsModule->getVar('dirname', 'n') : '', $isHome);
+        $waiting  = $this->dashboard($modules)->waiting(is_object($xoopsModule) ? (string) $xoopsModule->getVar('dirname', 'n') : '', $isHome, $this->widgets(...));
         $menu     = [];
         $endpoint = '';
         foreach ($modules as $module) {
@@ -312,10 +315,10 @@ class XoopsGuiModern extends XoopsSystemGui
         include_once dirname(__DIR__) . '/ComposerInfo.php';
 
         $dashboard = $this->dashboard($modules);
-        $widgets   = $this->widgets($modules);
+        $widgets   = $this->widgets(array_map(static fn(XoopsModule $module): string => (string) $module->getVar('dirname', 'n'), $modules));
         $activity  = new ModernActivity($xoopsDB, $dashboard, $modules, $widgets);
         $tpl->assign([
-            'm2_attention' => [...$dashboard->attention(), ...$dashboard->attentionOfWidgets($widgets)],
+            'm2_attention' => ModernDashboard::peopleFirst([...$dashboard->attention(), ...$dashboard->attentionOfWidgets($widgets)]),
             'm2_popular'   => $dashboard->popular($widgets),
             'm2_cards'     => $dashboard->cards(),
             'm2_activity'  => $activity->recent(),
@@ -350,16 +353,22 @@ class XoopsGuiModern extends XoopsSystemGui
     }
 
     /**
-     * @param list<XoopsModule> $modules of this administrator: the others stay out
+     * @param list<string> $dirnames modules of this administrator: the others stay out
      *
      * @return array<string, array> what the modules show with their class ModernThemeWidget
      */
-    private function widgets(array $modules): array
+    private function widgets(array $dirnames): array
     {
         require_once __DIR__ . '/class/WidgetLoader.php';
 
-        $own = array_map(static fn(XoopsModule $module): string => (string) $module->getVar('dirname', 'n'), $modules);
+        // The menu and the start page need them on the same page: each widget is asked once.
+        $missing = array_values(array_diff($dirnames, array_keys($this->widgets)));
+        if ([] !== $missing) {
+            $this->widgets = array_replace($this->widgets, array_fill_keys($missing, null), (new ModernThemeWidgetLoader())->loadWidgets($missing));
+        }
+        $widgets = array_filter(array_intersect_key($this->widgets, array_flip($dirnames)));
+        uasort($widgets, static fn(array $a, array $b): int => $a['priority'] <=> $b['priority']);
 
-        return (new ModernThemeWidgetLoader())->loadWidgets($own);
+        return $widgets;
     }
 }
