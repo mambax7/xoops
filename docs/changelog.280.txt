@@ -10,6 +10,9 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - The check of the templates repairs two more tags of old themes: the security token with <{php}>, which many themes have copied from XOOPS 2.5, and <{block id=7}>, which is <{xoBlock id=7}> today.
 - Every password field has an eye: the open eye shows the password, the crossed eye hides it. It replaces the button with the words "Show" and "Hide", and it is also in the installer, the upgrade and the administration. Modules and themes need no change. For a field without an eye, use setVisibilityToggle(false).
 - The menu of the administration theme Modern shows how many entries wait for approval in every module that reports it with its widget, not only in four modules. On the start page they stand on top, before updates and security notes, with a button that opens them.
+- The object $xoops can do more, for modules that are easier to read: $xoops->header('my_page.tpl') and $xoops->footer() for a page, user() for the visitor, received() for a form that was sent, redirect(), module() and db(). The old ways still work.
+- XMF 1.8.0 Beta 1 (before: 1.6.3): the classes Page, Visitor and Submission for the pages of a module.
+- PHPMailer 7.5.2 (before: 7.5.0), with several improvements for sending mail.
 
 ===================================
 2.8.0 Beta 1                  2026-12-27

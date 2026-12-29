@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8e811b85e9dd5fc33051fdbdf2db1907",
+    "content-hash": "04353f62e7edf915b2826ca826af976d",
     "packages": [
         {
             "name": "boenrobot/money_format_polyfill",
@@ -896,16 +896,16 @@
         },
         {
             "name": "phpmailer/phpmailer",
-            "version": "v7.5.0",
+            "version": "v7.5.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPMailer/PHPMailer.git",
-                "reference": "1e4667f4341d9c084a5ab1f1cb8399f99f5a6741"
+                "reference": "c8ee071bde55287b3b2984331a55224597a15bde"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/1e4667f4341d9c084a5ab1f1cb8399f99f5a6741",
-                "reference": "1e4667f4341d9c084a5ab1f1cb8399f99f5a6741",
+                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/c8ee071bde55287b3b2984331a55224597a15bde",
+                "reference": "c8ee071bde55287b3b2984331a55224597a15bde",
                 "shasum": ""
             },
             "require": {
@@ -966,7 +966,7 @@
             "description": "PHPMailer is a full-featured email creation and transfer class for PHP",
             "support": {
                 "issues": "https://github.com/PHPMailer/PHPMailer/issues",
-                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.5.0"
+                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.5.2"
             },
             "funding": [
                 {
@@ -974,8 +974,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-07T09:11:57+00:00",
-            "published-time": "2026-12-07T09:13:15+00:00"
+            "time": "2026-12-28T23:28:49+00:00",
+            "published-time": "2026-12-28T23:29:46+00:00"
         },
         {
             "name": "psr/container",
@@ -3136,23 +3136,23 @@
         },
         {
             "name": "xoops/xmf",
-            "version": "v1.6.3",
+            "version": "v1.8.0-beta1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/XOOPS/xmf.git",
-                "reference": "084d30c6eb5e393765279b933c1afc071ebe9ed0"
+                "reference": "6f0f0c055abf29f3e1c5c3189165437750fff57b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/084d30c6eb5e393765279b933c1afc071ebe9ed0",
-                "reference": "084d30c6eb5e393765279b933c1afc071ebe9ed0",
+                "url": "https://api.github.com/repos/XOOPS/xmf/zipball/6f0f0c055abf29f3e1c5c3189165437750fff57b",
+                "reference": "6f0f0c055abf29f3e1c5c3189165437750fff57b",
                 "shasum": ""
             },
             "require": {
                 "ext-mbstring": "*",
                 "firebase/php-jwt": "^7.0",
                 "kint-php/kint": "^6.0",
-                "php": "^8.2",
+                "php": "^8.4",
                 "symfony/yaml": "^6.0 || ^7.0",
                 "webmozart/assert": "^1.11 || ^2.0"
             },
@@ -3169,7 +3169,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev"
+                    "dev-1.8.x": "1.8.x-dev"
                 }
             },
             "autoload": {
@@ -3216,8 +3216,8 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-27T07:14:36+00:00",
-            "published-time": "2026-12-27T07:15:03+00:00"
+            "time": "2026-12-29T13:57:20+00:00",
+            "published-time": "2026-12-29T14:03:36+00:00"
         }
     ],
     "packages-dev": [
@@ -7813,7 +7813,8 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "xoops/rector-xoops": 15
+        "xoops/rector-xoops": 15,
+        "xoops/xmf": 10
     },
     "prefer-stable": true,
     "prefer-lowest": false,
