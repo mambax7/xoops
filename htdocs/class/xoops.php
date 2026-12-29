@@ -29,14 +29,22 @@ use Xmf\Module\Visitor;
  *
  * The idea is from XOOPS 2.6. path(), url() and buildUrl() work as before.
  *
+ * @category  Kernel
+ * @package   Kernel
+ * @author    XOOPS Development Team
  * @copyright 2000-2026 XOOPS Project (https://xoops.org)
  * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
  */
 final class Xoops extends xos_kernel_Xoops2
 {
     private ?Page $page = null;
 
-    /** For a function, where $xoops is not at hand. */
+    /**
+     * For a function, where $xoops is not at hand.
+     *
+     * @return self the object of this page
+     */
     public static function getInstance(): self
     {
         $xoops = $GLOBALS['xoops'] ?? null;
@@ -48,13 +56,19 @@ final class Xoops extends xos_kernel_Xoops2
      * Start the page. What the script prints from now on appears inside the theme.
      *
      * @param string $template of this module, or empty for a page that prints its text itself
+     *
+     * @return Page to give values to the template
      */
     public function header(string $template = ''): Page
     {
         return $this->page = Page::open($template);
     }
 
-    /** Send the page. */
+    /**
+     * Send the page.
+     *
+     * @throws LogicException without header() before it
+     */
     public function footer(): void
     {
         if ($this->page === null) {
@@ -63,12 +77,19 @@ final class Xoops extends xos_kernel_Xoops2
         $this->page->show();
     }
 
-    /** The person who looks at the page, member or guest. */
+    /**
+     * The person who looks at the page.
+     *
+     * @return Visitor a member or a guest
+     */
     public function user(): Visitor
     {
         return Visitor::current();
     }
 
+    /**
+     * @return XoopsDatabase the connection of this site
+     */
     public function db(): XoopsDatabase
     {
         return $GLOBALS['xoopsDB'];
@@ -79,11 +100,19 @@ final class Xoops extends xos_kernel_Xoops2
      *
      * @param string $dirname empty for the module of this page
      *
-     * @return Helper|false false when the module is not active
+     * @return Helper|false false when the module is not active, or when this page belongs to no module
      */
     public function module(string $dirname = ''): Helper|false
     {
-        return Helper::getHelper($dirname !== '' ? $dirname : $GLOBALS['xoopsModule']->getVar('dirname', 'n'));
+        if ($dirname === '') {
+            $module = $GLOBALS['xoopsModule'] ?? null;
+            if (!$module instanceof XoopsModule) {
+                return false;
+            }
+            $dirname = (string) $module->getVar('dirname', 'n');
+        }
+
+        return Helper::getHelper($dirname);
     }
 
     /**
@@ -91,13 +120,21 @@ final class Xoops extends xos_kernel_Xoops2
      *
      * @param string $back    page with the form
      * @param string $message empty for the message of XOOPS
+     *
+     * @return bool false when nobody sent a form
      */
     public function received(string $back = 'index.php', string $message = ''): bool
     {
         return Submission::received($back, $message);
     }
 
-    /** Go to another page of this site, with a message. The script ends here. */
+    /**
+     * Go to another page of this site, with a message. The script ends here.
+     *
+     * @param string $url     where to go
+     * @param string $message what the visitor reads on the way
+     * @param int    $seconds how long the message stays
+     */
     public function redirect(string $url, string $message = '', int $seconds = 2): never
     {
         Page::leave($url, $message, $seconds);
