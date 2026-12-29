@@ -209,20 +209,22 @@ final class ModernStartPageTest extends TestCase
         mkdir($folder, 0777, true);
         file_put_contents($folder . '/ModernThemeWidget.php', "<?php\n");
         $asked   = [];
-        $widgets = static function (array $dirnames) use (&$asked): array {
+        $posts   = 2;
+        $widgets = static function (array $dirnames) use (&$asked, &$posts): array {
             $asked[] = $dirnames;
 
             return ['testwaiting' => ['attention' => [
-                ['title' => 'Posts', 'count' => 2, 'url' => XOOPS_URL . '/modules/testwaiting/admin/a.php'],
+                ['title' => 'Posts', 'count' => $posts, 'url' => XOOPS_URL . '/modules/testwaiting/admin/a.php'],
                 ['title' => 'Comments', 'count' => 3, 'url' => XOOPS_URL . '/modules/testwaiting/admin/b.php'],
             ]]];
         };
         $new = fn(): \ModernDashboard => new \ModernDashboard($this->database([], []), [$this->module('testwaiting'), $this->module('other')]);
         try {
             self::assertSame(['testwaiting' => 5], $new()->waiting('', false, $widgets));
+            $posts = 7;
             self::assertSame(['testwaiting' => 5], $new()->waiting('other', false, $widgets));
             self::assertCount(1, $asked, 'The number is kept for the next pages.');
-            $new()->waiting('testwaiting', false, $widgets);
+            self::assertSame(['testwaiting' => 10], $new()->waiting('testwaiting', false, $widgets));
             self::assertSame([['testwaiting'], ['testwaiting']], $asked);
             self::assertSame([], $new()->waiting());
             // The menu asks first, then the start page lists what the theme counts itself
@@ -230,7 +232,8 @@ final class ModernStartPageTest extends TestCase
             $user->method('getGroups')->willReturn([XOOPS_GROUP_ADMIN]);
             $GLOBALS['xoopsUser'] = $user;
             $start = new \ModernDashboard($this->database([], null), [$this->module('testwaiting')]);
-            $start->waiting('', true, $widgets);
+            $posts = 1;
+            self::assertSame(['testwaiting' => 4], $start->waiting('', true, $widgets));
             self::assertSame([], $start->attention());
         } finally {
             $GLOBALS['xoopsUser'] = $before;

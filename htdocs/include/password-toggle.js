@@ -48,13 +48,16 @@
         const { borderRadius, margin, verticalAlign, flexGrow } = style, focused = document.activeElement === field;
         const room = field.parentElement.clientWidth - parseFloat(parent.paddingLeft) - parseFloat(parent.paddingRight);
         // A field in a closed part of the page has no size yet, but its rule says how wide it will be.
-        const fills = field.offsetWidth ? field.offsetWidth >= room - 1 : style.width.endsWith('%');
+        const width = field.offsetWidth;
+        const share = !field.offsetWidth && style.width.endsWith('%') ? style.width : '';
+        const fills = share !== '' || (field.offsetWidth > 0 && field.offsetWidth >= room - 1);
         const grows = parent.display.endsWith('flex') && parent.flexDirection.startsWith('row') && flexGrow !== '0';
 
         box.className = 'xo-password';
         box.style.display = fills || grows ? 'block' : 'inline-block';
         box.style.margin = margin;
         box.style.verticalAlign = verticalAlign;
+        box.style.width = share;
         if (grows) box.style.flex = '1 1 0';
         field.before(box);
         box.append(field);
@@ -62,6 +65,11 @@
         field.style.borderRadius = borderRadius; // in a group of fields, only the outer corners are round
         field.style.paddingInlineEnd = '2.5em';
         if (fills || grows) {
+            field.style.boxSizing = 'border-box';
+            field.style.width = '100%';
+        } else if (field.offsetWidth < width - 1) {
+            // A width such as 50% counts from the frame now: the frame takes it over
+            box.style.width = `${width / room * 100}%`;
             field.style.boxSizing = 'border-box';
             field.style.width = '100%';
         }
