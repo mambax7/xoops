@@ -69,7 +69,8 @@ $xoopsPreload->triggerEvent('core.include.common.start');
  * Attention, not all methods can be used at this point
  */
 XoopsLoad::load('xoopskernel');
-$xoops = new xos_kernel_Xoops2();
+XoopsLoad::load('xoops');
+$xoops = new Xoops();
 $xoops->pathTranslation();
 $xoopsRequestUri = & $_SERVER['REQUEST_URI'];// Deprecated (use the corrected $_SERVER variable now)
 
