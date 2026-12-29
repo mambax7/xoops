@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'xoopscore27/libraries',
-        'pretty_version' => 'dev-master',
-        'version' => 'dev-master',
-        'reference' => '72c6913af51a427e14346738dc8087ff5f16ed56',
+        'pretty_version' => '2.7.x-dev',
+        'version' => '2.7.9999999.9999999-dev',
+        'reference' => '3c335f8ba7580a41fb16e3b282184c1c4752a82f',
         'type' => 'metapackage',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -125,9 +125,9 @@
             'dev_requirement' => false,
         ),
         'phpmailer/phpmailer' => array(
-            'pretty_version' => 'v7.5.0',
-            'version' => '7.5.0.0',
-            'reference' => '1e4667f4341d9c084a5ab1f1cb8399f99f5a6741',
+            'pretty_version' => 'v7.5.2',
+            'version' => '7.5.2.0',
+            'reference' => 'c8ee071bde55287b3b2984331a55224597a15bde',
             'type' => 'library',
             'install_path' => __DIR__ . '/../phpmailer/phpmailer',
             'aliases' => array(),
@@ -431,9 +431,9 @@
             'dev_requirement' => false,
         ),
         'xoopscore27/libraries' => array(
-            'pretty_version' => 'dev-master',
-            'version' => 'dev-master',
-            'reference' => '72c6913af51a427e14346738dc8087ff5f16ed56',
+            'pretty_version' => '2.7.x-dev',
+            'version' => '2.7.9999999.9999999-dev',
+            'reference' => '3c335f8ba7580a41fb16e3b282184c1c4752a82f',
             'type' => 'metapackage',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
