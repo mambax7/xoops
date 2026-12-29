@@ -1,5 +1,8 @@
 /**
- * Toggle password visibility in the current form
+ * An eye inside every password field shows what was typed.
+ *
+ * It needs no change in forms or templates. A field with data-password-toggle="off" gets no eye.
+ * The words for the eye come from the button of the field ({xoPasswordToggle}) or from the script tag.
  *
  * You may not change or alter any portion of this comment or credits
  * of supporting developers from this source code or any supporting source code
@@ -13,27 +16,82 @@
  * @package   core
  * @since     2.7.5
  */
-document.querySelectorAll('button[data-password-toggle]').forEach((button) => {
-    // Single controls sit beside their input, even when multiple forms use the same field name.
-    const ids = button.dataset.passwordToggle.trim();
-    const fields = ids ? ids.split(/\s+/).map((id) => document.getElementById(id)) : [button.previousElementSibling];
-    if (!button.form || fields.some((field) => !field || field.form !== button.form || field.type !== 'password')) {
-        return;
+(() => {
+    const words = document.currentScript?.dataset ?? {};
+    const css = `
+        .xo-password { position: relative; box-sizing: border-box; min-width: 0; max-width: 100%; }
+        .xo-password > .xo-password-eye {
+            all: unset; position: absolute; z-index: 6; inset-block: 0; inset-inline-end: 0; box-sizing: border-box; width: 2.5em;
+            display: flex; align-items: center; justify-content: center; color: inherit; opacity: 0.7; cursor: pointer;
+        }
+        .xo-password > .xo-password-eye:hover { opacity: 1; }
+        .xo-password > .xo-password-eye:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: -4px; border-radius: 6px; }
+        .xo-password-eye > svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }`;
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    // Edge draws an eye of its own. Other browsers leave this rule out.
+    try { sheet.insertRule('.xo-password > input::-ms-reveal { display: none; }'); } catch { /* not Edge */ }
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+    function icon(crossed) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS(svg.namespaceURI, 'path');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        path.setAttribute('d', 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' + (crossed ? ' M4 4l16 16' : ''));
+        svg.append(path);
+        return svg;
     }
 
-    const showLabel = button.textContent;
-    function setVisible(visible) {
-        fields.forEach((field) => {
+    /** The frame takes the place of the field in the page, so the eye can stand inside it. */
+    function frame(field) {
+        const style = getComputedStyle(field), box = document.createElement('span'), parent = getComputedStyle(field.parentElement);
+        const { borderRadius, margin, verticalAlign, flexGrow } = style, focused = document.activeElement === field;
+        const room = field.parentElement.clientWidth - parseFloat(parent.paddingLeft) - parseFloat(parent.paddingRight);
+        // A field in a closed part of the page has no size yet, but its rule says how wide it will be.
+        const fills = field.offsetWidth ? field.offsetWidth >= room - 1 : style.width.endsWith('%');
+        const grows = parent.display.endsWith('flex') && parent.flexDirection.startsWith('row') && flexGrow !== '0';
+
+        box.className = 'xo-password';
+        box.style.display = fills || grows ? 'block' : 'inline-block';
+        box.style.margin = margin;
+        box.style.verticalAlign = verticalAlign;
+        if (grows) box.style.flex = '1 1 0';
+        field.before(box);
+        box.append(field);
+        field.style.margin = '0';
+        field.style.borderRadius = borderRadius; // in a group of fields, only the outer corners are round
+        field.style.paddingInlineEnd = '2.5em';
+        if (fills || grows) {
+            field.style.boxSizing = 'border-box';
+            field.style.width = '100%';
+        }
+        if (focused) field.focus();
+        return box;
+    }
+
+    for (const field of document.querySelectorAll('input[type="password"]')) {
+        if (field.dataset.passwordToggle === 'off' || field.closest('.xo-password')) continue;
+        const given = field.nextElementSibling?.matches('button[data-password-toggle]') ? field.nextElementSibling : null;
+        const show = given?.textContent.trim() || words.show || 'Show password', hide = given?.dataset.hideLabel || words.hide || 'Hide password';
+        const eye = given ?? document.createElement('button');
+
+        const setVisible = visible => {
             field.type = visible ? 'text' : 'password';
-        });
-        button.setAttribute('aria-pressed', String(visible));
-        button.textContent = visible ? button.dataset.hideLabel : showLabel;
+            eye.title = visible ? hide : show;
+            eye.setAttribute('aria-label', eye.title);
+            eye.replaceChildren(icon(!visible));
+        };
+        eye.type = 'button';
+        eye.className = 'xo-password-eye';
+        eye.removeAttribute('aria-pressed'); // the name of the button says what it does
+        if (field.id) eye.setAttribute('aria-controls', field.id);
+        eye.addEventListener('mousedown', event => event.preventDefault()); // the cursor stays in the field
+        eye.addEventListener('click', () => setVisible(field.type === 'password'));
+        // Hidden again before it is sent, so the browser does not keep it as an ordinary text
+        field.form?.addEventListener('submit', () => setVisible(false));
+        setVisible(false);
+        given?.remove(); // a group of fields rounds the corners of its last element
+        frame(field).append(eye);
+        eye.hidden = false;
     }
-
-    if (ids) {
-        button.setAttribute('aria-controls', ids);
-    }
-    button.addEventListener('click', () => setVisible(button.getAttribute('aria-pressed') !== 'true'));
-    button.form.addEventListener('submit', () => setVisible(false));
-    button.hidden = false;
-});
+})();

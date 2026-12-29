@@ -70,7 +70,7 @@
                     <label class="col-form-label"><{$lang_password}></label>
 
                     <div class="input-container">
-                        <input type="password" name="pass" class="form-control" placeholder="<{$smarty.const.THEME_PASS}>">
+                        <input type="password" name="pass" class="form-control" placeholder="<{$smarty.const.THEME_PASS}>"><{xoPasswordToggle}>
                         <span class="fa-solid fa-lock"></span>
                     </div>
 
@@ -86,5 +86,6 @@
         </div><!-- .xoops-site-closed -->
     </div><!-- .row -->
 </div><!-- .container -->
+<script defer src="<{xoAppUrl 'include/password-toggle.js'}>"></script>
 </body>
 </html>

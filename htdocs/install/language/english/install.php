@@ -96,8 +96,8 @@ define('ADMIN_LOGIN_LABEL', 'Admin login'); // L37
 define('ADMIN_EMAIL_LABEL', 'Admin e-mail'); // L38
 define('ADMIN_PASS_LABEL', 'Admin password'); // L39
 define('ADMIN_CONFIRMPASS_LABEL', 'Confirm password'); // L74
-define('ADMIN_SHOW_PASSWORDS', 'Show passwords');
-define('ADMIN_HIDE_PASSWORDS', 'Hide passwords');
+define('ADMIN_SHOW_PASSWORDS', 'Show password');
+define('ADMIN_HIDE_PASSWORDS', 'Hide password');
 // Buttons
 define('BUTTON_PREVIOUS', 'Previous'); // L42
 define('BUTTON_NEXT', 'Continue'); // L47

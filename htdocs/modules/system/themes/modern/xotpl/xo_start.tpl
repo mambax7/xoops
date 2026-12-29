@@ -13,10 +13,10 @@
     <h2><{$smarty.const._MODERN_ATTENTION}></h2>
     <ul id="m2-attention" data-security="<{$smarty.const._MODERN_KIND_SECURITY|escape}>" data-notes="<{$smarty.const._MODERN_SECURITY_NOTES|escape}>" data-off="<{$smarty.const._MODERN_SECURITY_OFF|escape}>">
         <{foreach item=entry from=$m2_attention}>
-        <li>
+        <li<{if $entry.kind == 'review'}> class="m2-review"<{/if}>>
             <span class="m2-chip <{if $entry.kind == 'review'}>m2-amber<{else}>m2-blue<{/if}>"><{if $entry.kind == 'review'}><{$smarty.const._MODERN_KIND_REVIEW}><{else}><{$smarty.const._MODERN_KIND_UPDATE}><{/if}></span>
             <span><{$entry.text|escape}></span>
-            <a href="<{$entry.link|escape}>"><{$entry.action|escape}></a>
+            <a<{if $entry.kind == 'review'}> class="m2-button"<{/if}> href="<{$entry.link|escape}>"><{$entry.action|escape}></a>
         </li>
         <{/foreach}>
     </ul>
@@ -171,7 +171,9 @@
             addRow(all);
         }
     }
-    list.prepend(...rows);
+    // What members wait for stays on top: a long list of notes must not hide it
+    const reviews = list.querySelectorAll('.m2-review');
+    if (reviews.length) reviews[reviews.length - 1].after(...rows); else list.prepend(...rows);
     document.querySelector('#m2-done').hidden = list.childElementCount > 0;
     const hour = new Date().getHours(), hello = document.querySelector('#m2-hello');
     hello.textContent = hour < 4 || hour >= 18 ? hello.dataset.evening : hour < 12 ? hello.dataset.morning : hello.dataset.afternoon;

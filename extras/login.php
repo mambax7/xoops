@@ -147,6 +147,7 @@ if ($op === 'login') {
 }
 
 echo '
+    <script defer src="' . XOOPS_URL . '/include/password-toggle.js"></script>
   </body>
 </html>
 ';

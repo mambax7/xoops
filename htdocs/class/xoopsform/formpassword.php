@@ -122,7 +122,7 @@ class XoopsFormPassword extends XoopsFormElement
         $this->_value = $value;
     }
 
-    /** Show the visibility button for this field in supporting renderers. */
+    /** Show the eye in this field. It is there unless the field is switched off here. */
     public function setVisibilityToggle(bool $enabled): void
     {
         $this->visibilityToggle = $enabled;
@@ -133,7 +133,10 @@ class XoopsFormPassword extends XoopsFormElement
         return $this->visibilityToggle;
     }
 
-    /** Shared with login templates. Place immediately after the password input. */
+    /**
+     * The words of the eye, for fields in templates. Place it immediately after the password input.
+     * The script include/password-toggle.js draws the eye; without it, nothing is shown.
+     */
     public static function visibilityButton(): string
     {
         $show = defined('_SHOW_PASSWORD') ? _SHOW_PASSWORD : 'Show password';
