@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ You may not change or alter any portion of this comment or credits
+ of supporting developers from this source code or any supporting source code
+ which is considered copyrighted (c) material of the original comment or credit authors.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ */
+
+use Xmf\Module\Admin;
+use Xmf\Module\Helper;
+use Xoops\Helpers\Utility\HtmlBuilder;
+use Xoops\ModuleTools\Admin\ModuleWorkspace;
+use Xoops\ModuleTools\Admin\Workspace;
+
+/**
+ * The administration of a module, in the look that all modules share. Use it through $xoops:
+ *
+ *     require dirname(__DIR__, 3) . '/include/cp_header.php'; // refuses everybody who may not come in
+ *
+ *     $xoops->header();
+ *     $xoops->admin()->home(numbers: ['Tools' => 12]);
+ *     $xoops->footer();
+ *
+ * The tabs come from admin/menu.php of the module, and Help is added when the module has a help page.
+ *
+ * @category  Kernel
+ * @package   Kernel
+ * @author    XOOPS Development Team
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2.0 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
+ */
+final class XoopsAdmin
+{
+    /** Pages that most modules have: script => kind of the page, icon of Font Awesome */
+    private const array KNOWN = [
+        'about'       => ['tools', 'circle-info'],
+        'blocks'      => ['tools', 'table-cells-large'],
+        'blocksadmin' => ['tools', 'table-cells-large'],
+        'categories'  => ['list', 'folder'],
+        'category'    => ['list', 'folder'],
+        'comments'    => ['list', 'comments'],
+        'groupperms'  => ['settings', 'key'],
+        'items'       => ['list', 'file-lines'],
+        'permissions' => ['settings', 'key'],
+    ];
+
+    private readonly ModuleWorkspace $workspace;
+
+    private function __construct(private readonly XoopsModule $module, XoopsUser $user)
+    {
+        $helper          = Helper::getHelper((string) $module->getVar('dirname', 'n'));
+        $this->workspace = new ModuleWorkspace($helper, $user, self::pages($module));
+    }
+
+    /**
+     * @return self for the module of this page
+     *
+     * @throws LogicException outside of the administration
+     */
+    public static function current(): self
+    {
+        $module = $GLOBALS['xoopsModule'] ?? null;
+        $user   = $GLOBALS['xoopsUser'] ?? null;
+        if (!$module instanceof XoopsModule || !$user instanceof XoopsUser || !Workspace::canAdminister($module, $user)) {
+            throw new LogicException('Load include/cp_header.php first.');
+        }
+
+        return new self($module, $user);
+    }
+
+    /**
+     * @param list<array{label: string, url: string, icon?: string, primary?: bool}> $actions buttons at the top
+     * @param bool                                                                  $form    the page is one form
+     */
+    public function header(array $actions = [], bool $form = false): void
+    {
+        $this->workspace->header($actions, $form);
+        $this->workspace->navigation(Admin::getInstance(), basename((string) $_SERVER['SCRIPT_NAME']));
+    }
+
+    public function footer(): void
+    {
+        $this->workspace->footer();
+    }
+
+    /**
+     * The start page.
+     *
+     * @param array<string, int>                                       $numbers   three to six numbers, by name
+     * @param list<array{label: string, url: string, count?: int}>     $attention what waits for the administrator;
+     *                                                                             {count} in the label is the number
+     * @param list<array<string, mixed>>|null                          $activity  see ModuleWorkspace::home()
+     * @param list<string>                                             $health    lines about folders and services, as plain text
+     */
+    public function home(array $numbers = [], array $attention = [], ?array $activity = null, array $health = []): void
+    {
+        if ($this->workspace->modern()) {
+            $lines = array_map(static fn(string $line): string => '<p>' . HtmlBuilder::escape($line) . '</p>', $health);
+            $this->workspace->home($attention, $numbers, $activity, implode('', $lines));
+
+            return;
+        }
+
+        $admin = Admin::getInstance();
+        $admin->addInfoBox((string) $this->module->getVar('name'));
+        foreach ($attention as $entry) {
+            $label = str_replace('{count}', (string) ($entry['count'] ?? ''), $entry['label']);
+            $admin->addInfoBoxLine('<a href="' . HtmlBuilder::escape($entry['url']) . '">' . HtmlBuilder::escape($label) . '</a>');
+        }
+        foreach ($numbers as $label => $number) {
+            $admin->addInfoBoxLine(HtmlBuilder::escape($label) . ': ' . $number);
+        }
+        foreach ($health as $line) {
+            $admin->addInfoBoxLine(HtmlBuilder::escape($line));
+        }
+        $admin->displayIndex();
+    }
+
+    /** Version, authors, license and changes, from xoops_version.php and the changelog of the module. */
+    public function about(): void
+    {
+        echo Workspace::moduleAbout($this->module);
+    }
+
+    /** Styles, scripts and search. The file admin/workspace-tools.php of the module calls it. */
+    public function endpoint(): void
+    {
+        $this->workspace->endpoint();
+    }
+
+    /**
+     * The tabs of a module: from its admin/workspace.php when it has one, otherwise from its admin/menu.php.
+     * An entry of the menu can choose its icon with 'symbol', the name of a solid icon of Font Awesome.
+     *
+     * @return array<string, array{label: string, url: string, kind: 'home'|'list'|'form'|'settings'|'tools', icon: string}>
+     */
+    public static function pages(XoopsModule $module): array
+    {
+        $dirname = (string) $module->getVar('dirname', 'n');
+        $own     = XOOPS_ROOT_PATH . '/modules/' . $dirname . '/admin/workspace.php';
+        if (is_file($own)) {
+            return (require $own)['pages'];
+        }
+
+        xoops_loadLanguage('modinfo', $dirname);
+        xoops_loadLanguage('admin', 'system');
+        $pages = ['home' => ['label' => (string) $module->getVar('name', 'n'), 'url' => 'index.php', 'kind' => 'home', 'icon' => 'house']];
+        foreach ($module->getAdminMenu() as $item) {
+            $link  = (string) ($item['link'] ?? '');
+            $label = html_entity_decode(strip_tags((string) ($item['title'] ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($link === '') {
+                continue;
+            }
+            $url = str_starts_with($link, 'admin/') ? substr($link, 6) : '../' . $link;
+            if ($url === 'index.php') {
+                $pages['home']['label'] = $label;
+                continue;
+            }
+            // The key is the name of the script, so that its tab is marked.
+            $script        = basename((string) parse_url($url, PHP_URL_PATH), '.php');
+            [$kind, $icon] = self::KNOWN[$script] ?? ['list', 'file-lines'];
+
+            $pages[isset($pages[$script]) ? $url : $script] = [
+                'label' => $label,
+                'url'   => $url,
+                'kind'  => $kind,
+                'icon'  => (string) ($item['symbol'] ?? $icon),
+            ];
+        }
+        if ((string) $module->getInfo('help') !== '') {
+            $pages['help'] = ['label' => _AM_SYSTEM_HELP, 'url' => Workspace::helpUrl($module), 'kind' => 'tools', 'icon' => 'circle-question'];
+        }
+
+        return $pages;
+    }
+}

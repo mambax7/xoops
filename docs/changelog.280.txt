@@ -11,7 +11,10 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - Every password field has an eye: the open eye shows the password, the crossed eye hides it. It replaces the button with the words "Show" and "Hide", and it is also in the installer, the upgrade and the administration. Modules and themes need no change. For a field without an eye, use setVisibilityToggle(false).
 - The menu of the administration theme Modern shows how many entries wait for approval in every module that reports it with its widget, not only in four modules. On the start page they stand on top, before updates and security notes, with a button that opens them.
 - The object $xoops can do more, for modules that are easier to read: $xoops->header('my_page.tpl') and $xoops->footer() for a page, user() for the visitor, received() for a form that was sent, redirect(), module() and db(). The old ways still work.
-- XMF 1.8.0 Beta 1 (before: 1.6.3): the classes Page, Visitor and Submission for the pages of a module.
+- The administration of a module needs very little code: $xoops->header() and $xoops->footer() work there, too, with the tabs from admin/menu.php. $xoops->admin()->home() writes the start page from your numbers, and about() the page About.
+- XMF 1.8.0 Beta 2 (before: 1.6.3): the classes Page, Visitor and Submission for the pages of a module.
+- ModuleTools 1.14.1 (before: 1.13.2): the start page of a module leaves out the box Health when there is nothing to report, and then uses the whole width.
+- XOOPS Smarty Extensions 2.2.0 (before: 2.0.0): <{$id|member}> writes the name of a member, <{$time|day}> and <{$time|day_time}> a date the way the site writes it.
 - Modules that bring an older XMF in a folder of their own keep working with the new object $xoops: XOOPS loads the parts in question from its own XMF first.
 - PHPMailer 7.5.2 (before: 7.5.0), with several improvements for sending mail.
 

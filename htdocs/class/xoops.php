@@ -40,6 +40,8 @@ final class Xoops extends xos_kernel_Xoops2
 {
     private ?Page $page = null;
 
+    private ?XoopsAdmin $admin = null;
+
     /**
      * For a function, where $xoops is not at hand.
      *
@@ -55,13 +57,27 @@ final class Xoops extends xos_kernel_Xoops2
     /**
      * Start the page. What the script prints from now on appears inside the theme.
      *
+     * In the administration, the page gets the tabs of the module and the look that all modules share.
+     *
      * @param string $template of this module, or empty for a page that prints its text itself
+     * @param list<array{label: string, url: string, icon?: string, primary?: bool}> $actions
+     *                         buttons at the top of a page of the administration
+     * @param bool   $form     in the administration: the page is one form
      *
      * @return Page to give values to the template
      */
-    public function header(string $template = ''): Page
+    public function header(string $template = '', array $actions = [], bool $form = false): Page
     {
-        return $this->page = Page::open($template);
+        if (!$this->isAdministration()) {
+            return $this->page = Page::open($template);
+        }
+
+        if ($template !== '') {
+            $GLOBALS['xoopsOption']['template_main'] = $template;
+        }
+        $this->admin()->header($actions, $form);
+
+        return $this->page = Page::current();
     }
 
     /**
@@ -74,7 +90,27 @@ final class Xoops extends xos_kernel_Xoops2
         if ($this->page === null) {
             throw new LogicException('Call $xoops->header() before $xoops->footer().');
         }
-        $this->page->show();
+        $this->isAdministration() ? $this->admin()->footer() : $this->page->show();
+    }
+
+    /**
+     * The administration of the module of this page: start page and About.
+     *
+     * @return XoopsAdmin the same one for the whole page
+     */
+    public function admin(): XoopsAdmin
+    {
+        if ($this->admin === null) {
+            XoopsLoad::load('xoopsadmin');
+            $this->admin = XoopsAdmin::current();
+        }
+
+        return $this->admin;
+    }
+
+    private function isAdministration(): bool
+    {
+        return ($GLOBALS['xoopsOption']['pagetype'] ?? '') === 'admin';
     }
 
     /**
