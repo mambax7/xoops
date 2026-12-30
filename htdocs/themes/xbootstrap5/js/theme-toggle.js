@@ -3,30 +3,25 @@
 document.addEventListener("DOMContentLoaded", () => {
     const safeGet = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
     const safeSet = (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} };
-    const toggleBtn = document.getElementById("theme-toggle");
+    // The bar that stays on top while scrolling is a copy, so there are two buttons.
+    const buttons = document.querySelectorAll(".theme-toggle");
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const savedTheme = safeGet("theme") || (prefersDark ? "dark" : "light");
 
-    applyTheme(savedTheme);
+    applyTheme(safeGet("theme") || (prefersDark ? "dark" : "light"));
 
-    if (!toggleBtn) {
-        return;
+    for (const button of buttons) {
+        button.addEventListener("click", () => {
+            applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+        });
     }
-
-    toggleBtn.innerHTML = savedTheme === "dark" ? "☀️" : "🌙";
-
-    toggleBtn.addEventListener("click", () => {
-        const newTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-        applyTheme(newTheme);
-        toggleBtn.innerHTML = newTheme === "dark" ? "☀️" : "🌙";
-    });
 
     function applyTheme(theme) {
         document.documentElement.setAttribute("data-theme", theme);
         document.documentElement.setAttribute("data-bs-theme", theme);
         safeSet("theme", theme);
-        if (toggleBtn) {
-            toggleBtn.setAttribute("aria-pressed", String(theme === "dark"));
+        for (const button of buttons) {
+            button.textContent = theme === "dark" ? "☀️" : "🌙";
+            button.setAttribute("aria-pressed", String(theme === "dark"));
         }
     }
 });
