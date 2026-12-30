@@ -414,6 +414,12 @@ function main(): void
         fail("tag $tag does not match XOOPS_VERSION '{$match[1]}', which maps to $expected");
     }
     $version = substr($expected, 1);
+    // Without its list of texts, this version refuses every language pack.
+    $number    = preg_replace('/^XOOPS\s+/', '', $match[1]);
+    $contracts = 'htdocs/class/language/contracts/';
+    $folder    = json_decode(run('git show ' . escapeshellarg("$object:{$contracts}versions.json"), $root), true)[$number] ?? $number;
+    '' !== trim(run('git ls-tree ' . $refArg . ' ' . escapeshellarg("$contracts$folder/required-constants.json"), $root))
+        || fail("no list of texts for $number: add it to {$contracts}versions.json");
     echo "   {$match[1]} -> $expected\n";
 
     step('Staging from git archive');
