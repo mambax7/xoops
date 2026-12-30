@@ -27,6 +27,12 @@ use Xoops\ModuleTools\Admin\Workspace;
  *     $xoops->admin()->home(numbers: ['Tools' => 12]);
  *     $xoops->footer();
  *
+ * The module also needs the file admin/workspace-tools.php, for the styles, scripts and search of these pages:
+ *
+ *     require dirname(__DIR__, 3) . '/include/cp_header.php';
+ *
+ *     $xoops->admin()->endpoint();
+ *
  * The tabs come from admin/menu.php of the module, and Help is added when the module has a help page.
  *
  * @category  Kernel
@@ -53,10 +59,14 @@ final class XoopsAdmin
 
     private readonly ModuleWorkspace $workspace;
 
+    /** @var array<string, array{label: string, url: string, kind: 'home'|'list'|'form'|'settings'|'tools', icon: string}> */
+    private readonly array $pages;
+
     private function __construct(private readonly XoopsModule $module, XoopsUser $user)
     {
         $helper          = Helper::getHelper((string) $module->getVar('dirname', 'n'));
-        $this->workspace = new ModuleWorkspace($helper, $user, self::pages($module));
+        $this->pages     = self::pages($module);
+        $this->workspace = new ModuleWorkspace($helper, $user, $this->pages);
     }
 
     /**
@@ -81,9 +91,8 @@ final class XoopsAdmin
      */
     public function header(array $actions = [], bool $form = false): void
     {
-        // Two tabs can lead to one script, for example article.php and article.php?op=new.
         $script = basename((string) $_SERVER['SCRIPT_NAME']);
-        $this->workspace->header($actions, $form, $script . '?' . ($_SERVER['QUERY_STRING'] ?? ''));
+        $this->workspace->header($actions, $form, self::tabOf($this->pages, $script, $_GET));
         $this->workspace->navigation(Admin::getInstance(), $script);
     }
 
@@ -160,6 +169,35 @@ final class XoopsAdmin
         }
 
         return $pages;
+    }
+
+    /**
+     * Which tab belongs to this address? Two tabs can lead to one script, for example article.php and
+     * article.php?op=new. Then the tab wins that names more of the address.
+     *
+     * @param array<string, array{url: string}> $pages  the tabs, see pages()
+     * @param string                            $script name of the file, such as article.php
+     * @param array<array-key, mixed>           $query  the parameters in the address
+     *
+     * @return string|null key of the tab, or null when no tab leads to this script
+     */
+    public static function tabOf(array $pages, string $script, array $query): ?string
+    {
+        $found = null;
+        $most  = -1;
+        foreach ($pages as $key => $page) {
+            // The administration only: ../list.php is a page of the site.
+            if ((string) parse_url($page['url'], PHP_URL_PATH) !== $script) {
+                continue;
+            }
+            parse_str((string) parse_url($page['url'], PHP_URL_QUERY), $named);
+            if (count($named) > $most && array_intersect_key($query, $named) == $named) {
+                $found = $key;
+                $most  = count($named);
+            }
+        }
+
+        return $found;
     }
 
     /** @return array<string, array{label: string, url: string, kind: 'home'|'list'|'form'|'settings'|'tools', icon: string}> */

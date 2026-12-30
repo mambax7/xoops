@@ -97,6 +97,25 @@ final class XoopsAdminTest extends TestCase
     }
 
     #[Test]
+    public function theTabThatNamesMoreOfTheAddressIsMarked(): void
+    {
+        $pages = [
+            'home'                => ['url' => 'index.php'],
+            'article'             => ['url' => 'article.php'],
+            'article.php?op=new'  => ['url' => 'article.php?op=new'],
+            'own key'             => ['url' => 'report.php?kind=late'],
+            'site'                => ['url' => '../list.php'],
+        ];
+
+        $this->assertSame('home', XoopsAdmin::tabOf($pages, 'index.php', []));
+        $this->assertSame('article', XoopsAdmin::tabOf($pages, 'article.php', ['op' => 'edit', 'id' => '42']));
+        $this->assertSame('article.php?op=new', XoopsAdmin::tabOf($pages, 'article.php', ['id' => '42', 'op' => 'new']));
+        $this->assertSame('own key', XoopsAdmin::tabOf($pages, 'report.php', ['kind' => 'late', 'start' => '20']));
+        $this->assertNull(XoopsAdmin::tabOf($pages, 'report.php', ['kind' => ['late']]));
+        $this->assertNull(XoopsAdmin::tabOf($pages, 'list.php', []));
+    }
+
+    #[Test]
     public function nobodyGetsInWithoutTheRightToAdminister(): void
     {
         $before = [$GLOBALS['xoopsModule'] ?? null, $GLOBALS['xoopsUser'] ?? null];
