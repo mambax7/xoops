@@ -348,7 +348,7 @@ class ModuleStartPage
             $author = self::column($columns, self::AUTHORS, '/int\b/');
             $isInt  = str_contains(explode('(', $columns[$time]['type'])[0], 'int');
             $result = $this->db->query(
-                sprintf('SELECT %s AS title, %s AS time%s FROM `%s` WHERE `%s` <= %s ORDER BY `%s` DESC', "`$title`", $isInt ? "`$time`" : "UNIX_TIMESTAMP(`$time`)", '' === $author ? '' : ", `$author` AS uid", $this->db->prefix($table), $time, $isInt ? (string) time() : 'NOW()', $time),
+                sprintf('SELECT %s AS title, %s AS time%s FROM `%s` WHERE %s ORDER BY `%s` DESC', "`$title`", $isInt ? "`$time`" : "UNIX_TIMESTAMP(`$time`)", '' === $author ? '' : ", `$author` AS uid", $this->db->prefix($table), self::notInFuture($time, $isInt), $time),
                 self::ROWS
             );
             while ($this->db->isResultSet($result) && $row = $this->db->fetchArray($result)) {
@@ -379,6 +379,14 @@ class ModuleStartPage
 
             return $row;
         }, array_slice($rows, 0, self::ROWS));
+    }
+
+    /** A number is a timestamp or a day such as 20261230, see moment(). Both have their own "today". */
+    private static function notInFuture(string $column, bool $isInt): string
+    {
+        return $isInt
+            ? sprintf('(`%1$s` <= %2$s OR `%1$s` BETWEEN 29991232 AND %3$d)', $column, date('Ymd'), time())
+            : "`$column` <= NOW()";
     }
 
     /** Some modules store a day as a number: 20261230. Everything else is a timestamp already. */
