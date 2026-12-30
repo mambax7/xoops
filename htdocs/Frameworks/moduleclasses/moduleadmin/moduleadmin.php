@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/ModuleHealth.php';
+
 /**
  * Frameworks Module Admin
  *
@@ -21,6 +23,8 @@ class ModuleAdmin
     private $_itemInfoBox       = [];
     private $_itemInfoBoxLine   = [];
     private $_itemConfigBoxLine = [];
+    private $_sampleButtons     = false;
+    private $_indexShown        = false;
 
     /**
      * @var XoopsModule
@@ -204,6 +208,7 @@ class ModuleAdmin
     public function renderButton($position = 'right', $delimeter = '&nbsp;')
     {
         $this->addAssets();
+        $this->holdSampleButtons();
         $ret = '';
         if (count($this->_itemButton) > 0) {
             $path = self::iconUrl32();
@@ -232,6 +237,25 @@ class ModuleAdmin
         }
 
         return $ret;
+    }
+
+    /**
+     * The buttons for sample data are on the page Tools. A module without that page has them at the end of its start page.
+     *
+     * @return void
+     */
+    private function holdSampleButtons()
+    {
+        $workspace = $GLOBALS['moduleWorkspace'] ?? null;
+        if ($this->_indexShown || !$workspace instanceof \Xoops\ModuleTools\Admin\ModuleWorkspace || !$workspace->modern()
+            || 'index.php' !== basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''))) {
+            return;
+        }
+        $others = array_filter($this->_itemButton, static fn (array $button): bool => !preg_match('~testdata/index\.php|[?&]op=(?:hide|show)_buttons~', (string) $button['link']));
+        if (count($others) < count($this->_itemButton)) {
+            $this->_sampleButtons = true;
+            $this->_itemButton    = array_values($others);
+        }
     }
 
     /**
@@ -368,7 +392,7 @@ class ModuleAdmin
         // php version
         if ($this->_obj->getInfo('min_php')) {
             if (version_compare(phpversion(), strtolower($this->_obj->getInfo('min_php')), '<')) {
-                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_PHP, $this->_obj->getInfo('min_php'), phpversion()) . "</span>";
+                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' class='health-critical' >" . sprintf(_AM_MODULEADMIN_CONFIG_PHP, $this->_obj->getInfo('min_php'), phpversion()) . "</span>";
             } else {
                 $lines[] = "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_PHP, $this->_obj->getInfo('min_php'), phpversion()) . "</span>";
             }
@@ -410,7 +434,7 @@ class ModuleAdmin
                 }
             }
             if ($reqVer > $curVer) {
-                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(XOOPS_DB_TYPE . ' ' . _AM_MODULEADMIN_CONFIG_DB, $dbRequiredVersion, $dbCurrentVersion) . "</span>";
+                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' class='health-critical' >" . sprintf(XOOPS_DB_TYPE . ' ' . _AM_MODULEADMIN_CONFIG_DB, $dbRequiredVersion, $dbCurrentVersion) . "</span>";
             } else {
                 $lines[] = "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(strtoupper(XOOPS_DB_TYPE) . ' ' . _AM_MODULEADMIN_CONFIG_DB, $dbRequiredVersion, $dbCurrentVersion) . "</span>";
             }
@@ -420,7 +444,7 @@ class ModuleAdmin
         if ($this->_obj->getInfo('min_xoops')) {
             $currentXoopsVersion = strtolower(str_replace('XOOPS ', '', XOOPS_VERSION));
             if ($this->_obj->versionCompare($currentXoopsVersion, strtolower($this->_obj->getInfo('min_xoops')), '<')) {
-                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_XOOPS, $this->_obj->getInfo('min_xoops'), substr(XOOPS_VERSION, 6, strlen(XOOPS_VERSION) - 6)) . "</span>";
+                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' class='health-critical' >" . sprintf(_AM_MODULEADMIN_CONFIG_XOOPS, $this->_obj->getInfo('min_xoops'), substr(XOOPS_VERSION, 6, strlen(XOOPS_VERSION) - 6)) . "</span>";
             } else {
                 $lines[] = "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_XOOPS, $this->_obj->getInfo('min_xoops'), substr(XOOPS_VERSION, 6)) . "</span>";
             }
@@ -429,7 +453,7 @@ class ModuleAdmin
         // ModuleAdmin version
         if ($this->_obj->getInfo('min_admin')) {
             if ($this->getVersion() < $this->_obj->getInfo('min_admin')) {
-                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_ADMIN, $this->_obj->getInfo('min_admin'), $this->getVersion()) . "</span>";
+                $lines[] = "<span style='color : red; font-weight : bold;'><img src='" . $path . "0.png' class='health-critical' >" . sprintf(_AM_MODULEADMIN_CONFIG_ADMIN, $this->_obj->getInfo('min_admin'), $this->getVersion()) . "</span>";
             } else {
                 $lines[] = "<span style='color : green;'><img src='" . $path . "1.png' >" . sprintf(_AM_MODULEADMIN_CONFIG_ADMIN, $this->_obj->getInfo('min_admin'), $this->getVersion()) . "</span>";
             }
@@ -439,28 +463,35 @@ class ModuleAdmin
     }
 
     /**
-     * The start page inside the shared administration of ModuleTools: the boxes of the module and its checks.
-     * The pages are not listed again, because the tabs above show them.
+     * The start page inside the shared administration of ModuleTools: what needs attention, key numbers,
+     * recent activity and health. The pages are not listed again, because the tabs above show them.
      *
      * @return string
      */
     private function renderWorkspaceIndex()
     {
-        $boxes = '';
-        foreach ($this->_itemInfoBox as $box) {
-            $lines = array_filter($this->_itemInfoBoxLine, static fn (array $line): bool => $line['label'] == $box['title']);
-            $boxes .= '<section class="mt-panel"><h2 dir="auto">' . $box['title'] . "</h2>\n" . implode("<br>\n", array_column($lines, 'line')) . "</section>\n";
+        require_once __DIR__ . '/ModuleStartPage.php';
+        $dirname = $this->_obj->getVar('dirname', 'n');
+        $file    = XOOPS_ROOT_PATH . '/modules/' . $dirname . '/admin/workspace.php';
+        $pages   = is_file($file) ? ((require $file)['pages'] ?? []) : [];
+        $page    = (new ModuleStartPage($GLOBALS['xoopsDB'], $this->_obj, $pages))->build($this->_itemInfoBox, $this->_itemInfoBoxLine, $this->checks());
+        if (null === $page['attention'] && [] === $page['numbers'] && null === $page['activity']) {
+            // nothing is known but the health: no empty columns
+            $html = '' === $page['health'] ? '' : '<div class="mt-main"><section class="mt-panel"><h2 dir="auto">' . _AM_MODULEADMIN_CONFIG . '</h2>' . $page['health'] . '</section></div>';
+        } else {
+            ob_start();
+            $GLOBALS['moduleWorkspace']->home($page['attention'] ?? [], $page['numbers'], $page['activity'], $page['health']);
+            $html = (string)ob_get_clean();
+            if (null === $page['attention']) {
+                // "You are all caught up" only where the module tells what waits
+                $html = (string)preg_replace('~<section class="mt-panel">.*?</section>~s', '', $html, 1);
+            }
         }
-        $checks = $this->checks();
-        $panel  = '';
-        if ([] !== $checks) {
-            // what is not all right comes first
-            usort($checks, static fn (string $a, string $b): int => str_contains($b, '/0.png') <=> str_contains($a, '/0.png'));
-            $panel = '<section class="mt-panel"><h2 dir="auto">' . _AM_MODULEADMIN_CONFIG . "</h2>\n" . implode("<br>\n", $checks) . "</section>\n";
+        $html .= '' !== $page['rest'] ? '<div class="mt-main" style="margin-block-start: 1rem">' . $page['rest'] . '</div>' : '';
+        $this->_indexShown = true;
+        if ($this->_sampleButtons && !isset($pages['tools']) && is_file(XOOPS_ROOT_PATH . '/modules/' . $dirname . '/testdata/index.php')) {
+            $html .= '<div style="margin-block-start: 1rem">' . \Xoops\ModuleTools\Common\TestdataButtons::renderHtml(\Xmf\Module\Helper::getHelper($dirname)) . '</div>';
         }
-        $html = '' !== $boxes && '' !== $panel
-            ? '<div class="mt-home"><div class="mt-main">' . $boxes . '</div><aside class="mt-main">' . $panel . '</aside></div>'
-            : '<div class="mt-main">' . $boxes . $panel . '</div>';
 
         // Fixed colors cannot be read in dark mode. Only inside style attributes: links and texts stay as they are.
         $themeColors = static fn (array $color): string => 'color: ' . match (strtolower($color[1])) {
