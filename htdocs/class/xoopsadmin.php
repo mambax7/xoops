@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 use Xmf\Module\Admin;
 use Xmf\Module\Helper;
+use Xmf\Request;
 use Xoops\Helpers\Utility\HtmlBuilder;
 use Xoops\ModuleTools\Admin\ModuleWorkspace;
 use Xoops\ModuleTools\Admin\Workspace;
@@ -92,7 +93,7 @@ final class XoopsAdmin
     public function header(array $actions = [], bool $form = false): void
     {
         $script = basename((string) $_SERVER['SCRIPT_NAME']);
-        $this->workspace->header($actions, $form, self::tabOf($this->pages, $script, $_GET));
+        $this->workspace->header($actions, $form, self::tabOf($this->pages, $script, Request::get('GET', Request::MASK_ALLOW_RAW | Request::MASK_NO_TRIM)));
         $this->workspace->navigation(Admin::getInstance(), $script);
     }
 
@@ -119,21 +120,22 @@ final class XoopsAdmin
             return;
         }
 
+        // The type 'information' prints a line as it is. The default takes a percent sign for a placeholder.
         $admin = Admin::getInstance();
         $admin->addInfoBox((string) $this->module->getVar('name'));
         foreach ($attention as $entry) {
             $label = str_replace('{count}', (string) ($entry['count'] ?? ''), $entry['label']);
-            $admin->addInfoBoxLine('<a href="' . HtmlBuilder::escape($entry['url']) . '">' . HtmlBuilder::escape($label) . '</a>');
+            $admin->addInfoBoxLine('<a href="' . HtmlBuilder::escape($entry['url']) . '">' . HtmlBuilder::escape($label) . '</a>', 'information');
         }
         foreach ($numbers as $label => $number) {
-            $admin->addInfoBoxLine(HtmlBuilder::escape($label) . ': ' . $number);
+            $admin->addInfoBoxLine(HtmlBuilder::escape($label) . ': ' . $number, 'information');
         }
         foreach ($activity ?? [] as $entry) {
             $about = implode(', ', array_filter([$entry['status'] ?? '', $entry['author'] ?? '', $entry['date'] ?? '']));
-            $admin->addInfoBoxLine('<a href="' . HtmlBuilder::escape($entry['url']) . '">' . HtmlBuilder::escape($entry['label']) . '</a> ' . HtmlBuilder::escape($about));
+            $admin->addInfoBoxLine('<a href="' . HtmlBuilder::escape($entry['url']) . '">' . HtmlBuilder::escape($entry['label']) . '</a> ' . HtmlBuilder::escape($about), 'information');
         }
         foreach ($health as $line) {
-            $admin->addInfoBoxLine(HtmlBuilder::escape($line));
+            $admin->addInfoBoxLine(HtmlBuilder::escape($line), 'information');
         }
         $admin->displayIndex();
     }
@@ -191,7 +193,7 @@ final class XoopsAdmin
                 continue;
             }
             parse_str((string) parse_url($page['url'], PHP_URL_QUERY), $named);
-            if (count($named) > $most && array_intersect_key($query, $named) == $named) {
+            if (count($named) > $most && array_all($named, static fn(mixed $value, int|string $name): bool => ($query[$name] ?? null) === $value)) {
                 $found = $key;
                 $most  = count($named);
             }

@@ -104,6 +104,8 @@ final class XoopsAdminTest extends TestCase
             'article'             => ['url' => 'article.php'],
             'article.php?op=new'  => ['url' => 'article.php?op=new'],
             'own key'             => ['url' => 'report.php?kind=late'],
+            'report.php?code=01'  => ['url' => 'report.php?code=01'],
+            'report.php?code=1'   => ['url' => 'report.php?code=1'],
             'site'                => ['url' => '../list.php'],
         ];
 
@@ -111,6 +113,7 @@ final class XoopsAdminTest extends TestCase
         $this->assertSame('article', XoopsAdmin::tabOf($pages, 'article.php', ['op' => 'edit', 'id' => '42']));
         $this->assertSame('article.php?op=new', XoopsAdmin::tabOf($pages, 'article.php', ['id' => '42', 'op' => 'new']));
         $this->assertSame('own key', XoopsAdmin::tabOf($pages, 'report.php', ['kind' => 'late', 'start' => '20']));
+        $this->assertSame('report.php?code=1', XoopsAdmin::tabOf($pages, 'report.php', ['code' => '1']));
         $this->assertNull(XoopsAdmin::tabOf($pages, 'report.php', ['kind' => ['late']]));
         $this->assertNull(XoopsAdmin::tabOf($pages, 'list.php', []));
     }
