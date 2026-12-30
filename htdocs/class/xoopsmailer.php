@@ -649,7 +649,7 @@ class XoopsMailer
 
     // public
     /**
-     * An address that is not valid is reported by send(), in the list of errors.
+     * An address that is not valid is reported by send(), in the list of errors. An empty one is left out.
      *
      * @param string|array<array-key, mixed> $email one address or several
      */

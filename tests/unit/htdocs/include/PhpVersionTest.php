@@ -88,7 +88,12 @@ final class PhpVersionTest extends TestCase
         });
         $lines = array_map(static fn(Node $node): string => $node->getStartLine() . ' ' . $node->getType(), $newer);
         // A comma after the last value of a call
-        if (preg_match_all('/,\s*\)/', implode('', array_map(static fn($token): string => is_array($token) ? (in_array($token[0], [T_COMMENT, T_DOC_COMMENT, T_CONSTANT_ENCAPSED_STRING, T_INLINE_HTML], true) ? '""' : $token[1]) : $token, token_get_all((string) file_get_contents($file)))), $commas) > 0) {
+        if (preg_match_all('/,\s*\)/', implode('', array_map(static fn(array|string $token): string => match (is_array($token) ? $token[0] : null) {
+            null                                         => $token,
+            T_COMMENT, T_DOC_COMMENT                     => ' ',
+            T_CONSTANT_ENCAPSED_STRING, T_INLINE_HTML    => '""',
+            default                                      => $token[1],
+        }, token_get_all((string) file_get_contents($file)))), $commas) > 0) {
             $lines[] = count($commas[0]) . ' times a comma before )';
         }
 
