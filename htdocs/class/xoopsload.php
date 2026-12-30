@@ -208,6 +208,7 @@ class XoopsLoad
             'xoopsmodelfactory'          => XOOPS_ROOT_PATH . '/class/model/xoopsmodel.php',
             'xoopscalendar'              => XOOPS_ROOT_PATH . '/class/calendar/xoopscalendar.php',
             'xoops'                      => XOOPS_ROOT_PATH . '/class/xoops.php',
+            'xoopsadmin'                 => XOOPS_ROOT_PATH . '/class/xoopsadmin.php',
             'xoopskernel'                => XOOPS_ROOT_PATH . '/class/xoopskernel.php',
             'xoopssecurity'              => XOOPS_ROOT_PATH . '/class/xoopssecurity.php',
             'xoopslogger'                => XOOPS_ROOT_PATH . '/class/logger/xoopslogger.php',
