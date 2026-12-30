@@ -117,6 +117,9 @@ a { color: var(--primary); }
 .m2-link:hover { background: var(--bg-tertiary); }
 .m2-link[aria-current] { background: var(--m2-selected); color: var(--m2-on-selected); font-weight: 600; }
 .m2-link[aria-current] .m2-icon { color: inherit; }
+/* Start is always easy to find: bold, with its icon on the main color. A colored row still means "you are here". */
+.m2-nav > .m2-link { font-weight: 700; }
+.m2-nav > .m2-link .m2-icon, .m2-nav > .m2-link[aria-current] .m2-icon { box-sizing: border-box; flex: none; width: 26px; height: 26px; margin-inline: -4px; padding: 4px; border-radius: 7px; background: var(--primary); color: var(--m2-on-primary); }
 .m2-count { flex: none; min-width: 20px; margin-inline-start: auto; padding: 0 6px; border-radius: 10px; background: var(--m2-amber-bg); color: var(--warning); font-size: 12px; font-style: normal; font-weight: 600; line-height: 20px; text-align: center; }
 .m2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .m2-group { margin-top: 12px; }
@@ -338,7 +341,7 @@ body[data-m2-hide~="events"][data-m2-hide~="popular"][data-m2-hide~="continue"] 
 .m2-links { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid var(--border); }
 .m2-links a { padding: 8px 12px; color: var(--text-secondary); text-decoration: none; }
 .m2-links a:hover { color: var(--text-primary); }
-.m2-links a[aria-current] { box-shadow: inset 0 -2px var(--primary); color: var(--text-primary); font-weight: 600; }
+.m2-links a[aria-current] { border-radius: 6px 6px 0 0; background: var(--m2-selected); color: var(--m2-on-selected); font-weight: 600; }
 
 /* Density */
 body.m2-compact { font-size: 13px; }

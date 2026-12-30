@@ -428,3 +428,13 @@ body div.rmmenuicon a {
     max-width: 150px;
     color: var(--text-primary);
 }
+/* Buttons and boxes of the module pages: a light badge for the keys, and long paths stay inside */
+.content-wrapper :is(a, button) kbd {
+    background: none;
+    color: inherit;
+    border: 1px solid var(--border-light);
+    box-shadow: none;
+}
+.mt-admin :is(li, dd, td, p) {
+    overflow-wrap: anywhere;
+}

@@ -5,7 +5,7 @@
 /* Buttons: the only place for their colors, shape and spacing. The height is --m2-control in sizes.css.
    Main action: filled. Other actions: outlined. Delete: red.
    A site changes the values in css/site.css, a module for its own pages, for example  .mymodule { --m2-btn-radius: 999px } */
-:root, body.dark-mode {
+:root, body {
     --m2-btn-radius: 6px;
     --m2-btn-padding: 3px 14px;
     --m2-btn-weight: 600;

@@ -42,6 +42,7 @@ class ModernIcons
         'bag'      => 'M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2',
         'case'     => 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
         'download' => 'M12 4v11M7 11l5 5 5-5M5 20h14',
+        'install'  => 'M12 15V4M7 8l5-5 5 5M5 20h14',
         'cap'      => 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5',
         'quote'    => 'M5 7h5v6l-2 4H5l2-4H5zM14 7h5v6l-2 4h-3l2-4h-2z',
         'tag'      => 'M4 4h8l8 8-8 8-8-8zM8 8h.01',
@@ -65,7 +66,7 @@ class ModernIcons
 
     private const MODULES = [
         'about' => 'info', 'alumni' => 'cap', 'contact' => 'mail', 'coursereview' => 'star', 'debugbar' => 'bug', 'jobs' => 'case',
-        'moduleinstaller' => 'download', 'newbb' => 'chat', 'oledrion' => 'bag', 'pm' => 'mail', 'profile' => 'user',
+        'moduleinstaller' => 'install', 'newbb' => 'chat', 'oledrion' => 'bag', 'pm' => 'mail', 'profile' => 'user',
         'protector' => 'shield', 'publisher' => 'article', 'news' => 'article', 'quotes' => 'quote', 'suico' => 'users', 'tag' => 'tag',
         'wfdownloads' => 'download', 'tdmdownloads' => 'download', 'wgevents' => 'calendar', 'wggallery' => 'image', 'wgteams' => 'users',
         'xlanguage' => 'globe', 'xnewsletter' => 'mail', 'xoopsfaq' => 'help', 'xoopspartners' => 'handshake', 'xoopspoll' => 'poll',
@@ -76,7 +77,7 @@ class ModernIcons
     private const HINTS = [
         'image' => 'gallery|album|photo|picture', 'play' => 'video|movie|music|radio|podcast', 'calendar' => 'event|calendar|extcal|booking|schedule|eguide',
         'bag' => 'shop|store|cart|invoice|billing|payment|auction', 'help' => 'faq|support|ticket|helpdesk', 'poll' => 'poll|survey|quiz|petition|stats',
-        'download' => 'download|installer', 'case' => 'job|career|workforce|recruit', 'cap' => 'school|course|learn|academy|lesson',
+        'install' => 'installer', 'download' => 'download', 'case' => 'job|career|workforce|recruit', 'cap' => 'school|course|learn|academy|lesson',
         'chat' => 'forum|chat|guestbook|comment|shout', 'mail' => 'mail|letter|contact|message', 'map' => 'map|travel',
         'handshake' => 'partner|sponsor|links', 'users' => 'member|team|people|friend|club|community', 'user' => 'profile|user',
         'shield' => 'protect|security|captcha', 'globe' => 'language|transl|transam', 'bug' => 'debug|logger|devops',
