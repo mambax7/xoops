@@ -541,7 +541,10 @@ class ModuleAdminTest extends TestCase
         $this->useWorkspace(true);
         $this->admin->addConfigBoxLine(__DIR__, 'folder');
         $this->admin->addConfigBoxLine('/no/such/folder', 'folder');
-        $html = $this->admin->renderIndex();
+        $html = str_replace('<wbr>', '', $this->admin->renderIndex());
+
+        $this->assertStringContainsString(__DIR__, $html);
+        $this->assertStringContainsString('/no/such/folder', $html);
 
         $this->assertLessThan(strpos($html, __DIR__), strpos($html, '/no/such/folder'));
         $this->assertStringContainsString('xo-health-warning', $html);
