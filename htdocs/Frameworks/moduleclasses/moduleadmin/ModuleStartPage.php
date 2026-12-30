@@ -7,9 +7,12 @@
  * It uses what the module gives to ModuleAdmin and its own tables, so that a module needs no changes.
  * Nothing is lost: what is not a number stays on the page as the module wrote it.
  *
- * @copyright   (c) 2000-2026 XOOPS Project (https://xoops.org)
- * @license         GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
- * @author          XOOPS Development Team
+ * @category  Frameworks
+ * @package   ModuleAdmin
+ * @author    XOOPS Development Team
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
  */
 class ModuleStartPage
 {
@@ -85,14 +88,15 @@ class ModuleStartPage
         }
         $contents = $this->contents();
         if ([] === $numbers) {
-            foreach ($contents as $table => $page) {
+            foreach (array_slice($contents, 0, self::NUMBERS, true) as $table => $page) {
                 $numbers[$page['label']] = $this->count($table);
             }
             $main = [] === $numbers ? $this->mainTable() : '';
             if ('' !== $main) {
                 $numbers[(string) $this->module->getVar('name', 'n')] = $this->count($main);
             }
-            $numbers = array_slice($numbers, 0, self::NUMBERS, true);
+            // A table that cannot be read has no number. It is not zero.
+            $numbers = array_filter($numbers, is_int(...));
         }
         // short paths, with places where a long one may break
         $checks = array_map(static fn(string $line): string => (string) preg_replace_callback('~>[^<]*~', static fn(array $text): string => (string) preg_replace('~(?<=\w)/(?=\w)~', '/<wbr>', str_replace([XOOPS_ROOT_PATH . '/', str_replace('\\', '/', XOOPS_ROOT_PATH) . '/'], '', $text[0])), $line), $checks);
@@ -310,11 +314,11 @@ class ModuleStartPage
         return $this->db->isResultSet($result) && (int) ($this->db->fetchArray($result)['Rows'] ?? 0) > self::LARGE;
     }
 
-    private function count(string $table): int
+    private function count(string $table): ?int
     {
         $result = $this->db->query('SELECT COUNT(*) FROM `' . $this->db->prefix($table) . '`');
 
-        return $this->db->isResultSet($result) ? (int) ($this->db->fetchRow($result)[0] ?? 0) : 0;
+        return $this->db->isResultSet($result) ? (int) ($this->db->fetchRow($result)[0] ?? 0) : null;
     }
 
     /**
@@ -343,7 +347,8 @@ class ModuleStartPage
             );
             while ($this->db->isResultSet($result) && $row = $this->db->fetchArray($result)) {
                 $text = mb_strimwidth(self::plain((string) $row['title']), 0, 80, '…');
-                if ((int) $row['time'] < 315532800 || '' === $text) { // before 1980: not a time
+                $moment = self::moment((int) $row['time']);
+                if ($moment < 315532800 || '' === $text) { // before 1980: not a time
                     continue;
                 }
                 $rows[] = [
@@ -352,8 +357,8 @@ class ModuleStartPage
                     'status'    => $page['label'],
                     'tone'      => 'neutral',
                     'uid'       => (int) ($row['uid'] ?? 0),
-                    'timestamp' => (int) $row['time'],
-                    'date'      => (string) formatTimestamp((int) $row['time'], 's'),
+                    'timestamp' => $moment,
+                    'date'      => (string) formatTimestamp($moment, 's'),
                 ];
             }
         }
@@ -368,6 +373,14 @@ class ModuleStartPage
 
             return $row;
         }, array_slice($rows, 0, self::ROWS));
+    }
+
+    /** Some modules store a day as a number: 20261230. Everything else is a timestamp already. */
+    public static function moment(int $value): int
+    {
+        [$year, $month, $day] = [intdiv($value, 10000), intdiv($value, 100) % 100, $value % 100];
+
+        return $year >= 1980 && $year <= 2999 && checkdate($month, $day, $year) ? (int) mktime(12, 0, 0, $month, $day, $year) : $value;
     }
 
     /**

@@ -60,10 +60,17 @@ final class XoopsCacheFileRoundTripTest extends TestCase
         $this->assertSame($value, $this->engine->read('entry'));
     }
 
-    #[Test]
-    public function anEntryWrittenOnWindowsByAnOlderVersionIsStillRead(): void
+    /** @return iterable<string, array{mixed}> */
+    public static function oldValues(): iterable
     {
-        $value = ['class' => 'Xoops\\Kernel\\User', 'count' => 'three'];
+        yield 'list' => [['class' => 'Xoops\\Kernel\\User', 'count' => 3, 'Xoops\\Key' => ['a\\b', false]]];
+        yield 'text' => ['Xoops\\Kernel\\User'];
+    }
+
+    #[Test]
+    #[DataProvider('oldValues')]
+    public function anEntryWrittenOnWindowsByAnOlderVersionIsStillRead(mixed $value): void
+    {
         $this->engine->write('entry', 'x', 60);
         $files = glob($this->dir . '/*entry*');
         $this->assertCount(1, $files);

@@ -236,9 +236,8 @@ class XoopsCacheFile extends XoopsCacheEngine
             }
 
             $data = $unserialized;
-            if (isset($isOld) && is_array($data)) {
-                XoopsLoad::load('XoopsUtility');
-                $data = XoopsUtility::recursive('stripslashes', $data);
+            if (isset($isOld)) {
+                $data = self::withoutBackslashes($data);
             }
         } elseif ($data && empty($this->settings['serialize'])) {
             // Legacy non-serialized cache used eval() — removed for security.
@@ -248,6 +247,23 @@ class XoopsCacheFile extends XoopsCacheEngine
         $this->file->close();
 
         return $data;
+    }
+
+    /** Texts of an old entry, also those in the keys of a list. Numbers stay numbers. */
+    private static function withoutBackslashes(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            return stripslashes($value);
+        }
+        if (!is_array($value)) {
+            return $value;
+        }
+        $clean = [];
+        foreach ($value as $key => $entry) {
+            $clean[is_string($key) ? stripslashes($key) : $key] = self::withoutBackslashes($entry);
+        }
+
+        return $clean;
     }
 
     /**

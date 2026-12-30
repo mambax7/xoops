@@ -34,7 +34,7 @@
     });
     folds.forEach(button => button.addEventListener('click', () => openFold(button.getAttribute('aria-expanded') === 'true' ? null : button)));
     const openLinkedFold = () => { // admin.php#composer-packages
-        const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
         const fold = target && folds.find(button => document.getElementById(button.getAttribute('aria-controls')).contains(target));
         if (fold) { openFold(fold); target.scrollIntoView(); }
     };

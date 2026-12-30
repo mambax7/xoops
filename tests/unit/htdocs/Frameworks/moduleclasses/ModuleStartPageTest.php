@@ -97,8 +97,18 @@ final class ModuleStartPageTest extends TestCase
         $this->assertSame($sorted, $order);
         $this->assertSame('', new ModuleHealth()->render());
 
+        $this->assertSame(ModuleHealth::icon(ModuleHealth::OFF), ModuleHealth::icon('" onload="alert(1)'));
+
         $this->expectException(InvalidArgumentException::class);
         new ModuleHealth()->add('great', 'x');
+    }
+
+    #[Test]
+    public function aDayWrittenAsANumberIsUnderstood(): void
+    {
+        $this->assertSame('2026-12-30', date('Y-m-d', ModuleStartPage::moment(20261230)));
+        $this->assertSame(1798636000, ModuleStartPage::moment(1798636000));
+        $this->assertSame(20261399, ModuleStartPage::moment(20261399));
     }
 
     private function page(): ModuleStartPage

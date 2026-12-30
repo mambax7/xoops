@@ -1094,10 +1094,9 @@ function xoops_module_update($dirname)
     if (!empty($update_script) && trim($update_script) != '') {
         include_once XOOPS_ROOT_PATH . '/modules/' . $dirname . '/' . trim($update_script);
     }
-    $preUpdate       = function_exists('xoops_module_pre_update_' . $dirname) ? 'xoops_module_pre_update_' . $dirname : null;
-    $preUpdateResult = $preUpdate === null ? true : $preUpdate($module, $prev_version);
+    $preUpdate = function_exists('xoops_module_pre_update_' . $dirname) ? 'xoops_module_pre_update_' . $dirname : null;
     // Only false is a no. Many old modules return nothing here, and their updates have to go on.
-    if ($preUpdateResult === false) {
+    if ($preUpdate !== null && $preUpdate($module, $prev_version) === false) {
         return '<div id="xo-module-log"><div class="logger">'
             . '<h4>' . _AM_SYSTEM_MODULES_UPDATING . htmlspecialchars((string) $module->getInfo('name'), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8') . '</h4>'
             . '<p style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_UPDATE_ERROR, htmlspecialchars((string) $module->getVar('name', 'n'), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8')) . '</p>'
@@ -1136,14 +1135,9 @@ function xoops_module_update($dirname)
         $msgs[] = xoops_module_requirements_warning($module);
 
         if ($preUpdate !== null) {
-            $func = $preUpdate;
-            if (!$preUpdateResult) {
-                $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILED_EXECUTE, $func) . '</p>';
-                $msgs = array_merge($msgs, $module->getErrors());
-            } else {
-                $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILED_SUCESS, '<strong>' . $func . '</strong>') . '</p>';
-                $msgs = array_merge($msgs, $module->getErrors());
-            }
+            // It did not refuse, see above.
+            $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILED_SUCESS, '<strong>' . $preUpdate . '</strong>') . '</p>';
+            $msgs   = array_merge($msgs, $module->getErrors());
         }
         $msgs[]          = _AM_SYSTEM_MODULES_MODULE_DATA_UPDATE;
         /** @var XoopsTplfileHandler $tplfile_handler */

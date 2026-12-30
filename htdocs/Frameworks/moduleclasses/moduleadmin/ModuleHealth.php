@@ -20,8 +20,12 @@ declare(strict_types=1);
  *
  * ModuleAdmin loads this class. The most serious lines come first.
  *
+ * @category  Frameworks
+ * @package   ModuleAdmin
+ * @author    XOOPS Development Team
  * @copyright 2000-2026 XOOPS Project (https://xoops.org)
  * @license   GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ * @link      https://xoops.org
  */
 final class ModuleHealth
 {
@@ -68,13 +72,25 @@ final class ModuleHealth
         return $this->add(self::OFF, $text);
     }
 
-    /** One line of plain text */
+    /**
+     * One line of plain text
+     *
+     * @param string $state one of the constants
+     *
+     * @throws InvalidArgumentException for another state
+     */
     public function add(string $state, string $text): self
     {
         return $this->addHtml($state, htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8'));
     }
 
-    /** One line with a link or a button. The caller escapes everything that comes from a user. */
+    /**
+     * One line with a link or a button. The caller escapes everything that comes from a user.
+     *
+     * @param string $state one of the constants
+     *
+     * @throws InvalidArgumentException for another state
+     */
     public function addHtml(string $state, string $html): self
     {
         if (!isset(self::ICONS[$state])) {
@@ -85,11 +101,17 @@ final class ModuleHealth
         return $this;
     }
 
-    /** The icon alone, for tables and other places */
+    /**
+     * The icon alone, for tables and other places
+     *
+     * @param string $state one of the constants; anything else gives the icon for "off"
+     */
     public static function icon(string $state): string
     {
+        $state = isset(self::ICONS[$state]) ? $state : self::OFF;
+
         return '<svg class="xo-health-icon xo-health-' . $state . '" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false" style="flex:none;vertical-align:-4px">'
-            . (self::ICONS[$state] ?? self::ICONS[self::OFF]) . '</svg>';
+            . self::ICONS[$state] . '</svg>';
     }
 
     /** The list, or an empty string when there is nothing to report */
