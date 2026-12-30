@@ -193,7 +193,9 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
                 _XOOPS_UPGRADE_FINISH,
             );
         }
-        $themePatch = ($upgradeControl->upgradeQueue['upd_2.7.4-to-2.7.5'] ?? null)?->getPatch();
+        // This file has to be readable for PHP 7.4, so that an old server gets the message of phpversion.php.
+        $themeQueue = $upgradeControl->upgradeQueue['upd_2.7.4-to-2.7.5'] ?? null;
+        $themePatch = $themeQueue === null ? null : $themeQueue->getPatch();
         if ($themePatch instanceof Upgrade_275) {
             if ('archivethemes' === $op) {
                 $error = !$themePatch->archiveThemeAssets();

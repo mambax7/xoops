@@ -15,6 +15,9 @@
  */
 defined('XOOPS_MAINFILE_INCLUDED') || die('Restricted access');
 
+// Before anything that an older PHP cannot read
+require_once XOOPS_ROOT_PATH . '/include/phpversion.php';
+
 global $xoops, $xoopsPreload, $xoopsLogger, $xoopsErrorHandler, $xoopsSecurity, $sess_handler;
 
 /**

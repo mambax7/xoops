@@ -21,6 +21,11 @@
  * @author    XOOPS Development Team
  */
 
+// Before anything that an older PHP cannot read
+if (is_file(dirname(__DIR__) . '/include/phpversion.php')) {
+    require_once dirname(__DIR__) . '/include/phpversion.php';
+}
+
 $loadCommon             = !isset($xoopsOption['nocommon']);
 $xoopsOption['nocommon'] = true;
 
