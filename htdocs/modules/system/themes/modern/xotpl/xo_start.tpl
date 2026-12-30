@@ -94,9 +94,17 @@
 
 <div id="m2-messages"<{if $m2_framed}> data-m2-framed<{/if}>><{$xoops_contents|default:''}></div>
 
-<{if $m2_widgets}>
-<details class="m2-card m2-fold" data-m2-part="system">
-    <summary><{$smarty.const._MODERN_MODULE_DETAILS}></summary>
+<{* One row of buttons, and below it the part that was chosen. With a known security problem the list of packages is open
+    and stays visible, whatever is chosen in "Appearance". *}>
+<{assign var='m2_unsafe' value=!empty($composerAdvisoriesAffected)}>
+<div class="m2-card m2-folds"<{if !$m2_unsafe}> data-m2-part="system"<{/if}>>
+    <div class="m2-folds-bar">
+        <{if $m2_widgets}><button type="button" aria-expanded="false" aria-controls="m2-fold-modules" data-m2-part="system"><{$smarty.const._MODERN_MODULE_DETAILS}></button><{/if}>
+        <button type="button" aria-expanded="false" aria-controls="m2-fold-system" data-m2-part="system"><{$smarty.const._MODERN_SYSTEM_INFORMATION}></button>
+        <{if !empty($composerPackages)}><button type="button" aria-expanded="<{if $m2_unsafe}>true<{else}>false<{/if}>" aria-controls="m2-fold-composer"><{$smarty.const._MODERN_COMPOSER_PACKAGES}><{if $m2_unsafe}> <span class="m2-chip m2-red">&#9888; <{$composerAdvisoriesAffected}></span><{/if}></button><{/if}>
+    </div>
+    <{if $m2_widgets}>
+    <div id="m2-fold-modules" data-m2-part="system" hidden>
     <div class="m2-widgets">
         <{foreach item=widget from=$m2_widgets}><{if is_array($widget)}>
         <section>
@@ -106,11 +114,9 @@
         </section>
         <{/if}><{/foreach}>
     </div>
-</details>
-<{/if}>
-
-<details class="m2-card m2-fold" data-m2-part="system">
-    <summary><{$smarty.const._MODERN_SYSTEM_INFORMATION}></summary>
+    </div>
+    <{/if}>
+    <div id="m2-fold-system" data-m2-part="system" hidden>
     <div class="m2-info">
         <{foreach item=part from=$m2_system}>
         <section>
@@ -120,14 +126,13 @@
         <{/foreach}>
     </div>
     <{if $m2_snapshot}><p class="m2-info-link"><a href="<{$xoops_url}>/modules/system/admin.php?fct=snapshot"><{$smarty.const._MODERN_OPEN_SNAPSHOT}></a></p><{/if}>
-</details>
-<{if !empty($composerPackages)}>
-<{* with a known security problem the list stays visible, whatever is chosen in "Appearance" *}>
-<details class="m2-card m2-fold"<{if !empty($composerAdvisoriesAffected)}> open<{else}> data-m2-part="system"<{/if}>>
-    <summary><{$smarty.const._MODERN_COMPOSER_PACKAGES}></summary>
+    </div>
+    <{if !empty($composerPackages)}>
+    <div id="m2-fold-composer"<{if !$m2_unsafe}> hidden<{/if}>>
     <{include file=$composerPackagesTemplate tableClass="outer" advisoriesUnavailable=$smarty.const._MODERN_COMPOSER_ADVISORIES_UNAVAILABLE advisoriesNone=$smarty.const._MODERN_COMPOSER_ADVISORIES_NONE}>
-</details>
-<{/if}>
+    </div>
+    <{/if}>
+</div>
 <script>
 (() => { // the warnings of the core become rows of the list
     const list = document.querySelector('#m2-attention'), box = document.querySelector('#m2-messages');
