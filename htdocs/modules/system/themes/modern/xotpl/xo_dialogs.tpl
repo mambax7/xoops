@@ -30,7 +30,6 @@
         <label class="m2-switch"><span><{$smarty.const._MODERN_COMPACT}></span><input type="checkbox" name="m2-compact"></label>
         <label class="m2-switch"><span><{$smarty.const._MODERN_LARGE}></span><input type="checkbox" name="m2-large"></label>
     </fieldset>
-    <{if $m2_home}>
     <fieldset>
         <legend><{$smarty.const._MODERN_START_PARTS}></legend>
         <label class="m2-switch"><span><{$smarty.const._MODERN_NUMBERS}></span><input type="checkbox" name="m2-part" value="numbers"></label>
@@ -41,7 +40,6 @@
         <label class="m2-switch"><span><{$smarty.const._MODERN_YOUR_MODULES}></span><input type="checkbox" name="m2-part" value="modules"></label>
         <label class="m2-switch"><span><{$smarty.const._MODERN_SYSTEM_INFORMATION}></span><input type="checkbox" name="m2-part" value="system"></label>
     </fieldset>
-    <{/if}>
     <button type="button" class="m2-button m2-quiet" data-m2-reset><{$smarty.const._MODERN_RESET}></button>
 </dialog>
 <template id="m2-pref-tools">

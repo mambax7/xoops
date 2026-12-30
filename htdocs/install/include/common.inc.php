@@ -33,16 +33,19 @@ define('INSTALL_PASSWORD', '');
 define('XOOPS_INSTALL', 1);
 define('XOOPS_INSTALL_PATH', dirname(__DIR__));
 
+// Before anything that an older PHP cannot read
+require_once dirname(__DIR__, 2) . '/include/phpversion.php';
+
 function fatalPhpErrorHandler($e = null) {
     $messageFormat = '<br><div>Fatal %s %s file: %s : %d </div>';
     // A message can contain text of the database server, and anyone can open the installer:
     // show it as text, and without the path of the site on the server.
     $root  = dirname(__DIR__, 2);
-    $clean = static fn (string $text): string => htmlspecialchars(
-        str_replace([$root . DIRECTORY_SEPARATOR, str_replace('\\', '/', $root) . '/'], '', $text),
-        ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE,
-        'UTF-8',
-    );
+    $clean = static function (string $text) use ($root): string {
+        $text = str_replace([$root . DIRECTORY_SEPARATOR, str_replace('\\', '/', $root) . '/'], '', $text);
+
+        return htmlspecialchars($text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8');
+    };
     $exceptionClass = '\Exception';
     $throwableClass = '\Throwable';
     if ($e === null) {

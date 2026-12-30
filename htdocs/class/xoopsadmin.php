@@ -109,13 +109,16 @@ final class XoopsAdmin
      * @param list<array{label: string, url: string, count?: int}>     $attention what waits for the administrator;
      *                                                                             {count} in the label is the number
      * @param list<array<string, mixed>>|null                          $activity  see ModuleWorkspace::home()
-     * @param list<string>                                             $health    lines about folders and services, as plain text
+     * @param list<string>|ModuleHealth                                $health    lines about folders and services, as plain text,
+     *                                                                             or a ModuleHealth with icons for good and bad news
      */
-    public function home(array $numbers = [], array $attention = [], ?array $activity = null, array $health = []): void
+    public function home(array $numbers = [], array $attention = [], ?array $activity = null, array|ModuleHealth $health = []): void
     {
         if ($this->workspace->modern()) {
-            $lines = array_map(static fn(string $line): string => '<p>' . HtmlBuilder::escape($line) . '</p>', $health);
-            $this->workspace->home($attention, $numbers, $activity, implode('', $lines));
+            $html = $health instanceof ModuleHealth
+                ? $health->render()
+                : implode('', array_map(static fn(string $line): string => '<p>' . HtmlBuilder::escape($line) . '</p>', $health));
+            $this->workspace->home($attention, $numbers, $activity, $html);
 
             return;
         }
@@ -134,8 +137,8 @@ final class XoopsAdmin
             $about = implode(', ', array_filter([$entry['status'] ?? '', $entry['author'] ?? '', $entry['date'] ?? '']));
             $admin->addInfoBoxLine('<a href="' . HtmlBuilder::escape($entry['url']) . '">' . HtmlBuilder::escape($entry['label']) . '</a> ' . HtmlBuilder::escape($about), 'information');
         }
-        foreach ($health as $line) {
-            $admin->addInfoBoxLine(HtmlBuilder::escape($line), 'information');
+        foreach ($health instanceof ModuleHealth ? [$health->render()] : array_map(HtmlBuilder::escape(...), $health) as $line) {
+            $admin->addInfoBoxLine($line, 'information');
         }
         $admin->displayIndex();
     }

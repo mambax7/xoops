@@ -15,6 +15,7 @@ class ModuleAdminTest extends TestCase
 {
     private static bool $loaded = false;
     private ModuleAdmin $admin;
+    private mixed $database = null;
 
     public static function setUpBeforeClass(): void
     {
@@ -24,12 +25,14 @@ class ModuleAdminTest extends TestCase
                 require_once XOOPS_ROOT_PATH . '/Frameworks/moduleclasses/moduleadmin/xoops_version.php';
             }
             require_once XOOPS_ROOT_PATH . '/Frameworks/moduleclasses/moduleadmin/moduleadmin.php';
+            require_once XOOPS_ROOT_PATH . '/kernel/module.php';
             self::$loaded = true;
         }
     }
 
     protected function setUp(): void
     {
+        $this->database = $GLOBALS['xoopsDB'] ?? null;
         // Set up a mock XoopsModule in globals
         $GLOBALS['xoopsModule'] = $this->createMockXoopsModule();
         $GLOBALS['xoopsConfig'] = ['language' => 'english'];
@@ -40,6 +43,7 @@ class ModuleAdminTest extends TestCase
     protected function tearDown(): void
     {
         unset($GLOBALS['xoTheme'], $GLOBALS['xoopsModule'], $GLOBALS['xoopsConfig'], $GLOBALS['moduleWorkspace']);
+        $GLOBALS['xoopsDB'] = $this->database;
     }
 
     // ---------------------------------------------------------------
@@ -487,6 +491,7 @@ class ModuleAdminTest extends TestCase
         $workspace = (new \ReflectionClass(\Xoops\ModuleTools\Admin\ModuleWorkspace::class))->newInstanceWithoutConstructor();
         (new \ReflectionProperty($workspace, 'modern'))->setValue($workspace, $modern);
         $GLOBALS['moduleWorkspace'] = $workspace;
+        $GLOBALS['xoopsDB']         = $this->createStub(\XoopsDatabase::class);
     }
 
     #[Test]
@@ -508,14 +513,14 @@ class ModuleAdminTest extends TestCase
     {
         $this->useWorkspace(true);
         $this->admin->addInfoBox('Box');
-        $this->admin->addInfoBoxLine('Box', '%s items', '5', 'green');
+        $this->admin->addInfoBoxLine('Box', '%s of 9 items', '5', 'green');
         $this->admin->addConfigBoxLine('A line');
         $html = $this->admin->renderIndex();
 
         $this->assertStringNotContainsString('xo-modadmin-index', $html);
         $this->assertStringNotContainsString('admin/items.php', $html);
         $this->assertStringContainsString('<h2 dir="auto">Box</h2>', $html);
-        $this->assertStringContainsString("color: var(--success, inherit); font-weight : bold;'>5</span> items", $html);
+        $this->assertStringContainsString("color: var(--success, inherit); font-weight : bold;'>5</span> of 9 items", $html);
         $this->assertStringContainsString('A line', $html);
     }
 
@@ -536,10 +541,14 @@ class ModuleAdminTest extends TestCase
         $this->useWorkspace(true);
         $this->admin->addConfigBoxLine(__DIR__, 'folder');
         $this->admin->addConfigBoxLine('/no/such/folder', 'folder');
-        $html = $this->admin->renderIndex();
+        $html = str_replace('<wbr>', '', $this->admin->renderIndex());
+
+        $this->assertStringContainsString(__DIR__, $html);
+        $this->assertStringContainsString('/no/such/folder', $html);
 
         $this->assertLessThan(strpos($html, __DIR__), strpos($html, '/no/such/folder'));
-        $this->assertStringContainsString('color: var(--danger, inherit)', $html);
+        $this->assertStringContainsString('xo-health-warning', $html);
+        $this->assertStringContainsString('xo-health-ok', $html);
     }
 
     #[Test]
@@ -556,10 +565,14 @@ class ModuleAdminTest extends TestCase
 
     private function createMockXoopsModule(): object
     {
-        return new class {
-            public array $adminmenu = [];
+        return new class extends \XoopsModule {
+            public $adminmenu = [];
 
-            public function getVar(string $key, string $format = 'e')
+            public function __construct()
+            {
+            }
+
+            public function getVar($key, ?string $format = null)
             {
                 if ($key === 'dirname') return 'testmod';
                 if ($key === 'mid') return 1;
@@ -568,7 +581,7 @@ class ModuleAdminTest extends TestCase
                 return '';
             }
 
-            public function getInfo(string $key = '')
+            public function &getInfo($key = '')
             {
                 $info = [
                     'name' => 'Test Module',
@@ -588,10 +601,12 @@ class ModuleAdminTest extends TestCase
                     'min_admin' => false,
                     'min_db' => false,
                 ];
-                return $key !== '' ? ($info[$key] ?? false) : $info;
+                $value = $key !== '' ? ($info[$key] ?? false) : $info;
+
+                return $value;
             }
 
-            public function loadAdminMenu(): void
+            public function loadAdminMenu()
             {
                 $this->adminmenu = [
                     ['title' => 'Home', 'link' => 'admin/index.php', 'icon' => 'images/admin/home.png', 'desc' => 'Home page'],
@@ -599,12 +614,12 @@ class ModuleAdminTest extends TestCase
                 ];
             }
 
-            public function getStatus(): string
+            public function getStatus()
             {
                 return 'Active';
             }
 
-            public function versionCompare($a, $b, $op): bool
+            public function versionCompare($a = '', $b = '', $op = '<'): bool
             {
                 return version_compare($a, $b, $op);
             }

@@ -557,6 +557,8 @@ ul.jqueryFileTree a:hover {
 
 #core-language-packs [data-results] > p {
     margin-block: 0.75em;
+}
+
 .composer-packages table {
     width: 100%;
     table-layout: fixed;
@@ -595,3 +597,6 @@ ul.jqueryFileTree a:hover {
 body.dark-mode .composer-packages .has-update .composer-package-name {
     color: #ffc36b;
 }
+
+/* A wide table scrolls by itself and does not make the page wider. */
+.xo-table-scroll { max-width: 100%; overflow-x: auto; }

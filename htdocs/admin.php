@@ -124,7 +124,7 @@ if (!isset($xoopsConfig['admin_warnings_enable']) || $xoopsConfig['admin_warning
         unset($diagnosticsContext, $diagnosticsFindings, $diagnosticsFinding, $diagnosticsCritical, $diagnosticsWarning, $diagnosticsActive, $diagnosticsLink, $diagnosticsSystem);
     } catch (\Throwable $diagnosticsError) {
         // Never let the report take the dashboard down, and never fail silently.
-        xoops_error('The site checks could not run (' . htmlspecialchars($diagnosticsError::class, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ').');
+        xoops_error('The site checks could not run (' . htmlspecialchars(get_class($diagnosticsError), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ').');
         echo '<br>';
     }
 }

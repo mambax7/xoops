@@ -46,6 +46,8 @@
                     </a>
                 </div>
 
+                <button type="button" class="theme-toggle btn btn-sm btn-outline-light ms-auto ms-sm-2 order-sm-last" aria-label="<{$smarty.const.THEME_DARK_MODE|default:'Dark mode'|escape}>" aria-pressed="false">🌙</button>
+
                 <div class="navbar-collapse collapse">
                     <ul class="nav navbar-nav">
                         <{if isset($xoMenuCategories) && $xoMenuCategories}>

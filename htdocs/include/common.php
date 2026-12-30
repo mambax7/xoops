@@ -15,6 +15,9 @@
  */
 defined('XOOPS_MAINFILE_INCLUDED') || die('Restricted access');
 
+// Before anything that an older PHP cannot read
+require_once XOOPS_ROOT_PATH . '/include/phpversion.php';
+
 global $xoops, $xoopsPreload, $xoopsLogger, $xoopsErrorHandler, $xoopsSecurity, $sess_handler;
 
 /**
@@ -381,7 +384,9 @@ session_set_save_handler($sess_handler, true);
 if (PHP_SESSION_ACTIVE !== session_status()) {
     // PHP's own warning can name the session save path; report one warning
     // without it instead.
-    set_error_handler(static fn (): bool => true);
+    set_error_handler(static function (): bool {
+        return true;
+    });
     try {
         $sessionStarted = session_start();
     } finally {
@@ -505,7 +510,7 @@ if (!empty($_SESSION['xoopsUserId'])) {
             } catch (\Throwable $e) {
                 throw new \RuntimeException(
                     \sprintf(_DB_QUERY_ERROR, $sql) . $xoopsDB->error(),
-                    E_USER_ERROR,
+                    E_USER_ERROR
                 );
             }
         }

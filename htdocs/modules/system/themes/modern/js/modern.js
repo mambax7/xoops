@@ -25,6 +25,22 @@
     };
     $$('[data-m2-menu]').forEach(button => button.addEventListener('click', () => showMenu(!body.classList.contains('m2-menu-open'))));
 
+    // Start page: a row of buttons, one part open at a time. The same button closes it.
+    const folds = $$('.m2-folds-bar > button');
+    const openFold = chosen => folds.forEach(button => {
+        const open = button === chosen;
+        button.setAttribute('aria-expanded', String(open));
+        document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
+    });
+    folds.forEach(button => button.addEventListener('click', () => openFold(button.getAttribute('aria-expanded') === 'true' ? null : button)));
+    const openLinkedFold = () => { // admin.php#composer-packages
+        const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+        const fold = target && folds.find(button => document.getElementById(button.getAttribute('aria-controls')).contains(target));
+        if (fold) { openFold(fold); target.scrollIntoView(); }
+    };
+    addEventListener('hashchange', openLinkedFold);
+    openLinkedFold();
+
     // Pinned modules
     const pinned = $('#m2-pinned');
     let names = store.list('pinned'); // also right when the browser stores nothing

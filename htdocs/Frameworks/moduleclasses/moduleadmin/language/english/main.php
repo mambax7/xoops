@@ -47,5 +47,11 @@ define('_AM_MODULEADMIN_HOME', 'Home');
 define('_AM_MODULEADMIN_DASHBOARD', 'Dashboard');
 define('_AM_MODULEADMIN_ABOUT', 'About');
 define('_AM_MODULEADMIN_PERMISSIONS', 'Permissions');
+//Health: the state of a line, for people who do not see the icon
+define('_AM_MODULEADMIN_HEALTH_CRITICAL', 'Critical:');
+define('_AM_MODULEADMIN_HEALTH_WARNING', 'Warning:');
+define('_AM_MODULEADMIN_HEALTH_OK', 'All right:');
+define('_AM_MODULEADMIN_HEALTH_INFO', 'Note:');
+define('_AM_MODULEADMIN_HEALTH_OFF', 'Switched off:');
 //ModuleAdmin
 define('_AM_MODULEADMIN_ADMIN_FOOTER', "<div class='center smallsmall italic pad5'>This module is maintained by the <a class='tooltip' rel='external' href='https://xoops.org/' title='Visit XOOPS Community'>XOOPS Community</a></div>");

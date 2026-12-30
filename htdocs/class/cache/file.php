@@ -156,21 +156,14 @@ class XoopsCacheFile extends XoopsCacheEngine
         if ($duration == null) {
             $duration = $this->settings['duration'];
         }
-        $windows   = false;
         $lineBreak = "\n";
 
         if (substr(PHP_OS, 0, 3) === 'WIN') {
             $lineBreak = "\r\n";
-            $windows   = true;
         }
         $expires = time() + $duration;
         if (!empty($this->settings['serialize'])) {
-            if ($windows) {
-                $data = str_replace('\\', '\\\\\\\\', serialize($data));
-            } else {
-                $data = serialize($data);
-            }
-            $contents = $expires . $lineBreak . $data . $lineBreak;
+            $contents = $expires . $lineBreak . serialize($data) . $lineBreak;
         } else {
             $contents = $expires . $lineBreak . 'return ' . var_export($data, true) . ';' . $lineBreak;
         }
@@ -210,9 +203,8 @@ class XoopsCacheFile extends XoopsCacheEngine
 
         $data = $this->file->read(true);
         if (!empty($data) && !empty($this->settings['serialize'])) {
-            $data = stripslashes($data);
-
-            // Try the payload as-is first. The length-repair pass below exists for
+            // Try the payload as-is first. Removing backslashes and the length-repair pass below exist for
+            // entries that XOOPS wrote on Windows before 2.8.0, with every backslash four times, and for
             // magic_quotes-era data, but its pattern is non-greedy: a stored string
             // containing '";' terminates the match early, so the rewritten length is
             // too short and unserialize() then fails at an offset. That silently
@@ -232,7 +224,9 @@ class XoopsCacheFile extends XoopsCacheEngine
             }
 
             if (false === $unserialized && 'b:0;' !== $data) {
-                // Genuinely malformed: fall back to the legacy length repair.
+                // An old entry: remove the additional backslashes and repair the lengths.
+                $isOld = true;
+                $data  = stripslashes($data);
                 $repaired = preg_replace_callback(
                     '!s:(\d+):"(.*?)";!s',
                     static function ($m) { return 's:' . strlen($m[2]) . ':"' . $m[2] . '";'; },
@@ -242,9 +236,8 @@ class XoopsCacheFile extends XoopsCacheEngine
             }
 
             $data = $unserialized;
-            if (is_array($data)) {
-                XoopsLoad::load('XoopsUtility');
-                $data = XoopsUtility::recursive('stripslashes', $data);
+            if (isset($isOld)) {
+                $data = self::withoutBackslashes($data);
             }
         } elseif ($data && empty($this->settings['serialize'])) {
             // Legacy non-serialized cache used eval() — removed for security.
@@ -254,6 +247,23 @@ class XoopsCacheFile extends XoopsCacheEngine
         $this->file->close();
 
         return $data;
+    }
+
+    /** Texts of an old entry, also those in the keys of a list. Numbers stay numbers. */
+    private static function withoutBackslashes(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            return stripslashes($value);
+        }
+        if (!is_array($value)) {
+            return $value;
+        }
+        $clean = [];
+        foreach ($value as $key => $entry) {
+            $clean[is_string($key) ? stripslashes($key) : $key] = self::withoutBackslashes($entry);
+        }
+
+        return $clean;
     }
 
     /**

@@ -79,7 +79,7 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--primary); }
 .m2-main .mt-admin .mt-tabs { gap: 0 4px; border-block-end: 1px solid var(--border); margin-block-end: 16px; }
 .m2-main .mt-admin .mt-tabs > :is(a, details) { padding: 7px 10px; border: 0; border-radius: 6px 6px 0 0; color: var(--text-secondary); text-decoration: none; }
 .m2-main .mt-admin .mt-tabs > a:hover { background: var(--bg-tertiary); color: var(--text-primary); }
-.m2-main .mt-admin .mt-tabs > a[aria-current="page"] { background: none; color: var(--primary); font-weight: 600; box-shadow: inset 0 -3px 0 var(--primary); }
+.m2-main .mt-admin .mt-tabs > a[aria-current="page"] { background: var(--m2-selected); color: var(--m2-on-selected); font-weight: 600; }
 
 /* jQuery UI and pop-ups */
 .ui-dialog, .ui-widget-content { border-color: var(--border); background: var(--bg-secondary); color: var(--text-primary); }
@@ -101,8 +101,8 @@ body:not(.help-active) .content-wrapper #xo-breadcrumb .help_hide, body.help-act
 .content-wrapper .xo-buttons a > img { width: 16px; height: 16px; margin: 0; }
 .content-wrapper table.outer td :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
 .m2-main .mt-admin .mt-tabs > :not([hidden]) + :is(a, details) { border: 0; }
-.m2-main .mt-admin nav.mt-tabs > a[aria-current="page"], .m2-main .mt-admin nav.mt-tabs > a[aria-current="page"]:hover { background: none; color: var(--primary) !important; }
-.m2-main .mt-admin .mt-tabs a[aria-current="page"] { color: var(--primary) !important; }
+.m2-main .mt-admin nav.mt-tabs > a[aria-current="page"], .m2-main .mt-admin nav.mt-tabs > a[aria-current="page"]:hover { background: var(--m2-selected); color: var(--m2-on-selected) !important; }
+.m2-main .mt-admin .mt-tabs a[aria-current="page"] { background: var(--m2-selected); color: var(--m2-on-selected) !important; }
 .xo-admin-upload-folders { min-width: 0; margin: 0; padding: 0; border: 0; }
 .xo-admin-upload-folders legend { padding: 0; font-weight: 600; }
 .xo-admin-upload-folders ul { max-height: 230px; margin: 4px 0 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
@@ -156,3 +156,10 @@ body.dark-mode .m2-main .xo-edtb-btn { border-color: var(--border-bright); backg
 body.dark-mode .m2-main .xo-edtb-btn:hover { background: var(--m2-selected); color: var(--m2-on-selected); }
 body.dark-mode .m2-main .xo-edtb-menu { border-color: var(--border-bright); background: var(--bg-secondary); color: var(--text-primary); }
 body.dark-mode .m2-main .xo-edtb-menu-item:hover { background: var(--m2-selected); }
+
+/* Upload folders: the icons of ModuleHealth (Frameworks/moduleclasses/moduleadmin) instead of 1.png and 0.png.
+   Not needed any more when ModuleTools uses that class itself. */
+.m2-main .mt-admin .xo-admin-upload-folders li { padding-block: 3px; padding-inline: 26px 0; }
+.m2-main .mt-admin .xo-admin-upload-folders li > img { inline-size: 18px !important; block-size: 18px !important; margin: 0 !important; margin-inline: -26px 8px !important; padding: 0; vertical-align: -4px; background: none !important; mask: none !important; }
+.m2-main .mt-admin .xo-admin-upload-folders li > img[src$="/1.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%232e9e4f'/%3E%3Cpath d='M5.8 10.4l2.8 2.8 5.6-6' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+.m2-main .mt-admin .xo-admin-upload-folders li > img[src$="/0.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2.2 19 17.8H1z' fill='%23ffc42e' stroke='%23ffc42e' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M10 7.6v4.6' stroke='%23332400' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='15.2' r='1.15' fill='%23332400'/%3E%3C/svg%3E") !important; }

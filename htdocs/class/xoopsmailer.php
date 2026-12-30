@@ -345,11 +345,11 @@ class XoopsMailer
         foreach ($this->toEmails as $mailaddr) {
             if (!$this->sendMail($mailaddr, $directSubject, $directBody, $headers)) {
                 if ($debug) {
-                    $this->errors[] = sprintf(_MAIL_SENDMAILNG, $mailaddr);
+                    $this->errors[] = sprintf(_MAIL_SENDMAILNG, htmlspecialchars($mailaddr, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
                 }
             } else {
                 if ($debug) {
-                    $this->success[] = sprintf(_MAIL_MAILGOOD, $mailaddr);
+                    $this->success[] = sprintf(_MAIL_MAILGOOD, htmlspecialchars($mailaddr, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
                 }
             }
         }
@@ -535,7 +535,6 @@ class XoopsMailer
         $subject = $this->encodeSubject($subject);
         $this->encodeBody($body);
         $this->multimailer->clearAllRecipients();
-        $this->multimailer->addAddress($email);
         $this->multimailer->Subject = $subject;
         $this->multimailer->Body = $body;
         $this->multimailer->CharSet = $this->charSet;
@@ -552,6 +551,8 @@ class XoopsMailer
             $this->multimailer->addCustomHeader($header);
         }
         try {
+            // Refuses an address that is not valid, so the next recipients still get their e-mail.
+            $this->multimailer->addAddress((string) $email);
             // Transport errors can quote the remote server's reply; the error
             // list is rendered as HTML, so they are stored escaped like the
             // other entries (language strings and escaped user names).
@@ -648,13 +649,16 @@ class XoopsMailer
 
     // public
     /**
-     * @param $email
+     * An address that is not valid is reported by send(), in the list of errors. An empty one is left out.
+     *
+     * @param string|array<array-key, mixed> $email one address or several
      */
     public function setToEmails($email)
     {
         if (!is_array($email)) {
-            if (preg_match('/^[_a-z0-9-]+(\.[_a-z0-9-]+)*@[a-z0-9-]+([\.][a-z0-9-]+)+$/i', $email)) {
-                array_push($this->toEmails, $email);
+            $email = trim((string) $email);
+            if ($email !== '') {
+                $this->toEmails[] = $email;
             }
         } else {
             foreach ($email as $e) {

@@ -79,7 +79,6 @@
 <main class="container maincontainer pt-4">
 <{*<main class="container maincontainer">*}>
 
-    <button id="theme-toggle" class="btn btn-sm btn-outline-light position-fixed top-0 end-0 m-2 z-3">🌙</button>
     <div class="row">
         <aside class="col-md-3 xoops-side-blocks">
             <{foreach item=block from=$xoops_lblocks}>

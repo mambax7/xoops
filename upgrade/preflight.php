@@ -382,7 +382,9 @@ function smartyLogOverride(array $scan, int $uid): void
     // HTML-special characters, and this message may be rendered into the upgrader
     // page by the error handler — escape it and drop the path.
     $safeFiles = implode(', ', array_map(
-        static fn ($file): string => htmlspecialchars(basename((string) $file), ENT_QUOTES, 'UTF-8'),
+        static function ($file): string {
+            return htmlspecialchars(basename((string) $file), ENT_QUOTES, 'UTF-8');
+        },
         (array) $record['files']
     ));
     trigger_error(
