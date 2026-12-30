@@ -41,11 +41,11 @@ function fatalPhpErrorHandler($e = null) {
     // A message can contain text of the database server, and anyone can open the installer:
     // show it as text, and without the path of the site on the server.
     $root  = dirname(__DIR__, 2);
-    $clean = static fn (string $text): string => htmlspecialchars(
-        str_replace([$root . DIRECTORY_SEPARATOR, str_replace('\\', '/', $root) . '/'], '', $text),
-        ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE,
-        'UTF-8',
-    );
+    $clean = static function (string $text) use ($root): string {
+        $text = str_replace([$root . DIRECTORY_SEPARATOR, str_replace('\\', '/', $root) . '/'], '', $text);
+
+        return htmlspecialchars($text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8');
+    };
     $exceptionClass = '\Exception';
     $throwableClass = '\Throwable';
     if ($e === null) {

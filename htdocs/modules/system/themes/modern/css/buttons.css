@@ -5,16 +5,19 @@
 /* Buttons: the only place for their colors, shape and spacing. The height is --m2-control in sizes.css.
    Main action: filled. Other actions: outlined. Delete: red.
    A site changes the values in css/site.css, a module for its own pages, for example  .mymodule { --m2-btn-radius: 999px } */
-:root, body {
+:root {
     --m2-btn-radius: 6px;
     --m2-btn-padding: 3px 14px;
     --m2-btn-weight: 600;
     --m2-btn-gap: 8px;
+    --m2-btn-delete: #b8253c;
+    --m2-btn-delete-text: #fff;
+}
+/* The color that you choose in Appearance is on body, so these have to be there, too. */
+:root, body {
     --m2-btn-main: var(--primary);
     --m2-btn-main-hover: var(--primary-dark);
     --m2-btn-main-text: var(--m2-on-primary);
-    --m2-btn-delete: #b8253c;
-    --m2-btn-delete-text: #fff;
 }
 body.dark-mode { --m2-btn-delete: #fda4af; --m2-btn-delete-text: #3b0713; }
 

@@ -119,9 +119,14 @@ final class ModuleHealth
     {
         $html = '';
         foreach (array_keys(self::ICONS) as $state) {
+            // Other languages may not have these words yet
+            $constant = '_AM_MODULEADMIN_HEALTH_' . strtoupper($state);
+            $word     = defined($constant) ? (string) constant($constant) : ucfirst($state) . ':';
             foreach ($this->lines[$state] ?? [] as $line) {
                 $html .= '<li style="display:flex;gap:.5rem;align-items:flex-start;padding:3px 0;list-style:none">' . self::icon($state)
-                    . '<div style="min-width:0;overflow-wrap:anywhere' . (self::CRITICAL === $state ? ';font-weight:600' : '') . '">' . $line . "</div></li>\n";
+                    . '<div style="min-width:0;overflow-wrap:anywhere' . (self::CRITICAL === $state ? ';font-weight:600' : '') . '">'
+                    . '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">'
+                    . htmlspecialchars($word, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8') . ' </span>' . $line . "</div></li>\n";
             }
         }
 

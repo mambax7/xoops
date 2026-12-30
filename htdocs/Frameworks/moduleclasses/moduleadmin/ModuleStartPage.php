@@ -67,19 +67,22 @@ class ModuleStartPage
             $found = self::numbers($own);
             $other = [];
             foreach ($own as $i => $line) {
-                if (!isset($found[$i]) || isset($numbers[$found[$i]['label']]) || count($numbers) >= self::NUMBERS) {
+                if (!isset($found[$i])) {
                     $other[] = $line;
                     continue;
                 }
                 ['label' => $label, 'number' => $number] = $found[$i];
-                $numbers[$label] = $number;
-                if (!self::waits($line, $label)) {
+                if (self::waits($line)) {
+                    $attention ??= [];
+                    if ($number > 0) {
+                        $attention[] = ['label' => $label . ': ' . $number, 'url' => $this->link($line, $label)];
+                    }
+                }
+                if (isset($numbers[$label]) || count($numbers) >= self::NUMBERS) {
+                    $other[] = $line;
                     continue;
                 }
-                $attention ??= [];
-                if ($number > 0) {
-                    $attention[] = ['label' => $label . ': ' . $number, 'url' => $this->link($line, $label)];
-                }
+                $numbers[$label] = $number;
             }
             $other = array_filter($other, static fn(string $line): bool => '' !== self::plain($line) || str_contains($line, '<'));
             if ([] !== $other) {
@@ -195,9 +198,12 @@ class ModuleStartPage
         return preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
-    private static function waits(string $line, string $label): bool
+    /** The whole line counts: its label can be shorter, "Files" for "There are 3 Files to be validated". */
+    private static function waits(string $line): bool
     {
-        return (preg_match(self::WAITING, $label) && !preg_match(self::DONE, $label)) || (bool) preg_match('/color\s*[:=]\s*["\']?\s*(?:red|#f00|#ff0000)\b/i', $line);
+        $text = self::plain($line);
+
+        return (preg_match(self::WAITING, $text) && !preg_match(self::DONE, $text)) || (bool) preg_match('/color\s*[:=]\s*["\']?\s*(?:red|#f00|#ff0000)\b/i', $line);
     }
 
     /** The page for a number: the link of the module, or the page with the same name. */

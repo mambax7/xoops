@@ -24,6 +24,7 @@ final class ModuleStartPageTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {
+        require_once XOOPS_ROOT_PATH . '/Frameworks/moduleclasses/moduleadmin/language/english/main.php';
         require_once XOOPS_ROOT_PATH . '/Frameworks/moduleclasses/moduleadmin/ModuleHealth.php';
         require_once XOOPS_ROOT_PATH . '/Frameworks/moduleclasses/moduleadmin/ModuleStartPage.php';
         require_once XOOPS_ROOT_PATH . '/kernel/module.php';
@@ -81,8 +82,21 @@ final class ModuleStartPageTest extends TestCase
         $this->assertSame(['Articles' => 40, 'Articles waiting for approval' => 3], $page['numbers']);
         $this->assertNull($page['activity']);
         $this->assertStringContainsString('Please read the manual', $page['rest']);
-        $this->assertLessThan(strpos($page['health'], 'PHP 8.4'), strpos($page['health'], 'XOOPS is too old'));
+        $this->assertMatchesRegularExpression('/Critical:.*XOOPS is too old.*PHP 8\.4/s', $page['health']);
         $this->assertStringNotContainsString('.png', $page['health']);
+    }
+
+    #[Test]
+    public function whatWaitsIsFoundInEveryLine(): void
+    {
+        $lines = array_map(static fn(int $i): array => ['label' => 'Box', 'line' => chr(64 + $i) . "lpha list: $i"], range(1, 9));
+        $lines[] = ['label' => 'Box', 'line' => 'Reviews waiting: 3'];
+        $lines[] = ['label' => 'Box', 'line' => 'There are 2 Files to be validated'];
+        $page = $this->page()->build([['title' => 'Box']], $lines, []);
+
+        $this->assertCount(9, $page['numbers']);
+        $this->assertSame(['Reviews waiting: 3', 'Files: 2'], array_column($page['attention'] ?? [], 'label'));
+        $this->assertStringContainsString('Reviews waiting: 3', $page['rest']);
     }
 
     #[Test]
@@ -91,10 +105,7 @@ final class ModuleStartPageTest extends TestCase
         $html = new ModuleHealth()->ok('Folder <b>ready</b>')->off('Payment')->critical('Nobody can pay')->warning('E-mail is off')->render();
 
         $this->assertStringContainsString('Folder &lt;b&gt;ready', $html);
-        $order = array_map(static fn(string $text): int|false => strpos($html, $text), ['Nobody can pay', 'E-mail is off', 'Folder', 'Payment']);
-        $sorted = $order;
-        sort($sorted);
-        $this->assertSame($sorted, $order);
+        $this->assertMatchesRegularExpression('/Critical:.*Nobody can pay.*Warning:.*E-mail is off.*Folder.*Payment/s', $html);
         $this->assertSame('', new ModuleHealth()->render());
 
         $this->assertSame(ModuleHealth::icon(ModuleHealth::OFF), ModuleHealth::icon('" onload="alert(1)'));

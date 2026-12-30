@@ -125,7 +125,7 @@ final class SuppressionSweepTest extends TestCase
         );
         self::assertSame(
             1,
-            preg_match('/set_error_handler\([^;]*;\s*try\s*\{\s*\$sessionStarted\s*=\s*session_start\(\);\s*\}\s*finally\s*\{\s*restore_error_handler\(\);\s*\}\s*if\s*\(\s*!\$sessionStarted\s*\)\s*\{\s*trigger_error\(/', $src),
+            preg_match('/set_error_handler\(static function \(\): bool \{\s*return true;\s*\}\);\s*try\s*\{\s*\$sessionStarted\s*=\s*session_start\(\);\s*\}\s*finally\s*\{\s*restore_error_handler\(\);\s*\}\s*if\s*\(\s*!\$sessionStarted\s*\)\s*\{\s*trigger_error\(/', $src),
             'session_start() must run inside a scoped handler (its warning can name the save path) and a failure must be reported once.'
         );
     }

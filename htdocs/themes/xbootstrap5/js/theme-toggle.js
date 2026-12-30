@@ -25,5 +25,8 @@ document.addEventListener("DOMContentLoaded", () => {
         document.documentElement.setAttribute("data-theme", theme);
         document.documentElement.setAttribute("data-bs-theme", theme);
         safeSet("theme", theme);
+        if (toggleBtn) {
+            toggleBtn.setAttribute("aria-pressed", String(theme === "dark"));
+        }
     }
 });

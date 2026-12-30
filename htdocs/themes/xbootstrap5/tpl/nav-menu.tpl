@@ -46,7 +46,7 @@
                     </a>
                 </div>
 
-                <button id="theme-toggle" type="button" class="btn btn-sm btn-outline-light ms-auto ms-sm-2 order-sm-last" aria-label="<{$smarty.const.THEME_DARK_MODE|default:'Light or dark'}>">🌙</button>
+                <button id="theme-toggle" type="button" class="btn btn-sm btn-outline-light ms-auto ms-sm-2 order-sm-last" aria-label="<{$smarty.const.THEME_DARK_MODE|default:'Dark mode'}>" aria-pressed="false">🌙</button>
 
                 <div class="navbar-collapse collapse">
                     <ul class="nav navbar-nav">

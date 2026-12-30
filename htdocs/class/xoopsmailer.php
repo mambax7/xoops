@@ -345,11 +345,11 @@ class XoopsMailer
         foreach ($this->toEmails as $mailaddr) {
             if (!$this->sendMail($mailaddr, $directSubject, $directBody, $headers)) {
                 if ($debug) {
-                    $this->errors[] = sprintf(_MAIL_SENDMAILNG, $mailaddr);
+                    $this->errors[] = sprintf(_MAIL_SENDMAILNG, htmlspecialchars($mailaddr, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
                 }
             } else {
                 if ($debug) {
-                    $this->success[] = sprintf(_MAIL_MAILGOOD, $mailaddr);
+                    $this->success[] = sprintf(_MAIL_MAILGOOD, htmlspecialchars($mailaddr, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
                 }
             }
         }

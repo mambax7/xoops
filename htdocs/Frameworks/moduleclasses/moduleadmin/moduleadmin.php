@@ -472,8 +472,8 @@ class ModuleAdmin
     {
         require_once __DIR__ . '/ModuleStartPage.php';
         $dirname = $this->_obj->getVar('dirname', 'n');
-        $file    = XOOPS_ROOT_PATH . '/modules/' . $dirname . '/admin/workspace.php';
-        $pages   = is_file($file) ? ((require $file)['pages'] ?? []) : [];
+        XoopsLoad::load('xoopsadmin');
+        $pages   = XoopsAdmin::pages($this->_obj);
         $page    = (new ModuleStartPage($GLOBALS['xoopsDB'], $this->_obj, $pages))->build($this->_itemInfoBox, $this->_itemInfoBoxLine, $this->checks());
         if (null === $page['attention'] && [] === $page['numbers'] && null === $page['activity']) {
             // nothing is known but the health: no empty columns

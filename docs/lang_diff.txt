@@ -9,6 +9,14 @@ Not released yet: Version 2.8.0 Beta 2
 /htdocs/install/language/english/install.php
 - changed define('ADMIN_SHOW_PASSWORDS', 'Show password'); (before: 'Show passwords'; every field has its own eye now)
 - changed define('ADMIN_HIDE_PASSWORDS', 'Hide password'); (before: 'Hide passwords')
+/htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php
+- added define('_AM_MODULEADMIN_HEALTH_CRITICAL', 'Critical:');
+- added define('_AM_MODULEADMIN_HEALTH_WARNING', 'Warning:');
+- added define('_AM_MODULEADMIN_HEALTH_OK', 'All right:');
+- added define('_AM_MODULEADMIN_HEALTH_INFO', 'Note:');
+- added define('_AM_MODULEADMIN_HEALTH_OFF', 'Switched off:');
+/htdocs/modules/system/language/english/help/menus.html
+- new help page
 
 ================================
 2026-12-27: Version 2.8.0 Beta 1

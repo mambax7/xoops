@@ -1,7 +1,7 @@
 {
     "core_version": "2.8.0",
     "source": "English files of XOOPS, written by tools/build-language-contract.php",
-    "total": 3648,
+    "total": 3653,
     "constants": {
         "MENUS_ACCOUNT": "htdocs/modules/system/language/english/menus/menus.php",
         "MENUS_ACCOUNT_EDIT": "htdocs/modules/system/language/english/menus/menus.php",
@@ -104,6 +104,11 @@
         "_AM_MODULEADMIN_CONFIG_PHP": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
         "_AM_MODULEADMIN_CONFIG_XOOPS": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
         "_AM_MODULEADMIN_DASHBOARD": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
+        "_AM_MODULEADMIN_HEALTH_CRITICAL": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
+        "_AM_MODULEADMIN_HEALTH_INFO": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
+        "_AM_MODULEADMIN_HEALTH_OFF": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
+        "_AM_MODULEADMIN_HEALTH_OK": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
+        "_AM_MODULEADMIN_HEALTH_WARNING": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
         "_AM_MODULEADMIN_HOME": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",
         "_AM_MODULEADMIN_MISSING": "htdocs/language/english/global.php",
         "_AM_MODULEADMIN_PERMISSIONS": "htdocs/Frameworks/moduleclasses/moduleadmin/language/english/main.php",

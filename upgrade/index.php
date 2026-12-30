@@ -167,7 +167,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
             // Render from core assets only. The wizard URL will no longer exist.
             $form = $upgradeControl->oneButtonContinueForm(
                 XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin&op=update&module=system',
-                [],
+                []
             );
             $renamed = realpath(XOOPS_ROOT_PATH . '/upgrade') === __DIR__
                 ? $upgradeControl->renameCompletedUpgrade(XOOPS_ROOT_PATH)
@@ -190,7 +190,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
                 'index.php',
                 ['action' => 'finish', 'upgrade_token' => (string) $_SESSION['preflight_csrf']],
                 empty($_SESSION['upgrade_backup_confirmed']) ? _XOOPS_UPGRADE_BACKUP_CONFIRM : '',
-                _XOOPS_UPGRADE_FINISH,
+                _XOOPS_UPGRADE_FINISH
             );
         }
         // This file has to be readable for PHP 7.4, so that an old server gets the message of phpversion.php.
@@ -207,7 +207,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
                     'index.php',
                     ['action' => 'archivethemes', 'upgrade_token' => (string) $_SESSION['preflight_csrf']],
                     empty($_SESSION['upgrade_backup_confirmed']) ? _XOOPS_UPGRADE_BACKUP_CONFIRM : '',
-                    _XOOPS_UPGRADE_275_ARCHIVE_BUTTON,
+                    _XOOPS_UPGRADE_275_ARCHIVE_BUTTON
                 );
             }
         }
@@ -215,7 +215,7 @@ if (!xoops_upgrade_user_is_webmaster($xoopsUser)) {
         echo $upgradeControl->oneButtonContinueForm(
             'index.php',
             ['action' => 'next', 'upgrade_token' => (string) ($_SESSION['preflight_csrf'] ?? '')],
-            empty($_SESSION['upgrade_backup_confirmed']) ? _XOOPS_UPGRADE_BACKUP_CONFIRM : '',
+            empty($_SESSION['upgrade_backup_confirmed']) ? _XOOPS_UPGRADE_BACKUP_CONFIRM : ''
         );
     }
 }

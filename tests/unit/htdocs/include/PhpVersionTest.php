@@ -2,7 +2,12 @@
 
 declare(strict_types=1);
 
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\NodeFinder;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -33,6 +38,61 @@ final class PhpVersionTest extends TestCase
             $this->assertIsInt($check, $file);
             $this->assertLessThan(strpos($source, $later), $check, $file);
         }
+    }
+
+    /**
+     * The pages that an administrator opens after copying the files, and what they load before the message
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function filesBeforeTheMessage(): iterable
+    {
+        $root  = dirname(__DIR__, 4);
+        $files = [
+            $root . '/htdocs/index.php',
+            $root . '/htdocs/user.php',
+            $root . '/htdocs/admin.php',
+            $root . '/htdocs/install/index.php',
+            $root . '/htdocs/install/page_langselect.php',
+            $root . '/htdocs/include/common.php',
+            $root . '/htdocs/include/phpversion.php',
+            $root . '/htdocs/install/include/common.inc.php',
+            $root . '/upgrade/index.php',
+            $root . '/upgrade/preflight.php',
+            $root . '/upgrade/checkmainfile.php',
+            $root . '/upgrade/class/fatal_error_handler.php',
+        ];
+        foreach ($files as $file) {
+            yield substr($file, strlen($root) + 1) => [$file];
+        }
+    }
+
+    /** PHP reads a whole file before it runs the first line. Newer syntax anywhere in it means an error instead of the message. */
+    #[Test]
+    #[DataProvider('filesBeforeTheMessage')]
+    public function theFilesBeforeTheMessageCanBeReadByPhp71(string $file): void
+    {
+        $nodes = new ParserFactory()->createForHostVersion()->parse((string) file_get_contents($file));
+        $newer = new NodeFinder()->find($nodes ?? [], static fn(Node $node): bool => match (true) {
+            $node instanceof Expr\ArrowFunction, $node instanceof Expr\Match_,
+            $node instanceof Expr\NullsafeMethodCall, $node instanceof Expr\NullsafePropertyFetch,
+            $node instanceof Expr\AssignOp\Coalesce, $node instanceof Node\AttributeGroup, $node instanceof Node\VariadicPlaceholder,
+            $node instanceof Node\UnionType, $node instanceof Node\IntersectionType,
+            $node instanceof Node\Stmt\Enum_ => true,
+            $node instanceof Node\ArrayItem                             => $node->unpack || $node->byRef,
+            $node instanceof Node\Arg                                   => $node->name !== null,
+            $node instanceof Node\Stmt\Property                         => $node->type !== null,
+            $node instanceof Node\Stmt\Catch_                           => $node->var === null,
+            $node instanceof Expr\ClassConstFetch                       => $node->class instanceof Expr && (string) $node->name === 'class',
+            default                                                    => false,
+        });
+        $lines = array_map(static fn(Node $node): string => $node->getStartLine() . ' ' . $node->getType(), $newer);
+        // A comma after the last value of a call
+        if (preg_match_all('/,\s*\)/', implode('', array_map(static fn($token): string => is_array($token) ? (in_array($token[0], [T_COMMENT, T_DOC_COMMENT, T_CONSTANT_ENCAPSED_STRING, T_INLINE_HTML], true) ? '""' : $token[1]) : $token, token_get_all((string) file_get_contents($file)))), $commas) > 0) {
+            $lines[] = count($commas[0]) . ' times a comma before )';
+        }
+
+        $this->assertSame([], $lines);
     }
 
     #[Test]
