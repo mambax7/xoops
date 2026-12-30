@@ -1,0 +1,46 @@
+<div id="help-template" class="outer">
+
+    <h1 class="head">Help: Menus</h1>
+    <h4 class="odd">Description</h4>
+
+    <p class="even">
+        Here you build the menu at the top of your site. It has two parts:<br><br>
+
+        - A <strong>category</strong> is an entry in the bar itself, such as "Home" or "Account".<br>
+        - An <strong>item</strong> is a line in the list that opens below a category. Items can have items of their own, up to three levels deep.<br><br>
+
+        The themes xBootstrap5, xSwatch5, xTailwind and xTailwind2 show this menu. A theme from another source shows it only when it was made for it.</p>
+
+    <h4 class="odd">Add an entry</h4>
+
+    <p class="even">
+        1. Press "Add Category", write a title and the address, and save.<br>
+        2. Open the category and press "Add Item" for the lines below it.<br>
+        3. Drag the entries into the order that you want.<br><br>
+
+        The address can be a page of your site, such as <code>modules/news/index.php</code>, or a complete address that starts with <code>https://</code>. Choose "New window" for pages of other websites.</p>
+
+    <h4 class="odd">Who sees an entry</h4>
+
+    <p class="even">
+        Choose the groups in the form of each category and each item. A visitor sees an item only when one of the groups may see the category as well.<br><br>
+
+        This hides the entry, not the page behind it. The rights of a page are set in the module, or in System > Groups.</p>
+
+    <h4 class="odd">Switch off or delete</h4>
+
+    <p class="even">
+        "Disabled" hides an entry and keeps it for later. An item cannot be enabled while the entry above it is disabled.<br><br>
+
+        "Delete" removes a category with all its items. Some entries belong to XOOPS and are protected: you can disable them, but not delete them.</p>
+
+    <h4 class="odd">Menus in several languages</h4>
+
+    <p class="even">
+        Write the name of a language constant as the title, for example <code>MENUS_HOME</code>, and every visitor sees the text in the language of the site. Your own constants go into a file <code>menus.php</code> in the language folder.</p>
+
+    <h4 class="odd">Icons</h4>
+
+    <p class="even">
+        "Prefix" and "Suffix" take a little HTML before and after the title, for example <code>&lt;span class="fa-solid fa-house"&gt;&lt;/span&gt;</code>.</p>
+</div>

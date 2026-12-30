@@ -5,6 +5,10 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 
 - When the server has an older PHP than 8.4, the site, the installer and the upgrade say so on a clear page, with two ways to go on. Before, they stopped with error 500 or with a message about Composer.
+- When a module refuses an update, for example because it needs a newer XOOPS, the update stops and nothing is changed. Before, XOOPS showed a message, went on and stored the new version number.
+- E-mail: addresses with a plus sign, such as anna+news@example.com, get their mail. Before, they were left out without a message. One wrong address no longer stops the page, so everybody after it gets the mail, and the wrong one is reported.
+- The file cache gives back what it was given. Before, backslashes were lost on Linux, so thumbnails were damaged from the second visit on, and numbers became texts.
+- System > Menus has a help page. The table in System > Users no longer makes the page wider than the window.
 - Modules can use the class names of Smarty 3 and 4 again: Smarty, Smarty_Internal_Template and SmartyException. Before, a function with the type "Smarty" stopped the page, for example the list of topics in NewBB.
 - The administration theme Modern shows yes/no questions in forms as switches. Other themes keep the two radio buttons, and a theme of your own can draw switches too.
 - The upgrade wizard has nothing to do on a new site. Before, it showed four open steps there, although nothing was missing.

@@ -1089,6 +1089,24 @@ function xoops_module_update($dirname)
         $xoBreadCrumb->render();
 
         */
+    // Ask the module first, before anything is stored: a refused update must not leave the new version number.
+    $update_script = $module->getInfo('onUpdate');
+    if (!empty($update_script) && trim($update_script) != '') {
+        include_once XOOPS_ROOT_PATH . '/modules/' . $dirname . '/' . trim($update_script);
+    }
+    $preUpdate       = function_exists('xoops_module_pre_update_' . $dirname) ? 'xoops_module_pre_update_' . $dirname : null;
+    $preUpdateResult = $preUpdate === null ? true : $preUpdate($module, $prev_version);
+    // Only false is a no. Many old modules return nothing here, and their updates have to go on.
+    if ($preUpdateResult === false) {
+        return '<div id="xo-module-log"><div class="logger">'
+            . '<h4>' . _AM_SYSTEM_MODULES_UPDATING . htmlspecialchars((string) $module->getInfo('name'), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8') . '</h4>'
+            . '<p style="color:#ff0000;">' . sprintf(_AM_SYSTEM_MODULES_UPDATE_ERROR, htmlspecialchars((string) $module->getVar('name', 'n'), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8')) . '</p>'
+            . implode('<br>', $module->getErrors())
+            . xoops_module_requirements_warning($module)
+            . '</div></div>'
+            . '<div class="center"><a href="admin.php?fct=modulesadmin">' . _AM_SYSTEM_MODULES_BTOMADMIN . '</a></div>';
+    }
+
     if (!$module_handler->insert($module)) {
         // Return early so the trailing implode($msgs) below does not fire on
         // an undefined variable. The success branch is the only path that
@@ -1117,14 +1135,9 @@ function xoops_module_update($dirname)
         $msgs[]          = '</div><div class="logger">';
         $msgs[] = xoops_module_requirements_warning($module);
 
-        $update_script = $module->getInfo('onUpdate');
-        if (!empty($update_script) && trim($update_script) != '') {
-            include_once XOOPS_ROOT_PATH . '/modules/' . $dirname . '/' . trim($update_script);
-        }
-        // execute module specific update script if any
-        if (function_exists('xoops_module_pre_update_' . $dirname)) {
-            $func = 'xoops_module_pre_update_' . $dirname;
-            if (!$func($module, $prev_version)) {
+        if ($preUpdate !== null) {
+            $func = $preUpdate;
+            if (!$preUpdateResult) {
                 $msgs[] = '<p>' . sprintf(_AM_SYSTEM_MODULES_FAILED_EXECUTE, $func) . '</p>';
                 $msgs = array_merge($msgs, $module->getErrors());
             } else {

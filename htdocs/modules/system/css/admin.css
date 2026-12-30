@@ -595,3 +595,6 @@ ul.jqueryFileTree a:hover {
 body.dark-mode .composer-packages .has-update .composer-package-name {
     color: #ffc36b;
 }
+
+/* A wide table scrolls by itself and does not make the page wider. */
+.xo-table-scroll { max-width: 100%; overflow-x: auto; }

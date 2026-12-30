@@ -20,6 +20,7 @@
     </div>
     <div class="clear">&nbsp;</div>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
+    <div class="xo-table-scroll">
     <table id="xo-users-sorter" cellspacing="1" class="outer tablesorter">
         <thead>
         <tr>
@@ -124,6 +125,7 @@
             </tr>
         <{/if}>
     </table>
+    </div>
     <!--Pop-pup-->
     <{if isset($users_count) && $users_count == true}>
         <{foreach item=users from=$users_popup|default:null}>
