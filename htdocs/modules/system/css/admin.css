@@ -557,6 +557,8 @@ ul.jqueryFileTree a:hover {
 
 #core-language-packs [data-results] > p {
     margin-block: 0.75em;
+}
+
 .composer-packages table {
     width: 100%;
     table-layout: fixed;
