@@ -75,7 +75,8 @@ try {
         }
         if ('grouping' === $op) {
             $xoopsDB->query('SELECT * FROM ' . $xoopsDB->prefix('group_permission') . ' GROUP BY gperm_groupid') || exit($xoopsDB->error());
-            exit($xoopsDB->fetchRow($xoopsDB->query("SELECT REPLACE(@@GLOBAL.sql_mode, 'ONLY_FULL_GROUP_BY,', '') = @@SESSION.sql_mode"))[0] ? 'grouped' : 'other settings changed');
+            [$server, $session] = array_map(static fn (string $mode): array => explode(',', $mode), $xoopsDB->fetchRow($xoopsDB->query('SELECT @@GLOBAL.sql_mode, @@SESSION.sql_mode')));
+            exit(array_values(array_diff($server, ['ONLY_FULL_GROUP_BY', ''])) === array_values(array_filter($session)) ? 'grouped' : 'other settings changed');
         }
         'autocommit_off' === $op ? $xoopsDB->exec('SET autocommit = 0') : $xoopsDB->exec('START TRANSACTION');
         $xoopsDB->exec('INSERT INTO ' . $xoopsDB->prefix('groups') . " (name, description, group_type) VALUES ('" . $op . "', '', '')") || exit('insert failed');
