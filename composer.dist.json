@@ -32,10 +32,10 @@
     "symfony/var-dumper": "^7.2",
     "tecnickcom/tcpdf": "^7.0",
     "xoops/helpers": "^1.2.1",
-    "xoops/moduletools": "^1.13.2",
+    "xoops/moduletools": "^1.14.1",
     "xoops/regdom": "^2.1.0",
-    "xoops/smartyextensions": "^2.0.0",
-    "xoops/xmf": "^1.8.0-beta1"
+    "xoops/smartyextensions": "^2.2.0",
+    "xoops/xmf": "^1.8.0-beta2"
   },
   "suggest": {
     "ext-sodium": "Required for two-factor enrolment and authenticator-code verification"
