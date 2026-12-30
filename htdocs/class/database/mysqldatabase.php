@@ -81,7 +81,8 @@ abstract class XoopsMySQLDatabase extends XoopsDatabase
         }
         // A server can switch autocommit off for new connections. InnoDB would then drop every write
         // that no COMMIT follows.
-        $this->exec('SET SQL_BIG_SELECTS = 1, autocommit = 1');
+        // MySQL refuses "SELECT * ... GROUP BY id" by default, MariaDB does not. Many older modules use it.
+        $this->exec("SET SQL_BIG_SELECTS = 1, autocommit = 1, SESSION sql_mode = REPLACE(@@SESSION.sql_mode, 'ONLY_FULL_GROUP_BY', '')");
 
         return true;
     }

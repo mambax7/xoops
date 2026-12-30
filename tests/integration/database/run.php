@@ -73,6 +73,10 @@ try {
         if ('plain' === $op) {
             exit('plain');
         }
+        if ('grouping' === $op) {
+            $xoopsDB->query('SELECT * FROM ' . $xoopsDB->prefix('group_permission') . ' GROUP BY gperm_groupid') || exit($xoopsDB->error());
+            exit($xoopsDB->fetchRow($xoopsDB->query("SELECT REPLACE(@@GLOBAL.sql_mode, 'ONLY_FULL_GROUP_BY,', '') = @@SESSION.sql_mode"))[0] ? 'grouped' : 'other settings changed');
+        }
         'autocommit_off' === $op ? $xoopsDB->exec('SET autocommit = 0') : $xoopsDB->exec('START TRANSACTION');
         $xoopsDB->exec('INSERT INTO ' . $xoopsDB->prefix('groups') . " (name, description, group_type) VALUES ('" . $op . "', '', '')") || exit('insert failed');
         if ('committed' === $op) {
@@ -98,6 +102,10 @@ try {
     $jar  = [];
     $page = $site->request('/transaction-probe.php?op=plain', $jar);
     databaseCheck('plain' === $page['body'] && 'plain' === ($site->session($jar)['probe'] ?? null), 'The probe page does not work: ' . $page['body']);
+
+    $page = $site->request('/transaction-probe.php?op=grouping', $jar);
+    databaseCheck('grouped' === $page['body'], 'A query of an older module was refused: ' . $page['body']);
+    echo "PASS: a query with GROUP BY for one of its columns works, and only this setting of the server is changed\n";
 
     $page = $site->request('/transaction-probe.php?op=committed', $jar);
     databaseCheck(1 === $groups('committed'), 'A committed row is missing: ' . $page['body']);
