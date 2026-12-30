@@ -81,8 +81,10 @@ final class XoopsAdmin
      */
     public function header(array $actions = [], bool $form = false): void
     {
-        $this->workspace->header($actions, $form);
-        $this->workspace->navigation(Admin::getInstance(), basename((string) $_SERVER['SCRIPT_NAME']));
+        // Two tabs can lead to one script, for example article.php and article.php?op=new.
+        $script = basename((string) $_SERVER['SCRIPT_NAME']);
+        $this->workspace->header($actions, $form, $script . '?' . ($_SERVER['QUERY_STRING'] ?? ''));
+        $this->workspace->navigation(Admin::getInstance(), $script);
     }
 
     public function footer(): void
@@ -117,6 +119,10 @@ final class XoopsAdmin
         foreach ($numbers as $label => $number) {
             $admin->addInfoBoxLine(HtmlBuilder::escape($label) . ': ' . $number);
         }
+        foreach ($activity ?? [] as $entry) {
+            $about = implode(', ', array_filter([$entry['status'] ?? '', $entry['author'] ?? '', $entry['date'] ?? '']));
+            $admin->addInfoBoxLine('<a href="' . HtmlBuilder::escape($entry['url']) . '">' . HtmlBuilder::escape($entry['label']) . '</a> ' . HtmlBuilder::escape($about));
+        }
         foreach ($health as $line) {
             $admin->addInfoBoxLine(HtmlBuilder::escape($line));
         }
@@ -144,13 +150,21 @@ final class XoopsAdmin
     public static function pages(XoopsModule $module): array
     {
         $dirname = (string) $module->getVar('dirname', 'n');
-        $own     = XOOPS_ROOT_PATH . '/modules/' . $dirname . '/admin/workspace.php';
-        if (is_file($own)) {
-            return (require $own)['pages'];
-        }
-
         xoops_loadLanguage('modinfo', $dirname);
         xoops_loadLanguage('admin', 'system');
+
+        $own   = XOOPS_ROOT_PATH . '/modules/' . $dirname . '/admin/workspace.php';
+        $pages = is_file($own) ? (require $own)['pages'] : self::pagesOfMenu($module);
+        if (!isset($pages['help']) && (string) $module->getInfo('help') !== '') {
+            $pages['help'] = ['label' => _AM_SYSTEM_HELP, 'url' => Workspace::helpUrl($module), 'kind' => 'tools', 'icon' => 'circle-question'];
+        }
+
+        return $pages;
+    }
+
+    /** @return array<string, array{label: string, url: string, kind: 'home'|'list'|'form'|'settings'|'tools', icon: string}> */
+    private static function pagesOfMenu(XoopsModule $module): array
+    {
         $pages = ['home' => ['label' => (string) $module->getVar('name', 'n'), 'url' => 'index.php', 'kind' => 'home', 'icon' => 'house']];
         foreach ($module->getAdminMenu() as $item) {
             $link  = (string) ($item['link'] ?? '');
@@ -173,9 +187,6 @@ final class XoopsAdmin
                 'kind'  => $kind,
                 'icon'  => (string) ($item['symbol'] ?? $icon),
             ];
-        }
-        if ((string) $module->getInfo('help') !== '') {
-            $pages['help'] = ['label' => _AM_SYSTEM_HELP, 'url' => Workspace::helpUrl($module), 'kind' => 'tools', 'icon' => 'circle-question'];
         }
 
         return $pages;

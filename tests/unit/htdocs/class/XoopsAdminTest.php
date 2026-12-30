@@ -19,10 +19,10 @@ require_once XOOPS_ROOT_PATH . '/kernel/module.php';
 final class XoopsAdminTest extends TestCase
 {
     /** @param list<array<string, string>> $menu */
-    private function module(array $menu, string $help = ''): XoopsModule
+    private function module(array $menu, string $help = '', string $dirname = 'no_such_module'): XoopsModule
     {
         $module = $this->createStub(XoopsModule::class);
-        $values = ['dirname' => 'no_such_module', 'name' => 'Tool Shed', 'mid' => 13];
+        $values = ['dirname' => $dirname, 'name' => 'Tool Shed', 'mid' => 13];
         $module->method('getVar')->willReturnCallback(static fn(string $key): mixed => $values[$key] ?? null);
         $module->method('getAdminMenu')->willReturn($menu);
         $module->method('getInfo')->willReturnMap([['help', $help]]);
@@ -74,7 +74,30 @@ final class XoopsAdminTest extends TestCase
     }
 
     #[Test]
-    public function nobodyGetsInWithoutCpHeader(): void
+    public function aModuleWithItsOwnTabsGetsHelpWhenItIsMissing(): void
+    {
+        $dirname = 'own_tabs_' . bin2hex(random_bytes(4));
+        $folder  = XOOPS_ROOT_PATH . '/modules/' . $dirname;
+        mkdir($folder . '/admin', 0777, true);
+        try {
+            $own = ['home' => ['label' => 'Start', 'url' => 'index.php', 'kind' => 'home', 'icon' => 'house']];
+            file_put_contents($folder . '/admin/workspace.php', '<?php return ' . var_export(['pages' => $own], true) . ';');
+
+            $this->assertSame($own, XoopsAdmin::pages($this->module([], '', $dirname)));
+            $this->assertSame(['home', 'help'], array_keys(XoopsAdmin::pages($this->module([], 'page=help', $dirname))));
+
+            $own['help'] = ['label' => 'Manual', 'url' => 'manual.php', 'kind' => 'tools', 'icon' => 'book'];
+            file_put_contents($folder . '/admin/workspace.php', '<?php return ' . var_export(['pages' => $own], true) . ';');
+            $this->assertSame($own, XoopsAdmin::pages($this->module([], 'page=help', $dirname)));
+        } finally {
+            unlink($folder . '/admin/workspace.php');
+            rmdir($folder . '/admin');
+            rmdir($folder);
+        }
+    }
+
+    #[Test]
+    public function nobodyGetsInWithoutTheRightToAdminister(): void
     {
         $before = [$GLOBALS['xoopsModule'] ?? null, $GLOBALS['xoopsUser'] ?? null];
         $GLOBALS['xoopsModule'] = $this->module([]);
