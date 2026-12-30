@@ -4,7 +4,7 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
-Not released yet: Version 2.8.0 Beta 2
+2026-12-30: Version 2.8.0 Beta 2
 ================================
 /htdocs/install/language/english/install.php
 - changed define('ADMIN_SHOW_PASSWORDS', 'Show password'); (before: 'Show passwords'; every field has its own eye now)

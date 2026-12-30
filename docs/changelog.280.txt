@@ -1,7 +1,7 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
-2.8.0 Beta 2                  not released yet
+2.8.0 Beta 2                  2026-12-30
 ===================================
 
 - When the server has an older PHP than 8.4, the site, the installer and the upgrade say so on a clear page, with two ways to go on. Before, they stopped with error 500 or with a message about Composer.
