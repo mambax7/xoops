@@ -1,7 +1,7 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
-2.8.0 Beta 2                  not released yet
+2.8.0 Beta 2                  2026-12-30
 ===================================
 
 - When the server has an older PHP than 8.4, the site, the installer and the upgrade say so on a clear page, with two ways to go on. Before, they stopped with error 500 or with a message about Composer.
@@ -13,6 +13,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - Modules with the shared administration of ModuleTools that still write their start page with ModuleAdmin: XOOPS makes the new start page from what they report. It shows what waits for you, key numbers, the latest entries, and Health with a green check, a yellow triangle or a red stop sign. The classic look stays as it was.
 - The start page of Modern: Module Details, System Information and Composer Packages are in one row now. A click opens the part below. The packages are open from the beginning only when one of them has a known security problem, and the button shows how many.
 - The theme xBootstrap5: the button for light and dark has its own place in the bar. Before, it covered the search in smaller windows.
+- Older modules work on MySQL with its standard settings, too: a list with GROUP BY that also reads other columns is no longer refused (error 1055). MariaDB never refused it. The other settings of the server stay as they are. Modules should still be repaired, because a later version may drop this.
 - Modules can use the class names of Smarty 3 and 4 again: Smarty, Smarty_Internal_Template and SmartyException. Before, a function with the type "Smarty" stopped the page, for example the list of topics in NewBB.
 - The administration theme Modern shows yes/no questions in forms as switches. Other themes keep the two radio buttons, and a theme of your own can draw switches too.
 - The upgrade wizard has nothing to do on a new site. Before, it showed four open steps there, although nothing was missing.
