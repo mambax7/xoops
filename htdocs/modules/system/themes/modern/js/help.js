@@ -175,8 +175,29 @@
             else open(link.href, true);
         });
     });
+    // A part of this page: only the text moves, the page around it stays where it is
+    const goTo = hash => {
+        const part = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+        if (!part || !content.contains(part) || getComputedStyle(content).overflowY !== 'auto') return false;
+        content.scrollTop += part.getBoundingClientRect().top - content.getBoundingClientRect().top - 14;
+        part.tabIndex = -1;
+        part.focus({ preventScroll: true });
+        // on a short page nothing moves, so show where the part is
+        const place = part.closest('.card') ?? part;
+        place.classList.remove('m2-help-here');
+        requestAnimationFrame(() => place.classList.add('m2-help-here'));
+        return true;
+    };
+    table.addEventListener('click', event => {
+        const link = event.target.closest('a[href*="#"]');
+        if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (link.pathname + link.search !== location.pathname + location.search || !goTo(link.hash)) return;
+        event.preventDefault();
+        history.replaceState(history.state, '', link.hash);
+    });
     addEventListener('popstate', () => { if (location.pathname + location.search === shown) ++turn; else open(location.href, false); });
     show(location.href);
+    if (location.hash) requestAnimationFrame(() => { if (goTo(location.hash)) scrollTo(0, 0); });
     // the other topics of a module are few; get them while nothing else is to do
     if (links.length < 9) (window.requestIdleCallback ?? (work => setTimeout(work, 600)))(() => links.filter(link => !link.hasAttribute('aria-current')).forEach(link => load(link.href)));
 })();
