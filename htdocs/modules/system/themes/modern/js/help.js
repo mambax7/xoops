@@ -85,13 +85,16 @@
         const old = $('.xo-help-head', content) ?? $('h1', content);
         const admin = $('.xo-help-head a, a[href*="/admin/"]', old?.parentNode ?? document.createElement('i'));
         const isAdmin = admin && old.contains(admin);
-        const head = element('header', 'm2-help-head');
-        head.append(element('h1', '', topic || name));
-        if (isAdmin) { const link = element('a', 'm2-help-open', admin.href.includes('/modules/system/') ? texts.openPage : texts.open); link.href = admin.href; head.append(link); }
-        old?.remove();
-        $$('h1', content).forEach(other => { const part = element('h2'); part.append(...other.childNodes); other.replaceWith(part); });
-        const first = $('h2, h3, h4, h5, h6', content);
+        // a page with a colored header needs no second one
+        const hero = $('.hero', content), head = hero ?? element('header', 'm2-help-head');
+        if (!hero) head.append(element('h1', '', topic || name));
+        if (isAdmin && !(hero && $('a', hero))) { const link = element('a', 'm2-help-open', admin.href.includes('/modules/system/') ? texts.openPage : texts.open); link.href = admin.href; head.append(link); }
+        if (!head.contains(old)) old?.remove();
+        $$('h1', content).filter(other => !head.contains(other)).forEach(other => { const part = element('h2'); part.append(...other.childNodes); other.replaceWith(part); });
+        const first = $$('h2, h3, h4, h5, h6', content).find(part => !head.contains(part));
         if (first && same(first.textContent, topic)) { if (first.id) head.id = first.id; first.remove(); }
+        // the list at the side takes the place of the list of contents
+        $$('.toc', content).forEach(list => { const card = list.parentElement; list.remove(); if (card.matches('.card') && card.childElementCount < 2) card.remove(); });
         content.prepend(head);
 
         // the path ends with the open page
@@ -101,7 +104,7 @@
             else if (!$('a', path)) { path.dataset.m2Topic = '1'; path.textContent = topic; }
         }
 
-        const parts = $$('h2, h3, h4, h5, h6', content).filter(part => { if (plain(part.textContent)) return true; part.remove(); return false; });
+        const parts = $$('h2, h3, h4, h5, h6', content).filter(part => !head.contains(part)).filter(part => { if (plain(part.textContent)) return true; part.remove(); return false; });
         parts.forEach(part => {
             const text = plain(part.textContent);
             if (part.childElementCount || !/[A-Z]{4}/.test(text)) return;

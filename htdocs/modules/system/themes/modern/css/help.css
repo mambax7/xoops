@@ -83,3 +83,13 @@
 
 /* the fixed sections of a help page stand out from the headings inside them */
 #help-content h2:is([id="installation"], [id="usage"], [id="troubleshooting"]), #help-content h2:is([id="installation"], [id="usage"], [id="troubleshooting"]) ~ h2[id] { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--border); font-size: 20px; }
+
+/* cards, notes and the colored header, see css/help-page.css of System */
+.content-wrapper #help-content .hero :is(h1, h2, p) { max-width: none; margin: 0 0 8px; border: 0; color: inherit; }
+.content-wrapper #help-content .hero :is(h1, h2) { font-size: 28px; }
+.content-wrapper #help-content .hero a { color: var(--primary-dark); background: #fff; }
+body.dark-mode .content-wrapper #help-content .hero a { background: var(--bg-secondary); color: var(--m2-on-selected); }
+.content-wrapper #help-content .card > :is(h2, h3, h4, h5):first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.content-wrapper #help-content .card :is(p, ul, ol) { max-width: 90ch; }
+.content-wrapper #help-content .card > ol.steps { max-width: none; padding: 0; }
+.content-wrapper #help-content ol.steps > li { margin: 0 0 8px; }

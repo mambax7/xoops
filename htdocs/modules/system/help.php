@@ -33,6 +33,7 @@ xoops_cp_header();
 // Define Stylesheet
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
 $xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/help.css');
+$xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/help-page.css');
 // Define Breadcrumb and tips
 $xoBreadCrumb->addLink(_AM_SYSTEM_HELP, 'help.php');
 
@@ -94,6 +95,7 @@ if ($mid > 0) {
 
     $xoopsTpl->assign('modname', $module->name());
 
+    $helpcontent = '';
     if ($page !== '') {
         // Call template
         if (file_exists(XOOPS_ROOT_PATH . '/modules/' . $module->getVar('dirname', 'e') . '/language/' . $xoopsConfig['language'] . '/help/' . $page . '.html')) {
@@ -107,7 +109,9 @@ if ($mid > 0) {
         } else {
             $xoopsTpl->assign('load_error', 1);
         }
-        $xoopsTpl->assign('helpcontent', $helpcontent);
+        require_once __DIR__ . '/class/HelpPage.php';
+        $header = 'system' === $module->getVar('dirname', 'n') ? '' : SystemHelpPage::moduleHeader($module);
+        $xoopsTpl->assign('helpcontent', SystemHelpPage::render($helpcontent, $header, _AM_SYSTEM_HELP_CONTENTS));
     } else {
         if (file_exists(XOOPS_ROOT_PATH . '/modules/' . $module->getVar('dirname', 'e') . '/language/' . $xoopsConfig['language'] . '/help/module_index.html')) {
             $helpcontent = $xoopsTpl->fetch(XOOPS_ROOT_PATH . '/modules/' . $module->getVar('dirname', 'e') . '/language/' . $xoopsConfig['language'] . '/help/module_index.html');
