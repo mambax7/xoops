@@ -46,9 +46,7 @@
                     <td class="txtcenter"><{$comment.comments_modid}></td>
                     <td class="txtcenter"><{$comment.comments_status}></td>
                     <td class="xo-actions txtcenter">
-                        <img class="cursorpointer" onclick="display_dialog('<{$comment.comments_id}>', true, true, 'slide', 'slide', 300, 500);"
-                             src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_COMMENTS_VIEW}>"
-                             title="<{$smarty.const._AM_SYSTEM_COMMENTS_VIEW}>"/>
+                        <button type="button" class="xo-icon-button tooltip" onclick="display_dialog('<{$comment.comments_id}>', true, true, 'slide', 'slide', 300, 500);" title="<{$smarty.const._AM_SYSTEM_COMMENTS_VIEW}>"><img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_COMMENTS_VIEW}>"/></button>
                         <a href="admin/comments/comment_edit.php?com_id=<{$comment.comments_id}>" title="<{$smarty.const._EDIT}>">
                             <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._EDIT}>"></a>
                         <a href="admin/comments/comment_delete.php?com_id=<{$comment.comments_id}>" title="<{$smarty.const._DELETE}>">

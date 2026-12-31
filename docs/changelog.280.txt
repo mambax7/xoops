@@ -5,6 +5,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 ===================================
 
 - The information windows in the administration, for example in System > Modules and System > Users, open at once and no longer darken the page. A second click on the icon, a click outside the window or the key Escape closes them.
+- The icons that open these windows are now real buttons on the pages Banners, Comments, Modules and Users, so the keyboard reaches them too: Tab goes to the icon, Enter opens the window, and Escape closes it and returns to the icon.
 
 ===================================
 2.8.0 Beta 2                  2026-12-30

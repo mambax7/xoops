@@ -45,8 +45,7 @@
                 <td class="txtcenter"><{$bannerdetail.percent}>%</td>
                 <td class="txtcenter"><{$bannerdetail.name}></td>
                 <td class="xo-actions txtcenter">
-                    <img class="tooltip" onclick="display_dialog(<{$bannerdetail.bid}>, true, true, 'slide', 'slide', 200, 520);" src="<{xoAdminIcons 'display.png'}>"
-                         alt="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>" title="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>"/>
+                    <button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$bannerdetail.bid}>, true, true, 'slide', 'slide', 200, 520);" title="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>"><img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>"/></button>
                     <a class="tooltip" href="admin.php?fct=banners&amp;op=banner_edit&amp;bid=<{$bannerdetail.bid}>"
                        title="<{$smarty.const._AM_SYSTEM_BANNERS_EDIT}>">
                         <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_EDIT}>"/></a>

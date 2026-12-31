@@ -97,8 +97,7 @@
                                         <img src="<{xoAdminIcons 'reload.png'}>" alt="<{$smarty.const._AM_SYSTEM_MODULES_UPDATE}>"/></a>
                                     <{/if}>
                             <{/if}>
-                            <img class="cursorpointer tooltip" onclick="display_dialog(<{$row.mid}>, true, true, 'slide', 'slide', 240, 450);"
-                                 src="<{xoAdminIcons 'info.png'}>" alt="<{$smarty.const._INFO}>" title="<{$smarty.const._INFO}>"/>
+                            <button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$row.mid}>, true, true, 'slide', 'slide', 240, 450);" title="<{$smarty.const._INFO}>"><img src="<{xoAdminIcons 'info.png'}>" alt="<{$smarty.const._INFO}>"/></button>
                             <input type="hidden" name="module[]" value="<{$row.mid}>"/>
                         </td>
                     </tr>
@@ -174,8 +173,7 @@
                             <a class="tooltip" href="<{$xoops_url}>/modules/system/admin.php?fct=modulesadmin&amp;op=uninstall&amp;module=<{$row.dirname}>"
                                title="<{$smarty.const._AM_SYSTEM_MODULES_UNINSTALL}>">
                                 <img src="<{xoAdminIcons 'uninstall.png'}>" alt="<{$smarty.const._AM_SYSTEM_MODULES_UNINSTALL}>"/></a>
-                            <img class="cursorpointer tooltip" onclick="display_dialog(<{$row.mid}>, true, true, 'slide', 'slide', 240, 450);"
-                                 src="<{xoAdminIcons 'info.png'}>" alt="<{$smarty.const._INFO}>" title="<{$smarty.const._INFO}>"/>
+                            <button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$row.mid}>, true, true, 'slide', 'slide', 240, 450);" title="<{$smarty.const._INFO}>"><img src="<{xoAdminIcons 'info.png'}>" alt="<{$smarty.const._INFO}>"/></button>
                             <input type="hidden" name="module[]" value="<{$row.mid}>"/>
                         </td>
                     </tr>
@@ -231,8 +229,7 @@
                             <a class="tooltip" href="<{$xoops_url}>/modules/system/admin.php?fct=modulesadmin&amp;op=uninstall&amp;module=<{$row.dirname}>"
                                title="<{$smarty.const._AM_SYSTEM_MODULES_UNINSTALL}>">
                                 <img src="<{xoAdminIcons 'uninstall.png'}>" alt="<{$smarty.const._AM_SYSTEM_MODULES_UNINSTALL}>"/></a>
-                            <img class="cursorpointer tooltip" onclick="display_dialog(<{$row.mid}>, true, true, 'slide', 'slide', 240, 450);"
-                                 src="<{xoAdminIcons 'info.png'}>" alt="<{$smarty.const._INFO}>" title="<{$smarty.const._INFO}>"/>
+                            <button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$row.mid}>, true, true, 'slide', 'slide', 240, 450);" title="<{$smarty.const._INFO}>"><img src="<{xoAdminIcons 'info.png'}>" alt="<{$smarty.const._INFO}>"/></button>
                             <input type="hidden" name="module[]" value="<{$row.mid}>"/>
                         </td>
                     </tr>
@@ -292,8 +289,7 @@
                     <a class="tooltip" href="<{$xoops_url}>/modules/system/admin.php?fct=modulesadmin&amp;op=install&amp;module=<{$row.dirname}>"
                        title="<{$smarty.const._AM_SYSTEM_MODULES_INSTALL}>">
                         <img src="<{xoAdminIcons 'install.png'}>" alt="<{$smarty.const._AM_SYSTEM_MODULES_INSTALL}>"/></a>
-                    <img class="cursorpointer tooltip" onclick="display_dialog(<{$row.mid}>, true, true, 'slide', 'slide', 240, 450);"
-                         src="<{xoAdminIcons 'info.png'}>" alt="<{$smarty.const._INFO}>" title="<{$smarty.const._INFO}>"/>
+                    <button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$row.mid}>, true, true, 'slide', 'slide', 240, 450);" title="<{$smarty.const._INFO}>"><img src="<{xoAdminIcons 'info.png'}>" alt="<{$smarty.const._INFO}>"/></button>
                 </td>
             </tr>
         <{/foreach}>
