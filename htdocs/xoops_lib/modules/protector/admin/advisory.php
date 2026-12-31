@@ -4,33 +4,20 @@
 
 include XOOPS_ROOT_PATH . '/include/cp_header.php';
 include __DIR__ . '/admin_header.php';
+require_once dirname(__DIR__) . '/class/TrustPathCheck.php';
 
 $escape = \Xoops\Helpers\Utility\HtmlBuilder::escape(...);
 $conf   = $workspaceHelper->getConfig();
 $conf   = is_array($conf) ? $conf : [];
 
-// The address under which a browser would find XOOPS_TRUST_PATH, or '' when it is outside of what the web server shows.
-$trustUrl = (static function (): string {
-    $folders = static fn (string $path): array => explode('/', trim(str_replace('\\', '/', $path), '/'));
-    $root    = $folders(XOOPS_ROOT_PATH);
-    $trust   = $folders(XOOPS_TRUST_PATH);
-    // Windows does not care about C: or c:
-    $same     = static fn (string $one, string $other): bool => '\\' === DIRECTORY_SEPARATOR ? 0 === strcasecmp($one, $other) : $one === $other;
-    $sitePath = trim((string) parse_url(XOOPS_URL, PHP_URL_PATH), '/');
-    $site     = '' === $sitePath ? [] : explode('/', $sitePath);
-    $common   = 0;
-    while (isset($root[$common], $trust[$common]) && $same($root[$common], $trust[$common])) {
-        ++$common;
-    }
-    $up = count($root) - $common;
-    if ($up > count($site)) {
-        return '';
-    }
-    $host = '' === $sitePath ? rtrim(XOOPS_URL, '/') : substr(rtrim(XOOPS_URL, '/'), 0, -strlen('/' . $sitePath));
-    $path = [...array_slice($site, 0, count($site) - $up), ...array_map(rawurlencode(...), array_slice($trust, $common))];
-
-    return $host . '/' . implode('/', [...$path, 'modules', 'protector']);
-})();
+// The browser finds out whether it can open the folder. Without an address, only a folder outside of what the web server shows is safe.
+$trustUrl     = ProtectorTrustPathCheck::url(XOOPS_ROOT_PATH, XOOPS_TRUST_PATH, XOOPS_URL);
+$documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+$trustState   = match (true) {
+    '' !== $trustUrl => 'wait',
+    ProtectorTrustPathCheck::isOutside(XOOPS_ROOT_PATH, XOOPS_TRUST_PATH, is_string($documentRoot) ? $documentRoot : '') => 'ok',
+    default => 'unknown',
+};
 
 $isOn     = static fn (string $setting): bool => filter_var(ini_get($setting), FILTER_VALIDATE_BOOLEAN);
 $active   = empty($conf['global_disabled']); // Protector as a whole can be turned off
@@ -40,7 +27,8 @@ $settings = XOOPS_URL . '/modules/system/admin.php?fct=preferences&op=showmod&mo
 // state: ok, bad (not secure), hint (could be better) or wait (the browser finds out)
 $checks = [
     [
-        'state' => '' === $trustUrl ? 'ok' : 'wait',
+        'state' => 'unknown' === $trustState ? 'hint' : $trustState,
+        'label' => $trustState,
         'title' => _AM_ADV_TRUSTPATH,
         'name'  => 'XOOPS_TRUST_PATH',
         'text'  => _AM_ADV_TRUSTPATH_WHY,
@@ -128,7 +116,7 @@ include __DIR__ . '/mymenu.php';
                     <summary>
                         <span class="pr-title"><?= $escape($check['title']) ?></span>
                         <?php if (isset($check['name'])) : ?><code><?= $escape($check['name']) ?></code><?php endif ?>
-                        <span class="pr-state"><?= $escape($labels[$check['state']]) ?></span>
+                        <span class="pr-state"><?= $escape($labels[$check['label'] ?? $check['state']]) ?></span>
                     </summary>
                     <div class="pr-text">
                         <p><?= $escape($check['text']) ?></p>

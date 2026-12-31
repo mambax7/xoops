@@ -77,6 +77,15 @@
     const block = /^(H[1-6]|P|UL|OL|DL|DIV|TABLE|PRE|HR|HEADER|BLOCKQUOTE)$/;
     const near = (node, side) => { let other = node[side]; while (other && other.nodeType === 3 && !other.data.trim()) other = other[side]; return other; };
 
+    // A list of contents that has nothing but links to the parts of this page
+    const onlyParts = list => {
+        const targets = $$('a', list).map(link => link.getAttribute('href') ?? ''), rest = list.cloneNode(true);
+        $$('a, h1, h2, h3, h4, h5, h6', rest).forEach(part => part.remove());
+        const count = $$('h2, h3, h4, h5, h6', content).filter(part => !list.contains(part)).length;
+        return menu && count > 2 && count < 60 && targets.length > 0 && !/[\p{L}\p{N}]/u.test(rest.textContent) && !$('img, input, button', rest)
+            && targets.every(target => { const part = target.length > 1 && target.startsWith('#') ? document.getElementById(target.slice(1)) : null; return part && content.contains(part); });
+    };
+
     const show = address => {
         const current = topicOf(address), topic = plain(current?.textContent ?? name);
         links.forEach(link => { if (link === current) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
@@ -93,8 +102,12 @@
         $$('h1', content).filter(other => !head.contains(other)).forEach(other => { const part = element('h2'); part.append(...other.childNodes); other.replaceWith(part); });
         const first = $$('h2, h3, h4, h5, h6', content).find(part => !head.contains(part));
         if (first && same(first.textContent, topic)) { if (first.id) head.id = first.id; first.remove(); }
-        // the list at the side takes the place of the list of contents
-        $$('.toc', content).forEach(list => { const card = list.parentElement; list.remove(); if (card.matches('.card') && [...card.children].every(part => /^H[1-6]$/.test(part.nodeName))) card.remove(); });
+        // the list at the side takes the place of the list of contents; a list that says more than that stays
+        $$('.toc', content).filter(onlyParts).forEach(list => {
+            const card = list.parentElement;
+            list.remove();
+            if (card.matches('.card') && [...card.childNodes].every(part => /^H[1-6]$/.test(part.nodeName) || part.nodeType === 8 || (part.nodeType === 3 && !part.data.trim()))) card.remove();
+        });
         content.prepend(head);
 
         // the path ends with the open page
