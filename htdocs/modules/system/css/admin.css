@@ -204,6 +204,42 @@ button.xo-icon-button {
     }
 }
 
+.xo-discard-dialog {
+    position: fixed;
+    padding: 14px 16px;
+    background: var(--bg-secondary, #fff);
+    color: var(--text-primary, #222);
+    border: 1px solid var(--border, #ccc);
+    border-radius: 10px;
+    box-shadow: 0 8px 30px rgb(14 21 32 / .35);
+}
+
+.xo-discard-dialog::backdrop {
+    background: none;
+}
+
+.xo-discard-dialog p {
+    margin: 0 0 10px;
+    font-weight: 600;
+}
+
+.xo-discard-dialog button {
+    margin-inline-end: 8px;
+    padding: 6px 12px;
+    background: var(--bg-secondary, #fff);
+    color: inherit;
+    border: 1px solid var(--border-bright, #bbb);
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.xo-discard-dialog button:first-of-type {
+    background: var(--danger, #8f1d14);
+    border-color: var(--danger, #8f1d14);
+    color: var(--bg-secondary, #fff);
+}
+
 /* the window has the title already */
 .xo-form-dialog form > table > tbody > tr:first-child:first-child:has(> th[colspan="2"]:only-child) {
     display: none;

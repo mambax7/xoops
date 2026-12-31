@@ -272,16 +272,13 @@ function blocks_preview() {
         function (reponse, textStatus) {
             if (textStatus == 'success') {
                 $("#xo-preview-block").html(reponse);
-                $("#xo-preview-dialog").dialog({modal: true});
-                if (!$("#xo-preview-dialog").dialog('isOpen')) {
-                    $("#xo-preview-dialog").dialog({
-                        modal: modal,
-                        hide: true,
-                        show: true,
-                        autoOpen: false
-                    });
-                    $("#xo-preview-dialog").dialog("open");
-                }
+                $("#xo-preview-dialog").dialog({
+                    modal: true,
+                    open: function () {
+                        $(".ui-widget-overlay").on("click", function () { $("#xo-preview-dialog").dialog("close"); });
+                    },
+                    close: function () { $(this).dialog("destroy").remove(); }
+                });
             }
         });
 }

@@ -129,11 +129,7 @@
 
 <!-- Add Image form -->
 <{if !empty($image_form)}>
-<dialog class="xo-form-dialog" id="xo-images-add" aria-labelledby="xo-images-add-title">
-    <div class="xo-form-dialog-head">
-        <h4 id="xo-images-add-title"><{$image_form.title}></h4>
-        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
-    </div>
+<dialog class="xo-form-dialog" id="xo-images-add" aria-label="<{$image_form.title|escape}>">
     <{$image_form.javascript}>
     <form name="<{$image_form.name}>" id="<{$image_form.name}>" action="<{$image_form.action}>" method="<{$image_form.method}>"
             <{$image_form.extra}> >
@@ -159,11 +155,7 @@
 <{/if}>
 <!-- Add Category form -->
 <{if !empty($imagecat_form)}>
-<dialog class="xo-form-dialog" id="xo-category-add" aria-labelledby="xo-category-add-title">
-    <div class="xo-form-dialog-head">
-        <h4 id="xo-category-add-title"><{$imagecat_form.title}></h4>
-        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
-    </div>
+<dialog class="xo-form-dialog" id="xo-category-add" aria-label="<{$imagecat_form.title|escape}>">
     <{$imagecat_form.javascript}>
     <form name="<{$imagecat_form.name}>" id="<{$imagecat_form.name}>" action="<{$imagecat_form.action}>" method="<{$imagecat_form.method}>"
             <{$imagecat_form.extra}> >

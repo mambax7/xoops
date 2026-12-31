@@ -1,11 +1,11 @@
 <{include file="db:system_header.tpl"}>
 <!--Banner-->
 <div class="xo-buttons xo-page-actions">
-    <a class="ui-corner-all tooltip" href="admin.php?fct=banners&amp;op=new_banner"
+    <a class="ui-corner-all tooltip" data-xo-dialog="xo-banner-add" href="admin.php?fct=banners&amp;op=new_banner"
        title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>">
         <img src="<{xoAdminIcons 'attach.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>"/>
         <{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}></a>
-    <a class="ui-corner-all tooltip" href="admin.php?fct=banners&amp;op=new_client"
+    <a class="ui-corner-all tooltip" data-xo-dialog="xo-client-add" href="admin.php?fct=banners&amp;op=new_client"
        title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>">
         <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>"/>
         <{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}></a>
@@ -140,7 +140,11 @@
     <{/if}>
 <{/if}>
 <br>
-<!-- Display Avatar form (add,edit) -->
+<{if !empty($new_banner_form)}>
+    <dialog class="xo-form-dialog" id="xo-banner-add" aria-label="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR|escape}>"><{$new_banner_form}></dialog>
+    <dialog class="xo-form-dialog" id="xo-client-add" aria-label="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI|escape}>"><{$new_client_form}></dialog>
+<{/if}>
+<!-- Display form (add,edit) -->
 <{if !empty($form)}>
     <div class="spacer"><{$form}></div>
 <{/if}>

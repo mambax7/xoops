@@ -261,11 +261,7 @@
 </table>
 
 </details>
-<dialog class="xo-form-dialog" id="locale-form" aria-labelledby="locale-form-title"<{if $languages_is_edit}> data-xo-open<{/if}>>
-    <div class="xo-form-dialog-head">
-        <h4 id="locale-form-title"><{if $languages_is_edit}><{$smarty.const._AM_SYSTEM_LANGUAGES_EDIT_LOCALE}><{else}><{$smarty.const._AM_SYSTEM_LANGUAGES_ADD_LOCALE}><{/if}></h4>
-        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
-    </div>
+<dialog class="xo-form-dialog" id="locale-form" aria-label="<{if $languages_is_edit}><{$smarty.const._AM_SYSTEM_LANGUAGES_EDIT_LOCALE|escape}><{else}><{$smarty.const._AM_SYSTEM_LANGUAGES_ADD_LOCALE|escape}><{/if}>"<{if $languages_is_edit}> data-xo-open<{/if}>>
 <form method="post" action="admin.php?fct=languages" class="outer">
     <{$languages_token}>
     <input type="hidden" name="op" value="locale_save">
@@ -544,11 +540,7 @@ function xoopsUpdateBlockLabelPreview(input) {
 <div class="xo-buttons xo-page-actions">
     <button type="button" class="ui-corner-all" data-xo-dialog="text-replacement"><img src="<{xoAdminIcons 'add.png'}>" alt=""/> <{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ADD}></button>
 </div>
-<dialog class="xo-form-dialog" id="text-replacement" aria-labelledby="text-replacement-title"<{if $languages_override_error}> data-xo-open<{/if}>>
-    <div class="xo-form-dialog-head">
-        <h4 id="text-replacement-title"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ADD}></h4>
-        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
-    </div>
+<dialog class="xo-form-dialog" id="text-replacement" aria-label="<{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ADD|escape}>"<{if $languages_override_error}> data-xo-open="changed"<{/if}>>
 <{if $languages_override_error}><p class="errorMsg" role="alert"><{$languages_override_error|escape:'html'}></p><{/if}>
 <form method="post" action="admin.php?fct=languages" class="outer" data-original-text data-original-none="<{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL|escape:'html'}>">
     <{$languages_token}><input type="hidden" name="op" value="override_save">

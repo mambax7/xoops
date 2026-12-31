@@ -1,3 +1,5 @@
+<{* texts for js/form-dialog.js *}>
+<template id="xo-dialog-texts" data-close="<{$smarty.const._CLOSE|escape}>" data-ask="<{$smarty.const._AM_SYSTEM_DIALOG_ASK|escape}>" data-discard="<{$smarty.const._AM_SYSTEM_DIALOG_DISCARD|escape}>" data-keep="<{$smarty.const._AM_SYSTEM_DIALOG_KEEP|escape}>"></template>
 <ul id="xo-breadcrumb" class="ui-corner-all" style="background-image:url('<{xoAdminNav}>bc_bg.png');">
     <{foreach item=breadcrumb from=$xo_sys_breadcrumb|default:null}>
         <{if !empty($breadcrumb.home)}>

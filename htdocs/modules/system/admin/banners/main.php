@@ -51,6 +51,7 @@ $xoTheme->addScript('browse.php?Frameworks/jquery/jquery.js');
 $xoTheme->addScript('browse.php?Frameworks/jquery/plugins/jquery.ui.js');
 $xoTheme->addScript('browse.php?Frameworks/jquery/plugins/jquery.tablesorter.js');
 $xoTheme->addScript('modules/system/js/admin.js');
+$xoTheme->addScript('modules/system/js/form-dialog.js');
 // Define Breadcrumb and tips
 $xoBreadCrumb->addLink(_AM_SYSTEM_CONFIG, XOOPS_URL . '/modules/system/admin.php');
 if ('list' === $op) {
@@ -313,6 +314,9 @@ switch ($op) {
         $xoBreadCrumb->addHelp(system_adminVersion('banners', 'help'));
         $xoBreadCrumb->addTips(_AM_SYSTEM_BANNERS_NAV_TIPS);
         $xoBreadCrumb->render();
+        // The forms for a new banner and a new client open in a window
+        $xoopsTpl->assign('new_banner_form', $banner_Handler->create()->getForm('admin.php?fct=banners')->render());
+        $xoopsTpl->assign('new_client_form', $banner_client_Handler->create()->getForm('admin.php?fct=banners')->render());
 
         // Get start pager
         $start = Request::getInt('start', 0);

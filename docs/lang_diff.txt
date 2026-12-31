@@ -6,6 +6,14 @@ Below are language differences from one version to the next.
 ================================
 not released yet: Version 2.8.0 Beta 3
 ================================
+/htdocs/modules/system/language/english/admin.php
+- added define('_AM_SYSTEM_DIALOG_ASK', 'Discard what you entered?');
+- added define('_AM_SYSTEM_DIALOG_DISCARD', 'Discard');
+- added define('_AM_SYSTEM_DIALOG_KEEP', 'Keep editing');
+- added define('_AM_SYSTEM_HELP_OPEN', 'Open the module');
+- added define('_AM_SYSTEM_HELP_CONTENTS', 'Contents');
+- added define('_AM_SYSTEM_HELP_VERSION', 'Version %s');
+
 /htdocs/xoops_lib/modules/protector/language/english/admin.php
 - added define('_AM_ADV_OK', 'OK');
 - added define('_AM_ADV_HINT', 'Could be better');

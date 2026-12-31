@@ -72,10 +72,13 @@ switch ($op) {
         $xoTheme->addScript('browse.php?Frameworks/jquery/jquery.js');
         $xoTheme->addScript('browse.php?Frameworks/jquery/plugins/jquery.tablesorter.js');
         $xoTheme->addScript('modules/system/js/admin.js');
+        $xoTheme->addScript('modules/system/js/form-dialog.js');
         // Define Breadcrumb and tips
         $xoBreadCrumb->addHelp(system_adminVersion('userrank', 'help'));
         $xoBreadCrumb->addTips(_AM_SYSTEM_USERRANK_TIPS);
         $xoBreadCrumb->render();
+        // The form for a new entry opens in a window
+        $xoopsTpl->assign('new_form', $userrank_Handler->create()->getForm('admin.php?fct=userrank')->render());
         // Get start pager
         $start = Request::getInt('start', 0, 'GET');
         // Criteria

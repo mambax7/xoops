@@ -4,13 +4,15 @@
     IMG_ON = "<{xoAdminIcons 'success.png'}>";
     IMG_OFF = "<{xoAdminIcons 'cancel.png'}>";
 </script>
-<{if isset($smilies_count) && $smilies_count == true}>
+<{if !empty($new_form)}>
     <div class="xo-buttons xo-page-actions">
-        <a class="ui-corner-all tooltip" href="admin.php?fct=smilies&amp;op=new_smilie" title="<{$smarty.const._AM_SYSTEM_SMILIES_ADD}>">
+        <a class="ui-corner-all tooltip" data-xo-dialog="xo-smilies-add" href="admin.php?fct=smilies&amp;op=new_smilie" title="<{$smarty.const._AM_SYSTEM_SMILIES_ADD}>">
             <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_SMILIES_ADD}>"/>
             <{$smarty.const._AM_SYSTEM_SMILIES_ADD}>
         </a>
     </div>
+<{/if}>
+<{if isset($smilies_count) && $smilies_count == true}>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-smilies-sorter" cellspacing="1" class="outer tablesorter">
         <thead>
@@ -54,6 +56,9 @@
         <div class="xo-avatar-pagenav floatright"><{$nav_menu}></div>
         <div class="clear spacer"></div>
     <{/if}>
+<{/if}>
+<{if !empty($new_form)}>
+    <dialog class="xo-form-dialog" id="xo-smilies-add" aria-label="<{$smarty.const._AM_SYSTEM_SMILIES_ADD|escape}>"><{$new_form}></dialog>
 <{/if}>
 <!-- Display smilies form (add,edit) -->
 <{if !empty($form)}>

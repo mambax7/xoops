@@ -172,11 +172,7 @@
 
 <!-- Display Avatar form (add,edit) -->
 <{if !empty($form) && !empty($view_cat)}>
-<dialog class="xo-form-dialog" id="xo-avatar-add" aria-labelledby="xo-avatar-add-title">
-    <div class="xo-form-dialog-head">
-        <h4 id="xo-avatar-add-title"><{$smarty.const._AM_SYSTEM_AVATAR_ADD}></h4>
-        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
-    </div>
+<dialog class="xo-form-dialog" id="xo-avatar-add" aria-label="<{$smarty.const._AM_SYSTEM_AVATAR_ADD|escape}>">
     <{$form}>
 </dialog>
 <{elseif !empty($form)}>
