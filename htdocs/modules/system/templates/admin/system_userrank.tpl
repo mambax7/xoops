@@ -4,15 +4,15 @@
     IMG_OFF = "<{xoAdminIcons 'cancel.png'}>";
 </script>
 <!--User rank-->
-<{if isset($userrank_count) && $userrank_count == true}>
-    <div class="floatright">
-        <div class="xo-buttons">
-            <a class="ui-corner-all tooltip" href="admin.php?fct=userrank&amp;op=userrank_new" title="<{$smarty.const._AM_SYSTEM_USERRANK_ADD}>">
-                <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERRANK_ADD}>"/>
-                <{$smarty.const._AM_SYSTEM_USERRANK_ADD}>
-            </a>
-        </div>
+<{if !empty($new_form)}>
+    <div class="xo-buttons xo-page-actions">
+        <a class="ui-corner-all tooltip" data-xo-dialog="xo-userrank-add" href="admin.php?fct=userrank&amp;op=userrank_new" title="<{$smarty.const._AM_SYSTEM_USERRANK_ADD}>">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERRANK_ADD}>"/>
+            <{$smarty.const._AM_SYSTEM_USERRANK_ADD}>
+        </a>
     </div>
+<{/if}>
+<{if isset($userrank_count) && $userrank_count == true}>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-rank-sorter" cellspacing="1" class="outer tablesorter">
         <thead>
@@ -58,6 +58,9 @@
         <div class="xo-avatar-pagenav floatright"><{$nav_menu}></div>
         <div class="clear spacer"></div>
     <{/if}>
+<{/if}>
+<{if !empty($new_form)}>
+    <dialog class="xo-form-dialog" id="xo-userrank-add" aria-label="<{$smarty.const._AM_SYSTEM_USERRANK_ADD|escape}>"><{$new_form}></dialog>
 <{/if}>
 <!--Display rank form (add,edit)-->
 <{if !empty($form)}>

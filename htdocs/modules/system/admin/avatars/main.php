@@ -55,6 +55,7 @@ switch ($op) {
         $xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
         $xoTheme->addScript('browse.php?Frameworks/jquery/jquery.js');
         $xoTheme->addScript('modules/system/js/admin.js');
+        $xoTheme->addScript('modules/system/js/form-dialog.js');
         // Define Breadcrumb and tips
         $xoBreadCrumb->addHelp(system_adminVersion('avatars', 'help'));
         $xoBreadCrumb->addTips(_AM_SYSTEM_AVATAR_TIPS);

@@ -1,0 +1,51 @@
+/*
+ * The design of the help pages, after the help of the module wgArticle by Goffy. See class/HelpPage.php
+ *
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
+
+/* Colors for themes that do not bring these names; the theme always wins. */
+:where(html) {
+    --primary: #2563a8; --primary-dark: #173f73;
+    --bg-secondary: #fff; --bg-tertiary: #edf0f4;
+    --text-primary: #17212f; --text-secondary: #4c596b; --text-tertiary: #5a677a;
+    --border: #d5dbe3; --success: #14532d; --warning: #b45309; --danger: #8f1d14;
+    --radius: 8px; --radius-sm: 4px; --radius-lg: 12px;
+    --shadow: none; --shadow-lg: none;
+}
+:where(body.dark-mode) {
+    --primary: #8ab4f0; --primary-dark: #b7d3fa;
+    --bg-secondary: #17202e; --bg-tertiary: #202c3d;
+    --text-primary: #e8edf4; --text-secondary: #a9b5c6; --text-tertiary: #a9b5c6;
+    --border: #273243; --success: #a7e3be; --warning: #f6cf96; --danger: #ffb8b0;
+}
+
+#help-content .hero { margin: 0 0 20px; padding: 28px 30px; border-radius: 12px; background: linear-gradient(135deg, var(--primary, #2563a8), var(--primary-dark, #173f73)); color: #fff; }
+#help-content .hero :is(h1, h2, p) { margin: 0 0 8px; padding: 0; border: 0; background: none; color: inherit; text-align: start; }
+#help-content .hero :is(h1, h2) { font-size: 30px; line-height: 1.2; }
+#help-content .hero a { display: inline-block; margin-top: 14px; padding: 6px 14px; border-radius: 6px; background: #fff; color: #173f73; font-weight: 600; text-decoration: none; }
+#help-content .badge { display: inline-block; margin: 6px 6px 0 0; padding: 4px 12px; border-radius: 99px; background: rgb(255 255 255 / .18); font-size: 13px; font-weight: 600; }
+body.dark-mode #help-content .hero { background: var(--m2-selected, #173f73); color: var(--m2-on-selected, #fff); }
+
+#help-content .card { display: block; margin: 0 0 16px; padding: 20px 24px; border: 1px solid var(--border, #d5dbe3); border-radius: 10px; background: var(--bg-secondary, #fff); scroll-margin-top: 14px; }
+#help-content .card > :first-child { margin-top: 0; }
+#help-content .card > :last-child { margin-bottom: 0; }
+
+#help-content .toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 0 0 18px; }
+#help-content .toc a { display: block; padding: 9px 13px; border: 1px solid var(--border, #d5dbe3); border-radius: 8px; background: var(--bg-tertiary, #edf0f4); font-weight: 600; text-decoration: none; }
+
+#help-content :is(.info, .success, .warning, .danger) { margin: 14px 0; padding: 12px 16px; border-inline-start: 4px solid var(--note, #2563a8); border-radius: 6px; background: var(--bg-tertiary, #edf0f4); }
+#help-content .info { --note: var(--primary, #2563a8); }
+#help-content .success { --note: var(--success, #14532d); }
+#help-content .warning { --note: var(--warning, #b45309); }
+#help-content .danger { --note: var(--danger, #8f1d14); }
+
+#help-content ol.steps { padding: 0; list-style: none; counter-reset: step; }
+#help-content ol.steps > li { list-style: none; position: relative; margin: 0 0 8px; padding: 9px 14px; padding-inline-start: 50px; border-radius: 8px; background: var(--bg-tertiary, #edf0f4); counter-increment: step; }
+#help-content ol.steps > li::before { content: counter(step); position: absolute; inset-inline-start: 13px; top: 8px; width: 25px; border-radius: 50%; background: var(--primary, #2563a8); color: var(--bg-secondary, #fff); font-size: 13px; font-weight: 700; line-height: 25px; text-align: center; }
+
+@media (max-width: 640px) {
+    #help-content .hero { padding: 20px; }
+    #help-content .card { padding: 16px; }
+}

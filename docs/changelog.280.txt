@@ -1,6 +1,21 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
+2.8.0 Beta 3                  not released yet
+===================================
+
+- The information windows in the administration, for example in System > Modules and System > Users, open at once and no longer darken the page. A second click on the icon, a click outside the window or the key Escape closes them.
+- The icons that open these windows are now real buttons on the pages Banners, Comments, Modules and Users, so the keyboard reaches them too: Tab goes to the icon, Enter opens the window, and Escape closes it and returns to the icon.
+- Modern theme: the version of XOOPS now stands below the name of the site at the top of the menu.
+- The buttons of the System pages, for example "Add Block" and "Add User", stand at the start of the line above the list, near the menu. They were at the far end of the line. ModuleAdmin::renderButton() does the same when a module names no position.
+- The entry forms of the Image Manager, of Avatars and of Languages open in a window when you click the button for them. The pages show only the lists. The list of blocks no longer carries the form for a new block; "Add Block" opens it on its own page, as before.
+- "Add" in Banners, Smilies and User Ranks opens the form in a window, too. A click outside closes such a window, just like the X and Escape; if you typed something, a question at the place of the mouse comes first. In Smilies and User Ranks, the button is there even when the list is empty.
+- Banners: the form for a new client says that a password is needed.
+- Help: the pages have a new design, after the help of the module wgArticle by Goffy: a colored header with version and requirements, a card for each part, a list of contents and numbered steps. Older help pages get it without a change. Authors can use the classes info, success, warning and danger for notes; a page with its own design stays as it is.
+- Blocks: a preview can be opened again and again.
+- Protector: the page "Security Advisory" has a new design with a summary and plain advice for each point.
+
+===================================
 2.8.0 Beta 2                  2026-12-30
 ===================================
 

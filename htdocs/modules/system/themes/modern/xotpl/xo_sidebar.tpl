@@ -1,7 +1,7 @@
 <{function name=m2icon icon='' letter=''}><{if $icon}><svg class="m2-icon" aria-hidden="true"><use href="#m2i-<{$icon}>"/></svg><{else}><span class="m2-letter" aria-hidden="true"><{$letter|escape}></span><{/if}><{/function}>
 <aside class="m2-side" id="m2-side" aria-label="<{$smarty.const._MODERN_ADMINISTRATION|escape}>">
     <div class="m2-brand">
-        <a class="m2-brand-name" href="<{$xoops_url}>/admin.php"><{$xoops_sitename|escape}></a>
+        <a class="m2-brand-name" href="<{$xoops_url}>/admin.php"><{$xoops_sitename|escape}><small><{$smarty.const.XOOPS_VERSION|escape}></small></a>
         <button type="button" class="m2-plain" data-m2-toggle="small" aria-label="<{$smarty.const._MODERN_SMALL_MENU|escape}>" title="<{$smarty.const._MODERN_SMALL_MENU|escape}>"><{m2icon icon='panel'}></button>
     </div>
     <button type="button" class="m2-find" data-m2-search title="<{$smarty.const._MODERN_FIND|escape}>"><{m2icon icon='search'}><span><{$smarty.const._MODERN_FIND}></span><kbd>Ctrl K</kbd></button>

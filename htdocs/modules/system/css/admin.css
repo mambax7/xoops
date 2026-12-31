@@ -125,6 +125,126 @@ button.xo-icon-button {
     cursor: pointer;
 }
 
+/* What can be done on a page: at the start of the line above the list, "Add" first */
+.xo-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    clear: both;
+    margin: 0 0 12px;
+}
+
+.xo-page-actions > :is(a, button) {
+    float: none;
+    margin-inline: 0;
+}
+
+/* An entry form in a window above the list, see js/form-dialog.js */
+.xo-form-dialog {
+    box-sizing: border-box;
+    width: min(860px, calc(100vw - 24px));
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding: 0 16px 16px;
+    overflow: auto;
+    background: var(--bg-secondary, #fff);
+    color: var(--text-primary, #222);
+    border: 1px solid var(--border, #ccc);
+    border-radius: 10px;
+}
+
+.xo-form-dialog::backdrop {
+    background: rgb(14 21 32 / .45);
+}
+
+.xo-form-dialog-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    background: inherit;
+}
+
+.xo-form-dialog-head h4 {
+    margin: 0;
+}
+
+.xo-form-dialog-head button {
+    padding: 0 8px;
+    background: none;
+    border: 0;
+    color: inherit;
+    font-size: 24px;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.xo-form-dialog:focus-visible {
+    outline: none;
+}
+
+.xo-form-dialog :is(input, select, textarea) {
+    max-width: 100%;
+}
+
+/* on a phone, the name of a field stands above it */
+@media (max-width: 640px) {
+    .xo-form-dialog form > table,
+    .xo-form-dialog form > table > tbody,
+    .xo-form-dialog form > table > tbody > tr:not([hidden]),
+    .xo-form-dialog form > table > tbody > tr > td {
+        display: block;
+        height: auto !important;
+        box-sizing: border-box;
+        width: 100%;
+    }
+}
+
+.xo-discard-dialog {
+    position: fixed;
+    padding: 14px 16px;
+    background: var(--bg-secondary, #fff);
+    color: var(--text-primary, #222);
+    border: 1px solid var(--border, #ccc);
+    border-radius: 10px;
+    box-shadow: 0 8px 30px rgb(14 21 32 / .35);
+}
+
+.xo-discard-dialog::backdrop {
+    background: none;
+}
+
+.xo-discard-dialog p {
+    margin: 0 0 10px;
+    font-weight: 600;
+}
+
+.xo-discard-dialog button {
+    margin-inline-end: 8px;
+    padding: 6px 12px;
+    background: var(--bg-secondary, #fff);
+    color: inherit;
+    border: 1px solid var(--border-bright, #bbb);
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.xo-discard-dialog button:first-of-type {
+    background: var(--danger, #8f1d14);
+    border-color: var(--danger, #8f1d14);
+    color: var(--bg-secondary, #fff);
+}
+
+/* the window has the title already */
+.xo-form-dialog form > table > tbody > tr:first-child:first-child:has(> th[colspan="2"]:only-child) {
+    display: none;
+}
+
 /* Number of entries on one page */
 .xo-per-page {
     display: flex;

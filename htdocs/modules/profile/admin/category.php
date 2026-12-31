@@ -30,7 +30,7 @@ $indexAdmin->addItemButton(_ADD . ' ' . _PROFILE_AM_CATEGORY, 'category.php?op=n
 
 $moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
 if (!$moduleWorkspace->modern()) {
-    echo $indexAdmin->renderButton('right', '');
+    echo $indexAdmin->renderButton('left', '');
 }
 
 /** @var ProfileCategoryHandler $handler */

@@ -1,28 +1,18 @@
 <{include file="db:system_header.tpl"}>
 <!--Banner-->
-<table class='width100 bnone' cellspacing='1'>
-    <tr>
-        <{if isset($banner_count) && $banner_count == true}>
-            <td>
-                <h4><{$smarty.const._AM_SYSTEM_BANNERS_CURACTBNR}> <small class="xo-list-range"><bdi><{$banner_range|escape}></bdi></small></h4>
-            </td>
-        <{/if}>
-        <td>
-            <div class="floatright">
-                <div class="xo-buttons">
-                    <a class="ui-corner-all tooltip" href="admin.php?fct=banners&amp;op=new_banner"
-                       title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>">
-                        <img src="<{xoAdminIcons 'attach.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>"/>
-                        <{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}></a>
-                    <a class="ui-corner-all tooltip" href="admin.php?fct=banners&amp;op=new_client"
-                       title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>">
-                        <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>"/>
-                        <{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}></a>
-                </div>
-            </div>
-        </td>
-    </tr>
-</table>
+<div class="xo-buttons xo-page-actions">
+    <a class="ui-corner-all tooltip" data-xo-dialog="xo-banner-add" href="admin.php?fct=banners&amp;op=new_banner"
+       title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>">
+        <img src="<{xoAdminIcons 'attach.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>"/>
+        <{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}></a>
+    <a class="ui-corner-all tooltip" data-xo-dialog="xo-client-add" href="admin.php?fct=banners&amp;op=new_client"
+       title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>">
+        <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>"/>
+        <{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}></a>
+</div>
+<{if isset($banner_count) && $banner_count == true}>
+    <h4><{$smarty.const._AM_SYSTEM_BANNERS_CURACTBNR}> <small class="xo-list-range"><bdi><{$banner_range|escape}></bdi></small></h4>
+<{/if}>
 <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
 <{if isset($banner_count) && $banner_count == true}>
     <table id="xo-bannerslist-sorter" cellspacing="1" class="outer tablesorter">
@@ -45,8 +35,7 @@
                 <td class="txtcenter"><{$bannerdetail.percent}>%</td>
                 <td class="txtcenter"><{$bannerdetail.name}></td>
                 <td class="xo-actions txtcenter">
-                    <img class="tooltip" onclick="display_dialog(<{$bannerdetail.bid}>, true, true, 'slide', 'slide', 200, 520);" src="<{xoAdminIcons 'display.png'}>"
-                         alt="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>" title="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>"/>
+                    <button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$bannerdetail.bid}>, true, true, 'slide', 'slide', 200, 520);" title="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>"><img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>"/></button>
                     <a class="tooltip" href="admin.php?fct=banners&amp;op=banner_edit&amp;bid=<{$bannerdetail.bid}>"
                        title="<{$smarty.const._AM_SYSTEM_BANNERS_EDIT}>">
                         <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_EDIT}>"/></a>
@@ -151,7 +140,11 @@
     <{/if}>
 <{/if}>
 <br>
-<!-- Display Avatar form (add,edit) -->
+<{if !empty($new_banner_form)}>
+    <dialog class="xo-form-dialog" id="xo-banner-add" aria-label="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR|escape}>"><{$new_banner_form}></dialog>
+    <dialog class="xo-form-dialog" id="xo-client-add" aria-label="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI|escape}>"><{$new_client_form}></dialog>
+<{/if}>
+<!-- Display form (add,edit) -->
 <{if !empty($form)}>
     <div class="spacer"><{$form}></div>
 <{/if}>

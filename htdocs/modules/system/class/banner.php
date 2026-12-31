@@ -75,7 +75,7 @@ class SystemBanner extends XoopsObject
 
         xoops_load('XoopsFormLoader');
 
-        $form = new XoopsThemeForm($title, 'form', $action, 'post', true);
+        $form = new XoopsThemeForm($title, 'banner_form', $action, 'post', true);
         /** @var  SystemBannerclientHandler $banner_client_Handler */
         $banner_client_Handler = xoops_getModuleHandler('bannerclient', 'system');
         $client_select         = new XoopsFormSelect(_AM_SYSTEM_BANNERS_CLINAMET, 'cid', $this->getVar('cid'));

@@ -5,15 +5,12 @@
     IMG_OFF = '<{xoAdminIcons 'cancel.png'}>';
 </script>
 <{if !empty($filterform)}>
-    <div class="floatright">
-        <div class="xo-buttons">
-            <button id="xo-add-btn" class="ui-corner-all" onclick="self.location.href='admin.php?fct=blocksadmin&amp;op=add';">
-                <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_BLOCKS_ADD}>"/>
-                <{$smarty.const._AM_SYSTEM_BLOCKS_ADD}>
-            </button>
-        </div>
+    <div class="xo-buttons xo-page-actions">
+        <button id="xo-add-btn" class="ui-corner-all" onclick="self.location.href='admin.php?fct=blocksadmin&amp;op=add';">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_BLOCKS_ADD}>"/>
+            <{$smarty.const._AM_SYSTEM_BLOCKS_ADD}>
+        </button>
     </div>
-    <div class="clear"></div>
     <div id="xo-block-dragndrop">
         <table class="outer">
             <tr>
@@ -101,9 +98,8 @@
         </table>
     </div>
 <{/if}>
-<div id="xo-block-add" <{if !empty($filterform)}>class="hide"<{/if}>>
-    <{if empty($filterform)}><br><{/if}>
-    <{$blockform}>
-</div>
+<{if !empty($blockform)}>
+    <div id="xo-block-add"><br><{$blockform}></div>
+<{/if}>
 <!-- Preview block -->
 <div id="xo-preview-block" class="hide"></div>

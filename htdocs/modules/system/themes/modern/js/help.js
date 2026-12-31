@@ -85,13 +85,16 @@
         const old = $('.xo-help-head', content) ?? $('h1', content);
         const admin = $('.xo-help-head a, a[href*="/admin/"]', old?.parentNode ?? document.createElement('i'));
         const isAdmin = admin && old.contains(admin);
-        const head = element('header', 'm2-help-head');
-        head.append(element('h1', '', topic || name));
-        if (isAdmin) { const link = element('a', 'm2-help-open', admin.href.includes('/modules/system/') ? texts.openPage : texts.open); link.href = admin.href; head.append(link); }
-        old?.remove();
-        $$('h1', content).forEach(other => { const part = element('h2'); part.append(...other.childNodes); other.replaceWith(part); });
-        const first = $('h2, h3, h4, h5, h6', content);
+        // a page with a colored header needs no second one
+        const hero = $('.hero', content), head = hero ?? element('header', 'm2-help-head');
+        if (!hero) head.append(element('h1', '', topic || name));
+        if (isAdmin && !(hero && $('a', hero))) { const link = element('a', 'm2-help-open', admin.href.includes('/modules/system/') ? texts.openPage : texts.open); link.href = admin.href; head.append(link); }
+        if (!head.contains(old)) old?.remove();
+        $$('h1', content).filter(other => !head.contains(other)).forEach(other => { const part = element('h2'); part.append(...other.childNodes); other.replaceWith(part); });
+        const first = $$('h2, h3, h4, h5, h6', content).find(part => !head.contains(part));
         if (first && same(first.textContent, topic)) { if (first.id) head.id = first.id; first.remove(); }
+        // the list at the side takes the place of the list of contents
+        $$('.toc', content).forEach(list => { const card = list.parentElement; list.remove(); if (card.matches('.card') && [...card.children].every(part => /^H[1-6]$/.test(part.nodeName))) card.remove(); });
         content.prepend(head);
 
         // the path ends with the open page
@@ -101,7 +104,7 @@
             else if (!$('a', path)) { path.dataset.m2Topic = '1'; path.textContent = topic; }
         }
 
-        const parts = $$('h2, h3, h4, h5, h6', content).filter(part => { if (plain(part.textContent)) return true; part.remove(); return false; });
+        const parts = $$('h2, h3, h4, h5, h6', content).filter(part => !head.contains(part)).filter(part => { if (plain(part.textContent)) return true; part.remove(); return false; });
         parts.forEach(part => {
             const text = plain(part.textContent);
             if (part.childElementCount || !/[A-Z]{4}/.test(text)) return;
@@ -172,8 +175,34 @@
             else open(link.href, true);
         });
     });
+    // A part of this page: only the text moves, the page around it stays where it is
+    const goTo = (hash, move = true) => {
+        const part = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+        if (!part || !content.contains(part) || getComputedStyle(content).overflowY !== 'auto') return false;
+        if (!move) return true;
+        ++turn; // stay on this page, whatever is still on its way
+        content.scrollTop += part.getBoundingClientRect().top - content.getBoundingClientRect().top - 14;
+        part.tabIndex = -1;
+        part.focus({ preventScroll: true });
+        // on a short page nothing moves, so show where the part is
+        const place = part.closest('.card') ?? part;
+        place.classList.remove('m2-help-here');
+        requestAnimationFrame(() => place.classList.add('m2-help-here'));
+        return true;
+    };
+    table.addEventListener('click', event => {
+        const link = event.target.closest('a[href*="#"]');
+        if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (link.pathname + link.search !== location.pathname + location.search || !goTo(link.hash)) return;
+        event.preventDefault();
+        history.replaceState(history.state, '', link.hash);
+    });
     addEventListener('popstate', () => { if (location.pathname + location.search === shown) ++turn; else open(location.href, false); });
     show(location.href);
+    // the address names a part: the browser moves the whole page to it, so take that back when it is done
+    // (who has chosen a topic or a field in the meantime stays there)
+    const start = () => { if (location.hash && goTo(location.hash, !turn && document.activeElement === document.body)) scrollTo(0, 0); };
+    if (document.readyState === 'complete') start(); else addEventListener('load', () => setTimeout(start));
     // the other topics of a module are few; get them while nothing else is to do
     if (links.length < 9) (window.requestIdleCallback ?? (work => setTimeout(work, 600)))(() => links.filter(link => !link.hasAttribute('aria-current')).forEach(link => load(link.href)));
 })();

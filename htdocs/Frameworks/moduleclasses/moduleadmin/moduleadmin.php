@@ -205,7 +205,7 @@ class ModuleAdmin
      *
      * @return string
      */
-    public function renderButton($position = 'right', $delimeter = '&nbsp;')
+    public function renderButton($position = 'left', $delimeter = '&nbsp;')
     {
         $this->addAssets();
         $this->holdSampleButtons();
@@ -217,7 +217,7 @@ class ModuleAdmin
                 'left'   => 'floatleft',
                 'center' => 'aligncenter',
             ];
-            $class = $classMap[$position] ?? 'floatright';
+            $class = $classMap[$position] ?? 'floatleft';
             $ret = "<div class=\"{$class}\">\n";
             $ret .= "<div class=\"xo-buttons\">\n";
             foreach ($this->_itemButton as $button) {

@@ -116,6 +116,7 @@ switch ($op) {
         $xoTheme->addScript('browse.php?Frameworks/jquery/plugins/jquery.ui.js');
         $xoTheme->addScript('browse.php?Frameworks/jquery/plugins/jquery.lightbox.js');
         $xoTheme->addScript('modules/system/js/admin.js');
+        $xoTheme->addScript('modules/system/js/form-dialog.js');
         // Define Breadcrumb and tips
         $xoBreadCrumb->addHelp(system_adminVersion('images', 'help'));
         $xoBreadCrumb->addTips(_AM_SYSTEM_IMAGES_TIPS);
@@ -233,6 +234,7 @@ switch ($op) {
         $xoTheme->addScript('browse.php?Frameworks/jquery/plugins/jquery.ui.js');
         $xoTheme->addScript('browse.php?Frameworks/jquery/plugins/jquery.lightbox.js');
         $xoTheme->addScript('modules/system/js/admin.js');
+        $xoTheme->addScript('modules/system/js/form-dialog.js');
 
         // Define Breadcrumb and tips
         $xoBreadCrumb->addLink($imagecategory->getVar('imgcat_name'));

@@ -1,0 +1,36 @@
+/*
+ * Security Advisory of Protector
+ *
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
+.pr-advisory { max-width: 980px; color: var(--text-primary, #222); }
+.pr-advisory ul { margin: 0 0 28px; padding: 0; list-style: none; }
+.pr-advisory li { margin: 0; list-style: none; }
+.pr-advisory p { margin: 0 0 8px; }
+
+.pr-advisory .pr-summary { margin-bottom: 14px; padding: 14px 18px; border: 1px solid var(--border, #ccc); border-inline-start: 5px solid var(--pr-color, #888); border-radius: 8px; background: var(--bg-secondary, #fff); font-size: 16px; font-weight: 600; }
+.pr-advisory .pr-summary:empty { display: none; }
+
+.pr-check[data-state="ok"], .pr-summary[data-level="ok"] { --pr-color: var(--success, #14532d); }
+.pr-check[data-state="bad"], .pr-summary[data-level="bad"] { --pr-color: var(--danger, #8f1d14); }
+.pr-check[data-state="hint"] { --pr-color: var(--warning, #7a3e00); }
+
+.pr-checks { border: 1px solid var(--border, #ccc); border-radius: 10px; background: var(--bg-secondary, #fff); overflow: hidden; }
+.pr-check + .pr-check { border-top: 1px solid var(--border, #ccc); }
+.pr-check summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 16px; cursor: pointer; }
+.pr-check summary::-webkit-details-marker { display: none; }
+.pr-check summary::before { content: "\203A"; width: 10px; font-size: 18px; line-height: 1; }
+[dir="rtl"] .pr-check summary::before { rotate: 180deg; }
+.pr-check details[open] summary::before { rotate: 90deg; }
+.pr-title { font-weight: 600; }
+.pr-check code { padding: 1px 6px; border-radius: 4px; background: var(--bg-tertiary, #edf0f4); color: var(--text-secondary, #555); font-size: 12px; }
+.pr-state { margin-inline-start: auto; padding: 2px 10px; border: 1px solid; border-radius: 999px; color: var(--pr-color, #666); font-size: 12px; font-weight: 600; }
+.pr-text { padding: 0 38px 14px; line-height: 1.5; }
+.pr-check[data-state="ok"] .pr-fix { display: none; }
+.pr-advisory pre { margin: 0 0 8px; padding: 8px 12px; border-radius: 6px; background: var(--bg-tertiary, #edf0f4); direction: ltr; }
+
+.pr-advisory .pr-tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; }
+.pr-tests li { display: flex; flex-direction: column; align-items: flex-start; padding: 16px; border: 1px solid var(--border, #ccc); border-radius: 10px; background: var(--bg-secondary, #fff); }
+.pr-tests h4 { margin: 0 0 6px; }
+.pr-tests a { margin-top: auto; }

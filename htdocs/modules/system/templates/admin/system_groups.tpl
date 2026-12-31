@@ -1,13 +1,11 @@
 <!--groups-->
 <{include file="db:system_header.tpl"}>
 <{if isset($groups_count) && $groups_count == true}>
-    <div class="floatright">
-        <div class="xo-buttons">
-            <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=groups&amp;op=groups_add'">
-                <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_GROUPS_ADD}>"/>
-                <{$smarty.const._AM_SYSTEM_GROUPS_ADD}>
-            </button>
-        </div>
+    <div class="xo-buttons xo-page-actions">
+        <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=groups&amp;op=groups_add'">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_GROUPS_ADD}>"/>
+            <{$smarty.const._AM_SYSTEM_GROUPS_ADD}>
+        </button>
     </div>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-group-sorter" cellspacing="1" class="outer tablesorter">

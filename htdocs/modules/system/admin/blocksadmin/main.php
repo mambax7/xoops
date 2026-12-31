@@ -181,9 +181,6 @@ switch ($op) {
 		} else {
 			$xoopsTpl->assign('blocks', []);
 		}
-        $block     = $block_handler->create();
-        $blockform = $block->getForm();
-        $xoopsTpl->assign('blockform', $blockform->render());
         // Call Footer
         xoops_cp_footer();
         break;
@@ -265,7 +262,8 @@ switch ($op) {
         break;
 
     case 'preview':
-        if (!$GLOBALS['xoopsSecurity']->check()) {
+        // Keep the token: the same form asks for the next preview.
+        if (!$GLOBALS['xoopsSecurity']->check(false)) {
             redirect_header('admin.php?fct=blocksadmin', 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
         }
         // Initialize blocks handler
@@ -286,8 +284,13 @@ switch ($op) {
         $content = Request::getText('content_block', '', 'POST');
         $block->setVar('content', $content);
         $myts = \MyTextSanitizer::getInstance();
-        echo '<div id="xo-preview-dialog" title="' . $block->getVar('title', 's') . '">' . $block->getContent('s', (string) $block->getVar('c_type')) . '</div>';
-        break;
+        $window = '<div id="xo-preview-dialog" title="' . $block->getVar('title', 's') . '">' . $block->getContent('s', (string) $block->getVar('c_type')) . '</div>';
+        // Only the window, not the page around it with its scripts
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        echo $window;
+        exit();
 
     case 'save':
         if (!$GLOBALS['xoopsSecurity']->check()) {

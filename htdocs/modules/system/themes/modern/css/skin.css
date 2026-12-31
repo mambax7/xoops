@@ -55,7 +55,7 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--primary); }
 #xo-module-sort td:first-child input[type="text"] { width: 100%; max-width: 260px; border-color: transparent; background: none; font-weight: 600; }
 #xo-module-sort td:first-child input[type="text"]:is(:hover, :focus) { border-color: var(--border-bright); background: var(--bg-secondary); }
 #xo-module-sort + *, form[name="moduleadmin"] ~ .floatleft { margin-top: 12px; }
-.floatleft:has(> img[onclick^="system_moduleLargeView"]) { display: none; }
+.content-wrapper :has(> img[onclick^="system_moduleLargeView"]) { display: none; }
 
 /* Tabs of modules without the workspace */
 #xo-nav-options { margin: 0 0 16px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }

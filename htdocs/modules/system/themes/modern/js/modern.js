@@ -87,7 +87,6 @@
     dark.addEventListener('click', () => setMode(body.classList.contains('dark-mode') ? 'light' : 'dark'));
     $$('[data-m2-set-color]').forEach(button => button.addEventListener('click', () => setColor(button.dataset.m2SetColor)));
     $('[data-m2-look]').addEventListener('click', () => { showLook(); look.showModal(); });
-    look.addEventListener('click', event => { if (event.target === look) look.close(); });
     look.addEventListener('change', ({ target }) => {
         if (target.name === 'm2-mode') setMode(target.value);
         else if (target.name === 'm2-color') setColor(target.value);
@@ -176,7 +175,10 @@
             links[index]?.click();
         }
     });
-    $$('.m2-dialog').forEach(box => box.addEventListener('click', event => { if (event.target === box) box.close(); }));
+    $$('.m2-dialog').forEach(box => box.addEventListener('click', event => {
+        const { left, right, top, bottom } = box.getBoundingClientRect(), { clientX: x, clientY: y } = event;
+        if (event.target === box && (x < left || x > right || y < top || y > bottom)) box.close();
+    }));
     // before the search of a single module gets the key
     window.addEventListener('keydown', event => {
         if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {

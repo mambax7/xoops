@@ -12,39 +12,36 @@ window.XOOPS_MENUS.messages = {
 </script>
 <!-- Buttons -->
 <{if $op|default:'' != 'delcat' && $op|default:'' != 'delitem'}>
-<div class="floatright">
-    <div class="xo-buttons">
-        <{if $op|default:'' == 'list'}>
-        <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus&amp;op=addcat'">
-            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_ADDCAT}>"/>
-            <{$smarty.const._AM_SYSTEM_MENUS_ADDCAT}>
-        </button>
-        <{/if}>
-        <{if $op|default:'' == 'addcat' || $op|default:'' == 'editcat'}>
-        <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus'">
-            <img src="<{xoAdminIcons 'folder.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>"/>
-            <{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>
-        </button>
-        <{/if}>
-        <{if $op|default:'' == 'viewcat'}>
-        <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus&amp;op=additem&amp;category_id=<{$category_id}>'">
-            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_ADDITEM}>"/>
-            <{$smarty.const._AM_SYSTEM_MENUS_ADDITEM}>
-        </button>
-        <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus'">
-            <img src="<{xoAdminIcons 'folder.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>"/>
-            <{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>
-        </button>
-        <{/if}>
-        <{if $op|default:'' == 'additem' || $op|default:'' == 'edititem' || $op|default:'' == 'saveitem'}>
-        <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus#cat_<{$category_id}>'">
-            <img src="<{xoAdminIcons 'folder.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>"/>
-            <{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>
-        </button>
-        <{/if}>
-    </div>
+<div class="xo-buttons xo-page-actions">
+    <{if $op|default:'' == 'list'}>
+    <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus&amp;op=addcat'">
+        <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_ADDCAT}>"/>
+        <{$smarty.const._AM_SYSTEM_MENUS_ADDCAT}>
+    </button>
+    <{/if}>
+    <{if $op|default:'' == 'addcat' || $op|default:'' == 'editcat'}>
+    <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus'">
+        <img src="<{xoAdminIcons 'folder_blue.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>"/>
+        <{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>
+    </button>
+    <{/if}>
+    <{if $op|default:'' == 'viewcat'}>
+    <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus&amp;op=additem&amp;category_id=<{$category_id}>'">
+        <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_ADDITEM}>"/>
+        <{$smarty.const._AM_SYSTEM_MENUS_ADDITEM}>
+    </button>
+    <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus'">
+        <img src="<{xoAdminIcons 'folder_blue.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>"/>
+        <{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>
+    </button>
+    <{/if}>
+    <{if $op|default:'' == 'additem' || $op|default:'' == 'edititem' || $op|default:'' == 'saveitem'}>
+    <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=menus#cat_<{$category_id}>'">
+        <img src="<{xoAdminIcons 'folder_blue.png'}>" alt="<{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>"/>
+        <{$smarty.const._AM_SYSTEM_MENUS_LISTCAT}>
+    </button>
+    <{/if}>
 </div>
-<div class="clear">&nbsp;</div>
 <{/if}>
 <{if $error_message|default:'' != ''}>
     <div class="errorMsg">

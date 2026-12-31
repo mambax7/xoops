@@ -1,22 +1,20 @@
 <{include file="db:system_header.tpl"}>
 
 <{if isset($users_display) && $users_display == true}>
+    <div class="xo-buttons xo-page-actions">
+        <a class="ui-corner-all tooltip" href="admin.php?fct=users&amp;op=users_add" title="<{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>">
+            <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>"/>
+            <{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>
+        </a>
+        <a class="ui-corner-all tooltip" href="admin.php?fct=users&amp;op=users_synchronize&amp;status=2&amp;XOOPS_TOKEN_REQUEST=<{$users_csrf}>"
+           title="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>">
+            <img src="<{xoAdminIcons 'reload.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>"/>
+            <{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>
+        </a>
+    </div>
     <!--Display form sort-->
     <div class="xo-headercontent">
         <div class="floatleft"><{$form_sort}></div>
-        <div class="floatright">
-            <div class="xo-buttons">
-                <a class="ui-corner-all tooltip" href="admin.php?fct=users&amp;op=users_synchronize&amp;status=2&amp;XOOPS_TOKEN_REQUEST=<{$users_csrf}>"
-                   title="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>">
-                    <img src="<{xoAdminIcons 'reload.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>"/>
-                    <{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>
-                </a>
-                <a class="ui-corner-all tooltip" href="admin.php?fct=users&amp;op=users_add" title="<{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>">
-                    <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>"/>
-                    <{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>
-                </a>
-            </div>
-        </div>
     </div>
     <div class="clear">&nbsp;</div>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
@@ -68,11 +66,8 @@
                         </td>
                         <td class="xo-actions txtcenter">
                             <{if $user.user_level > 0}>
-                                <img class="tooltip" onclick="display_post('<{$user.uid}>');" src="<{xoAdminIcons 'reload.png'}>"
-                                     alt="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>" title="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>"/>
-                                <img class="tooltip" onclick="display_dialog('<{$user.uid}>', true, true, 'slide', 'slide', 300, 400);"
-                                     src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_VIEW}>"
-                                     title="<{$smarty.const._AM_SYSTEM_USERS_VIEW}>"/>
+                                <button type="button" class="xo-icon-button tooltip" onclick="display_post('<{$user.uid}>');" title="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>"><img src="<{xoAdminIcons 'reload.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>"/></button>
+                                <button type="button" class="xo-icon-button tooltip" onclick="display_dialog('<{$user.uid}>', true, true, 'slide', 'slide', 300, 400);" title="<{$smarty.const._AM_SYSTEM_USERS_VIEW}>"><img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_VIEW}>"/></button>
                                 <a class="tooltip" href="admin.php?fct=users&amp;op=users_edit&amp;uid=<{$user.uid}>"
                                    title="<{$smarty.const._AM_SYSTEM_USERS_EDIT}>">
                                     <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_EDIT}>"/></a>
@@ -83,9 +78,7 @@
                                 <a class="tooltip" href="admin.php?fct=users&amp;op=users_active&amp;uid=<{$user.uid}>&amp;XOOPS_TOKEN_REQUEST=<{$users_csrf}>"
                                    title="<{$smarty.const._AM_SYSTEM_USERS_ACTIVE}>">
                                     <img src="<{xoAdminIcons 'xoops/active_user.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_ACTIVE}>"/></a>
-                                <img class="tooltip" onclick="display_dialog('<{$user.uid}>', true, true, 'slide', 'slide', 300, 400);"
-                                     src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_VIEW}>"
-                                     title="<{$smarty.const._AM_SYSTEM_USERS_VIEW}>"/>
+                                <button type="button" class="xo-icon-button tooltip" onclick="display_dialog('<{$user.uid}>', true, true, 'slide', 'slide', 300, 400);" title="<{$smarty.const._AM_SYSTEM_USERS_VIEW}>"><img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_VIEW}>"/></button>
                                 <a class="tooltip" href="admin.php?fct=users&amp;op=users_edit&amp;uid=<{$user.uid}>"
                                    title="<{$smarty.const._AM_SYSTEM_USERS_EDIT}>">
                                     <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_EDIT}>"/></a>

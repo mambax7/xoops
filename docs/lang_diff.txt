@@ -4,6 +4,67 @@ LANGUAGE DIFFERENCES
 Below are language differences from one version to the next.
 
 ================================
+not released yet: Version 2.8.0 Beta 3
+================================
+/htdocs/modules/system/language/english/admin.php
+- added define('_AM_SYSTEM_DIALOG_ASK', 'Discard what you entered?');
+- added define('_AM_SYSTEM_DIALOG_DISCARD', 'Discard');
+- added define('_AM_SYSTEM_DIALOG_KEEP', 'Keep editing');
+- added define('_AM_SYSTEM_HELP_OPEN', 'Open the module');
+- added define('_AM_SYSTEM_HELP_CONTENTS', 'Contents');
+- added define('_AM_SYSTEM_HELP_VERSION', 'Version %s');
+
+/htdocs/xoops_lib/modules/protector/language/english/admin.php
+- added define('_AM_ADV_OK', 'OK');
+- added define('_AM_ADV_HINT', 'Could be better');
+- added define('_AM_ADV_WAIT', 'Checking …');
+- added define('_AM_ADV_UNKNOWN', 'Please check');
+- added define('_AM_ADV_SUMMARY_GOOD', '%1$s of %2$s points are OK.');
+- added define('_AM_ADV_SUMMARY_BAD', 'Not secure: %1$s of %2$s points. Please look at them first.');
+- added define('_AM_ADV_WHATTODO', 'What to do:');
+- added define('_AM_ADV_TRUSTPATH', 'Access to the folder xoops_lib');
+- added define('_AM_ADV_TRUSTPATH_WHY', 'This folder holds parts of XOOPS that only the server may read. Nobody should be able to open its files in a browser.');
+- added define('_AM_ADV_TRUSTPATH_FIX', 'Move the folder out of the folder that the web server shows, and enter the new place in mainfile.php. If you cannot do that, tell the web server to refuse every request for it. On Apache, the file .htaccess in the folder does this; nginx and IIS need a rule of their own.');
+- added define('_AM_ADV_TRUSTPATH_LINK', 'Open the test page (it should not be shown)');
+- added define('_AM_ADV_MAINFILE', 'Protector in mainfile.php');
+- added define('_AM_ADV_MAINFILE_WHY', 'Protector must run before and after the start of XOOPS. Otherwise it cannot stop an attack in time.');
+- added define('_AM_ADV_DATABASE', 'Protection of the database queries');
+- added define('_AM_ADV_DATABASE_WHY', 'Protector looks for parts of a request that try to change a database query, and stops them.');
+- added define('_AM_ADV_DATABASE_FIX', 'Open the Preferences of Protector and turn on the protection of the database.');
+- added define('_AM_ADV_PREFIX', 'Prefix of the database tables');
+- added define('_AM_ADV_PREFIX_WHY', 'All tables start with the same few letters. Many attacks try the well-known "xoops".');
+- added define('_AM_ADV_PREFIX_FIX', 'Make a copy of the tables with a new prefix in the Prefix Manager, and enter the new prefix in data/secure.php in the folder xoops_data.');
+- added define('_AM_ADV_URLINCLUDE', 'Code from other servers');
+- added define('_AM_ADV_URLINCLUDE_WHY', 'When this setting of PHP is on, a small mistake in a module can be enough to run foreign code on your site. It should be off.');
+- added define('_AM_ADV_URLINCLUDE_FIX', 'Turn the setting off in php.ini, or ask your host to do it.');
+- added define('_AM_ADV_SESSIONID', 'Session number in the address');
+- added define('_AM_ADV_SESSIONID_WHY', 'When this setting of PHP is on, the number of your session can appear in links. Whoever gets such a link could use your account. It should be off.');
+- added define('_AM_ADV_SESSIONID_FIX', 'Turn the setting off in php.ini, or ask your host to do it.');
+- added define('_AM_ADV_URLFOPEN', 'Files from other servers');
+- added define('_AM_ADV_URLFOPEN_WHY', 'This setting of PHP is on in most installations and is no danger by itself. Turning it off leaves less to attack. XOOPS uses cURL instead when it is available, but some modules may need the setting.');
+- added define('_AM_ADV_URLFOPEN_FIX', 'If you like, turn it off in php.ini and check that your modules still work.');
+- added define('_AM_ADV_TESTS_INTRO', 'Each button opens your site with a harmless imitation of an attack.');
+- added define('_AM_ADV_RUNTEST', 'Run the test');
+- added define('_AM_ADV_EXPECT', 'What should happen:');
+- added define('_AM_ADV_CONTAMI_WHAT', 'A request tries to change the settings of XOOPS.');
+- added define('_AM_ADV_CONTAMI_EXPECT', 'Protector stops the request, and you do not see your site. The attempt is in the log of the Protector Center.');
+- added define('_AM_ADV_ISOCOM_WHAT', 'A request contains the start of a comment without its end, as used in attacks on databases.');
+- added define('_AM_ADV_ISOCOM_EXPECT', 'Protector does what you chose in the Preferences.');
+- added define('_AM_ADV_EXPECT_NOTHING', 'Your site opens as usual, because this protection is off in the Preferences.');
+- changed define('_AM_ADV_SUBTITLECHECK', 'Try it out');
+- changed define('_AM_ADV_CHECKCONTAMI', 'Changed settings');
+- changed define('_AM_ADV_CHECKISOCOM', 'Open comment');
+- removed _AM_ADV_TRUSTPATHPUBLIC
+- removed _AM_ADV_TRUSTPATHPUBLICLINK
+- removed _AM_ADV_REGISTERGLOBALS
+- removed _AM_ADV_ALLOWURLFOPEN
+- removed _AM_ADV_USETRANSSID
+- removed _AM_ADV_DBPREFIX
+- removed _AM_ADV_DBFACTORYPATCHED
+- removed _AM_ADV_DBFACTORYUNPATCHED
+- removed _AM_ADV_REGISTERGLOBALS2
+
+================================
 2026-12-30: Version 2.8.0 Beta 2
 ================================
 /htdocs/install/language/english/install.php

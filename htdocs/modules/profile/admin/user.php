@@ -33,7 +33,7 @@ $indexAdmin = \Xmf\Module\Admin::getInstance();
 $indexAdmin->addItemButton(_PROFILE_AM_ADDUSER, 'user.php?op=new', 'add', '');
 $moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
 if (!$moduleWorkspace->modern()) {
-    echo $indexAdmin->renderButton('right', '');
+    echo $indexAdmin->renderButton('left', '');
 }
 
 /** @var XoopsMemberHandler $handler */
