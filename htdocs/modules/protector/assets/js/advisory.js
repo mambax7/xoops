@@ -26,12 +26,19 @@ document.addEventListener('DOMContentLoaded', async function () {
     async function isOpen(url) {
         // a server that does not answer must not hold up the page
         const options = {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(8000)};
-        const [picture, script] = await Promise.all([
-            fetch(url + '/public_check.png', options),
-            fetch(url + '/public_check.php', options),
+        const results = await Promise.allSettled([
+            fetch(url + '/public_check.png', options)
+                .then((picture) => picture.ok && (picture.headers.get('Content-Type') || '').startsWith('image/')),
+            fetch(url + '/public_check.php', options)
+                .then(async (script) => script.ok && (await script.text()).includes('ALERT from Protector')),
         ]);
-        return (picture.ok && (picture.headers.get('Content-Type') || '').startsWith('image/'))
-            || (script.ok && (await script.text()).includes('ALERT from Protector'));
+        if (results.some((result) => result.value === true)) {
+            return true;
+        }
+        if (results.some((result) => result.status === 'rejected')) {
+            throw new Error('no answer'); // one of the two is not enough to say that it is safe
+        }
+        return false;
     }
 
     const waiting = page.querySelector('[data-state="wait"]');

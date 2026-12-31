@@ -94,7 +94,7 @@
         const first = $$('h2, h3, h4, h5, h6', content).find(part => !head.contains(part));
         if (first && same(first.textContent, topic)) { if (first.id) head.id = first.id; first.remove(); }
         // the list at the side takes the place of the list of contents
-        $$('.toc', content).forEach(list => { const card = list.parentElement; list.remove(); if (card.matches('.card') && card.childElementCount < 2) card.remove(); });
+        $$('.toc', content).forEach(list => { const card = list.parentElement; list.remove(); if (card.matches('.card') && [...card.children].every(part => /^H[1-6]$/.test(part.nodeName))) card.remove(); });
         content.prepend(head);
 
         // the path ends with the open page
@@ -179,6 +179,7 @@
     const goTo = hash => {
         const part = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
         if (!part || !content.contains(part) || getComputedStyle(content).overflowY !== 'auto') return false;
+        ++turn; // stay on this page, whatever is still on its way
         content.scrollTop += part.getBoundingClientRect().top - content.getBoundingClientRect().top - 14;
         part.tabIndex = -1;
         part.focus({ preventScroll: true });

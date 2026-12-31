@@ -50,7 +50,7 @@ final class SystemHelpPage
                 $parts[0]['card']->before(self::contents($page, $parts, $contents));
             }
         }
-        foreach ($root->querySelectorAll('.card > ol:not([class], [type], [start], [style])') as $list) {
+        foreach ($root->querySelectorAll('.card > ol:not([class], [type], [start], [style], [reversed], :has(> li[value]))') as $list) {
             $list->className = 'steps';
         }
 
@@ -124,7 +124,11 @@ final class SystemHelpPage
                 $card->className = 'card';
                 $node->before($card);
                 if ('' === $node->id) {
-                    $node->id = 'part-' . (count($parts) + 1);
+                    $number = count($parts) + 1;
+                    while (null !== $page->getElementById('part-' . $number)) {
+                        ++$number;
+                    }
+                    $node->id = 'part-' . $number;
                 }
                 $parts[] = ['card' => $card, 'id' => $node->id, 'title' => $title];
             }

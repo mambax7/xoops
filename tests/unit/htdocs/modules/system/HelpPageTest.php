@@ -54,6 +54,14 @@ final class HelpPageTest extends TestCase
         self::assertSame('', SystemHelpPage::render('', '', 'Contents'));
     }
 
+    public function testNumbersAndNamesOfTheAuthorStay(): void
+    {
+        $html = SystemHelpPage::render('<h2 id="part-2">A</h2><ol reversed><li>x</li></ol><h2>B</h2><ol><li value="5">x</li></ol><h2>C</h2>', '', 'Contents');
+
+        self::assertStringNotContainsString('steps', $html);
+        self::assertStringContainsString('<a href="#part-2">A</a><a href="#part-3">B</a><a href="#part-4">C</a>', $html);
+    }
+
     public function testTheHeaderSaysWhatTheModuleIsAndWhatItNeeds(): void
     {
         require_once XOOPS_ROOT_PATH . '/kernel/module.php';

@@ -58,7 +58,7 @@ define('_AM_ADV_DATABASE_WHY', 'Protector looks for parts of a request that try 
 define('_AM_ADV_DATABASE_FIX', 'Open the Preferences of Protector and turn on the protection of the database.');
 define('_AM_ADV_PREFIX', 'Prefix of the database tables');
 define('_AM_ADV_PREFIX_WHY', 'All tables start with the same few letters. Many attacks try the well-known "xoops".');
-define('_AM_ADV_PREFIX_FIX', 'Make a copy of the tables with a new prefix in the Prefix Manager, and enter the new prefix in mainfile.php.');
+define('_AM_ADV_PREFIX_FIX', 'Make a copy of the tables with a new prefix in the Prefix Manager, and enter the new prefix in data/secure.php in the folder xoops_data.');
 define('_AM_ADV_URLINCLUDE', 'Code from other servers');
 define('_AM_ADV_URLINCLUDE_WHY', 'When this setting of PHP is on, a small mistake in a module can be enough to run foreign code on your site. It should be off.');
 define('_AM_ADV_URLINCLUDE_FIX', 'Turn the setting off in php.ini, or ask your host to do it.');

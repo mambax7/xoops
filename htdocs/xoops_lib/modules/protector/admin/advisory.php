@@ -14,10 +14,12 @@ $trustUrl = (static function (): string {
     $folders = static fn (string $path): array => explode('/', trim(str_replace('\\', '/', $path), '/'));
     $root    = $folders(XOOPS_ROOT_PATH);
     $trust   = $folders(XOOPS_TRUST_PATH);
+    // Windows does not care about C: or c:
+    $same     = static fn (string $one, string $other): bool => '\\' === DIRECTORY_SEPARATOR ? 0 === strcasecmp($one, $other) : $one === $other;
     $sitePath = trim((string) parse_url(XOOPS_URL, PHP_URL_PATH), '/');
     $site     = '' === $sitePath ? [] : explode('/', $sitePath);
     $common   = 0;
-    while (isset($root[$common], $trust[$common]) && $root[$common] === $trust[$common]) {
+    while (isset($root[$common], $trust[$common]) && $same($root[$common], $trust[$common])) {
         ++$common;
     }
     $up = count($root) - $common;
@@ -31,6 +33,7 @@ $trustUrl = (static function (): string {
 })();
 
 $isOn     = static fn (string $setting): bool => filter_var(ini_get($setting), FILTER_VALIDATE_BOOLEAN);
+$active   = empty($conf['global_disabled']); // Protector as a whole can be turned off
 $patched  = defined('PROTECTOR_PRECHECK_INCLUDED') && defined('PROTECTOR_POSTCHECK_INCLUDED');
 $settings = XOOPS_URL . '/modules/system/admin.php?fct=preferences&op=showmod&mod=' . (int) $xoopsModule->getVar('mid');
 
@@ -52,7 +55,7 @@ $checks = [
         'fix'   => _AM_ADV_MAINUNPATCHED,
     ],
     [
-        'state' => empty($conf['enable_dblayertrap']) ? 'hint' : 'ok',
+        'state' => $active && !empty($conf['enable_dblayertrap']) ? 'ok' : 'hint',
         'title' => _AM_ADV_DATABASE,
         'text'  => _AM_ADV_DATABASE_WHY,
         'fix'   => _AM_ADV_DATABASE_FIX,
@@ -100,13 +103,13 @@ $tests  = [
     [
         'title'  => _AM_ADV_CHECKCONTAMI,
         'text'   => _AM_ADV_CONTAMI_WHAT,
-        'expect' => empty($conf['contami_action']) ? _AM_ADV_EXPECT_NOTHING : _AM_ADV_CONTAMI_EXPECT,
+        'expect' => $active && !empty($conf['contami_action']) ? _AM_ADV_CONTAMI_EXPECT : _AM_ADV_EXPECT_NOTHING,
         'url'    => XOOPS_URL . '/index.php?xoopsConfig%5Bnocommon%5D=1',
     ],
     [
         'title'  => _AM_ADV_CHECKISOCOM,
         'text'   => _AM_ADV_ISOCOM_WHAT,
-        'expect' => empty($conf['isocom_action']) ? _AM_ADV_EXPECT_NOTHING : _AM_ADV_ISOCOM_EXPECT,
+        'expect' => $active && !empty($conf['isocom_action']) ? _AM_ADV_ISOCOM_EXPECT : _AM_ADV_EXPECT_NOTHING,
         'url'    => XOOPS_URL . '/index.php?cid=' . urlencode(',password /*'),
     ],
 ];
