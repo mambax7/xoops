@@ -176,10 +176,11 @@
         });
     });
     // A part of this page: only the text moves, the page around it stays where it is
-    const goTo = (hash, byUser = true) => {
+    const goTo = (hash, move = true) => {
         const part = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
         if (!part || !content.contains(part) || getComputedStyle(content).overflowY !== 'auto') return false;
-        if (byUser) ++turn; // stay on this page, whatever is still on its way
+        if (!move) return true;
+        ++turn; // stay on this page, whatever is still on its way
         content.scrollTop += part.getBoundingClientRect().top - content.getBoundingClientRect().top - 14;
         part.tabIndex = -1;
         part.focus({ preventScroll: true });
@@ -199,7 +200,8 @@
     addEventListener('popstate', () => { if (location.pathname + location.search === shown) ++turn; else open(location.href, false); });
     show(location.href);
     // the address names a part: the browser moves the whole page to it, so take that back when it is done
-    const start = () => { if (location.hash && goTo(location.hash, false)) scrollTo(0, 0); };
+    // (who has chosen a topic or a field in the meantime stays there)
+    const start = () => { if (location.hash && goTo(location.hash, !turn && document.activeElement === document.body)) scrollTo(0, 0); };
     if (document.readyState === 'complete') start(); else addEventListener('load', () => setTimeout(start));
     // the other topics of a module are few; get them while nothing else is to do
     if (links.length < 9) (window.requestIdleCallback ?? (work => setTimeout(work, 600)))(() => links.filter(link => !link.hasAttribute('aria-current')).forEach(link => load(link.href)));
