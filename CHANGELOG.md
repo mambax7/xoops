@@ -5,6 +5,65 @@ history by git-cliff — **do not edit it by hand**. For curated, narrative
 release notes see [`docs/changelog.280.txt`](docs/changelog.280.txt) and
 [`docs/lang_diff.txt`](docs/lang_diff.txt).
 
+## [v2.8.0-beta2] - 2026-12-30
+
+### Documentation
+- Changelog for Beta 2
+
+### Features
+- $xoops can open and send a page, and knows the visitor
+
+### Miscellaneous
+- PHPMailer 7.5.2
+- XMF 1.8.0 Beta 1
+
+### Other
+- Compare the settings of the database one by one
+- Beta 2 accepts the language packs, and a release without its list of texts is not built
+- Older modules with GROUP BY work on MySQL with its standard settings
+- XOOPS 2.8.0 Beta 2
+- The dark-mode button works at the top of the page too
+- Label of the button, empty addresses, comments in the test
+- Start page: days in the future are not recent activity
+- Waiting entries in every line, words for the icons of Health, the message for PHP 7, escaped addresses
+- Old cache entries, days as numbers, counts that fail, reports of an update
+- Paths on Linux have break points, too
+- One row for the parts at the end of the start page; xBootstrap5: a place for the button light and dark
+- Test of the installer: the new file for the PHP version
+- Letters of modules without an icon are centered
+- A missing brace switched off the rules after it
+- Start page for modules that report with ModuleAdmin, and one Health list
+- Colored tab, buttons in the chosen color, Start in the menu, Appearance on every page
+- Refused updates stop, no lost e-mails, exact file cache, help for Menus, width of Users
+- A clear message when PHP is older than 8.4: site, installer and upgrade
+- Lines with a percent sign, exact comparison of the parameters
+- The tab that names more of the address is marked
+- Help for modules with their own tabs, the right tab for links with a query, activity in the classic look
+- XMF 1.8.0 Beta 2, ModuleTools 1.14.1, Smarty Extensions 2.2.0
+- Administration pages with $xoops: header, footer, start page and About
+- Modules with an older XMF of their own keep working with the class Xoops
+- The test leaves the globals as they were
+- Module() on a page without a module gives false, and more tests
+- The eye stays inside a narrow field
+- The eye keeps widths in percent, and speaks the language of the site in the upgrade
+- Ask each widget once per page, words of the eye escaped once and translated in the popup
+- Changelog and language changes for the eye and the waiting entries
+- The open eye shows the password, the crossed eye hides it
+- An eye in every password field, and the menu shows what waits in every module
+- Repair only the token line and the block tag of XOOPS itself
+- Clear compiled templates of an earlier site
+- Repair the security token and the blocks of old themes
+- A new site has no open steps in the upgrade wizard
+- Modules can use the class names of Smarty 3 and 4
+- Radio buttons stay for every name that collects a list
+- A switch keeps the description as its title
+- Load the form renderer itself, center a switch in a line of text
+- Yes/no questions in block settings use the form class
+- One place for the look of all buttons
+- Yes/no questions can be drawn as a switch, used by Modern
+- Compare the whole content of the tar.gz with the ZIP
+- Build the full package as tar.gz too
+
 ## [v2.8.0-beta1] - 2026-12-27
 
 ### Bug Fixes
