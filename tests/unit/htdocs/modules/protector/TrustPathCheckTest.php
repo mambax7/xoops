@@ -43,6 +43,12 @@ final class TrustPathCheckTest extends TestCase
         ];
     }
 
+    /**
+     * @param string $root     XOOPS_ROOT_PATH
+     * @param string $trust    XOOPS_TRUST_PATH
+     * @param string $siteUrl  XOOPS_URL
+     * @param string $expected address of the folder, or ''
+     */
     #[DataProvider('addresses')]
     public function testAddressOfTheFolder(string $root, string $trust, string $siteUrl, string $expected): void
     {
@@ -62,23 +68,48 @@ final class TrustPathCheckTest extends TestCase
         ];
     }
 
+    /**
+     * @param string $root         XOOPS_ROOT_PATH
+     * @param string $trust        XOOPS_TRUST_PATH
+     * @param string $documentRoot DOCUMENT_ROOT
+     * @param bool   $expected     outside or not
+     */
     #[DataProvider('folders')]
     public function testOutsideOfWhatTheServerShows(string $root, string $trust, string $documentRoot, bool $expected): void
     {
         self::assertSame($expected, ProtectorTrustPathCheck::isOutside($this->base . '/' . $root, $this->base . '/' . $trust, $this->base . '/' . $documentRoot));
     }
 
-    public function testALinkInTheWebFolderIsNotOutside(): void
+    /** @return array<string, array{string, string, string, string}> link, its target, XOOPS_TRUST_PATH, DOCUMENT_ROOT */
+    public static function links(): array
     {
-        $link = $this->base . '/web/link';
-        if (!@symlink($this->base . '/other', $link)) {
+        return [
+            'in the web folder, leads out'       => ['web/link', 'other', 'web/link', 'web'],
+            'outside, leads into the web folder' => ['other/link', 'web/lib', 'other/link', 'web'],
+            'a parent folder is the link'        => ['web/link', 'other', 'web/link/inner', 'web'],
+            'the web folder has two names'       => ['other/link', 'web', 'web/site', 'other/link'],
+        ];
+    }
+
+    /**
+     * @param string $link         where the symbolic link stands
+     * @param string $target       where it leads to
+     * @param string $trust        XOOPS_TRUST_PATH
+     * @param string $documentRoot DOCUMENT_ROOT
+     */
+    #[DataProvider('links')]
+    public function testLinksIntoTheWebFolderAreNotOutside(string $link, string $target, string $trust, string $documentRoot): void
+    {
+        if (!@symlink($this->base . '/' . $target, $this->base . '/' . $link)) {
             self::markTestSkipped('No symbolic links here.');
         }
+        mkdir($this->base . '/other/inner');
 
         try {
-            self::assertFalse(ProtectorTrustPathCheck::isOutside($this->base . '/web/site', $link, $this->base . '/web'));
+            self::assertFalse(ProtectorTrustPathCheck::isOutside($this->base . '/web/site', $this->base . '/' . $trust, $this->base . '/' . $documentRoot));
         } finally {
-            unlink($link);
+            rmdir($this->base . '/other/inner');
+            unlink($this->base . '/' . $link);
         }
     }
 

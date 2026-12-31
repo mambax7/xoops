@@ -50,21 +50,25 @@ final class ProtectorTrustPathCheck
      * @param string $root         XOOPS_ROOT_PATH
      * @param string $trust        XOOPS_TRUST_PATH
      * @param string $documentRoot DOCUMENT_ROOT of the web server
+     * @return bool
      */
     public static function isOutside(string $root, string $trust, string $documentRoot): bool
     {
-        // A symbolic link in the folder of the web server makes the files behind it visible, too.
-        if (self::contains($documentRoot, $trust)) {
+        $site   = realpath($root);
+        $shown  = '' === $documentRoot ? false : realpath($documentRoot);
+        $folder = realpath($trust);
+        if (false === $site || false === $shown || false === $folder || !self::contains($shown, $site)) {
             return false;
         }
-        [$root, $trust, $documentRoot] = array_map(static function (string $path): string {
-            $real = '' === $path ? false : realpath($path);
+        // Each folder on the way counts: a symbolic link among what the web server shows makes the files behind it visible.
+        for ($path = $trust; $path !== dirname($path); $path = dirname($path)) {
+            $real = realpath($path);
+            if (false === $real || self::contains($shown, $real)) {
+                return false;
+            }
+        }
 
-            return false === $real ? '' : $real;
-        }, [$root, $trust, $documentRoot]);
-
-        return '' !== $root && '' !== $trust && '' !== $documentRoot
-            && self::contains($documentRoot, $root) && !self::contains($documentRoot, $trust);
+        return true;
     }
 
     private static function contains(string $folder, string $path): bool

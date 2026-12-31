@@ -12,10 +12,10 @@ $conf   = is_array($conf) ? $conf : [];
 
 // The browser finds out whether it can open the folder. Without an address, only a folder outside of what the web server shows is safe.
 $trustUrl     = ProtectorTrustPathCheck::url(XOOPS_ROOT_PATH, XOOPS_TRUST_PATH, XOOPS_URL);
-$documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+$documentRoot = \Xmf\Request::getString('DOCUMENT_ROOT', '', 'SERVER');
 $trustState   = match (true) {
     '' !== $trustUrl => 'wait',
-    ProtectorTrustPathCheck::isOutside(XOOPS_ROOT_PATH, XOOPS_TRUST_PATH, is_string($documentRoot) ? $documentRoot : '') => 'ok',
+    ProtectorTrustPathCheck::isOutside(XOOPS_ROOT_PATH, XOOPS_TRUST_PATH, $documentRoot) => 'ok',
     default => 'unknown',
 };
 
