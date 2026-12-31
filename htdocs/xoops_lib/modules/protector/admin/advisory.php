@@ -1,130 +1,159 @@
 <?php
+
+// The checks of Protector: what is safe, what is not, and what to do about it.
+
 include XOOPS_ROOT_PATH . '/include/cp_header.php';
 include __DIR__ . '/admin_header.php';
-$db = XoopsDatabaseFactory::getDatabaseConnection();
 
-// begin of Output
-$moduleWorkspace->header();
-include __DIR__ . '/mymenu.php';
+$escape = \Xoops\Helpers\Utility\HtmlBuilder::escape(...);
+$conf   = $workspaceHelper->getConfig();
+$conf   = is_array($conf) ? $conf : [];
 
-// open table for ADVISORY
-echo "<style>dd {margin-inline-start: 32px;}</style>\n";
-echo "<br>\n<div style='border: 1px solid var(--border, #2F5376);padding:8px;width:95%;' class='bg4'>\n";
-
-// calculate the relative path between XOOPS_ROOT_PATH and XOOPS_TRUST_PATH
-$root_paths  = explode('/', XOOPS_ROOT_PATH);
-$trust_paths = explode('/', XOOPS_TRUST_PATH);
-foreach ($root_paths as $i => $rpath) {
-    if ($rpath != $trust_paths[$i]) {
-        break;
+// The address under which a browser would find XOOPS_TRUST_PATH, or '' when it is outside of what the web server shows.
+$trustUrl = (static function (): string {
+    $folders = static fn (string $path): array => explode('/', trim(str_replace('\\', '/', $path), '/'));
+    $root    = $folders(XOOPS_ROOT_PATH);
+    $trust   = $folders(XOOPS_TRUST_PATH);
+    $sitePath = trim((string) parse_url(XOOPS_URL, PHP_URL_PATH), '/');
+    $site     = '' === $sitePath ? [] : explode('/', $sitePath);
+    $common   = 0;
+    while (isset($root[$common], $trust[$common]) && $root[$common] === $trust[$common]) {
+        ++$common;
     }
-}
-$relative_path = str_repeat('../', count($root_paths) - $i) . implode('/', array_slice($trust_paths, $i));
+    $up = count($root) - $common;
+    if ($up > count($site)) {
+        return '';
+    }
+    $host = '' === $sitePath ? rtrim(XOOPS_URL, '/') : substr(rtrim(XOOPS_URL, '/'), 0, -strlen('/' . $sitePath));
+    $path = [...array_slice($site, 0, count($site) - $up), ...array_map(rawurlencode(...), array_slice($trust, $common))];
 
-// the path of XOOPS_TRUST_PATH accessible check
-echo "<dl><dt>'XOOPS_TRUST_PATH' : ";
-echo "<img src='" . XOOPS_URL . '/' . htmlspecialchars($relative_path, ENT_QUOTES | ENT_HTML5) . "/modules/protector/public_check.png' width='40' height='20' alt='' style='border:1px solid black;' /><br><a href='" . XOOPS_URL . '/' . htmlspecialchars($relative_path, ENT_QUOTES | ENT_HTML5) . "/modules/protector/public_check.php'>" . _AM_ADV_TRUSTPATHPUBLICLINK . "</a></dt>\n";
-echo '<dd>' . _AM_ADV_TRUSTPATHPUBLIC . '</b><br><br></dd></dl>';
+    return $host . '/' . implode('/', [...$path, 'modules', 'protector']);
+})();
 
-// register_globals
-echo "<dl><dt>'register_globals' : ";
-$safe = !ini_get('register_globals');
-if ($safe) {
-    echo "off &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n";
-} else {
-    echo "on  &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
-    echo '<dd><br><br>' . _AM_ADV_REGISTERGLOBALS . '<br><br>
-            ' . XOOPS_ROOT_PATH . '/.htaccess<br><br>
-            ' . _AM_ADV_REGISTERGLOBALS2 . '<br><br>
-            <b>php_flag &nbsp; register_globals &nbsp; off
-        </dd>';
-}
-echo "</b><br><br></dl>\n";
+$isOn     = static fn (string $setting): bool => filter_var(ini_get($setting), FILTER_VALIDATE_BOOLEAN);
+$patched  = defined('PROTECTOR_PRECHECK_INCLUDED') && defined('PROTECTOR_POSTCHECK_INCLUDED');
+$settings = XOOPS_URL . '/modules/system/admin.php?fct=preferences&op=showmod&mod=' . (int) $xoopsModule->getVar('mid');
 
-// allow_url_fopen
-echo "<dl><dt>'allow_url_fopen' : ";
-$safe = !ini_get('allow_url_fopen');
-if ($safe) {
-    echo "off &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n";
-} else {
-    echo "on  &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
-    echo '<dd>' . _AM_ADV_ALLOWURLFOPEN . '</dd>';
-}
-echo "</b><br><br></dl>\n";
+// state: ok, bad (not secure), hint (could be better) or wait (the browser finds out)
+$checks = [
+    [
+        'state' => '' === $trustUrl ? 'ok' : 'wait',
+        'title' => _AM_ADV_TRUSTPATH,
+        'name'  => 'XOOPS_TRUST_PATH',
+        'text'  => _AM_ADV_TRUSTPATH_WHY,
+        'fix'   => _AM_ADV_TRUSTPATH_FIX,
+        'links' => '' === $trustUrl ? [] : [$trustUrl . '/public_check.php' => _AM_ADV_TRUSTPATH_LINK],
+    ],
+    [
+        'state' => $patched ? 'ok' : 'bad',
+        'title' => _AM_ADV_MAINFILE,
+        'name'  => 'mainfile.php',
+        'text'  => _AM_ADV_MAINFILE_WHY,
+        'fix'   => _AM_ADV_MAINUNPATCHED,
+    ],
+    [
+        'state' => empty($conf['enable_dblayertrap']) ? 'hint' : 'ok',
+        'title' => _AM_ADV_DATABASE,
+        'text'  => _AM_ADV_DATABASE_WHY,
+        'fix'   => _AM_ADV_DATABASE_FIX,
+        'links' => [$settings => _PREFERENCES],
+    ],
+    [
+        'state' => 'xoops' === strtolower(XOOPS_DB_PREFIX) ? 'bad' : 'ok',
+        'title' => _AM_ADV_PREFIX,
+        'name'  => XOOPS_DB_PREFIX,
+        'text'  => _AM_ADV_PREFIX_WHY,
+        'fix'   => _AM_ADV_PREFIX_FIX,
+        'links' => ['prefix_manager.php' => _AM_ADV_LINK_TO_PREFIXMAN],
+    ],
+    [
+        'state' => $isOn('allow_url_include') ? 'bad' : 'ok',
+        'title' => _AM_ADV_URLINCLUDE,
+        'name'  => 'allow_url_include',
+        'text'  => _AM_ADV_URLINCLUDE_WHY,
+        'fix'   => _AM_ADV_URLINCLUDE_FIX,
+        'code'  => 'allow_url_include = Off',
+    ],
+    [
+        'state' => $isOn('session.use_trans_sid') ? 'bad' : 'ok',
+        'title' => _AM_ADV_SESSIONID,
+        'name'  => 'session.use_trans_sid',
+        'text'  => _AM_ADV_SESSIONID_WHY,
+        'fix'   => _AM_ADV_SESSIONID_FIX,
+        'code'  => 'session.use_trans_sid = 0',
+    ],
+    [
+        'state' => $isOn('allow_url_fopen') ? 'hint' : 'ok',
+        'title' => _AM_ADV_URLFOPEN,
+        'name'  => 'allow_url_fopen',
+        'text'  => _AM_ADV_URLFOPEN_WHY,
+        'fix'   => _AM_ADV_URLFOPEN_FIX,
+        'code'  => 'allow_url_fopen = Off',
+    ],
+];
+// What needs work comes first.
+$order = ['bad' => 0, 'wait' => 1, 'hint' => 2, 'ok' => 3];
+usort($checks, static fn (array $a, array $b): int => $order[$a['state']] <=> $order[$b['state']]);
 
-// register_long_arrays was removed in PHP 5.4 and is irrelevant on PHP 8.2+.
+$labels = ['ok' => _AM_ADV_OK, 'bad' => _AM_ADV_NOTSECURE, 'hint' => _AM_ADV_HINT, 'wait' => _AM_ADV_WAIT, 'unknown' => _AM_ADV_UNKNOWN];
+$tests  = [
+    [
+        'title'  => _AM_ADV_CHECKCONTAMI,
+        'text'   => _AM_ADV_CONTAMI_WHAT,
+        'expect' => empty($conf['contami_action']) ? _AM_ADV_EXPECT_NOTHING : _AM_ADV_CONTAMI_EXPECT,
+        'url'    => XOOPS_URL . '/index.php?xoopsConfig%5Bnocommon%5D=1',
+    ],
+    [
+        'title'  => _AM_ADV_CHECKISOCOM,
+        'text'   => _AM_ADV_ISOCOM_WHAT,
+        'expect' => empty($conf['isocom_action']) ? _AM_ADV_EXPECT_NOTHING : _AM_ADV_ISOCOM_EXPECT,
+        'url'    => XOOPS_URL . '/index.php?cid=' . urlencode(',password /*'),
+    ],
+];
 
-// session.use_trans_sid
-echo "<dl><dt>'session.use_trans_sid' : ";
-$safe = !ini_get('session.use_trans_sid');
-if ($safe) {
-    echo "off &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n";
-} else {
-    echo "on  &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
-    echo '<dd>' . _AM_ADV_USETRANSSID . '</dd>';
-}
-echo "</b><br><br></dl>\n";
+$moduleWorkspace->header();
+$GLOBALS['xoTheme']->addStylesheet('modules/' . $moduleDir . '/assets/css/advisory.css');
+$GLOBALS['xoTheme']->addScript('modules/' . $moduleDir . '/assets/js/advisory.js');
+include __DIR__ . '/mymenu.php';
+?>
+<div class="pr-advisory" data-trust-url="<?= $escape($trustUrl) ?>" data-labels="<?= $escape((string) json_encode($labels)) ?>">
+    <p class="pr-summary" role="status" data-good="<?= $escape(_AM_ADV_SUMMARY_GOOD) ?>" data-bad="<?= $escape(_AM_ADV_SUMMARY_BAD) ?>"></p>
+    <ul class="pr-checks">
+        <?php foreach ($checks as $check) : ?>
+            <li class="pr-check" data-state="<?= $check['state'] ?>">
+                <details<?= 'bad' === $check['state'] ? ' open' : '' ?>>
+                    <summary>
+                        <span class="pr-title"><?= $escape($check['title']) ?></span>
+                        <?php if (isset($check['name'])) : ?><code><?= $escape($check['name']) ?></code><?php endif ?>
+                        <span class="pr-state"><?= $escape($labels[$check['state']]) ?></span>
+                    </summary>
+                    <div class="pr-text">
+                        <p><?= $escape($check['text']) ?></p>
+                        <div class="pr-fix">
+                            <p><strong><?= $escape(_AM_ADV_WHATTODO) ?></strong> <?= $escape($check['fix']) ?></p>
+                            <?php if (isset($check['code'])) : ?><pre><?= $escape($check['code']) ?></pre><?php endif ?>
+                        </div>
+                        <?php foreach ($check['links'] ?? [] as $url => $label) : ?>
+                            <a href="<?= $escape($url) ?>"<?= str_ends_with($url, 'public_check.php') ? ' target="_blank" rel="noopener"' : '' ?>><?= $escape($label) ?></a>
+                        <?php endforeach ?>
+                    </div>
+                </details>
+            </li>
+        <?php endforeach ?>
+    </ul>
 
-// XOOPS_DB_PREFIX
-echo "<dl><dt>'XOOPS_DB_PREFIX' : ";
-$safe = strtolower(XOOPS_DB_PREFIX) !== 'xoops';
-if ($safe) {
-    echo XOOPS_DB_PREFIX . " &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n<dd>";
-} else {
-    echo XOOPS_DB_PREFIX . " &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
-    echo '<dd>' . _AM_ADV_DBPREFIX . "<br>\n";
-}
-echo "<a href='center.php?page=prefix_manager'>" . _AM_ADV_LINK_TO_PREFIXMAN . '</a></dd>';
-echo "</b><br><br></dl>\n";
-
-// patch to mainfile.php
-echo "<dl><dt>'mainfile.php' : ";
-if (!defined('PROTECTOR_PRECHECK_INCLUDED')) {
-    echo "missing precheck &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
-    echo '<dd>' . _AM_ADV_MAINUNPATCHED . '</dd>';
-} elseif (!defined('PROTECTOR_POSTCHECK_INCLUDED')) {
-    echo "missing postcheck &nbsp; <span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_NOTSECURE . "</span></dt>\n";
-    echo '<dd>' . _AM_ADV_MAINUNPATCHED . '</dd>';
-} else {
-    echo "patched &nbsp; <span style='color:var(--success, green);font-weight:bold;'>OK</span></dt>\n";
-}
-echo "</b><br><br></dl>\n";
-
-// patch to databasefactory.php
-echo "<dl><dt>'databasefactory.php' : ";
-$db = XoopsDatabaseFactory::getDatabaseConnection();
-// Check if XOOPS_VERSION is defined and has a valid value
-$xoopsVersion = defined('XOOPS_VERSION') ? XOOPS_VERSION : '';
-$versionSubstring = is_string($xoopsVersion) ? substr($xoopsVersion, 6, 3) : '';
-$dbClass = strtolower(get_class($db));
-// Check if the version is valid and the database class is not 'protectormysqldatabase'
-if ($versionSubstring && version_compare($versionSubstring, '2.4', '<') && $dbClass !== 'protectormysqldatabase') {
-    echo "<span style='color:var(--danger, red);font-weight:bold;'>" . _AM_ADV_DBFACTORYUNPATCHED . "</span></dt>\n";
-} else {
-    echo _AM_ADV_DBFACTORYPATCHED . "<span style='color:var(--success, green);font-weight:bold;'> OK</span></dt>\n";
-}
-
-echo "</dl>\n";
-
-// close table for ADVISORY
-echo "</div><br>\n";
-
-// open table for PROTECTION CHECK
-echo "<br>\n<div style='border: 1px solid var(--border, #2F5376);padding:8px;width:95%;' class='bg4'>\n";
-
-echo '<h3>' . _AM_ADV_SUBTITLECHECK . "</h3>\n";
-// Check contaminations
-$uri_contami = XOOPS_URL . '/index.php?xoopsConfig%5Bnocommon%5D=1';
-echo '<dl><dt>' . _AM_ADV_CHECKCONTAMI . ":</dt>\n";
-echo "<dd><a href='$uri_contami' target='_blank'>$uri_contami</a></dd>";
-echo "</dl>\n";
-
-// Check isolated comments
-$uri_isocom = XOOPS_URL . '/index.php?cid=' . urlencode(',password /*');
-echo '<dl><dt>' . _AM_ADV_CHECKISOCOM . ":</dt>\n";
-echo "<dd><a href='$uri_isocom' target='_blank'>$uri_isocom</a></dd>";
-echo "</dl>\n";
-// close table for PROTECTION CHECK
-echo "</div>\n";
-
+    <h3><?= $escape(_AM_ADV_SUBTITLECHECK) ?></h3>
+    <p><?= $escape(_AM_ADV_TESTS_INTRO) ?></p>
+    <ul class="pr-tests">
+        <?php foreach ($tests as $test) : ?>
+            <li>
+                <h4><?= $escape($test['title']) ?></h4>
+                <p><?= $escape($test['text']) ?></p>
+                <p><strong><?= $escape(_AM_ADV_EXPECT) ?></strong> <?= $escape($test['expect']) ?></p>
+                <a class="mt-button" href="<?= $escape($test['url']) ?>" target="_blank" rel="noopener"><?= $escape(_AM_ADV_RUNTEST) ?></a>
+            </li>
+        <?php endforeach ?>
+    </ul>
+</div>
+<?php
 $moduleWorkspace->footer();
