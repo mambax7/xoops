@@ -1,4 +1,9 @@
-/* Security Advisory of Protector */
+/*
+ * Security Advisory of Protector
+ *
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
 .pr-advisory { max-width: 980px; color: var(--text-primary, #222); }
 .pr-advisory ul { margin: 0 0 28px; padding: 0; list-style: none; }
 .pr-advisory li { margin: 0; list-style: none; }

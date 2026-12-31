@@ -24,7 +24,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // The files answer with a picture and with the words "ALERT from Protector" when the web server shows them.
     async function isOpen(url) {
-        const options = {cache: 'no-store', credentials: 'omit'};
+        // a server that does not answer must not hold up the page
+        const options = {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(8000)};
         const [picture, script] = await Promise.all([
             fetch(url + '/public_check.png', options),
             fetch(url + '/public_check.php', options),

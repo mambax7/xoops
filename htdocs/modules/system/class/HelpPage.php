@@ -14,6 +14,10 @@ use Dom\Node;
  *
  * The design comes from the help of the module wgArticle by Goffy.
  *
+ * @category  Module
+ * @package   System
+ * @author    XOOPS Development Team
+ * @link      https://xoops.org
  * @copyright 2000-2026 XOOPS Project (https://xoops.org)
  * @license   GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
  */
@@ -25,6 +29,7 @@ final class SystemHelpPage
      * @param string $html     the text of the page as its author wrote it
      * @param string $header   the header of the module, or '' to keep the heading of the page
      * @param string $contents the name of the list of parts
+     * @return string the page with its new look, or as it was when it has a design of its own
      */
     public static function render(string $html, string $header, string $contents): string
     {
@@ -52,7 +57,12 @@ final class SystemHelpPage
         return $header . $body->innerHTML;
     }
 
-    /** Name, purpose, version and requirements of a module, and the way to its administration. */
+    /**
+     * Name, purpose, version and requirements of a module, and the way to its administration.
+     *
+     * @param XoopsModule $module the module that the help belongs to
+     * @return string HTML
+     */
     public static function moduleHeader(XoopsModule $module): string
     {
         $escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');

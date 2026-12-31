@@ -8,6 +8,10 @@ use PHPUnit\Framework\TestCase;
 
 require_once XOOPS_ROOT_PATH . '/modules/system/class/HelpPage.php';
 
+/**
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
 #[CoversClass(SystemHelpPage::class)]
 final class HelpPageTest extends TestCase
 {
@@ -48,5 +52,22 @@ final class HelpPageTest extends TestCase
             SystemHelpPage::render('<h1>Help: Banners</h1><h4>Description</h4><p>a</p>', '', 'Contents'),
         );
         self::assertSame('', SystemHelpPage::render('', '', 'Contents'));
+    }
+
+    public function testTheHeaderSaysWhatTheModuleIsAndWhatItNeeds(): void
+    {
+        require_once XOOPS_ROOT_PATH . '/kernel/module.php';
+        defined('_AM_SYSTEM_HELP_VERSION') || define('_AM_SYSTEM_HELP_VERSION', 'Version %s');
+        defined('_AM_SYSTEM_HELP_OPEN') || define('_AM_SYSTEM_HELP_OPEN', 'Open the module');
+        $info   = ['version' => '1.2.0', 'module_status' => 'Beta', 'min_xoops' => '2.8.0', 'min_php' => '8.4', 'description' => 'Tools &amp; <b>more</b>', 'adminindex' => 'admin/index.php'];
+        $module = self::createStub(XoopsModule::class);
+        $module->method('getInfo')->willReturnCallback(static fn (string $key): string|false => $info[$key] ?? false);
+        $module->method('getVar')->willReturnCallback(static fn (string $key): string => ['name' => 'Shop <1>', 'dirname' => 'shop'][$key]);
+
+        $html = SystemHelpPage::moduleHeader($module);
+
+        self::assertStringContainsString('<h1>Shop &lt;1&gt;</h1><p>Tools &amp; more</p>', $html);
+        self::assertStringContainsString('<span class="badge">Version 1.2.0 Beta</span><span class="badge">XOOPS 2.8.0+</span><span class="badge">PHP 8.4+</span>', $html);
+        self::assertStringContainsString('/modules/shop/admin/index.php">', $html);
     }
 }

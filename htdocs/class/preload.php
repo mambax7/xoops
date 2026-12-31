@@ -295,7 +295,7 @@ class XoopsPreload
      * Triggers a specific event
      *
      * @param string $event_name Name of the event to trigger
-     * @param mixed  $args       Value for the methods: an array or an event object
+     * @param mixed  $args       Value for the methods, passed on as it is: an array, an event object or any other value
      *
      * @return void
      */

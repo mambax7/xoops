@@ -1,4 +1,9 @@
-/* The design of the help pages, after the help of the module wgArticle by Goffy. See class/HelpPage.php */
+/*
+ * The design of the help pages, after the help of the module wgArticle by Goffy. See class/HelpPage.php
+ *
+ * @copyright 2000-2026 XOOPS Project (https://xoops.org)
+ * @license   GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
+ */
 
 /* Colors for themes that do not bring these names; the theme always wins. */
 :where(html) {
