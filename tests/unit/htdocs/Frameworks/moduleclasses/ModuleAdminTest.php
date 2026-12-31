@@ -181,6 +181,7 @@ class ModuleAdminTest extends TestCase
         $result = $this->admin->renderButton();
         $this->assertIsString($result);
         $this->assertStringContainsString('xo-buttons', $result);
+        $this->assertStringContainsString('floatleft', $result, 'buttons stand at the start of the line');
     }
 
     #[Test]

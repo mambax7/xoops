@@ -5,13 +5,11 @@
 </script>
 <!--User rank-->
 <{if isset($userrank_count) && $userrank_count == true}>
-    <div class="floatright">
-        <div class="xo-buttons">
-            <a class="ui-corner-all tooltip" href="admin.php?fct=userrank&amp;op=userrank_new" title="<{$smarty.const._AM_SYSTEM_USERRANK_ADD}>">
-                <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERRANK_ADD}>"/>
-                <{$smarty.const._AM_SYSTEM_USERRANK_ADD}>
-            </a>
-        </div>
+    <div class="xo-buttons xo-page-actions">
+        <a class="ui-corner-all tooltip" href="admin.php?fct=userrank&amp;op=userrank_new" title="<{$smarty.const._AM_SYSTEM_USERRANK_ADD}>">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERRANK_ADD}>"/>
+            <{$smarty.const._AM_SYSTEM_USERRANK_ADD}>
+        </a>
     </div>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-rank-sorter" cellspacing="1" class="outer tablesorter">

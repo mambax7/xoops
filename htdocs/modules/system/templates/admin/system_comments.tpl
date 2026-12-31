@@ -3,15 +3,13 @@
 <{if !empty($form)}>
     <div class="spacer"><{$form}></div>
 <{else}>
-    <div class="floatleft"><{$form_sort}></div>
-    <div class="floatright">
-        <div class="xo-buttons">
-            <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=comments&op=comments_form_purge'">
-                <img src="<{xoAdminIcons 'clear.png'}>" alt="<{$smarty.const._AM_SYSTEM_COMMENTS_FORM_PURGE}>"/>
-                <{$smarty.const._AM_SYSTEM_COMMENTS_FORM_PURGE}>
-            </button>
-        </div>
+    <div class="xo-buttons xo-page-actions">
+        <button class="ui-corner-all" onclick="self.location.href='admin.php?fct=comments&op=comments_form_purge'">
+            <img src="<{xoAdminIcons 'clear.png'}>" alt="<{$smarty.const._AM_SYSTEM_COMMENTS_FORM_PURGE}>"/>
+            <{$smarty.const._AM_SYSTEM_COMMENTS_FORM_PURGE}>
+        </button>
     </div>
+    <div class="floatleft"><{$form_sort}></div>
     <div class="clear"></div>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-comment-sorter" cellspacing="1" class="outer tablesorter">

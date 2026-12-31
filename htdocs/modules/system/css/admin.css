@@ -125,6 +125,21 @@ button.xo-icon-button {
     cursor: pointer;
 }
 
+/* What can be done on a page: at the start of the line above the list, "Add" first */
+.xo-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    clear: both;
+    margin: 0 0 12px;
+}
+
+.xo-page-actions > :is(a, button) {
+    float: none;
+    margin-inline: 0;
+}
+
 /* Number of entries on one page */
 .xo-per-page {
     display: flex;

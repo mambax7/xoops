@@ -29,7 +29,7 @@ $indexAdmin->addItemButton(_ADD . ' ' . _PROFILE_AM_FIELD, 'field.php?op=new', '
 
 $moduleWorkspace->navigation($indexAdmin, basename(__FILE__));
 if (!$moduleWorkspace->modern()) {
-    echo $indexAdmin->renderButton('right', '');
+    echo $indexAdmin->renderButton('left', '');
 }
 
 /** @var ProfileFieldHandler $profilefield_handler */

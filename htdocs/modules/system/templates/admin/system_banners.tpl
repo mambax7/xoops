@@ -1,28 +1,18 @@
 <{include file="db:system_header.tpl"}>
 <!--Banner-->
-<table class='width100 bnone' cellspacing='1'>
-    <tr>
-        <{if isset($banner_count) && $banner_count == true}>
-            <td>
-                <h4><{$smarty.const._AM_SYSTEM_BANNERS_CURACTBNR}> <small class="xo-list-range"><bdi><{$banner_range|escape}></bdi></small></h4>
-            </td>
-        <{/if}>
-        <td>
-            <div class="floatright">
-                <div class="xo-buttons">
-                    <a class="ui-corner-all tooltip" href="admin.php?fct=banners&amp;op=new_banner"
-                       title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>">
-                        <img src="<{xoAdminIcons 'attach.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>"/>
-                        <{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}></a>
-                    <a class="ui-corner-all tooltip" href="admin.php?fct=banners&amp;op=new_client"
-                       title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>">
-                        <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>"/>
-                        <{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}></a>
-                </div>
-            </div>
-        </td>
-    </tr>
-</table>
+<div class="xo-buttons xo-page-actions">
+    <a class="ui-corner-all tooltip" href="admin.php?fct=banners&amp;op=new_banner"
+       title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>">
+        <img src="<{xoAdminIcons 'attach.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}>"/>
+        <{$smarty.const._AM_SYSTEM_BANNERS_ADDNWBNR}></a>
+    <a class="ui-corner-all tooltip" href="admin.php?fct=banners&amp;op=new_client"
+       title="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>">
+        <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}>"/>
+        <{$smarty.const._AM_SYSTEM_BANNERS_ADDCLI}></a>
+</div>
+<{if isset($banner_count) && $banner_count == true}>
+    <h4><{$smarty.const._AM_SYSTEM_BANNERS_CURACTBNR}> <small class="xo-list-range"><bdi><{$banner_range|escape}></bdi></small></h4>
+<{/if}>
 <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
 <{if isset($banner_count) && $banner_count == true}>
     <table id="xo-bannerslist-sorter" cellspacing="1" class="outer tablesorter">

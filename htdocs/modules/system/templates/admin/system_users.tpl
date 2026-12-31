@@ -1,22 +1,20 @@
 <{include file="db:system_header.tpl"}>
 
 <{if isset($users_display) && $users_display == true}>
+    <div class="xo-buttons xo-page-actions">
+        <a class="ui-corner-all tooltip" href="admin.php?fct=users&amp;op=users_add" title="<{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>">
+            <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>"/>
+            <{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>
+        </a>
+        <a class="ui-corner-all tooltip" href="admin.php?fct=users&amp;op=users_synchronize&amp;status=2&amp;XOOPS_TOKEN_REQUEST=<{$users_csrf}>"
+           title="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>">
+            <img src="<{xoAdminIcons 'reload.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>"/>
+            <{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>
+        </a>
+    </div>
     <!--Display form sort-->
     <div class="xo-headercontent">
         <div class="floatleft"><{$form_sort}></div>
-        <div class="floatright">
-            <div class="xo-buttons">
-                <a class="ui-corner-all tooltip" href="admin.php?fct=users&amp;op=users_synchronize&amp;status=2&amp;XOOPS_TOKEN_REQUEST=<{$users_csrf}>"
-                   title="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>">
-                    <img src="<{xoAdminIcons 'reload.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>"/>
-                    <{$smarty.const._AM_SYSTEM_USERS_SYNCHRONIZE}>
-                </a>
-                <a class="ui-corner-all tooltip" href="admin.php?fct=users&amp;op=users_add" title="<{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>">
-                    <img src="<{xoAdminIcons 'user_add.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>"/>
-                    <{$smarty.const._AM_SYSTEM_USERS_ADDUSER}>
-                </a>
-            </div>
-        </div>
     </div>
     <div class="clear">&nbsp;</div>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>

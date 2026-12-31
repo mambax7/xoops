@@ -6,16 +6,12 @@
 </script>
 <!-- Buttons -->
 <{if isset($type) && $type == 's'}>
-    <div style="height: 30px;">
-        <div class="floatright">
-            <div class="xo-buttons" >
-                <button id="xo-addavatar-btn" class="ui-corner-all tooltip" onclick='location="admin.php?fct=avatars&amp;op=multiupload"'
-                        title="<{$smarty.const._AM_SYSTEM_AVATAR_MULTIUPLOAD}>">
-                    <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_AVATAR_MULTIUPLOAD}>"/>
-                    <{$smarty.const._AM_SYSTEM_AVATAR_MULTIUPLOAD}>
-                </button>
-            </div>
-        </div>
+    <div class="xo-buttons xo-page-actions">
+        <button id="xo-addavatar-btn" class="ui-corner-all tooltip" onclick='location="admin.php?fct=avatars&amp;op=multiupload"'
+                title="<{$smarty.const._AM_SYSTEM_AVATAR_MULTIUPLOAD}>">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_AVATAR_MULTIUPLOAD}>"/>
+            <{$smarty.const._AM_SYSTEM_AVATAR_MULTIUPLOAD}>
+        </button>
     </div>
 <{/if}>
 <{if !empty($view_cat)}>
@@ -92,16 +88,13 @@
 <{/if}>
 
 <{if !empty($multiupload)}>
-    <div class="floatright">
-        <div class="xo-buttons">
-            <button id="xo-addavatar-btn" class="ui-corner-all tooltip" onclick='location="admin.php?fct=avatars&amp;op=listavt&amp;type=s"'
-                    title="<{$smarty.const._AM_SYSTEM_AVATAR_SYSTEM}>">
-                <img src="<{xoAdminIcons 'view.png'}>" alt="<{$smarty.const._AM_SYSTEM_AVATAR_SYSTEM}>"/>
-                <{$smarty.const._AM_SYSTEM_AVATAR_SYSTEM}>
-            </button>
-        </div>
+    <div class="xo-buttons xo-page-actions">
+        <button id="xo-addavatar-btn" class="ui-corner-all tooltip" onclick='location="admin.php?fct=avatars&amp;op=listavt&amp;type=s"'
+                title="<{$smarty.const._AM_SYSTEM_AVATAR_SYSTEM}>">
+            <img src="<{xoAdminIcons 'view.png'}>" alt="<{$smarty.const._AM_SYSTEM_AVATAR_SYSTEM}>"/>
+            <{$smarty.const._AM_SYSTEM_AVATAR_SYSTEM}>
+        </button>
     </div>
-    <div class="clear">&nbsp;</div>
     <{include file="db:system_trigger_uploads.tpl"}>
     <h2><{$smarty.const._AM_SYSTEM_AVATAR_SYSTEM}></h2>
     <div id="fine-uploader-manual-trigger"></div>

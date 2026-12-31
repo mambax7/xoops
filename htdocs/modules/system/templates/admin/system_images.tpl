@@ -1,32 +1,28 @@
 <!-- Header -->
 <{include file="db:system_header.tpl"}>
 <!-- Buttons -->
-<div style="height: 30px;">
-    <div class="floatright">
-        <div class="xo-buttons">
-            <{if empty($edit_form) && empty($listimg) && empty($multiupload)}>
-                <button id="xo-addcat-btn" class="ui-corner-all tooltip" onclick="xo_toggle('div#xo-category-add');"
-                        title="<{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>">
-                    <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>"/>
-                    <{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>
-                </button>
-            <{/if}>
-            <{if !empty($cat_img) || !empty($listimg)}>
-                <button id="xo-addimg-btn" class="ui-corner-all tooltip" onclick="xo_toggle('div#xo-images-add');"
-                        title="<{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>">
-                    <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>"/>
-                    <{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>
-                </button>
-            <{/if}>
-            <{if !empty($listimg)}>
-                <button id="xo-addavatar-btn" class="ui-corner-all tooltip" onclick='location="admin.php?fct=images&amp;op=multiupload&amp;imgcat_id=<{$imgcat_id}>"'
-                        title="<{$smarty.const._AM_SYSTEM_IMAGES_MULTIUPLOAD}>">
-                    <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_MULTIUPLOAD}>"/>
-                    <{$smarty.const._AM_SYSTEM_IMAGES_MULTIUPLOAD}>
-                </button>
-            <{/if}>
-        </div>
-    </div>
+<div class="xo-buttons xo-page-actions">
+    <{if empty($edit_form) && empty($listimg) && empty($multiupload)}>
+        <button id="xo-addcat-btn" class="ui-corner-all tooltip" onclick="xo_toggle('div#xo-category-add');"
+                title="<{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>"/>
+            <{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>
+        </button>
+    <{/if}>
+    <{if !empty($cat_img) || !empty($listimg)}>
+        <button id="xo-addimg-btn" class="ui-corner-all tooltip" onclick="xo_toggle('div#xo-images-add');"
+                title="<{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>"/>
+            <{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>
+        </button>
+    <{/if}>
+    <{if !empty($listimg)}>
+        <button id="xo-addavatar-btn" class="ui-corner-all tooltip" onclick='location="admin.php?fct=images&amp;op=multiupload&amp;imgcat_id=<{$imgcat_id}>"'
+                title="<{$smarty.const._AM_SYSTEM_IMAGES_MULTIUPLOAD}>">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_MULTIUPLOAD}>"/>
+            <{$smarty.const._AM_SYSTEM_IMAGES_MULTIUPLOAD}>
+        </button>
+    <{/if}>
 </div>
 <!-- Category List -->
 <{if empty($edit_form) && empty($listimg) && empty($multiupload)}>

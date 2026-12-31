@@ -5,13 +5,11 @@
     IMG_OFF = "<{xoAdminIcons 'cancel.png'}>";
 </script>
 <{if isset($smilies_count) && $smilies_count == true}>
-    <div class="floatright">
-        <div class="xo-buttons">
-            <a class="ui-corner-all tooltip" href="admin.php?fct=smilies&amp;op=new_smilie" title="<{$smarty.const._AM_SYSTEM_SMILIES_ADD}>">
-                <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_SMILIES_ADD}>"/>
-                <{$smarty.const._AM_SYSTEM_SMILIES_ADD}>
-            </a>
-        </div>
+    <div class="xo-buttons xo-page-actions">
+        <a class="ui-corner-all tooltip" href="admin.php?fct=smilies&amp;op=new_smilie" title="<{$smarty.const._AM_SYSTEM_SMILIES_ADD}>">
+            <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_SMILIES_ADD}>"/>
+            <{$smarty.const._AM_SYSTEM_SMILIES_ADD}>
+        </a>
     </div>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <table id="xo-smilies-sorter" cellspacing="1" class="outer tablesorter">
