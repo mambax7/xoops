@@ -153,43 +153,51 @@ function system_setStatus(data, img, file) {
 }
 
 /**
- * Show dialog (system info)
+ * Opens a window with information, at once and without an effect.
  *
- * Exemple:
+ * A second click on the same icon, a click outside the window or the key Escape closes it.
+ *
+ * Example:
  * display_dialog(id, true, true, 'slide', 'slide', 240, 450)
  *
- *@author   Kraven30
+ * @author Kraven30
  *
- * @string  id            id pop-pup
- * @string  bgiframe    bgiframe
- * @string  modal        modal
- * @string  hide        hide
- * @string  show        show
- * @string  height        height
- * @string  width        width
+ * @param {number|string} id       the window is the element with the id "dialog" + id
+ * @param {boolean}       bgiframe not used, kept for older templates
+ * @param {boolean}       modal    not used, kept for older templates
+ * @param {string}        hide     not used, kept for older templates
+ * @param {string}        show     not used, kept for older templates
+ * @param {number|string} height
+ * @param {number}        width
  */
 function display_dialog(id, bgiframe, modal, hide, show, height, width) {
-    $(document).ready(function () {
-        $("#dialog" + id).dialog({
-            bgiframe: bgiframe,
-            modal: modal,
-            hide: hide,
-            show: show,
-            height: height,
-            minHeight: 0,
-            width: Math.min(width, $(window).width() - 20),
-            autoOpen: false,
-            open: function () {
-                var dialog = $(this);
-                // These windows only show something, so a click anywhere outside closes them.
-                $(".ui-widget-overlay").last().on("click", function () {
-                    dialog.dialog("close");
+    const dialog = $("#dialog" + id);
+    const outside = "click.xoDialog" + id;
+
+    if (dialog.hasClass("ui-dialog-content") && dialog.dialog("isOpen")) {
+        dialog.dialog("close");
+        return;
+    }
+    dialog.dialog({
+        height: height,
+        minHeight: 0,
+        width: Math.min(width, $(window).width() - 20),
+        open: function () {
+            dialog.find("input[readonly]").first().trigger("focus").trigger("select");
+            // not for the click that opens the window
+            setTimeout(function () {
+                $(document).on(outside, function (event) {
+                    if (!dialog.dialog("widget")[0].contains(event.target)) {
+                        dialog.dialog("close");
+                    }
                 });
-                dialog.find("input[readonly]").first().trigger("focus").trigger("select");
-            }
-        });
-        $("#dialog" + id).dialog("open");
+            });
+        },
+        close: function () {
+            $(document).off(outside);
+        }
     });
+    dialog.dialog("open");
 }
 
 /**

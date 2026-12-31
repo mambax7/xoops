@@ -1,6 +1,12 @@
 XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 
 ===================================
+2.8.0 Beta 3                  not released yet
+===================================
+
+- The information windows in the administration, for example in System > Modules and System > Users, open at once and no longer darken the page. A second click on the icon, a click outside the window or the key Escape closes them.
+
+===================================
 2.8.0 Beta 2                  2026-12-30
 ===================================
 
