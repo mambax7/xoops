@@ -197,7 +197,9 @@
     });
     addEventListener('popstate', () => { if (location.pathname + location.search === shown) ++turn; else open(location.href, false); });
     show(location.href);
-    if (location.hash) requestAnimationFrame(() => { if (goTo(location.hash)) scrollTo(0, 0); });
+    // the address names a part: the browser moves the whole page to it, so take that back when it is done
+    const start = () => { if (location.hash && goTo(location.hash)) scrollTo(0, 0); };
+    if (document.readyState === 'complete') start(); else addEventListener('load', () => setTimeout(start));
     // the other topics of a module are few; get them while nothing else is to do
     if (links.length < 9) (window.requestIdleCallback ?? (work => setTimeout(work, 600)))(() => links.filter(link => !link.hasAttribute('aria-current')).forEach(link => load(link.href)));
 })();
