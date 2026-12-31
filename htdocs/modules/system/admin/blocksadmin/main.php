@@ -181,9 +181,6 @@ switch ($op) {
 		} else {
 			$xoopsTpl->assign('blocks', []);
 		}
-        $block     = $block_handler->create();
-        $blockform = $block->getForm();
-        $xoopsTpl->assign('blockform', $blockform->render());
         // Call Footer
         xoops_cp_footer();
         break;

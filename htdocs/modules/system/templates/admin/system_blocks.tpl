@@ -98,9 +98,8 @@
         </table>
     </div>
 <{/if}>
-<div id="xo-block-add" <{if !empty($filterform)}>class="hide"<{/if}>>
-    <{if empty($filterform)}><br><{/if}>
-    <{$blockform}>
-</div>
+<{if !empty($blockform)}>
+    <div id="xo-block-add"><br><{$blockform}></div>
+<{/if}>
 <!-- Preview block -->
 <div id="xo-preview-block" class="hide"></div>

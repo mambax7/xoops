@@ -8,6 +8,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - The icons that open these windows are now real buttons on the pages Banners, Comments, Modules and Users, so the keyboard reaches them too: Tab goes to the icon, Enter opens the window, and Escape closes it and returns to the icon.
 - Modern theme: the version of XOOPS now stands below the name of the site at the top of the menu.
 - The buttons of the System pages, for example "Add Block" and "Add User", stand at the start of the line above the list, near the menu. They were at the far end of the line. ModuleAdmin::renderButton() does the same when a module names no position.
+- The entry forms of the Image Manager, of Avatars and of Languages open in a window when you click the button for them. The pages show only the lists. The list of blocks no longer carries the form for a new block; "Add Block" opens it on its own page, as before.
+- Protector: the page "Security Advisory" has a new design with a summary and plain advice for each point.
 
 ===================================
 2.8.0 Beta 2                  2026-12-30

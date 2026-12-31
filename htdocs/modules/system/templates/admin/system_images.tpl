@@ -2,15 +2,15 @@
 <{include file="db:system_header.tpl"}>
 <!-- Buttons -->
 <div class="xo-buttons xo-page-actions">
-    <{if empty($edit_form) && empty($listimg) && empty($multiupload)}>
-        <button id="xo-addcat-btn" class="ui-corner-all tooltip" onclick="xo_toggle('div#xo-category-add');"
+    <{if !empty($imagecat_form)}>
+        <button type="button" id="xo-addcat-btn" class="ui-corner-all tooltip" data-xo-dialog="xo-category-add"
                 title="<{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>">
             <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>"/>
             <{$smarty.const._AM_SYSTEM_IMAGES_ADDCAT}>
         </button>
     <{/if}>
-    <{if !empty($cat_img) || !empty($listimg)}>
-        <button id="xo-addimg-btn" class="ui-corner-all tooltip" onclick="xo_toggle('div#xo-images-add');"
+    <{if !empty($image_form)}>
+        <button type="button" id="xo-addimg-btn" class="ui-corner-all tooltip" data-xo-dialog="xo-images-add"
                 title="<{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>">
             <img src="<{xoAdminIcons 'add.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>"/>
             <{$smarty.const._AM_SYSTEM_IMAGES_ADDIMG}>
@@ -85,7 +85,7 @@
 <{if !empty($images)}>
     <{if !empty($per_page)}><{include file=$per_page.template}><{/if}>
     <!-- Image list -->
-    <div id="xo-category-add" class="">
+    <div>
         <{foreach item=img from=$images|default:null}>
             <div class="floatleft">
                 <div class="ui-corner-all xo-thumb txtcenter">
@@ -125,23 +125,19 @@
         <div class="xo-avatar-pagenav floatright"><{$nav_menu}></div>
         <div class="clear spacer"></div>
     <{/if}>
-<{else}>
-    <div id="xo-category-add" class="">
-        <div class="clear"></div>
-    </div>
 <{/if}>
 
 <!-- Add Image form -->
 <{if !empty($image_form)}>
-<div id="xo-images-add" class="hide">
-    <br>
+<dialog class="xo-form-dialog" id="xo-images-add" aria-labelledby="xo-images-add-title">
+    <div class="xo-form-dialog-head">
+        <h4 id="xo-images-add-title"><{$image_form.title}></h4>
+        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
+    </div>
     <{$image_form.javascript}>
     <form name="<{$image_form.name}>" id="<{$image_form.name}>" action="<{$image_form.action}>" method="<{$image_form.method}>"
             <{$image_form.extra}> >
         <table class="outer">
-            <tr>
-                <th colspan="2"><{$image_form.title}></th>
-            </tr>
             <{foreach item=element from=$image_form.elements|default:null}>
                 <{if isset($element.hidden) && $element.hidden != true && !empty($element.body)}>
                     <tr>
@@ -159,19 +155,19 @@
             <{/foreach}>
         </table>
     </form>
-</div>
+</dialog>
 <{/if}>
 <!-- Add Category form -->
 <{if !empty($imagecat_form)}>
-<div id="xo-category-add" class="hide">
-    <br>
+<dialog class="xo-form-dialog" id="xo-category-add" aria-labelledby="xo-category-add-title">
+    <div class="xo-form-dialog-head">
+        <h4 id="xo-category-add-title"><{$imagecat_form.title}></h4>
+        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
+    </div>
     <{$imagecat_form.javascript}>
     <form name="<{$imagecat_form.name}>" id="<{$imagecat_form.name}>" action="<{$imagecat_form.action}>" method="<{$imagecat_form.method}>"
             <{$imagecat_form.extra}> >
         <table class="outer">
-            <tr>
-                <th colspan="2"><{$imagecat_form.title}></th>
-            </tr>
             <{foreach item=element from=$imagecat_form.elements|default:null}>
                 <{if isset($element.hidden) && $element.hidden != true && !empty($element.body)}>
                     <tr>
@@ -189,7 +185,7 @@
             <{/foreach}>
         </table>
     </form>
-</div>
+</dialog>
 <{/if}>
 <{if !empty($multiupload)}>
     <div class="clear"></div>

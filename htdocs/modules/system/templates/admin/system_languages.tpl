@@ -260,7 +260,12 @@
     </tbody>
 </table>
 
-<h5 id="locale-form"><{if $languages_is_edit}><{$smarty.const._AM_SYSTEM_LANGUAGES_EDIT_LOCALE}><{else}><{$smarty.const._AM_SYSTEM_LANGUAGES_ADD_LOCALE}><{/if}></h5>
+</details>
+<dialog class="xo-form-dialog" id="locale-form" aria-labelledby="locale-form-title"<{if $languages_is_edit}> data-xo-open<{/if}>>
+    <div class="xo-form-dialog-head">
+        <h4 id="locale-form-title"><{if $languages_is_edit}><{$smarty.const._AM_SYSTEM_LANGUAGES_EDIT_LOCALE}><{else}><{$smarty.const._AM_SYSTEM_LANGUAGES_ADD_LOCALE}><{/if}></h4>
+        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
+    </div>
 <form method="post" action="admin.php?fct=languages" class="outer">
     <{$languages_token}>
     <input type="hidden" name="op" value="locale_save">
@@ -285,8 +290,7 @@
         <tr><td class="head"></td><td class="even"><button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_SAVE}></button> <a href="admin.php?fct=languages"><{$smarty.const._AM_SYSTEM_LANGUAGES_CANCEL}></a></td></tr>
     </table>
 </form>
-
-</details>
+</dialog>
 <h4 id="language-packages"><{if $languages_translation_module|default:''}><{$smarty.const._AM_SYSTEM_LANGUAGES_MODULE_CHECK|escape:'html'}>: <{$languages_translation_module|escape:'html'}> <{$languages_translation_version|escape:'html'}><{else}><{$smarty.const._AM_SYSTEM_LANGUAGES_CORE_TITLE}><{/if}></h4>
 <{if !$languages_pack_index_online}><div class="warningMsg"><{$smarty.const._AM_SYSTEM_LANGUAGES_PACK_INDEX_OFFLINE}></div><{/if}>
 <{if $languages_pack_index_error|default:''}><p class="warningMsg"><{$languages_pack_index_error|escape:'html'}></p><{/if}>
@@ -537,9 +541,16 @@ function xoopsUpdateBlockLabelPreview(input) {
 </table>
 <{else}><p><em><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDES_EMPTY}></em></p><{/if}>
 
-<h5 id="text-replacement"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ADD}></h5>
+<div class="xo-buttons xo-page-actions">
+    <button type="button" class="ui-corner-all" data-xo-dialog="text-replacement"><img src="<{xoAdminIcons 'add.png'}>" alt=""/> <{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ADD}></button>
+</div>
+<dialog class="xo-form-dialog" id="text-replacement" aria-labelledby="text-replacement-title"<{if $languages_override_error}> data-xo-open<{/if}>>
+    <div class="xo-form-dialog-head">
+        <h4 id="text-replacement-title"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_ADD}></h4>
+        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
+    </div>
 <{if $languages_override_error}><p class="errorMsg" role="alert"><{$languages_override_error|escape:'html'}></p><{/if}>
-<form method="post" action="admin.php?fct=languages#text-replacement" class="outer" data-original-text data-original-none="<{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL|escape:'html'}>">
+<form method="post" action="admin.php?fct=languages" class="outer" data-original-text data-original-none="<{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_NO_ORIGINAL|escape:'html'}>">
     <{$languages_token}><input type="hidden" name="op" value="override_save">
     <table class="outer" cellspacing="1" width="100%">
         <tr><td class="head"><label for="override-locale"><{$smarty.const._AM_SYSTEM_LANGUAGES_LOCALE}></label></td><td class="even"><select id="override-locale" name="locale" required data-xoops-language-select><{foreach item=locale from=$languages_locales}><option value="<{$locale.tag|escape:'html'}>" data-flag="<{$locale.flag_url|escape:'html'}>"<{if $locale.tag == $languages_override_form.locale}> selected<{/if}>><{$locale.native_name|escape:'html'}> (<{$locale.tag|escape:'html'}>)</option><{/foreach}></select></td></tr>
@@ -551,3 +562,4 @@ function xoopsUpdateBlockLabelPreview(input) {
         <tr><td class="head"></td><td class="even"><button type="submit" class="formButton"><{$smarty.const._AM_SYSTEM_LANGUAGES_OVERRIDE_SAVE}></button></td></tr>
     </table>
 </form>
+</dialog>

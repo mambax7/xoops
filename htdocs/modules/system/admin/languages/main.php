@@ -310,6 +310,7 @@ $xoTheme->addStylesheet(XOOPS_URL . '/modules/system/css/admin.css');
 $xoTheme->addScript(XOOPS_URL . '/include/language-pack-results.js');
 $xoTheme->addScript(XOOPS_URL . '/modules/system/js/core-language-packs.js');
 $xoTheme->addScript(XOOPS_URL . '/modules/system/js/language-original-text.js');
+$xoTheme->addScript(XOOPS_URL . '/modules/system/js/form-dialog.js');
 $xoBreadCrumb->addLink(_AM_SYSTEM_CONFIG, XOOPS_URL . '/modules/system/admin.php');
 $xoBreadCrumb->addLink(_AM_SYSTEM_LANGUAGES);
 $xoBreadCrumb->addTips(_AM_SYSTEM_LANGUAGES_TIPS);

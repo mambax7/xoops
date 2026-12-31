@@ -15,6 +15,12 @@
     </div>
 <{/if}>
 <{if !empty($view_cat)}>
+    <div class="xo-buttons xo-page-actions">
+        <button type="button" class="ui-corner-all tooltip" data-xo-dialog="xo-avatar-add" title="<{$smarty.const._AM_SYSTEM_AVATAR_ADD}>">
+            <img src="<{xoAdminIcons 'add.png'}>" alt=""/>
+            <{$smarty.const._AM_SYSTEM_AVATAR_ADD}>
+        </button>
+    </div>
     <!-- Display Avatar header for switch between system & custom category -->
     <table class="outer" cellspacing="1">
         <thead>
@@ -165,7 +171,15 @@
 <{/if}>
 
 <!-- Display Avatar form (add,edit) -->
-<{if !empty($form)}>
+<{if !empty($form) && !empty($view_cat)}>
+<dialog class="xo-form-dialog" id="xo-avatar-add" aria-labelledby="xo-avatar-add-title">
+    <div class="xo-form-dialog-head">
+        <h4 id="xo-avatar-add-title"><{$smarty.const._AM_SYSTEM_AVATAR_ADD}></h4>
+        <button type="button" data-xo-close aria-label="<{$smarty.const._CLOSE|escape}>" title="<{$smarty.const._CLOSE|escape}>">&times;</button>
+    </div>
+    <{$form}>
+</dialog>
+<{elseif !empty($form)}>
     <div class="spacer"><{$form}></div>
 <{/if}>
 <!-- Display Avatar images on edit page -->
