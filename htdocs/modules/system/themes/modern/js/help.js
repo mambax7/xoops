@@ -119,8 +119,9 @@
         $$('h1', content).filter(other => !head.contains(other)).forEach(other => { const part = element('h2'); part.append(...other.childNodes); other.replaceWith(part); });
         const first = $$('h2, h3, h4, h5, h6', content).find(part => !head.contains(part));
         if (first && same(first.textContent, topic)) { if (first.id) head.id = first.id; first.remove(); }
-        // the list at the side takes the place of the list of contents; a list that says more than that stays
-        $$('.toc', content).filter(list => repeats(list, head)).forEach(list => whole(list).remove());
+        // the list at the side takes the place of the list of contents; a list that says more than that stays, and so do several lists
+        const lists = $$('.toc', content);
+        if (lists.length === 1 && repeats(lists[0], head)) whole(lists[0]).remove();
         content.prepend(head);
 
         // the path ends with the open page
