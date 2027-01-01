@@ -64,6 +64,8 @@
         if (!(dialog instanceof HTMLDialogElement) || !dialog.matches('.xo-form-dialog') || dialog.open) {
             return;
         }
+        // a form that is still on its way comes too late
+        loading?.abort();
         addHead(dialog);
         dialog.showModal();
         if (!pristine.has(dialog)) {
@@ -207,7 +209,6 @@
             // the same link in a new tab still opens the page of the form
             if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
                 event.preventDefault();
-                loading?.abort();
                 open(document.getElementById(opener.dataset.xoDialog));
             }
         } else if (pressedOutside && event.target.matches('.xo-form-dialog') && isOutside(event.target, event)) {
