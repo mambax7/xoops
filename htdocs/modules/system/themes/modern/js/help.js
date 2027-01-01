@@ -172,14 +172,15 @@
         }
         return pages.get(address);
     };
-    let turn = 0, shown = location.pathname + location.search;
+    const here = () => location.pathname + location.search;
+    let turn = 0, shown = here();
     const open = async (address, remember) => {
         const mine = ++turn;
         try {
             const page = await load(address);
             if (mine !== turn) return;
             if (remember) history.pushState({ m2Help: true }, '', address);
-            shown = location.pathname + location.search;
+            shown = here();
             document.title = page.title;
             content.replaceChildren(...page.text.cloneNode(true).childNodes);
             show(address);
@@ -191,7 +192,7 @@
     // The open page again: back to its beginning
     const toTop = () => {
         ++turn; // stay on this page, whatever is still on its way
-        if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+        if (location.hash) history.replaceState(history.state, '', here());
         if (getComputedStyle(content).overflowY === 'auto') content.scrollTop = 0; else content.scrollIntoView();
         content.focus({ preventScroll: true });
     };
@@ -210,8 +211,9 @@
         link.addEventListener('click', event => {
             if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (pageOf(link.href) === pageOf(location.href)) toTop();
-            else open(link.href, true);
+            if (pageOf(link.href) !== pageOf(location.href)) open(link.href, true);
+            else if (shown === here()) toTop();
+            else open(link.href, false); // after Back, the page of this address is still on its way
         });
     });
     // A part of this page: only the text moves, the page around it stays where it is
@@ -219,7 +221,7 @@
         const part = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
         if (!part || !content.contains(part) || getComputedStyle(content).overflowY !== 'auto') return false;
         if (!move) return true;
-        ++turn; // stay on this page, whatever is still on its way
+        if (shown === here()) ++turn; // stay on this page, whatever is still on its way
         content.scrollTop += part.getBoundingClientRect().top - content.getBoundingClientRect().top - 14;
         part.tabIndex = -1;
         part.focus({ preventScroll: true });
@@ -236,7 +238,7 @@
         event.preventDefault();
         history.replaceState(history.state, '', link.hash);
     });
-    addEventListener('popstate', () => { if (location.pathname + location.search === shown) ++turn; else open(location.href, false); });
+    addEventListener('popstate', () => { if (here() === shown) ++turn; else open(location.href, false); });
     show(location.href);
     // the address names a part: the browser moves the whole page to it, so take that back when it is done
     // (who has chosen a topic or a field in the meantime stays there)
