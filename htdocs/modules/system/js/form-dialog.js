@@ -18,6 +18,7 @@
 
     const pristine = new WeakMap();
     let pressedOutside = false;
+    let loading = null;
 
     function texts() {
         const own = document.getElementById('xo-dialog-texts');
@@ -159,11 +160,14 @@
         if (link.hasAttribute('aria-busy')) {
             return;
         }
+        // only the last click counts
+        loading?.abort();
+        const request = loading = new AbortController();
         link.setAttribute('aria-busy', 'true');
         let part = null;
         let page = null;
         try {
-            const answer = await fetch(link.href, {credentials: 'same-origin'});
+            const answer = await fetch(link.href, {credentials: 'same-origin', signal: request.signal});
             if (answer.ok) {
                 page = new DOMParser().parseFromString(await answer.text(), 'text/html');
                 part = page.getElementById(link.dataset.xoEdit);
@@ -172,6 +176,9 @@
             // the page itself shows what is wrong
         }
         link.removeAttribute('aria-busy');
+        if (request.signal.aborted) {
+            return;
+        }
         if (part && (part.matches('form') || part.querySelector('form'))) {
             showEdit(part, page);
         } else {
@@ -200,6 +207,7 @@
             // the same link in a new tab still opens the page of the form
             if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
                 event.preventDefault();
+                loading?.abort();
                 open(document.getElementById(opener.dataset.xoDialog));
             }
         } else if (pressedOutside && event.target.matches('.xo-form-dialog') && isOutside(event.target, event)) {
