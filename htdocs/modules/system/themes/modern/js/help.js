@@ -77,6 +77,32 @@
     const block = /^(H[1-6]|P|UL|OL|DL|DIV|TABLE|PRE|HR|HEADER|BLOCKQUOTE)$/;
     const near = (node, side) => { let other = node[side]; while (other && other.nodeType === 3 && !other.data.trim()) other = other[side]; return other; };
 
+    // The headings for the list at the side
+    const listed = parts => {
+        if (parts.length < 3 || parts.length > 59) return [];
+        const top = Math.min(...parts.map(part => +part.nodeName[1])), upper = parts.filter(part => +part.nodeName[1] === top);
+        // a page with the fixed sections (#usage, #troubleshooting) also lists what is inside them
+        const fixed = upper.some(part => part.id === 'usage' || part.id === 'troubleshooting');
+        return (fixed ? parts.filter(part => +part.nodeName[1] <= top + 1) : upper.length > 2 ? upper : parts).map(part => ({ part, name: !fixed ? '' : +part.nodeName[1] === top ? 'm2-help-section' : 'm2-help-inside' }));
+    };
+    // What goes with a list of contents: its card, too, when that has nothing else but a heading
+    const whole = list => {
+        const card = list.parentElement;
+        return card.matches('.card') && [...card.childNodes].every(part => part === list || /^H[1-6]$/.test(part.nodeName) || part.nodeType === 8 || (part.nodeType === 3 && !part.data.trim())) ? card : list;
+    };
+    // A list of contents that has nothing but its own heading and links to parts that the list at the side has, too
+    const repeats = (list, head) => {
+        const targets = $$('a', list).map(link => link.getAttribute('href') ?? ''), rest = list.cloneNode(true);
+        $$('a, h1, h2, h3, h4, h5, h6', rest).forEach(part => part.remove());
+        if (!menu || !targets.length || /[\p{L}\p{N}]/u.test(rest.textContent) || $('img, svg, video, input, button', rest)) return false;
+        const gone = whole(list);
+        const side = listed($$('h2, h3, h4, h5, h6', content).filter(part => !head.contains(part) && !gone.contains(part) && plain(part.textContent)));
+        return targets.every(target => {
+            const place = target.length > 1 && target.startsWith('#') ? document.getElementById(target.slice(1)) : null;
+            return place && place !== content && content.contains(place) && side.some(({ part }) => place.contains(part));
+        });
+    };
+
     const show = address => {
         const current = topicOf(address), topic = plain(current?.textContent ?? name);
         links.forEach(link => { if (link === current) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
@@ -93,8 +119,9 @@
         $$('h1', content).filter(other => !head.contains(other)).forEach(other => { const part = element('h2'); part.append(...other.childNodes); other.replaceWith(part); });
         const first = $$('h2, h3, h4, h5, h6', content).find(part => !head.contains(part));
         if (first && same(first.textContent, topic)) { if (first.id) head.id = first.id; first.remove(); }
-        // the list at the side takes the place of the list of contents
-        $$('.toc', content).forEach(list => { const card = list.parentElement; list.remove(); if (card.matches('.card') && [...card.children].every(part => /^H[1-6]$/.test(part.nodeName))) card.remove(); });
+        // the list at the side takes the place of the list of contents; a list that says more than that stays, and so do several lists
+        const lists = $$('.toc', content);
+        if (lists.length === 1 && repeats(lists[0], head)) whole(lists[0]).remove();
         content.prepend(head);
 
         // the path ends with the open page
@@ -123,16 +150,11 @@
         if (!plain(content.textContent.replace(head.textContent, '')) && !$('img', content)) content.append(element('p', 'm2-muted', texts.empty));
 
         // On this page: below the topics, so that these keep their place
-        const levels = parts.filter(part => part.isConnected), list = [];
-        if (levels.length > 2 && levels.length < 60) {
-            const top = Math.min(...levels.map(part => +part.nodeName[1])), upper = levels.filter(part => +part.nodeName[1] === top);
-            // a page with the fixed sections (#usage, #troubleshooting) also lists what is inside them
-            const fixed = upper.some(part => part.id === 'usage' || part.id === 'troubleshooting');
-            (fixed ? levels.filter(part => +part.nodeName[1] <= top + 1) : upper.length > 2 ? upper : levels).forEach((part, index) => {
-                part.id ||= 'part-' + (index + 1);
-                const link = element('a', '', plain(part.textContent)); link.href = '#' + part.id; if (fixed) link.className = +part.nodeName[1] === top ? 'm2-help-section' : 'm2-help-inside'; list.push(link);
-            });
-        }
+        const list = listed(parts.filter(part => part.isConnected)).map(({ part, name: kind }, index) => {
+            part.id ||= 'part-' + (index + 1);
+            const link = element('a', kind, plain(part.textContent)); link.href = '#' + part.id;
+            return link;
+        });
         outline.replaceChildren(...(list.length ? [element('strong', '', texts.parts), ...list] : []));
         content.scrollTop = 0;
     };

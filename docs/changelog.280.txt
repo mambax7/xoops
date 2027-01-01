@@ -13,7 +13,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - Banners: the form for a new client says that a password is needed.
 - Help: the pages have a new design, after the help of the module wgArticle by Goffy: a colored header with version and requirements, a card for each part, a list of contents and numbered steps. Older help pages get it without a change. Authors can use the classes info, success, warning and danger for notes; a page with its own design stays as it is.
 - Blocks: a preview can be opened again and again.
-- Protector: the page "Security Advisory" has a new design with a summary and plain advice for each point.
+- Protector: the page "Security Advisory" has a new design with a summary and plain advice for each point. When it cannot find out whether a point is fine, it asks you to check.
+- Help in the Modern theme: a list of contents by the author of a page stays when it has more than links to the parts of the page.
 
 ===================================
 2.8.0 Beta 2                  2026-12-30
