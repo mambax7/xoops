@@ -18,6 +18,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - Protector: the page "Security Advisory" has a new design with a summary and plain advice for each point. When it cannot find out whether a point is fine, it asks you to check.
 - Help in the Modern theme: a list of contents by the author of a page stays when it has more than links to the parts of the page.
 - Help pages in Modern: a click on the open topic at the side goes back to the top of the page. The name of the module is a link, too.
+- In the theme Modern, the badge and the line at the end of a module's administration are close together, right below the page.
 
 ===================================
 2.8.0 Beta 2                  2026-12-30

@@ -438,3 +438,9 @@ body div.rmmenuicon a {
 .mt-admin :is(li, dd, td, p) {
     overflow-wrap: anywhere;
 }
+
+/* The badge and the line at the end of a module's administration */
+.content-wrapper br:has(+ .adminfooter) { display: none; }
+.content-wrapper :is(:has(+ .adminfooter), :has(+ br + .adminfooter)) { margin-block-end: 0 !important; }
+.content-wrapper .adminfooter { margin-block: 8px 0; text-align: center; }
+.content-wrapper .adminfooter :is(div, p) { margin-block: 0; padding-block: 0; }
