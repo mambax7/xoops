@@ -444,3 +444,6 @@ body div.rmmenuicon a {
 .content-wrapper :is(:has(+ .adminfooter), :has(+ br + .adminfooter)) { margin-block-end: 0 !important; }
 .content-wrapper .adminfooter { margin-block: 8px 0; text-align: center; }
 .content-wrapper .adminfooter :is(div, p) { margin-block: 0; padding-block: 0; }
+/* The same footer as ModuleAdmin writes it, without a box around it */
+.content-wrapper .center:has(> a > img[src$="/xoopsmicrobutton.gif"]) { margin-block: 8px 0; }
+.content-wrapper .center:has(> a > img[src$="/xoopsmicrobutton.gif"]) + .center { margin-block: 0; }
