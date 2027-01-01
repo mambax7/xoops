@@ -17,6 +17,7 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - Blocks: a preview can be opened again and again.
 - Protector: the page "Security Advisory" has a new design with a summary and plain advice for each point. When it cannot find out whether a point is fine, it asks you to check.
 - Help in the Modern theme: a list of contents by the author of a page stays when it has more than links to the parts of the page.
+- Help pages in Modern: a click on the open topic at the side goes back to the top of the page. The name of the module is a link, too.
 
 ===================================
 2.8.0 Beta 2                  2026-12-30
