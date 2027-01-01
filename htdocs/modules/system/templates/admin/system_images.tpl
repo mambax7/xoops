@@ -61,7 +61,7 @@
                     <a class="tooltip" href="admin.php?fct=images&amp;op=listimg&amp;imgcat_id=<{$cat.id}>" title="<{$smarty.const._AM_SYSTEM_IMAGES_VIEW}>">
                         <img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_VIEW}>"/></a>
                     <{if isset($xoops_isadmin)}>
-                        <a class="tooltip" href="admin.php?fct=images&amp;op=editcat&amp;imgcat_id=<{$cat.id}>" title="<{$smarty.const._EDIT}>">
+                        <a class="tooltip" data-xo-edit="imagecat_form" href="admin.php?fct=images&amp;op=editcat&amp;imgcat_id=<{$cat.id}>" title="<{$smarty.const._EDIT}>">
                             <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._EDIT}>"/></a>
                         <a class="tooltip" href="admin.php?fct=images&amp;op=delcat&amp;imgcat_id=<{$cat.id}>" title="<{$smarty.const._DELETE}>">
                             <img src="<{xoAdminIcons 'delete.png'}>" alt=""/></a>
@@ -106,7 +106,7 @@
 							<a class="lightbox tooltip" href="<{$xoops_url}>/image.php?id=<{$img.image_id}>" title="<{$smarty.const._PREVIEW}>">
 						<{/if}>
 						<img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_VIEW}>"/></a>
-						<a class="tooltip" href="admin.php?fct=images&amp;op=editimg&amp;image_id=<{$img.image_id}>" title="<{$smarty.const._EDIT}>"><img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._EDIT}>"/></a>
+						<a class="tooltip" data-xo-edit="xo-images-edit" href="admin.php?fct=images&amp;op=editimg&amp;image_id=<{$img.image_id}>" title="<{$smarty.const._EDIT}>"><img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._EDIT}>"/></a>
                         <a class="tooltip" href="admin.php?fct=images&amp;op=delfile&amp;image_id=<{$img.image_id}>" title="<{$smarty.const._DELETE}>"><img src="<{xoAdminIcons 'delete.png'}>" alt="<{$smarty.const._DELETE}>"/></a>
 						<button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$img.image_id}>, true, true, 'slide', 'slide', 'auto', 620);" title="<{$smarty.const._AM_SYSTEM_IMAGES_URL}>"><img src="<{xoAdminIcons 'url.png'}>" alt="<{$smarty.const._AM_SYSTEM_IMAGES_URL}>"/></button>
                     </div>
@@ -255,7 +255,7 @@
 <{/if}>
 <!-- Edit form image -->
 <{if !empty($edit_form)}>
-    <div id="xo-images-add" class="">
+    <div id="xo-images-edit">
         <{$edit_thumbs}>
         <br>
         <{$edit_form.javascript}>

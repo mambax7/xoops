@@ -14,6 +14,9 @@ not released yet: Version 2.8.0 Beta 3
 - added define('_AM_SYSTEM_HELP_CONTENTS', 'Contents');
 - added define('_AM_SYSTEM_HELP_VERSION', 'Version %s');
 
+/htdocs/modules/system/language/english/admin/images.php
+- added define('_AM_SYSTEM_IMAGES_EDITCAT', 'Edit Category');
+
 /htdocs/xoops_lib/modules/protector/language/english/admin.php
 - added define('_AM_ADV_OK', 'OK');
 - added define('_AM_ADV_HINT', 'Could be better');
