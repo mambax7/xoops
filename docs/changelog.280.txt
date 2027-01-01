@@ -10,6 +10,8 @@ XOOPS 2.8.x Changelog (Language changes: see: /docs/lang_diff.txt)
 - The buttons of the System pages, for example "Add Block" and "Add User", stand at the start of the line above the list, near the menu. They were at the far end of the line. ModuleAdmin::renderButton() does the same when a module names no position.
 - The entry forms of the Image Manager, of Avatars and of Languages open in a window when you click the button for them. The pages show only the lists. The list of blocks no longer carries the form for a new block; "Add Block" opens it on its own page, as before.
 - "Add" in Banners, Smilies and User Ranks opens the form in a window, too. A click outside closes such a window, just like the X and Escape; if you typed something, a question at the place of the mouse comes first. In Smilies and User Ranks, the button is there even when the list is empty.
+- "Edit" for banners, banner clients, smilies, user ranks, avatars, images and image categories opens in the same kind of window as "Add". In a new tab, the link still opens the page. Modules can do the same: add data-xo-edit with the id of the form to the link.
+- Avatars and Image Manager: the form for a change is now called "Edit Avatar" and "Edit Category". Before, the titles were "Add Avatar" and "Edit Image".
 - Banners: the form for a new client says that a password is needed.
 - Help: the pages have a new design, after the help of the module wgArticle by Goffy: a colored header with version and requirements, a card for each part, a list of contents and numbered steps. Older help pages get it without a change. Authors can use the classes info, success, warning and danger for notes; a page with its own design stays as it is.
 - Blocks: a preview can be opened again and again.

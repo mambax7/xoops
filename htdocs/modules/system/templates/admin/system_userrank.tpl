@@ -41,7 +41,7 @@
                                                                                                        title="<{if !empty($rankinfo.rank_special)}><{$smarty.const._AM_SYSTEM_USERRANK_OFF}><{else}><{$smarty.const._AM_SYSTEM_USERRANK_ON}><{/if}>"/>
                 </td>
                 <td class="xo-actions txtcenter">
-                    <a class="tooltip" href="admin.php?fct=userrank&amp;op=userrank_edit&amp;rank_id=<{$rankinfo.rank_id}>"
+                    <a class="tooltip" data-xo-edit="form" href="admin.php?fct=userrank&amp;op=userrank_edit&amp;rank_id=<{$rankinfo.rank_id}>"
                        title="<{$smarty.const._AM_SYSTEM_USERRANK_EDIT}>">
                         <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._AM_SYSTEM_USERRANK_EDIT}>"/></a>
                     <a class="tooltip" href="admin.php?fct=userrank&amp;op=userrank_delete&amp;rank_id=<{$rankinfo.rank_id}>"

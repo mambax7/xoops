@@ -51,7 +51,7 @@ class SystemAvatar extends XoopsAvatar
         $config_handler  = xoops_getHandler('config');
         $xoopsConfigUser = $config_handler->getConfigsByCat(XOOPS_CONF_USER);
         // New and edit form
-        $form = new XoopsThemeForm(_AM_SYSTEM_AVATAR_ADD, 'avatar_form', 'admin.php', 'post', true);
+        $form = new XoopsThemeForm($this->isNew() ? _AM_SYSTEM_AVATAR_ADD : _AM_SYSTEM_AVATAR_EDIT, 'avatar_form', 'admin.php', 'post', true);
         $form->setExtra('enctype="multipart/form-data"');
         // Name
         $form->addElement(new XoopsFormText(_IMAGENAME, 'avatar_name', 50, 255, $this->getVar('avatar_name', 'e')), true);

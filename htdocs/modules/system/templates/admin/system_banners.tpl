@@ -36,7 +36,7 @@
                 <td class="txtcenter"><{$bannerdetail.name}></td>
                 <td class="xo-actions txtcenter">
                     <button type="button" class="xo-icon-button tooltip" onclick="display_dialog(<{$bannerdetail.bid}>, true, true, 'slide', 'slide', 200, 520);" title="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>"><img src="<{xoAdminIcons 'display.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_VIEW}>"/></button>
-                    <a class="tooltip" href="admin.php?fct=banners&amp;op=banner_edit&amp;bid=<{$bannerdetail.bid}>"
+                    <a class="tooltip" data-xo-edit="banner_form" href="admin.php?fct=banners&amp;op=banner_edit&amp;bid=<{$bannerdetail.bid}>"
                        title="<{$smarty.const._AM_SYSTEM_BANNERS_EDIT}>">
                         <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_EDIT}>"/></a>
                     <a class="tooltip" href="admin.php?fct=banners&amp;op=banner_delete&amp;bid=<{$bannerdetail.bid}>"
@@ -122,7 +122,7 @@
                 <td class="txtcenter"><{$banner_client_detail.contact}></td>
                 <td class="txtcenter"><{$banner_client_detail.email}></td>
                 <td class="xo-actions txtcenter">
-                    <a class="tooltip" href="admin.php?fct=banners&amp;op=banner_client_edit&amp;cid=<{$banner_client_detail.cid}>"
+                    <a class="tooltip" data-xo-edit="banner_client_form" href="admin.php?fct=banners&amp;op=banner_client_edit&amp;cid=<{$banner_client_detail.cid}>"
                        title="<{$smarty.const._AM_SYSTEM_BANNERS_EDIT}>">
                         <img src="<{xoAdminIcons 'edit.png'}>" alt="<{$smarty.const._AM_SYSTEM_BANNERS_EDIT}>"/></a>
                     <a class="tooltip" href="admin.php?fct=banners&amp;op=banner_client_delete&amp;cid=<{$banner_client_detail.cid}>"

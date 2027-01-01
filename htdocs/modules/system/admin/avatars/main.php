@@ -95,6 +95,7 @@ switch ($op) {
         // Define scripts
         $xoTheme->addScript('browse.php?Frameworks/jquery/jquery.js');
         $xoTheme->addScript('modules/system/js/admin.js');
+        $xoTheme->addScript('modules/system/js/form-dialog.js');
         // Define Breadcrumb and tips
         $xoBreadCrumb->addLink(($type === 's' ? _AM_SYSTEM_AVATAR_SYSTEM : _AM_SYSTEM_AVATAR_CUSTOM));
         $xoBreadCrumb->addHelp(system_adminVersion('avatars', 'help') . '#' . $type);

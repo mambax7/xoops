@@ -6,6 +6,9 @@
  * data-xo-open opens it with the page, for example after an error; data-xo-open="changed" says that the form
  * already holds something that was typed.
  *
+ * <a href="...edit page..." data-xo-edit="my-form"> shows a form of that page in a window: "my-form" is the id of the
+ * form there, or of an element around it. Without JavaScript and in a new tab, the link opens the page.
+ *
  * A click outside, the X and Escape close the window. If something was typed, a question comes first.
  *
  * @license GNU GPL 2 or later (https://www.gnu.org/licenses/gpl-2.0.html)
@@ -70,7 +73,8 @@
 
     function discard(dialog) {
         dialog.querySelectorAll('form').forEach(function (form) {
-            form.reset();
+            // a button named "reset" hides form.reset()
+            HTMLFormElement.prototype.reset.call(form);
             // switches, pictures and lists that follow a field
             form.querySelectorAll('select, input:checked').forEach((field) => field.dispatchEvent(new Event('change', {bubbles: true})));
         });
@@ -113,6 +117,68 @@
         }
     }
 
+    // The other windows leave the page for that time: names and ids of their forms are often the same.
+    function showEdit(part, page) {
+        const form = part.matches('form') ? part : part.querySelector('form');
+        const check = 'xoopsFormValidate_' + form.getAttribute('id');
+        const before = window[check];
+        const others = [...document.querySelectorAll('.xo-form-dialog')].map(function (other) {
+            const place = document.createComment('');
+            other.replaceWith(place);
+            return [place, other];
+        });
+        const dialog = document.createElement('dialog');
+        dialog.className = 'xo-form-dialog';
+        dialog.setAttribute('aria-label', form.querySelector('th[colspan="2"]')?.textContent.trim() || '');
+        dialog.append(part, ...[...page.scripts].filter((script) => script.textContent.includes('function ' + check + '(')));
+        // a script from another page runs only as a new one
+        dialog.querySelectorAll('script').forEach(function (script) {
+            const copy = document.createElement('script');
+            [...script.attributes].forEach((attribute) => copy.setAttribute(attribute.name, attribute.value));
+            copy.textContent = script.textContent;
+            script.replaceWith(copy);
+        });
+        // "Cancel" goes back one page, here it closes the window
+        dialog.querySelectorAll('[onclick*="history."]').forEach(function (cancel) {
+            cancel.removeAttribute('onclick');
+            cancel.addEventListener('click', (event) => leave(dialog, event));
+        });
+        dialog.addEventListener('close', function (event) {
+            if (event.target === dialog) {
+                dialog.remove();
+                others.forEach(([place, other]) => place.replaceWith(other));
+                window[check] = before;
+            }
+        });
+        // a theme gives its buttons and fields only to the content of the page
+        (document.querySelector('.content-wrapper') || document.body).append(dialog);
+        open(dialog);
+    }
+
+    async function edit(link) {
+        if (link.hasAttribute('aria-busy')) {
+            return;
+        }
+        link.setAttribute('aria-busy', 'true');
+        let part = null;
+        let page = null;
+        try {
+            const answer = await fetch(link.href, {credentials: 'same-origin'});
+            if (answer.ok) {
+                page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+                part = page.getElementById(link.dataset.xoEdit);
+            }
+        } catch {
+            // the page itself shows what is wrong
+        }
+        link.removeAttribute('aria-busy');
+        if (part && (part.matches('form') || part.querySelector('form'))) {
+            showEdit(part, page);
+        } else {
+            location.assign(link.href);
+        }
+    }
+
     function openFromAddress() {
         open(document.getElementById(location.hash.slice(1)));
     }
@@ -124,7 +190,13 @@
 
     document.addEventListener('click', function (event) {
         const opener = event.target.closest('[data-xo-dialog]');
-        if (opener && document.getElementById(opener.dataset.xoDialog)) {
+        const editor = event.target.closest('a[data-xo-edit]');
+        if (editor) {
+            if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                event.preventDefault();
+                edit(editor);
+            }
+        } else if (opener && document.getElementById(opener.dataset.xoDialog)) {
             // the same link in a new tab still opens the page of the form
             if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
                 event.preventDefault();

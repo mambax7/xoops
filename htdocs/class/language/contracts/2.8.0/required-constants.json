@@ -1,7 +1,7 @@
 {
     "core_version": "2.8.0",
     "source": "English files of XOOPS, written by tools/build-language-contract.php",
-    "total": 3686,
+    "total": 3687,
     "constants": {
         "MENUS_ACCOUNT": "htdocs/modules/system/language/english/menus/menus.php",
         "MENUS_ACCOUNT_EDIT": "htdocs/modules/system/language/english/menus/menus.php",
@@ -415,6 +415,7 @@
         "_AM_SYSTEM_IMAGES_CATLIST": "htdocs/modules/system/language/english/admin/images.php",
         "_AM_SYSTEM_IMAGES_DESC": "htdocs/modules/system/language/english/admin.php",
         "_AM_SYSTEM_IMAGES_DISPLAY": "htdocs/modules/system/language/english/admin/images.php",
+        "_AM_SYSTEM_IMAGES_EDITCAT": "htdocs/modules/system/language/english/admin/images.php",
         "_AM_SYSTEM_IMAGES_EDITIMG": "htdocs/modules/system/language/english/admin/images.php",
         "_AM_SYSTEM_IMAGES_FAILDEL": "htdocs/modules/system/language/english/admin/images.php",
         "_AM_SYSTEM_IMAGES_FAILDELCAT": "htdocs/modules/system/language/english/admin/images.php",
