@@ -188,12 +188,29 @@
             if (mine === turn) location.assign(address);
         }
     };
-    links.forEach(link => {
+    // The open page again: back to its beginning
+    const toTop = () => {
+        ++turn; // stay on this page, whatever is still on its way
+        if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+        if (getComputedStyle(content).overflowY === 'auto') content.scrollTop = 0; else content.scrollIntoView();
+        content.focus({ preventScroll: true });
+    };
+    // The name of the module leads to its first page; System has many pages and an own start page
+    const title = element('a');
+    if (heading && links.length) {
+        const first = new URL(links[0].href);
+        if (first.searchParams.get('mid') === '1') first.searchParams.delete('page');
+        title.href = first.href;
+        title.append(...heading.childNodes);
+        heading.append(title);
+    }
+    const pageOf = address => new URL(address, location.href).searchParams.get('page');
+    [...links, ...(title.href ? [title] : [])].forEach(link => {
         ['pointerenter', 'focus'].forEach(event => link.addEventListener(event, () => load(link.href)));
         link.addEventListener('click', event => {
             if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (link.hasAttribute('aria-current')) ++turn; // stay here, whatever is still on its way
+            if (pageOf(link.href) === pageOf(location.href)) toTop();
             else open(link.href, true);
         });
     });

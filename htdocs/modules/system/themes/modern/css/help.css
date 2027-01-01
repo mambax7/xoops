@@ -9,6 +9,7 @@
 .content-wrapper table#help-system > tbody > tr > td:first-child { padding: 14px 12px; border-inline-end: 1px solid var(--border); background: var(--bg-primary); overflow-y: auto; scrollbar-width: thin; }
 .content-wrapper .xo-help-menu { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
 .content-wrapper .xo-help-menu h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; padding: 4px 8px 12px; border-bottom: 1px solid var(--border); background: none; color: var(--text-primary); font-size: 16px; font-weight: 700; line-height: 1.3; }
+.content-wrapper .xo-help-menu h2 a { display: flex; flex: 1; align-items: center; gap: 9px; margin: -4px -8px; padding: 4px 8px; font-size: inherit; line-height: inherit; }
 .m2-help :is(h2) .m2-icon { flex: none; width: 20px; height: 20px; color: var(--primary); }
 .content-wrapper .xo-help-menu > div { padding: 0; border: 0; background: none; }
 .content-wrapper .xo-help-menu a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--text-primary); font-size: 14px; line-height: 1.35; text-decoration: none; }
