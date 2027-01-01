@@ -67,6 +67,9 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--primary); }
 #buttonbar_mod li a { padding: 8px 12px !important; border-radius: 6px 6px 0 0; font-size: 14px !important; }
 #buttonbar_mod li a:hover { background: var(--bg-tertiary) !important; }
 #buttonbar_mod li a::after { bottom: -1px !important; }
+/* The open page: the same look as in the workspace of ModuleTools */
+:is(body, body.dark-mode) #buttonbar_mod li:is(#current, .current) a, :is(body, body.dark-mode) #buttonbar_mod li:is(#current, .current) a:hover { background: var(--m2-selected) !important; color: var(--m2-on-selected) !important; font-weight: 600 !important; }
+:is(body, body.dark-mode) #buttonbar_mod li:is(#current, .current) a::after { display: none !important; }
 
 /* Workspace of ModuleTools: the same colors, and tabs with a line below */
 .dark-mode .mt-admin, .m2-main .mt-admin {
